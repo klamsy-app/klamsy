@@ -114,6 +114,9 @@ jobs:
               )
           )
           PY
+          # Klamsy uses only the SQLite driver; the Mimer, MySQL, ODBC and PostgreSQL drivers need
+          # client libraries the runner does not have, and linuxdeploy stops on them.
+          find "${QT_ROOT_DIR}/plugins/sqldrivers" -name 'libqsql*.so' ! -name 'libqsqlite.so' -delete
           export QML_SOURCES_PATHS="${GITHUB_WORKSPACE}/qml"
           ./linuxdeploy-x86_64.AppImage --appdir AppDir --plugin qt --output appimage
           mkdir -p dist
@@ -350,7 +353,7 @@ jobs:
 
   macos-dmg:
     name: macOS dmg
-    runs-on: macos-14
+    runs-on: macos-15
     # Manual runs only until this package has been checked on a real machine; builds the COCO pack.
     if: github.event_name == 'workflow_dispatch'
     steps:
