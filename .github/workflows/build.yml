@@ -43,7 +43,7 @@ jobs:
           host: linux
           target: desktop
           arch: linux_gcc_64
-          modules: qtmultimedia qtsvg
+          modules: qtmultimedia
           cache: true
 
       - name: Configure and build Klamsy
@@ -121,7 +121,7 @@ jobs:
           host: windows
           target: desktop
           arch: win64_msvc2019_64
-          modules: qtmultimedia qtsvg
+          modules: qtmultimedia
           cache: true
 
       # Desktop ONNX Runtime: cmake/OnnxRuntimeDesktop.cmake downloads this NuGet when
@@ -339,7 +339,7 @@ jobs:
           host: mac
           target: desktop
           arch: clang_64
-          modules: qtmultimedia qtsvg
+          modules: qtmultimedia
           cache: true
 
       - name: Configure and build Klamsy
@@ -381,6 +381,10 @@ jobs:
 
       - name: Set up Android SDK
         uses: android-actions/setup-android@9fc6c4e9069bf8d3d10b2204b1fb8f6ef7065407 # v3
+        with:
+          # Current cmdline-tools no longer ship the old "tools" package.
+          # The next step installs platform-tools, platform 36, build-tools and the NDK.
+          packages: ''
 
       - name: Install NDK and platform 36
         run: |
@@ -403,7 +407,7 @@ jobs:
           host: linux
           target: android
           arch: android_arm64_v8a
-          modules: qtmultimedia qtsvg
+          modules: qtmultimedia
           cache: true
           dir: ${{ runner.temp }}/qt-android
 
