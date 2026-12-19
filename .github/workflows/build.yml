@@ -23,7 +23,7 @@ jobs:
   linux-appimage:
     name: Linux AppImage
     runs-on: ubuntu-22.04
-    # Manual runs only. A v* tag builds Windows and Android; this job does not yet build the COCO pack.
+    # Manual runs only until this package has been checked on a real machine; builds the COCO pack.
     if: github.event_name == 'workflow_dispatch'
     steps:
       - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
@@ -43,8 +43,32 @@ jobs:
           host: linux
           target: desktop
           arch: linux_gcc_64
-          modules: qtmultimedia qtsvg
+          modules: qtmultimedia
           cache: true
+
+      - name: Cache COCO pack
+        id: coco-pack
+        uses: actions/cache@0057852bfaa89a56745cba8c7296529d2fc39830 # v4
+        with:
+          path: brand/klamsy/packs
+          key: coco-pack-${{ runner.os }}-${{ hashFiles('packs/coco-demo/make_pack.py', 'packs/coco-demo/manifest.json', 'packs/coco-demo/labels.json', 'packs/coco-demo/requirements.txt') }}
+
+      - uses: actions/setup-python@a26af69be951a213d495a4c3e4e4022e16d87065 # v5
+        if: steps.coco-pack.outputs.cache-hit != 'true'
+        with:
+          python-version: "3.12"
+
+      - name: Build COCO pack
+        if: steps.coco-pack.outputs.cache-hit != 'true'
+        shell: bash
+        run: |
+          set -euo pipefail
+          python -m venv "${RUNNER_TEMP}/venv-coco"
+          # shellcheck disable=SC1091
+          source "${RUNNER_TEMP}/venv-coco/bin/activate"
+          python -m pip install -q --upgrade pip
+          python -m pip install -q -r packs/coco-demo/requirements.txt
+          python packs/coco-demo/make_pack.py brand/klamsy/packs --force
 
       - name: Configure and build Klamsy
         run: |
@@ -59,8 +83,7 @@ jobs:
           set -euo pipefail
           if [[ ! -f build-klamsy/bin/pack/manifest.json || ! -f build-klamsy/bin/pack/model.onnx ]]; then
             echo "error: COCO pack missing at build-klamsy/bin/pack (need manifest.json and model.onnx)." >&2
-            echo "This job does not build the pack and will not ship an AppImage without one." >&2
-            echo "Release attaches the Windows zip and the APK only until Linux builds a real pack." >&2
+            echo "The Build COCO pack step did not produce it; no AppImage without a pack." >&2
             exit 1
           fi
           wget -q -O linuxdeploy-x86_64.AppImage \
@@ -91,6 +114,9 @@ jobs:
               )
           )
           PY
+          # Klamsy uses only the SQLite driver; the Mimer, MySQL, ODBC and PostgreSQL drivers need
+          # client libraries the runner does not have, and linuxdeploy stops on them.
+          find "${QT_ROOT_DIR}/plugins/sqldrivers" -name 'libqsql*.so' ! -name 'libqsqlite.so' -delete
           export QML_SOURCES_PATHS="${GITHUB_WORKSPACE}/qml"
           ./linuxdeploy-x86_64.AppImage --appdir AppDir --plugin qt --output appimage
           mkdir -p dist
@@ -121,7 +147,7 @@ jobs:
           host: windows
           target: desktop
           arch: win64_msvc2019_64
-          modules: qtmultimedia qtsvg
+          modules: qtmultimedia
           cache: true
 
       # Desktop ONNX Runtime: cmake/OnnxRuntimeDesktop.cmake downloads this NuGet when
@@ -175,8 +201,8 @@ jobs:
           # Git Bash on windows-2022: venv scripts live under Scripts/.
           # shellcheck disable=SC1091
           source "${RUNNER_TEMP}/venv-coco/Scripts/activate"
-          pip install -q --upgrade pip
-          pip install -q -r packs/coco-demo/requirements.txt
+          python -m pip install -q --upgrade pip
+          python -m pip install -q -r packs/coco-demo/requirements.txt
           python packs/coco-demo/make_pack.py brand/klamsy/packs --force
 
       - name: Require COCO pack before configure
@@ -300,12 +326,13 @@ jobs:
             echo "error: klamsy.exe exited during the smoke window (any exit is a failure)" >&2
             exit 1
           fi
-          taskkill //F //PID "$APP_PID" 2>/dev/null || true
+          # Git Bash $! is an MSYS pid. taskkill needs the Windows pid, so stop by image name.
+          taskkill //F //IM klamsy.exe 2>/dev/null || true
           WAITED=0
-          while kill -0 "$APP_PID" 2>/dev/null; do
+          while tasklist //FI "IMAGENAME eq klamsy.exe" 2>/dev/null | grep -qi klamsy.exe; do
             if [[ "$WAITED" -ge 15 ]]; then
               cat "$SMOKE_ERR" >&2 || true
-              echo "error: klamsy.exe still running after taskkill (pid $APP_PID)" >&2
+              echo "error: klamsy.exe still running after taskkill" >&2
               exit 1
             fi
             sleep 1
@@ -326,8 +353,8 @@ jobs:
 
   macos-dmg:
     name: macOS dmg
-    runs-on: macos-14
-    # Manual runs only. A v* tag builds Windows and Android; this job does not yet build the COCO pack.
+    runs-on: macos-15
+    # Manual runs only until this package has been checked on a real machine; builds the COCO pack.
     if: github.event_name == 'workflow_dispatch'
     steps:
       - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
@@ -339,8 +366,32 @@ jobs:
           host: mac
           target: desktop
           arch: clang_64
-          modules: qtmultimedia qtsvg
+          modules: qtmultimedia
           cache: true
+
+      - name: Cache COCO pack
+        id: coco-pack
+        uses: actions/cache@0057852bfaa89a56745cba8c7296529d2fc39830 # v4
+        with:
+          path: brand/klamsy/packs
+          key: coco-pack-${{ runner.os }}-${{ hashFiles('packs/coco-demo/make_pack.py', 'packs/coco-demo/manifest.json', 'packs/coco-demo/labels.json', 'packs/coco-demo/requirements.txt') }}
+
+      - uses: actions/setup-python@a26af69be951a213d495a4c3e4e4022e16d87065 # v5
+        if: steps.coco-pack.outputs.cache-hit != 'true'
+        with:
+          python-version: "3.12"
+
+      - name: Build COCO pack
+        if: steps.coco-pack.outputs.cache-hit != 'true'
+        shell: bash
+        run: |
+          set -euo pipefail
+          python -m venv "${RUNNER_TEMP}/venv-coco"
+          # shellcheck disable=SC1091
+          source "${RUNNER_TEMP}/venv-coco/bin/activate"
+          python -m pip install -q --upgrade pip
+          python -m pip install -q -r packs/coco-demo/requirements.txt
+          python packs/coco-demo/make_pack.py brand/klamsy/packs --force
 
       - name: Configure and build Klamsy
         run: |
@@ -357,8 +408,7 @@ jobs:
           set -euo pipefail
           if [[ ! -f build-desktop-klamsy/bin/pack/manifest.json || ! -f build-desktop-klamsy/bin/pack/model.onnx ]]; then
             echo "error: COCO pack missing at build-desktop-klamsy/bin/pack (need manifest.json and model.onnx)." >&2
-            echo "This job does not build the pack and will not ship a placeholder model.onnx." >&2
-            echo "Release attaches the Windows zip and the APK only until macOS builds a real pack." >&2
+            echo "The Build COCO pack step did not produce it; no dmg without a pack." >&2
             exit 1
           fi
           scripts/package-macos.sh --build-dir build-desktop-klamsy --out dist/Klamsy.dmg
@@ -381,6 +431,10 @@ jobs:
 
       - name: Set up Android SDK
         uses: android-actions/setup-android@9fc6c4e9069bf8d3d10b2204b1fb8f6ef7065407 # v3
+        with:
+          # Current cmdline-tools no longer ship the old "tools" package.
+          # The next step installs platform-tools, platform 36, build-tools and the NDK.
+          packages: ''
 
       - name: Install NDK and platform 36
         run: |
@@ -403,17 +457,22 @@ jobs:
           host: linux
           target: android
           arch: android_arm64_v8a
-          modules: qtmultimedia qtsvg
+          modules: qtmultimedia
           cache: true
           dir: ${{ runner.temp }}/qt-android
+
+      - name: Clone android_openssl
+        run: git clone --depth 1 https://github.com/KDAB/android_openssl.git "${RUNNER_TEMP}/android_openssl"
 
       - name: Build unsigned Release APK
         env:
           ANDROID_NDK_ROOT: ${{ env.ANDROID_SDK_ROOT }}/ndk/26.1.10909125
         run: |
           set -euo pipefail
-          HOST_QT="${{ runner.temp }}/qt-host/${{ env.QT_VERSION }}/gcc_64"
-          AND_QT="${{ runner.temp }}/qt-android/${{ env.QT_VERSION }}/android_arm64_v8a"
+          # install-qt-action writes under <dir>/Qt/<version>/<arch>
+          HOST_QT="${{ runner.temp }}/qt-host/Qt/${{ env.QT_VERSION }}/gcc_64"
+          AND_QT="${{ runner.temp }}/qt-android/Qt/${{ env.QT_VERSION }}/android_arm64_v8a"
+          # BOTH: the NDK toolchain otherwise searches only the sysroot and misses Qt.
           cmake -B build-android -S . \
             -DCMAKE_TOOLCHAIN_FILE="$ANDROID_NDK_ROOT/build/cmake/android.toolchain.cmake" \
             -DANDROID_PLATFORM=android-24 \
@@ -421,6 +480,8 @@ jobs:
             -DANDROID_SDK_ROOT="$ANDROID_SDK_ROOT" \
             -DCMAKE_PREFIX_PATH="$AND_QT" \
             -DQT_HOST_PATH="$HOST_QT" \
+            -DANDROID_OPENSSL_DIR="${RUNNER_TEMP}/android_openssl" \
+            -DCMAKE_FIND_ROOT_PATH_MODE_PACKAGE=BOTH \
             -DCMAKE_BUILD_TYPE=Release \
             -DBRAND_DIR=brand/klamsy
           cmake --build build-android --parallel
