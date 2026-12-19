@@ -44,8 +44,10 @@ android {
     // Play requires target API 36 (as of 2026-08-31). Compile against at least that
     // platform when it is installed; androiddeployqt may still report an older value.
     def playTargetCompileSdk = 36
-    def qtCompileSdkDigits = androidCompileSdkVersion.toString().replaceAll("[^0-9]", "")
-    def qtCompileSdk = qtCompileSdkDigits ? qtCompileSdkDigits.toInteger() : 0
+    // Qt may report an extension platform such as android-36-ext19. Keep the API
+    // level only; stripping every non-digit would turn that into 3619.
+    def qtCompileSdkMatch = (androidCompileSdkVersion.toString() =~ /(\d+)/)
+    def qtCompileSdk = qtCompileSdkMatch.find() ? qtCompileSdkMatch.group(1).toInteger() : 0
     compileSdk Math.max(qtCompileSdk, playTargetCompileSdk)
     buildToolsVersion androidBuildToolsVersion
     ndkVersion androidNdkVersion
