@@ -175,8 +175,8 @@ jobs:
           # Git Bash on windows-2022: venv scripts live under Scripts/.
           # shellcheck disable=SC1091
           source "${RUNNER_TEMP}/venv-coco/Scripts/activate"
-          pip install -q --upgrade pip
-          pip install -q -r packs/coco-demo/requirements.txt
+          python -m pip install -q --upgrade pip
+          python -m pip install -q -r packs/coco-demo/requirements.txt
           python packs/coco-demo/make_pack.py brand/klamsy/packs --force
 
       - name: Require COCO pack before configure
@@ -416,8 +416,9 @@ jobs:
           ANDROID_NDK_ROOT: ${{ env.ANDROID_SDK_ROOT }}/ndk/26.1.10909125
         run: |
           set -euo pipefail
-          HOST_QT="${{ runner.temp }}/qt-host/${{ env.QT_VERSION }}/gcc_64"
-          AND_QT="${{ runner.temp }}/qt-android/${{ env.QT_VERSION }}/android_arm64_v8a"
+          # install-qt-action writes under <dir>/Qt/<version>/<arch>
+          HOST_QT="${{ runner.temp }}/qt-host/Qt/${{ env.QT_VERSION }}/gcc_64"
+          AND_QT="${{ runner.temp }}/qt-android/Qt/${{ env.QT_VERSION }}/android_arm64_v8a"
           cmake -B build-android -S . \
             -DCMAKE_TOOLCHAIN_FILE="$ANDROID_NDK_ROOT/build/cmake/android.toolchain.cmake" \
             -DANDROID_PLATFORM=android-24 \
