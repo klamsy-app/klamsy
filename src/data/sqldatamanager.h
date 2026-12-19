@@ -1,0 +1,116 @@
+#ifndef SQLDATAMANAGER_H
+#define SQLDATAMANAGER_H
+
+#include <optional>
+#include <utility>
+
+#include <QObject>
+#include <QSqlDatabase>
+#include <QString>
+#include <QStringList>
+#include <QDateTime>
+#include <QSqlError>
+
+#include "sharedstructs.h"
+#include "uploaddestination.h"
+#include "version.h"
+
+
+class SqlDataManager : public QObject
+{
+    Q_OBJECT
+public:
+    explicit SqlDataManager(QObject *parent = nullptr);
+    // Open this SQLite path (e.g. ":memory:" for tests) instead of the brand database file.
+    explicit SqlDataManager(const QString &databaseName, QObject *parent = nullptr);
+    ~SqlDataManager() override;
+    bool initialize(); // Initialize the database
+
+    // User methods
+    bool insertUser(UserRecord &userRecord);
+    bool updateUser(const UserRecord &userRecord);
+    UserRecord selectUser(const QString &userID);
+
+    // File methods
+    int addFile(const FileRecord &fileRecord);
+    bool updateFile(const FileRecord &fileRecord);
+    bool deleteFile(const QString &fileID);
+    FileRecord selectFile(const QString &fileID);
+
+    // Annotation methods
+    bool addAnnotation(const AnnotationRecord &annotationRecord);
+    bool updateAnnotation(const AnnotationRecord &annotationRecord);
+    bool deleteAnnotation(const QString &annotationID);
+    bool deleteAnnotationsByFileId(const QString &fileId);
+    AnnotationRecord selectAnnotation(const QString &annotationID);
+
+    // File History methods
+    int insertIntoFilesHistory(const FileHistoryRecord &record);
+
+    // Annotation History methods
+    bool insertIntoAnnotationsHistory(const AnnotationsHistoryRecord &record);
+    QSqlError lastError() {return error;}
+
+    std::pair<bool, int> isFilesContainsFile(const QString &fileHash);
+    bool annotationExistsByFileId(const int fileId);
+    AnnotationRecord getAnnotationByHash(const QString &hash);
+    bool updateAnnotationByFileId(const AnnotationRecord &annotationRecord);
+    QByteArray getPredictionsByFileId(int fileId);
+    // The pack the photo's annotation was made with (bundledPackId for one made before packs
+    // could be switched), or std::nullopt when the photo has no annotation
+    std::optional<QString> annotationPackId(int fileId, const QString &bundledPackId);
+    // Sets PackID on the annotations that have none
+    bool assignPackToUnmarkedAnnotations(const QString &packId);
+
+    void saveImagePathsToDatabase(const QString &originalPath, const QString &resizedPath);
+    std::optional<QString> backupDatabase();
+    int addObject(const ObjectInfo &objectInfo);
+    bool deleteObject(int objectClass);
+    ObjectInfo selectObject(int objectClass);
+    bool updateObject(int objectClass, const QString &name, const QString &description);
+    QVariantMap fetchAllObjects();
+    // The annotation XMLs (Pascal VOC) made with pack packId, oldest first; an annotation with no PackID
+    // counts as made with bundledPackId. *others is set to the number of the other annotations.
+    QList<QByteArray> fetchAnnotationXmlOfPack(const QString &packId, const QString &bundledPackId, int *others);
+    QVariantList fetchObjectsNames();
+    std::optional<SendHistoryRecord> selectSendHistoryRecordByFileHash(const QString& fileHash);
+    // Insert an empty SendHistory row when none exists; leave existing send columns alone.
+    bool insertSendHistoryIfAbsent(const SendHistoryRecord &record);
+    bool insertOrUpdateSendHistoryRecord(const SendHistoryRecord &record);
+    bool updateFileSendByHash(const QString &fileHash, const SendHistoryRecord &record);
+    bool updateAnnotationSendByHash(const QString &fileHash, const SendHistoryRecord &record);
+    std::optional<SendHistoryRecord> fillSendHistoryRecordFromQuery(const QSqlQuery &query);
+    std::vector<std::pair<QString, QString> > selectUnsentFiles(int limit);
+public slots:
+    QString getDatabaseVersion();
+    void setDatabaseVersion(const QString &newVersion);
+    bool updateFileUpdateDate(const QString &fileHash, const QDateTime &updateDate);
+    // Capture/insert time for a Files row (UpdateDate); invalid when the hash is unknown.
+    QDateTime fileUpdateDateForHash(const QString &fileHash);
+    // FileID for a stored FileName / path; -1 when unknown.
+    int fileIdForFileName(const QString &fileName);
+    // Paths ordered by Files.FileID ascending (capture order); unknown ids keep relative order at the end.
+    QStringList orderPathsByFileId(const QStringList &paths);
+    // Cached FileHash for a local path when size+mtime still match; empty when unknown/stale.
+    QString cachedFileHashForPath(const QString &path, qint64 size, qint64 mtimeMs);
+    void storeFileHashForPath(const QString &path, qint64 size, qint64 mtimeMs, const QString &hash);
+    // Photos that still need a send: never sent, last attempt failed, or boxes changed after the
+    // last good send (Annotations.UpdateDate — opening a photo alone does not qualify). When
+    // onlyBundledPack, skips photos annotated with a pack other than bundledPackId (GCP); the
+    // send sheet passes onlyBundledPack false and routes per pack instead.
+    QList<QPair<QString, QString> > selectUnsentFullImages(const QString &bundledPackId,
+                                                           const int limit = maxPhotosPerSync,
+                                                           bool onlyBundledPack = true);
+    // Same selection as selectUnsentFullImages, counted by reason for the send-sheet breakdown.
+    UploadDestination::SendBreakdownCounts selectUnsentSendBreakdown(
+        const QString &bundledPackId, const int limit = maxPhotosPerSync,
+        bool onlyBundledPack = true);
+
+private:
+    bool hasColumn(const QString &table, const QString &column);
+    static bool annotationsHavePackId; // set by initialize(); the column is added there
+    QSqlDatabase db;
+    QSqlError error;
+};
+
+#endif // SQLDATAMANAGER_H

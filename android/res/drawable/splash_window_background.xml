@@ -1,0 +1,13 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!--
+  Pre-Android 12 window background: splash_background with the launcher icon centred
+  (same asset as the home-screen icon / API 31+ window splash).
+-->
+<layer-list xmlns:android="http://schemas.android.com/apk/res/android">
+    <item android:drawable="@color/splash_background" />
+    <item
+        android:drawable="@mipmap/ic_launcher"
+        android:gravity="center"
+        android:width="192dp"
+        android:height="192dp" />
+</layer-list>

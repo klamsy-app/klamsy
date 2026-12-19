@@ -1,0 +1,16 @@
+#ifndef APPINFO_H
+#define APPINFO_H
+
+// Generated at configure time from CMake project() VERSION and the licence. The build id,
+// date and time are in buildstamp.h, written at every build.
+// Do not edit the generated copy in the build tree.
+
+namespace AppInfo {
+
+inline constexpr const char *version() { return "@APP_VERSION@"; }
+inline constexpr const char *license() { return "@APP_LICENSE@"; }
+inline constexpr const char *projectUrl() { return "@APP_PROJECT_URL@"; }
+
+} // namespace AppInfo
+
+#endif

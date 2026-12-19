@@ -1,0 +1,11 @@
+#!/bin/sh
+# Blocks a commit whose staged changes contain a secret, using the rules in .gitleaks.toml.
+# Enable once per clone: git config core.hooksPath .githooks
+
+if ! command -v gitleaks >/dev/null 2>&1; then
+    echo "pre-commit: gitleaks is not installed (https://github.com/gitleaks/gitleaks); commit blocked." >&2
+    echo "pre-commit: install it, or bypass this once with git commit --no-verify." >&2
+    exit 1
+fi
+
+exec gitleaks git --staged --redact --no-banner --config "$(git rev-parse --show-toplevel)/.gitleaks.toml"

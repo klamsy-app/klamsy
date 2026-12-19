@@ -1,0 +1,6 @@
+# Pins for packs/coco-demo/make_pack.py (CI cache key hashes this file).
+rfdetr[onnxexport]==1.2.1
+torch==2.8.0
+torchvision==0.23.0
+transformers>=4.40,<5
+onnxscript

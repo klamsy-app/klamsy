@@ -1,0 +1,245 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Klamsy bear tour</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link href="https://fonts.googleapis.com/css2?family=Nunito:wght@400;600;700;800&amp;display=swap" rel="stylesheet">
+<style>
+body{margin:0}
+a{color:#7A4E2D}a:hover{color:#2A1D14}
+</style>
+</helmet>
+<div style="width: 390px; height: 844px; position: relative; overflow: hidden; background: #120D0A; font-family: Nunito, system-ui, sans-serif; color: #FFF4E0">
+
+  <svg style="position: absolute; left: 0; top: 96px" width="390" height="560" viewBox="0 0 390 560" aria-hidden="true">
+    <rect width="390" height="560" fill="#8A9A8E"></rect>
+    <rect y="360" width="390" height="200" fill="#9C6F48"></rect><rect y="356" width="390" height="10" fill="#7E5636"></rect>
+    <ellipse cx="46" cy="262" rx="18" ry="34" fill="#3F7D4E"></ellipse><ellipse cx="74" cy="258" rx="18" ry="38" fill="#4E9460"></ellipse><ellipse cx="60" cy="244" rx="14" ry="30" fill="#3F7D4E"></ellipse>
+    <rect x="32" y="292" width="58" height="72" rx="8" fill="#C2694A"></rect>
+    <rect x="134" y="220" width="142" height="112" rx="8" fill="#2B2F36"></rect><rect x="142" y="228" width="126" height="94" rx="4" fill="#4A6FA5"></rect>
+    <path d="M118 354 L292 354 L280 334 L130 334 Z" fill="#C9CDD2"></path>
+    <rect x="302" y="298" width="46" height="58" rx="8" fill="#F4F1EA"></rect><circle cx="352" cy="324" r="12" fill="none" stroke="#F4F1EA" stroke-width="6"></circle>
+    <rect x="230" y="420" width="112" height="22" rx="3" fill="#3C6E9E"></rect><rect x="236" y="400" width="100" height="20" rx="3" fill="#C94F4F"></rect>
+    <ellipse cx="116" cy="444" rx="68" ry="36" fill="#E39B52"></ellipse><circle cx="62" cy="414" r="30" fill="#E39B52"></circle>
+    <path d="M40 396 L44 372 L60 388 Z M70 386 L84 370 L86 394 Z" fill="#E39B52"></path>
+    <path d="M178 452 Q206 430 196 404" fill="none" stroke="#E39B52" stroke-width="12" stroke-linecap="round"></path>
+  </svg>
+
+  <sc-if value="{{ showCamera }}" hint-placeholder-val="{{ true }}">
+    <div style="position: absolute; left: 0; right: 0; top: 0; height: 96px; display: flex; align-items: flex-end; justify-content: space-between; padding: 0 16px 12px; box-sizing: border-box">
+      <span style="width: 48px; height: 48px; display: flex; align-items: center; justify-content: center"><svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="#FFF4E0" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M13 2 4 14h7l-1 8 9-12h-7z"></path></svg></span>
+      <span style="display: flex; align-items: center; gap: 8px; height: 40px; padding: 0 16px; border-radius: 20px; background: rgba(255,244,224,.14); font-size: 14px; font-weight: 800">COCO · 80 classes</span>
+      <span style="width: 48px; height: 48px; display: flex; align-items: center; justify-content: center"><svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="#FFF4E0" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="3"></circle><path d="M19.4 15a1.7 1.7 0 0 0 .3 1.8l.1.1a2 2 0 1 1-2.8 2.8l-.1-.1a1.7 1.7 0 0 0-1.8-.3 1.7 1.7 0 0 0-1 1.5V21a2 2 0 1 1-4 0v-.1a1.7 1.7 0 0 0-1.1-1.5 1.7 1.7 0 0 0-1.8.3l-.1.1a2 2 0 1 1-2.8-2.8l.1-.1a1.7 1.7 0 0 0 .3-1.8 1.7 1.7 0 0 0-1.5-1H3a2 2 0 1 1 0-4h.1a1.7 1.7 0 0 0 1.5-1.1 1.7 1.7 0 0 0-.3-1.8l-.1-.1a2 2 0 1 1 2.8-2.8l.1.1a1.7 1.7 0 0 0 1.8.3h0a1.7 1.7 0 0 0 1-1.5V3a2 2 0 1 1 4 0v.1a1.7 1.7 0 0 0 1 1.5 1.7 1.7 0 0 0 1.8-.3l.1-.1a2 2 0 1 1 2.8 2.8l-.1.1a1.7 1.7 0 0 0-.3 1.8v0a1.7 1.7 0 0 0 1.5 1H21a2 2 0 1 1 0 4h-.1a1.7 1.7 0 0 0-1.5 1z"></path></svg></span>
+    </div>
+    <div style="position: absolute; left: 0; right: 0; top: 656px; bottom: 0; display: flex; align-items: center; justify-content: space-between; padding: 0 36px 24px; box-sizing: border-box">
+      <span style="width: 52px; height: 52px; border-radius: 14px; background: #9C6F48; border: 2px solid #FFF4E0"></span>
+      <span style="width: 80px; height: 80px; border-radius: 40px; border: 5px solid #FFF4E0; box-sizing: border-box; display: flex; align-items: center; justify-content: center"><span style="width: 60px; height: 60px; border-radius: 30px; background: #F2B544"></span></span>
+      <span style="width: 52px; height: 52px; border-radius: 26px; background: rgba(255,244,224,.14); display: flex; align-items: center; justify-content: center"><svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="#FFF4E0" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 12a9 9 0 0 1 15-6.7L21 8M21 3v5h-5M21 12a9 9 0 0 1-15 6.7L3 16M3 21v-5h5"></path></svg></span>
+    </div>
+  </sc-if>
+
+  <sc-if value="{{ showPreview }}" hint-placeholder-val="{{ false }}">
+    <div style="position: absolute; left: 0; right: 0; top: 0; height: 96px; display: flex; align-items: flex-end; justify-content: space-between; padding: 0 16px 12px; box-sizing: border-box">
+      <span style="width: 48px; height: 48px; display: flex; align-items: center; justify-content: center"><svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="#FFF4E0" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M15 18 9 12l6-6"></path></svg></span>
+      <span style="display: flex; align-items: center; gap: 8px; height: 40px; padding: 0 16px; border-radius: 20px; background: rgba(255,244,224,.14); font-size: 14px; font-weight: 800">COCO · 80 classes</span>
+      <span style="width: 48px; height: 48px; display: flex; align-items: center; justify-content: center"><svg width="24" height="24" viewBox="0 0 24 24" fill="#FFF4E0" aria-hidden="true"><circle cx="5" cy="12" r="2"></circle><circle cx="12" cy="12" r="2"></circle><circle cx="19" cy="12" r="2"></circle></svg></span>
+    </div>
+
+    <div style="position: absolute; left: 22px; top: 322px; width: 76px; height: 140px; border: 3px solid #3DDC97; border-radius: 6px; box-shadow: 0 0 0 1px rgba(0,0,0,.5)"></div>
+    <span style="position: absolute; left: 20px; top: 298px; background: #3DDC97; color: #1A120C; border-radius: 8px; padding: 2px 8px; font-size: 13px; font-weight: 800">plant</span>
+    <div style="position: absolute; left: 116px; top: 306px; width: 178px; height: 146px; border: 3px solid #4CC3FF; border-radius: 6px; box-shadow: 0 0 0 1px rgba(0,0,0,.5)"></div>
+    <span style="position: absolute; left: 114px; top: 282px; background: #4CC3FF; color: #1A120C; border-radius: 8px; padding: 2px 8px; font-size: 13px; font-weight: 800">laptop</span>
+    <div style="position: absolute; left: 298px; top: 386px; width: 62px; height: 68px; border: 3px solid #F2B544; border-radius: 6px; box-shadow: 0 0 0 1px rgba(0,0,0,.5)"></div>
+    <span style="position: absolute; left: 296px; top: 362px; background: #F2B544; color: #1A120C; border-radius: 8px; padding: 2px 8px; font-size: 13px; font-weight: 800">cup</span>
+    <div style="position: absolute; left: 24px; top: 468px; width: 160px; height: 112px; border: 3px solid #FF6B6B; border-radius: 6px; box-shadow: 0 0 0 1px rgba(0,0,0,.5)"></div>
+    <span style="position: absolute; left: 22px; top: 584px; background: #FF6B6B; color: #1A120C; border-radius: 8px; padding: 2px 8px; font-size: 13px; font-weight: 800">cat</span>
+    <sc-if value="{{ selected }}" hint-placeholder-val="{{ false }}">
+      <span style="position: absolute; left: 290px; top: 378px; width: 16px; height: 16px; border-radius: 8px; background: #FFF9EF; border: 3px solid #F2B544"></span>
+      <span style="position: absolute; left: 352px; top: 378px; width: 16px; height: 16px; border-radius: 8px; background: #FFF9EF; border: 3px solid #F2B544"></span>
+      <span style="position: absolute; left: 290px; top: 446px; width: 16px; height: 16px; border-radius: 8px; background: #FFF9EF; border: 3px solid #F2B544"></span>
+      <span style="position: absolute; left: 352px; top: 446px; width: 16px; height: 16px; border-radius: 8px; background: #FFF9EF; border: 3px solid #F2B544"></span>
+    </sc-if>
+
+    <div style="position: absolute; left: 0; right: 0; top: 656px; bottom: 0; display: flex; align-items: center; justify-content: space-between; gap: 4px; padding: 0 16px 24px; box-sizing: border-box">
+      <span style="display: flex; flex-direction: column; align-items: center; gap: 4px; width: 64px; font-size: 12px; font-weight: 700"><svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="#FFF4E0" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M4 8V4h4M16 4h4v4M20 16v4h-4M8 20H4v-4M12 9v6M9 12h6"></path></svg>Add box</span>
+      <span style="display: flex; flex-direction: column; align-items: center; gap: 4px; width: 64px; font-size: 12px; font-weight: 700"><svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="#FFF4E0" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M8 6h13M8 12h13M8 18h13M3 6h.01M3 12h.01M3 18h.01"></path></svg>Classes</span>
+      <span style="display: flex; flex-direction: column; align-items: center; gap: 4px; width: 64px; font-size: 12px; font-weight: 700"><svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="#FFF4E0" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20.6 13.4 13.4 20.6a2 2 0 0 1-2.8 0L3 13V3h10l7.6 7.6a2 2 0 0 1 0 2.8z"></path><circle cx="7.5" cy="7.5" r="1.5"></circle></svg>Labels</span>
+      <span style="display: flex; align-items: center; justify-content: center; gap: 8px; width: 112px; height: 52px; border-radius: 26px; background: #F2B544; color: #2A1D14; font-size: 15px; font-weight: 800"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="#2A1D14" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M22 2 11 13M22 2l-7 20-4-9-9-4z"></path></svg>Send</span>
+    </div>
+  </sc-if>
+
+  <sc-if value="{{ hasHighlight }}" hint-placeholder-val="{{ false }}">
+    <div style="position: absolute; left: {{hlX}}px; top: {{hlY}}px; width: {{hlW}}px; height: {{hlH}}px; border: 3px solid #F2B544; border-radius: 22px; box-sizing: border-box; box-shadow: 0 0 0 2000px rgba(18,13,10,.66)"></div>
+  </sc-if>
+  <sc-if value="{{ noHighlight }}" hint-placeholder-val="{{ true }}">
+    <div style="position: absolute; inset: 0; background: rgba(18,13,10,.66)"></div>
+  </sc-if>
+
+  <div style="position: absolute; left: 16px; right: 16px; top: {{cardTop}}px; background: #FFF9EF; color: #2A1D14; border-radius: 28px; padding: 20px; box-sizing: border-box; display: flex; flex-direction: column; gap: 14px; box-shadow: 0 12px 32px rgba(0,0,0,.35)">
+    <div style="display: flex; gap: 14px; align-items: center">
+      <div style="width: 96px; height: 115px; flex-shrink: 0">
+        <sc-if value="{{ p0 }}" hint-placeholder-val="{{ true }}">
+          <svg width="96" height="115" viewBox="0 0 200 240" role="img" aria-label="Bear waving hello">
+            <ellipse cx="76" cy="222" rx="18" ry="11" fill="#5E3A20"></ellipse><ellipse cx="124" cy="222" rx="18" ry="11" fill="#5E3A20"></ellipse>
+        <ellipse cx="56" cy="176" rx="13" ry="26" fill="#8A5A36" transform="rotate(18 56 176)"></ellipse><ellipse cx="150" cy="126" rx="13" ry="28" fill="#8A5A36" transform="rotate(35 150 126)"></ellipse>
+        <ellipse cx="100" cy="176" rx="44" ry="46" fill="#8A5A36"></ellipse><ellipse cx="100" cy="184" rx="27" ry="30" fill="#A26F46"></ellipse>
+        <circle cx="162" cy="104" r="13" fill="#5E3A20"></circle>
+        <circle cx="66" cy="48" r="16" fill="#5E3A20"></circle><circle cx="134" cy="48" r="16" fill="#5E3A20"></circle><circle cx="100" cy="90" r="46" fill="#8A5A36"></circle>
+        <circle cx="81" cy="84" r="14" fill="#DFF3FF" stroke="#2A1D14" stroke-width="5"></circle><circle cx="119" cy="84" r="14" fill="#DFF3FF" stroke="#2A1D14" stroke-width="5"></circle><path d="M95 84 H105" stroke="#2A1D14" stroke-width="5" stroke-linecap="round"></path>
+        <circle cx="83" cy="86" r="4" fill="#2A1D14"></circle><circle cx="121" cy="86" r="4" fill="#2A1D14"></circle>
+        <path d="M93 102 H107 L100 110 Z" fill="#2A1D14"></path><path d="M93 116 Q100 121 107 116" fill="none" stroke="#2A1D14" stroke-width="3" stroke-linecap="round"></path>
+          </svg>
+        </sc-if>
+        <sc-if value="{{ p1 }}" hint-placeholder-val="{{ false }}">
+          <svg width="96" height="115" viewBox="0 0 200 240" role="img" aria-label="Bear holding a camera">
+            <ellipse cx="76" cy="222" rx="18" ry="11" fill="#5E3A20"></ellipse><ellipse cx="124" cy="222" rx="18" ry="11" fill="#5E3A20"></ellipse>
+        <ellipse cx="100" cy="176" rx="44" ry="46" fill="#8A5A36"></ellipse><ellipse cx="100" cy="184" rx="27" ry="30" fill="#A26F46"></ellipse>
+        <ellipse cx="70" cy="172" rx="13" ry="24" fill="#8A5A36" transform="rotate(-40 70 172)"></ellipse><ellipse cx="130" cy="172" rx="13" ry="24" fill="#8A5A36" transform="rotate(40 130 172)"></ellipse>
+        <rect x="66" y="150" width="68" height="44" rx="10" fill="#2A1D14"></rect><rect x="78" y="143" width="20" height="10" rx="3" fill="#2A1D14"></rect>
+        <circle cx="100" cy="172" r="13" fill="#4CC3FF" stroke="#FFF4E0" stroke-width="4"></circle><circle cx="123" cy="160" r="3" fill="#F2B544"></circle>
+        <circle cx="66" cy="182" r="11" fill="#5E3A20"></circle><circle cx="134" cy="182" r="11" fill="#5E3A20"></circle>
+        <circle cx="66" cy="48" r="16" fill="#5E3A20"></circle><circle cx="134" cy="48" r="16" fill="#5E3A20"></circle><circle cx="100" cy="90" r="46" fill="#8A5A36"></circle>
+        <circle cx="81" cy="84" r="14" fill="#DFF3FF" stroke="#2A1D14" stroke-width="5"></circle><circle cx="119" cy="84" r="14" fill="#DFF3FF" stroke="#2A1D14" stroke-width="5"></circle><path d="M95 84 H105" stroke="#2A1D14" stroke-width="5" stroke-linecap="round"></path>
+        <circle cx="83" cy="86" r="4" fill="#2A1D14"></circle><path d="M114 86 H124" stroke="#2A1D14" stroke-width="4" stroke-linecap="round"></path>
+        <path d="M93 102 H107 L100 110 Z" fill="#2A1D14"></path>
+          </svg>
+        </sc-if>
+        <sc-if value="{{ p2 }}" hint-placeholder-val="{{ false }}">
+          <svg width="96" height="115" viewBox="0 0 200 240" role="img" aria-label="Bear drawing a box corner">
+            <path d="M150 116 V94 H172" fill="none" stroke="#F2B544" stroke-width="9" stroke-linecap="round" stroke-linejoin="round"></path>
+        <ellipse cx="76" cy="222" rx="18" ry="11" fill="#5E3A20"></ellipse><ellipse cx="124" cy="222" rx="18" ry="11" fill="#5E3A20"></ellipse>
+        <ellipse cx="56" cy="176" rx="13" ry="26" fill="#8A5A36" transform="rotate(18 56 176)"></ellipse><ellipse cx="146" cy="150" rx="13" ry="28" fill="#8A5A36" transform="rotate(55 146 150)"></ellipse>
+        <ellipse cx="100" cy="176" rx="44" ry="46" fill="#8A5A36"></ellipse><ellipse cx="100" cy="184" rx="27" ry="30" fill="#A26F46"></ellipse>
+        <circle cx="166" cy="134" r="12" fill="#5E3A20"></circle>
+        <circle cx="66" cy="48" r="16" fill="#5E3A20"></circle><circle cx="134" cy="48" r="16" fill="#5E3A20"></circle><circle cx="100" cy="90" r="46" fill="#8A5A36"></circle>
+        <circle cx="81" cy="84" r="14" fill="#DFF3FF" stroke="#2A1D14" stroke-width="5"></circle><circle cx="119" cy="84" r="14" fill="#DFF3FF" stroke="#2A1D14" stroke-width="5"></circle><path d="M95 84 H105" stroke="#2A1D14" stroke-width="5" stroke-linecap="round"></path>
+        <circle cx="86" cy="83" r="4" fill="#2A1D14"></circle><circle cx="124" cy="83" r="4" fill="#2A1D14"></circle>
+        <path d="M93 102 H107 L100 110 Z" fill="#2A1D14"></path>
+          </svg>
+        </sc-if>
+        <sc-if value="{{ p3 }}" hint-placeholder-val="{{ false }}">
+          <svg width="96" height="115" viewBox="0 0 200 240" role="img" aria-label="Sheepish bear with an eraser">
+            <ellipse cx="76" cy="222" rx="18" ry="11" fill="#5E3A20"></ellipse><ellipse cx="124" cy="222" rx="18" ry="11" fill="#5E3A20"></ellipse>
+        <ellipse cx="62" cy="174" rx="13" ry="24" fill="#8A5A36" transform="rotate(-10 62 174)"></ellipse>
+        <ellipse cx="100" cy="176" rx="44" ry="46" fill="#8A5A36"></ellipse><ellipse cx="100" cy="184" rx="27" ry="30" fill="#A26F46"></ellipse>
+        <ellipse cx="134" cy="168" rx="13" ry="24" fill="#8A5A36" transform="rotate(30 134 168)"></ellipse>
+        <rect x="128" y="146" width="32" height="18" rx="5" fill="#F472B6" stroke="#2A1D14" stroke-width="2" transform="rotate(-20 144 155)"></rect><circle cx="128" cy="162" r="11" fill="#5E3A20"></circle>
+        <circle cx="66" cy="48" r="16" fill="#5E3A20"></circle><circle cx="134" cy="48" r="16" fill="#5E3A20"></circle><circle cx="100" cy="90" r="46" fill="#8A5A36"></circle>
+        <path d="M68 66 L84 62 M132 66 L116 62" stroke="#2A1D14" stroke-width="4" stroke-linecap="round"></path>
+        <circle cx="81" cy="84" r="14" fill="#DFF3FF" stroke="#2A1D14" stroke-width="5"></circle><circle cx="119" cy="84" r="14" fill="#DFF3FF" stroke="#2A1D14" stroke-width="5"></circle><path d="M95 84 H105" stroke="#2A1D14" stroke-width="5" stroke-linecap="round"></path>
+        <circle cx="81" cy="88" r="4" fill="#2A1D14"></circle><circle cx="119" cy="88" r="4" fill="#2A1D14"></circle>
+        <circle cx="66" cy="104" r="6" fill="#E58C7C"></circle><circle cx="134" cy="104" r="6" fill="#E58C7C"></circle>
+        <path d="M93 102 H107 L100 110 Z" fill="#2A1D14"></path><path d="M94 118 Q100 114 106 118" fill="none" stroke="#2A1D14" stroke-width="3" stroke-linecap="round"></path>
+          </svg>
+        </sc-if>
+        <sc-if value="{{ p4 }}" hint-placeholder-val="{{ false }}">
+          <svg width="96" height="115" viewBox="0 0 200 240" role="img" aria-label="Bear with a backpack">
+            <rect x="112" y="130" width="62" height="72" rx="16" fill="#F2B544"></rect><rect x="126" y="150" width="38" height="20" rx="6" fill="#D99A22"></rect>
+        <ellipse cx="76" cy="222" rx="18" ry="11" fill="#5E3A20"></ellipse><ellipse cx="124" cy="222" rx="18" ry="11" fill="#5E3A20"></ellipse>
+        <ellipse cx="56" cy="176" rx="13" ry="26" fill="#8A5A36" transform="rotate(18 56 176)"></ellipse>
+        <ellipse cx="100" cy="176" rx="44" ry="46" fill="#8A5A36"></ellipse><ellipse cx="100" cy="184" rx="27" ry="30" fill="#A26F46"></ellipse>
+        <path d="M122 138 C 116 168, 116 190, 120 214" stroke="#2A1D14" stroke-width="6" fill="none" stroke-linecap="round"></path>
+        <ellipse cx="144" cy="176" rx="13" ry="26" fill="#8A5A36" transform="rotate(-18 144 176)"></ellipse>
+        <circle cx="66" cy="48" r="16" fill="#5E3A20"></circle><circle cx="134" cy="48" r="16" fill="#5E3A20"></circle><circle cx="100" cy="90" r="46" fill="#8A5A36"></circle>
+        <circle cx="81" cy="84" r="14" fill="#DFF3FF" stroke="#2A1D14" stroke-width="5"></circle><circle cx="119" cy="84" r="14" fill="#DFF3FF" stroke="#2A1D14" stroke-width="5"></circle><path d="M95 84 H105" stroke="#2A1D14" stroke-width="5" stroke-linecap="round"></path>
+        <circle cx="83" cy="86" r="4" fill="#2A1D14"></circle><circle cx="121" cy="86" r="4" fill="#2A1D14"></circle>
+        <path d="M93 102 H107 L100 110 Z" fill="#2A1D14"></path><path d="M93 116 Q100 121 107 116" fill="none" stroke="#2A1D14" stroke-width="3" stroke-linecap="round"></path>
+          </svg>
+        </sc-if>
+        <sc-if value="{{ p5 }}" hint-placeholder-val="{{ false }}">
+          <svg width="96" height="115" viewBox="0 0 200 240" role="img" aria-label="Bear carrying a parcel">
+            <ellipse cx="76" cy="222" rx="18" ry="11" fill="#5E3A20"></ellipse><ellipse cx="124" cy="222" rx="18" ry="11" fill="#5E3A20"></ellipse>
+        <ellipse cx="58" cy="172" rx="13" ry="24" fill="#8A5A36" transform="rotate(10 58 172)"></ellipse><ellipse cx="142" cy="172" rx="13" ry="24" fill="#8A5A36" transform="rotate(-10 142 172)"></ellipse>
+        <ellipse cx="100" cy="176" rx="44" ry="46" fill="#8A5A36"></ellipse>
+        <rect x="62" y="150" width="76" height="56" rx="6" fill="#E8C9A0" stroke="#5E3A20" stroke-width="4"></rect><rect x="94" y="150" width="12" height="56" fill="#F2B544"></rect>
+        <circle cx="62" cy="178" r="12" fill="#5E3A20"></circle><circle cx="138" cy="178" r="12" fill="#5E3A20"></circle>
+        <circle cx="66" cy="48" r="16" fill="#5E3A20"></circle><circle cx="134" cy="48" r="16" fill="#5E3A20"></circle><circle cx="100" cy="90" r="46" fill="#8A5A36"></circle>
+        <circle cx="81" cy="84" r="14" fill="#DFF3FF" stroke="#2A1D14" stroke-width="5"></circle><circle cx="119" cy="84" r="14" fill="#DFF3FF" stroke="#2A1D14" stroke-width="5"></circle><path d="M95 84 H105" stroke="#2A1D14" stroke-width="5" stroke-linecap="round"></path>
+        <circle cx="83" cy="86" r="4" fill="#2A1D14"></circle><circle cx="121" cy="86" r="4" fill="#2A1D14"></circle>
+        <path d="M93 102 H107 L100 110 Z" fill="#2A1D14"></path><path d="M93 116 Q100 121 107 116" fill="none" stroke="#2A1D14" stroke-width="3" stroke-linecap="round"></path>
+          </svg>
+        </sc-if>
+        <sc-if value="{{ p6 }}" hint-placeholder-val="{{ false }}">
+          <svg width="96" height="115" viewBox="0 0 200 240" role="img" aria-label="Bear celebrating">
+            <path d="M22 62 V48 H36 M178 62 V48 H164" fill="none" stroke="#F2B544" stroke-width="7" stroke-linecap="round" stroke-linejoin="round"></path>
+        <ellipse cx="76" cy="222" rx="18" ry="11" fill="#5E3A20"></ellipse><ellipse cx="124" cy="222" rx="18" ry="11" fill="#5E3A20"></ellipse>
+        <ellipse cx="50" cy="128" rx="13" ry="28" fill="#8A5A36" transform="rotate(-35 50 128)"></ellipse><ellipse cx="150" cy="128" rx="13" ry="28" fill="#8A5A36" transform="rotate(35 150 128)"></ellipse>
+        <ellipse cx="100" cy="176" rx="44" ry="46" fill="#8A5A36"></ellipse><ellipse cx="100" cy="184" rx="27" ry="30" fill="#A26F46"></ellipse>
+        <circle cx="38" cy="106" r="13" fill="#5E3A20"></circle><circle cx="162" cy="106" r="13" fill="#5E3A20"></circle>
+        <circle cx="66" cy="48" r="16" fill="#5E3A20"></circle><circle cx="134" cy="48" r="16" fill="#5E3A20"></circle><circle cx="100" cy="90" r="46" fill="#8A5A36"></circle>
+        <circle cx="81" cy="84" r="14" fill="#DFF3FF" stroke="#2A1D14" stroke-width="5"></circle><circle cx="119" cy="84" r="14" fill="#DFF3FF" stroke="#2A1D14" stroke-width="5"></circle><path d="M95 84 H105" stroke="#2A1D14" stroke-width="5" stroke-linecap="round"></path>
+        <path d="M75 87 Q81 80 87 87 M113 87 Q119 80 125 87" fill="none" stroke="#2A1D14" stroke-width="3.5" stroke-linecap="round"></path>
+        <path d="M93 102 H107 L100 110 Z" fill="#2A1D14"></path><path d="M91 115 Q100 126 109 115" fill="#2A1D14" stroke="#2A1D14" stroke-width="2" stroke-linejoin="round"></path>
+          </svg>
+        </sc-if>
+      </div>
+      <div style="display: flex; flex-direction: column; gap: 6px; min-width: 0">
+        <h2 style="margin: 0; font-size: 21px; font-weight: 800; line-height: 1.2">{{title}}</h2>
+        <p style="margin: 0; font-size: 15px; line-height: 1.45; color: #4F3B2E">{{body}}</p>
+      </div>
+    </div>
+    <div style="display: flex; align-items: center; justify-content: space-between; gap: 8px">
+      <div style="display: flex; gap: 6px" aria-label="{{progressLabel}}">
+        <sc-for list="{{ dots }}" as="d" hint-placeholder-count="7">
+          <sc-if value="{{ d.on }}" hint-placeholder-val="{{ false }}"><span style="width: 18px; height: 8px; border-radius: 4px; background: #7A4E2D"></span></sc-if>
+          <sc-if value="{{ d.off }}" hint-placeholder-val="{{ true }}"><span style="width: 8px; height: 8px; border-radius: 4px; background: #E9DCC6"></span></sc-if>
+        </sc-for>
+      </div>
+      <button onClick="{{ toggleLang }}" style="height: 32px; padding: 0 10px; border: 1.5px solid #E9DCC6; border-radius: 16px; background: transparent; font-family: Nunito, sans-serif; font-size: 12px; font-weight: 800; color: #6B5446">{{langLabel}}</button>
+    </div>
+    <div style="display: flex; gap: 10px">
+      <button onClick="{{ skip }}" style="flex: 1; height: 48px; border: 0; border-radius: 14px; background: #FFF4E0; color: #2A1D14; font-family: Nunito, sans-serif; font-size: 15px; font-weight: 700">{{skipLabel}}</button>
+      <button onClick="{{ next }}" style="flex: 1.4; height: 48px; border: 0; border-radius: 14px; background: #7A4E2D; color: #FFF9EF; font-family: Nunito, sans-serif; font-size: 15px; font-weight: 800">{{nextLabel}}</button>
+    </div>
+  </div>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":390,"height":844}}'>
+class Component extends DCLogic {
+  constructor(props) {
+    super(props);
+    this.state = { step: 0, uk: false };
+  }
+  renderVals() {
+    var steps = [
+      { t: "Hi, I'm Klamsy", b: "I find things in photos. I work offline, and you don't need an account.", tu: "Привіт, я Klamsy", bu: "Я знаходжу речі на фото. Працюю без інтернету, обліковий запис не потрібен.", hl: null, card: 300, cam: true },
+      { t: "Take a photo", b: "Press here, or open a photo from your gallery.", tu: "Зробіть фото", bu: "Натисніть тут або відкрийте фото з галереї.", hl: [146, 702, 98, 98], card: 150, cam: true },
+      { t: "I draw the boxes", b: "Each thing I recognise gets a box and a name.", tu: "Я малюю рамки", bu: "Кожна річ, яку я впізнаю, отримує рамку й назву.", hl: [284, 352, 90, 116], card: 100, cam: false },
+      { t: "I'm a bit clumsy", b: "Drag a corner to fix a box, or add your own.", tu: "Я трохи незграбний", bu: "Потягніть за кут, щоб виправити рамку, або додайте свою.", hl: [280, 368, 98, 104], card: 100, cam: false, sel: true },
+      { t: "Teach me new things", b: "Add a model pack to recognise birds, plants or your own classes.", tu: "Навчіть мене нового", bu: "Додайте пакет моделі, щоб розпізнавати птахів, рослини чи власні класи.", hl: [92, 40, 206, 56], card: 470, cam: false },
+      { t: "Share your work", b: "Export as YOLO or COCO, or send photos to your server or Roboflow.", tu: "Діліться роботою", bu: "Експортуйте у YOLO чи COCO або надішліть фото на свій сервер чи в Roboflow.", hl: [256, 704, 124, 72], card: 150, cam: false },
+      { t: "You're ready!", b: "You can replay this tour any time in Settings.", tu: "Усе готово!", bu: "Цей тур можна повторити в Налаштуваннях.", hl: null, card: 300, cam: false }
+    ];
+    var step = this.state.step;
+    var uk = this.state.uk;
+    var s = steps[step];
+    var last = step === steps.length - 1;
+    var dots = steps.map(function (x, i) { return { on: i === step, off: i !== step }; });
+    var self = this;
+    return {
+      title: uk ? s.tu : s.t,
+      body: uk ? s.bu : s.b,
+      p0: step === 0, p1: step === 1, p2: step === 2, p3: step === 3, p4: step === 4, p5: step === 5, p6: step === 6,
+      showCamera: s.cam, showPreview: !s.cam, selected: !!s.sel,
+      hasHighlight: !!s.hl, noHighlight: !s.hl,
+      hlX: s.hl ? s.hl[0] : 0, hlY: s.hl ? s.hl[1] : 0, hlW: s.hl ? s.hl[2] : 0, hlH: s.hl ? s.hl[3] : 0,
+      cardTop: s.card,
+      dots: dots,
+      progressLabel: (uk ? "Крок " : "Step ") + (step + 1) + " / " + steps.length,
+      langLabel: uk ? "EN" : "УКР",
+      skipLabel: last ? (uk ? "Спочатку" : "Replay") : (uk ? "Пропустити" : "Skip"),
+      nextLabel: last ? (uk ? "Почати" : "Start") : (uk ? "Далі" : "Next"),
+      toggleLang: function () { self.setState({ uk: !uk }); },
+      skip: function () { self.setState({ step: last ? 0 : steps.length - 1 }); },
+      next: function () { self.setState({ step: last ? 0 : step + 1 }); }
+    };
+  }
+}
+</script>
+</body>
+</html>

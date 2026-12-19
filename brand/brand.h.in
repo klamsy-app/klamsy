@@ -1,0 +1,30 @@
+#ifndef BRAND_H
+#define BRAND_H
+
+// Generated from brand/<name>/brand.cmake at configure time. Do not edit.
+// Slash form of the shared Java package (JNI class path prefix).
+#define BRAND_JAVA_PACKAGE_PATH "@BRAND_JAVA_PACKAGE_PATH@"
+
+namespace Brand {
+
+// QCoreApplication name: settings and app-data paths depend on it.
+inline constexpr const char *appName() { return "@BRAND_APP_NAME@"; }
+// Product name people see.
+inline constexpr const char *displayName() { return "@BRAND_DISPLAY_NAME@"; }
+inline constexpr const char *applicationId() { return "@BRAND_APPLICATION_ID@"; }
+inline constexpr const char *galleryFolder() { return "@BRAND_GALLERY_FOLDER@"; }
+inline constexpr const char *databaseTag() { return "@BRAND_DATABASE_TAG@"; }
+inline constexpr const char *databaseFile() { return "@BRAND_DATABASE_FILE@"; }
+inline constexpr const char *settingsGroup() { return "@BRAND_SETTINGS_GROUP@"; }
+inline constexpr const char *translationsBaseName() { return "@BRAND_TRANSLATIONS_BASENAME@"; }
+inline constexpr const char *organizationName() { return "@BRAND_ORGANIZATION_NAME@"; }
+inline constexpr const char *javaPackage() { return "@BRAND_JAVA_PACKAGE@"; }
+inline constexpr const char *javaPackagePath() { return BRAND_JAVA_PACKAGE_PATH; }
+inline constexpr const char *profile() { return "@BRAND_PROFILE@"; }
+// Empty when the brand has no ${BRAND_DIR}/qml/ResultsPanel.qml; otherwise the
+// module-relative URL Main.qml loads in a Loader.
+inline constexpr const char *resultsPanelUrl() { return "@BRAND_RESULTS_PANEL_URL@"; }
+
+} // namespace Brand
+
+#endif

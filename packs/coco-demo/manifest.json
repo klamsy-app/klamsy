@@ -1,0 +1,12 @@
+{
+    "id": "coco-demo",
+    "name": "Everyday objects (COCO)",
+    "version": "1",
+    "task": "detect",
+    "format": "rfdetr",
+    "model": "model.onnx",
+    "input": { "width": 384, "height": 384 },
+    "thresholds": { "confidence": 0.5 },
+    "labels": "labels.json",
+    "notice": "Demo model: recognises 80 everyday objects. Check every result yourself."
+}

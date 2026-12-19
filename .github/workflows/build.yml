@@ -1,0 +1,435 @@
+# Public CI: desktop packages + unsigned Android APK on tag push or manual run.
+# No repository secrets — unsigned / ad-hoc only. Not run in this maintainer session.
+name: build
+
+"on":
+  push:
+    tags:
+      - "v*"
+  workflow_dispatch:
+
+# The jobs only read the code and upload build artifacts; the token can change nothing.
+permissions:
+  contents: read
+
+concurrency:
+  group: build-${{ github.ref }}
+  cancel-in-progress: true
+
+env:
+  QT_VERSION: "6.7.3"
+
+jobs:
+  linux-appimage:
+    name: Linux AppImage
+    runs-on: ubuntu-22.04
+    # Manual runs only. A v* tag builds Windows and Android; this job does not yet build the COCO pack.
+    if: github.event_name == 'workflow_dispatch'
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+
+      - name: Install build dependencies
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y \
+            build-essential cmake ninja-build libgl1-mesa-dev \
+            libxkbcommon-dev libxcb-cursor0 libxcb-xinerama0 \
+            libfontconfig1 libdbus-1-3 wget
+
+      - name: Install Qt
+        uses: jurplel/install-qt-action@b344308e4483fc892e0d27b3cd1b173ebdd95f06 # v4.5.0
+        with:
+          version: ${{ env.QT_VERSION }}
+          host: linux
+          target: desktop
+          arch: linux_gcc_64
+          modules: qtmultimedia qtsvg
+          cache: true
+
+      - name: Configure and build Klamsy
+        run: |
+          cmake -B build-klamsy -S . -G Ninja \
+            -DCMAKE_PREFIX_PATH="${QT_ROOT_DIR}" \
+            -DCMAKE_BUILD_TYPE=Release \
+            -DBRAND_DIR=brand/klamsy
+          cmake --build build-klamsy --parallel
+
+      - name: Package AppImage
+        run: |
+          set -euo pipefail
+          if [[ ! -f build-klamsy/bin/pack/manifest.json || ! -f build-klamsy/bin/pack/model.onnx ]]; then
+            echo "error: COCO pack missing at build-klamsy/bin/pack (need manifest.json and model.onnx)." >&2
+            echo "This job does not build the pack and will not ship an AppImage without one." >&2
+            echo "Release attaches the Windows zip and the APK only until Linux builds a real pack." >&2
+            exit 1
+          fi
+          wget -q -O linuxdeploy-x86_64.AppImage \
+            https://github.com/linuxdeploy/linuxdeploy/releases/download/1-alpha-20251107-1/linuxdeploy-x86_64.AppImage
+          wget -q -O linuxdeploy-plugin-qt-x86_64.AppImage \
+            https://github.com/linuxdeploy/linuxdeploy-plugin-qt/releases/download/1-alpha-20250213-1/linuxdeploy-plugin-qt-x86_64.AppImage
+          echo "c20cd71e3a4e3b80c3483cef793cda3f4e990aca14014d23c544ca3ce1270b4d  linuxdeploy-x86_64.AppImage" | sha256sum -c
+          echo "15106be885c1c48a021198e7e1e9a48ce9d02a86dd0a1848f00bdbf3c1c92724  linuxdeploy-plugin-qt-x86_64.AppImage" | sha256sum -c
+          chmod +x linuxdeploy-x86_64.AppImage linuxdeploy-plugin-qt-x86_64.AppImage
+          mkdir -p AppDir/usr/bin AppDir/usr/share/applications AppDir/usr/share/icons/hicolor/256x256/apps
+          cp build-klamsy/bin/klamsy AppDir/usr/bin/
+          cp -R build-klamsy/bin/pack AppDir/usr/bin/pack
+          printf '%s\n' \
+            '[Desktop Entry]' \
+            'Type=Application' \
+            'Name=Klamsy' \
+            'Exec=klamsy' \
+            'Icon=klamsy' \
+            'Categories=Graphics;' \
+            > AppDir/usr/share/applications/klamsy.desktop
+          python3 - <<'PY'
+          from pathlib import Path
+          # Minimal valid 1x1 PNG (placeholder launcher glyph for AppImage).
+          Path("AppDir/usr/share/icons/hicolor/256x256/apps/klamsy.png").write_bytes(
+              bytes.fromhex(
+                  "89504e470d0a1a0a0000000d49484452000000010000000108060000001f15c489"
+                  "0000000a49444154789c63000100000500010d0a2db40000000049454e44ae426082"
+              )
+          )
+          PY
+          export QML_SOURCES_PATHS="${GITHUB_WORKSPACE}/qml"
+          ./linuxdeploy-x86_64.AppImage --appdir AppDir --plugin qt --output appimage
+          mkdir -p dist
+          shopt -s nullglob
+          imgs=(*.AppImage)
+          mv "${imgs[0]}" dist/klamsy-x86_64.AppImage
+
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
+        with:
+          name: klamsy-linux-appimage
+          path: dist/klamsy-x86_64.AppImage
+
+  windows-zip:
+    name: Windows zip
+    runs-on: windows-2022
+    timeout-minutes: 180
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+
+      - name: Install Ninja
+        shell: bash
+        run: choco install ninja -y --no-progress
+
+      - name: Install Qt
+        uses: jurplel/install-qt-action@b344308e4483fc892e0d27b3cd1b173ebdd95f06 # v4.5.0
+        with:
+          version: ${{ env.QT_VERSION }}
+          host: windows
+          target: desktop
+          arch: win64_msvc2019_64
+          modules: qtmultimedia qtsvg
+          cache: true
+
+      # Desktop ONNX Runtime: cmake/OnnxRuntimeDesktop.cmake downloads this NuGet when
+      # ONNXRUNTIME_ROOT is empty. Pin and verify here so the Windows zip job always uses
+      # the same 1.16.3 package the desktop build expects.
+      - name: Download ONNX Runtime 1.16.3
+        shell: bash
+        run: |
+          set -euo pipefail
+          VER=1.16.3
+          SHA=84d247f3650fa15c00a4568a80f304050e1da4dca540bbe6d17493da8350242a
+          ROOT="${GITHUB_WORKSPACE}/_ci/onnxruntime-win-x64-${VER}"
+          PKG="${RUNNER_TEMP}/microsoft.ml.onnxruntime.${VER}.nupkg"
+          UNPACK="${RUNNER_TEMP}/onnxruntime-nupkg-${VER}"
+          curl -fsSL -o "$PKG" \
+            "https://api.nuget.org/v3-flatcontainer/microsoft.ml.onnxruntime/${VER}/microsoft.ml.onnxruntime.${VER}.nupkg"
+          python -c "import hashlib,sys; h=hashlib.sha256(open(sys.argv[1],'rb').read()).hexdigest(); assert h==sys.argv[2], (h, sys.argv[2])" "$PKG" "$SHA"
+          rm -rf "$UNPACK" "$ROOT"
+          mkdir -p "$UNPACK" "$ROOT"
+          python -c "import zipfile,sys; zipfile.ZipFile(sys.argv[1]).extractall(sys.argv[2])" "$PKG" "$UNPACK"
+          mv "$UNPACK/build/native/include" "$ROOT/include"
+          mv "$UNPACK/runtimes/win-x64/native" "$ROOT/lib"
+          # Same license files cmake/OnnxRuntimeDesktop.cmake keeps next to include/ and lib/.
+          cp "$UNPACK/LICENSE" "$ROOT/LICENSE"
+          cp "$UNPACK/ThirdPartyNotices.txt" "$ROOT/ThirdPartyNotices.txt"
+          test -f "$ROOT/lib/onnxruntime.dll"
+          test -f "$ROOT/LICENSE"
+          test -f "$ROOT/ThirdPartyNotices.txt"
+          echo "ONNXRUNTIME_ROOT=${ROOT}" >> "$GITHUB_ENV"
+
+      # Built-in pack is gitignored under brand/*/packs/. CMake copies brand/klamsy/packs
+      # to build-klamsy/bin/pack when packs/manifest.json exists (see BUILDING.md).
+      - name: Cache COCO pack
+        id: coco-pack
+        uses: actions/cache@0057852bfaa89a56745cba8c7296529d2fc39830 # v4
+        with:
+          path: brand/klamsy/packs
+          key: coco-pack-${{ hashFiles('packs/coco-demo/make_pack.py', 'packs/coco-demo/manifest.json', 'packs/coco-demo/labels.json', 'packs/coco-demo/requirements.txt') }}
+
+      - uses: actions/setup-python@a26af69be951a213d495a4c3e4e4022e16d87065 # v5
+        if: steps.coco-pack.outputs.cache-hit != 'true'
+        with:
+          python-version: "3.12"
+
+      - name: Build COCO pack
+        if: steps.coco-pack.outputs.cache-hit != 'true'
+        shell: bash
+        run: |
+          set -euo pipefail
+          python -m venv "${RUNNER_TEMP}/venv-coco"
+          # Git Bash on windows-2022: venv scripts live under Scripts/.
+          # shellcheck disable=SC1091
+          source "${RUNNER_TEMP}/venv-coco/Scripts/activate"
+          pip install -q --upgrade pip
+          pip install -q -r packs/coco-demo/requirements.txt
+          python packs/coco-demo/make_pack.py brand/klamsy/packs --force
+
+      - name: Require COCO pack before configure
+        shell: bash
+        run: |
+          set -euo pipefail
+          if [[ ! -f brand/klamsy/packs/manifest.json || ! -f brand/klamsy/packs/model.onnx ]]; then
+            echo "error: COCO pack missing at brand/klamsy/packs (need manifest.json and model.onnx)." >&2
+            echo "Build it with: python packs/coco-demo/make_pack.py brand/klamsy/packs --force" >&2
+            echo "CMake copies that folder to build-klamsy/bin/pack; the zip job refuses to ship without it." >&2
+            exit 1
+          fi
+
+      - name: Configure and build Klamsy
+        shell: cmd
+        run: |
+          call "C:\Program Files\Microsoft Visual Studio\2022\Enterprise\VC\Auxiliary\Build\vcvars64.bat"
+          cmake -B build-klamsy -S . -G Ninja -DCMAKE_PREFIX_PATH=%QT_ROOT_DIR% -DCMAKE_BUILD_TYPE=Release -DBRAND_DIR=brand/klamsy -DONNXRUNTIME_ROOT=%ONNXRUNTIME_ROOT%
+          cmake --build build-klamsy --parallel
+
+      - name: Set zip name
+        id: zipmeta
+        shell: bash
+        run: |
+          # Artifact name has no .zip suffix — upload-artifact@v4 wraps the file again.
+          if [[ "${GITHUB_REF_TYPE}" == "tag" ]]; then
+            echo "zip=klamsy-windows-${GITHUB_REF_NAME}.zip" >> "$GITHUB_OUTPUT"
+            echo "artifact=klamsy-windows-${GITHUB_REF_NAME}" >> "$GITHUB_OUTPUT"
+          else
+            echo "zip=klamsy-windows.zip" >> "$GITHUB_OUTPUT"
+            echo "artifact=klamsy-windows" >> "$GITHUB_OUTPUT"
+          fi
+
+      - name: windeployqt, smoke, and zip
+        shell: bash
+        run: |
+          set -euo pipefail
+          DEST=dist/klamsy-windows
+          BIN=build-klamsy/bin
+          mkdir -p "$DEST"
+          if [[ -f "$BIN/klamsy.exe" ]]; then
+            EXE="$BIN/klamsy.exe"
+          elif [[ -f "$BIN/Release/klamsy.exe" ]]; then
+            EXE="$BIN/Release/klamsy.exe"
+            BIN="$BIN/Release"
+          else
+            echo "error: klamsy.exe not found under build-klamsy/bin" >&2
+            exit 1
+          fi
+          cp "$EXE" "$DEST/"
+          # CMake POST_BUILD copies onnxruntime.dll next to the exe; ship every DLL from that folder.
+          shopt -s nullglob
+          dlls=("$BIN"/*.dll)
+          if [[ ${#dlls[@]} -eq 0 ]]; then
+            echo "error: no DLLs next to klamsy.exe (expected onnxruntime.dll from ONNX Runtime 1.16.3)" >&2
+            exit 1
+          fi
+          cp "${dlls[@]}" "$DEST/"
+          test -f "$DEST/onnxruntime.dll"
+
+          # ONNX Runtime notices (same files OnnxRuntimeDesktop.cmake keeps) plus the app notices.
+          mkdir -p "$DEST/licenses"
+          cp "${ONNXRUNTIME_ROOT}/LICENSE" "$DEST/licenses/LICENSE"
+          cp "${ONNXRUNTIME_ROOT}/ThirdPartyNotices.txt" "$DEST/licenses/ThirdPartyNotices.txt"
+          cp "${GITHUB_WORKSPACE}/THIRD_PARTY_NOTICES.md" "$DEST/licenses/THIRD_PARTY_NOTICES.md"
+
+          if [[ ! -f "$BIN/pack/manifest.json" || ! -f "$BIN/pack/model.onnx" ]]; then
+            echo "error: COCO pack missing at ${BIN}/pack (need manifest.json and model.onnx)." >&2
+            echo "The desktop build copies brand/klamsy/packs → bin/pack when packs/manifest.json exists." >&2
+            echo "Build the pack with: python packs/coco-demo/make_pack.py brand/klamsy/packs --force" >&2
+            echo "See BUILDING.md (Model pack)." >&2
+            exit 1
+          fi
+          cp -R "$BIN/pack" "$DEST/pack"
+
+          # Main.qml is at the repo root; the rest of the UI lives under qml/.
+          "$QT_ROOT_DIR/bin/windeployqt.exe" \
+            --qmldir "${GITHUB_WORKSPACE}" \
+            --qmldir "${GITHUB_WORKSPACE}/qml" \
+            --release \
+            "$DEST/klamsy.exe"
+
+          # Smoke from a copy of $DEST so the shipped zip is unchanged. Clear the runner's Qt
+          # plugin/QML paths and strip Qt bin from PATH; keep only qoffscreen.dll under platforms/.
+          echo "== start smoke (offscreen, isolated from runner Qt)"
+          SMOKE_DIR="${RUNNER_TEMP}/klamsy-smoke-dir"
+          rm -rf "$SMOKE_DIR"
+          cp -R "$DEST" "$SMOKE_DIR"
+          QOFFSCREEN="${QT_ROOT_DIR}/plugins/platforms/qoffscreen.dll"
+          test -f "$QOFFSCREEN"
+          rm -rf "$SMOKE_DIR/platforms"
+          mkdir -p "$SMOKE_DIR/platforms"
+          cp "$QOFFSCREEN" "$SMOKE_DIR/platforms/"
+          unset QT_PLUGIN_PATH QML2_IMPORT_PATH QML_IMPORT_PATH
+          # Strip every PATH entry under QT_ROOT_DIR (install-qt-action puts Qt bin on PATH).
+          QT_ROOT_NORM="${QT_ROOT_DIR//\\//}"
+          PATH_NO_QT=""
+          IFS=':' read -r -a _path_parts <<< "$PATH"
+          for _p in "${_path_parts[@]}"; do
+            _pn="${_p//\\//}"
+            case "$_pn" in
+              "$QT_ROOT_NORM"|"$QT_ROOT_NORM"/*) continue ;;
+            esac
+            if [[ -n "$PATH_NO_QT" ]]; then
+              PATH_NO_QT="${PATH_NO_QT}:${_p}"
+            else
+              PATH_NO_QT="${_p}"
+            fi
+          done
+          export PATH="$PATH_NO_QT"
+          export QT_QPA_PLATFORM=offscreen
+          SMOKE_OUT="${RUNNER_TEMP}/klamsy-smoke.out"
+          SMOKE_ERR="${RUNNER_TEMP}/klamsy-smoke.err"
+          "$SMOKE_DIR/klamsy.exe" >"$SMOKE_OUT" 2>"$SMOKE_ERR" &
+          APP_PID=$!
+          sleep 3
+          if ! kill -0 "$APP_PID" 2>/dev/null; then
+            wait "$APP_PID" 2>/dev/null || true
+            cat "$SMOKE_ERR" >&2 || true
+            cat "$SMOKE_OUT" >&2 || true
+            echo "error: klamsy.exe exited during the smoke window (any exit is a failure)" >&2
+            exit 1
+          fi
+          taskkill //F //PID "$APP_PID" 2>/dev/null || true
+          WAITED=0
+          while kill -0 "$APP_PID" 2>/dev/null; do
+            if [[ "$WAITED" -ge 15 ]]; then
+              cat "$SMOKE_ERR" >&2 || true
+              echo "error: klamsy.exe still running after taskkill (pid $APP_PID)" >&2
+              exit 1
+            fi
+            sleep 1
+            WAITED=$((WAITED + 1))
+          done
+          wait "$APP_PID" 2>/dev/null || true
+          echo "  app starts (pid was $APP_PID)"
+
+          ZIP_NAME="${{ steps.zipmeta.outputs.zip }}"
+          mkdir -p dist
+          powershell -Command "Compress-Archive -Path 'dist/klamsy-windows/*' -DestinationPath 'dist/${ZIP_NAME}' -Force"
+          test -f "dist/${ZIP_NAME}"
+
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
+        with:
+          name: ${{ steps.zipmeta.outputs.artifact }}
+          path: dist/${{ steps.zipmeta.outputs.zip }}
+
+  macos-dmg:
+    name: macOS dmg
+    runs-on: macos-14
+    # Manual runs only. A v* tag builds Windows and Android; this job does not yet build the COCO pack.
+    if: github.event_name == 'workflow_dispatch'
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+
+      - name: Install Qt
+        uses: jurplel/install-qt-action@b344308e4483fc892e0d27b3cd1b173ebdd95f06 # v4.5.0
+        with:
+          version: ${{ env.QT_VERSION }}
+          host: mac
+          target: desktop
+          arch: clang_64
+          modules: qtmultimedia qtsvg
+          cache: true
+
+      - name: Configure and build Klamsy
+        run: |
+          cmake -B build-desktop-klamsy -S . \
+            -DCMAKE_PREFIX_PATH="${QT_ROOT_DIR}" \
+            -DCMAKE_BUILD_TYPE=Release \
+            -DBRAND_DIR=brand/klamsy
+          cmake --build build-desktop-klamsy --parallel
+
+      - name: Package .dmg
+        env:
+          QT_PREFIX: ${{ env.QT_ROOT_DIR }}
+        run: |
+          set -euo pipefail
+          if [[ ! -f build-desktop-klamsy/bin/pack/manifest.json || ! -f build-desktop-klamsy/bin/pack/model.onnx ]]; then
+            echo "error: COCO pack missing at build-desktop-klamsy/bin/pack (need manifest.json and model.onnx)." >&2
+            echo "This job does not build the pack and will not ship a placeholder model.onnx." >&2
+            echo "Release attaches the Windows zip and the APK only until macOS builds a real pack." >&2
+            exit 1
+          fi
+          scripts/package-macos.sh --build-dir build-desktop-klamsy --out dist/Klamsy.dmg
+
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
+        with:
+          name: klamsy-macos-dmg
+          path: dist/Klamsy.dmg
+
+  android-apk:
+    name: Android APK (unsigned)
+    runs-on: ubuntu-22.04
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+
+      - uses: actions/setup-java@cf277c60eb25467037889841efdb72551f06f6c3 # v4
+        with:
+          distribution: temurin
+          java-version: "17"
+
+      - name: Set up Android SDK
+        uses: android-actions/setup-android@9fc6c4e9069bf8d3d10b2204b1fb8f6ef7065407 # v3
+
+      - name: Install NDK and platform 36
+        run: |
+          sdkmanager "platform-tools" "platforms;android-36" "build-tools;35.0.0" "ndk;26.1.10909125"
+
+      - name: Install Qt host (gcc_64)
+        uses: jurplel/install-qt-action@b344308e4483fc892e0d27b3cd1b173ebdd95f06 # v4.5.0
+        with:
+          version: ${{ env.QT_VERSION }}
+          host: linux
+          target: desktop
+          arch: linux_gcc_64
+          cache: true
+          dir: ${{ runner.temp }}/qt-host
+
+      - name: Install Qt Android arm64
+        uses: jurplel/install-qt-action@b344308e4483fc892e0d27b3cd1b173ebdd95f06 # v4.5.0
+        with:
+          version: ${{ env.QT_VERSION }}
+          host: linux
+          target: android
+          arch: android_arm64_v8a
+          modules: qtmultimedia qtsvg
+          cache: true
+          dir: ${{ runner.temp }}/qt-android
+
+      - name: Build unsigned Release APK
+        env:
+          ANDROID_NDK_ROOT: ${{ env.ANDROID_SDK_ROOT }}/ndk/26.1.10909125
+        run: |
+          set -euo pipefail
+          HOST_QT="${{ runner.temp }}/qt-host/${{ env.QT_VERSION }}/gcc_64"
+          AND_QT="${{ runner.temp }}/qt-android/${{ env.QT_VERSION }}/android_arm64_v8a"
+          cmake -B build-android -S . \
+            -DCMAKE_TOOLCHAIN_FILE="$ANDROID_NDK_ROOT/build/cmake/android.toolchain.cmake" \
+            -DANDROID_PLATFORM=android-24 \
+            -DANDROID_ABI=arm64-v8a \
+            -DANDROID_SDK_ROOT="$ANDROID_SDK_ROOT" \
+            -DCMAKE_PREFIX_PATH="$AND_QT" \
+            -DQT_HOST_PATH="$HOST_QT" \
+            -DCMAKE_BUILD_TYPE=Release \
+            -DBRAND_DIR=brand/klamsy
+          cmake --build build-android --parallel
+          cmake --build build-android --target apk
+          mkdir -p dist
+          APK=$(find build-android/android-build/build/outputs/apk/release -name '*.apk' | head -1)
+          cp "$APK" dist/klamsy-release-unsigned.apk
+
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
+        with:
+          name: klamsy-android-apk-unsigned
+          path: dist/klamsy-release-unsigned.apk

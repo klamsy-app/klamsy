@@ -1,0 +1,99 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Klamsy settings</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link href="https://fonts.googleapis.com/css2?family=Nunito:wght@400;600;700;800&amp;display=swap" rel="stylesheet">
+<style>
+body{margin:0}
+a{color:#7A4E2D}a:hover{color:#2A1D14}
+</style>
+</helmet>
+<div style="width: 390px; height: 844px; position: relative; overflow: hidden; background: {{bg}}; color: {{ink}}; font-family: Nunito, system-ui, sans-serif; display: flex; flex-direction: column; gap: 18px; padding: 52px 16px 20px; box-sizing: border-box">
+  <div style="display: flex; align-items: center; gap: 4px">
+    <button aria-label="Back" style="width: 48px; height: 48px; border: 0; background: transparent; display: flex; align-items: center; justify-content: center; margin-left: -12px"><svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="{{ink}}" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M15 18 9 12l6-6"></path></svg></button>
+    <h1 style="margin: 0; font-size: 26px; font-weight: 800; flex: 1">Settings</h1>
+    <button onClick="{{ toggleDark }}" aria-label="Switch theme" style="width: 48px; height: 48px; border: 0; background: transparent; display: flex; align-items: center; justify-content: center"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="{{ink}}" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 12.8A9 9 0 1 1 11.2 3 7 7 0 0 0 21 12.8z"></path></svg></button>
+  </div>
+
+  <section style="display: flex; flex-direction: column; gap: 10px">
+    <h2 style="margin: 0; font-size: 13px; font-weight: 800; letter-spacing: 1px; text-transform: uppercase; color: {{ink2}}">Model packs</h2>
+    <div style="display: flex; flex-direction: column; background: {{surface}}; border: 1px solid {{outline}}; border-radius: 20px; overflow: hidden">
+      <div style="display: flex; align-items: center; gap: 12px; padding: 14px 16px; border-bottom: 1px solid {{outline}}">
+        <span style="width: 40px; height: 40px; border-radius: 12px; background: {{surface2}}; display: flex; align-items: center; justify-content: center; font-size: 13px; font-weight: 800; color: {{primary}}">CO</span>
+        <div style="flex: 1; display: flex; flex-direction: column; gap: 1px"><strong style="font-size: 16px">COCO</strong><span style="font-size: 13px; color: {{ink2}}">Built in · 80 everyday classes · RF-DETR</span></div>
+        <span style="height: 28px; padding: 0 10px; border-radius: 14px; background: {{primary}}; color: {{onPrimary}}; font-size: 12px; font-weight: 800; display: flex; align-items: center">In use</span>
+      </div>
+      <div style="display: flex; align-items: center; gap: 12px; padding: 14px 16px">
+        <span style="width: 40px; height: 40px; border-radius: 12px; background: {{surface2}}; display: flex; align-items: center; justify-content: center; font-size: 13px; font-weight: 800; color: #2E7D4F">BI</span>
+        <div style="flex: 1; display: flex; flex-direction: column; gap: 1px"><strong style="font-size: 16px">Garden birds</strong><span style="font-size: 13px; color: {{ink2}}">Imported · 14 classes · sends to Roboflow</span></div>
+        <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="{{ink2}}" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m9 18 6-6-6-6"></path></svg>
+      </div>
+    </div>
+    <div style="display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px">
+      <button style="height: 72px; border: 1.5px dashed {{outline2}}; border-radius: 16px; background: transparent; color: {{ink}}; font-family: Nunito, sans-serif; font-size: 13px; font-weight: 800; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 4px"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="{{primary}}" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4M7 10l5 5 5-5M12 15V3"></path></svg>From .zip</button>
+      <button style="height: 72px; border: 1.5px dashed {{outline2}}; border-radius: 16px; background: transparent; color: {{ink}}; font-family: Nunito, sans-serif; font-size: 13px; font-weight: 800; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 4px"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="{{primary}}" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M10 13a5 5 0 0 0 7.5.5l3-3a5 5 0 0 0-7-7l-1.7 1.7M14 11a5 5 0 0 0-7.5-.5l-3 3a5 5 0 0 0 7 7l1.7-1.7"></path></svg>From link</button>
+      <button style="height: 72px; border: 1.5px dashed {{outline2}}; border-radius: 16px; background: transparent; color: {{ink}}; font-family: Nunito, sans-serif; font-size: 13px; font-weight: 800; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 4px"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="{{primary}}" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M17.5 19H7a5 5 0 1 1 1-9.9A6 6 0 0 1 19.5 11 4 4 0 0 1 17.5 19z"></path></svg>Cloud model</button>
+    </div>
+  </section>
+
+  <section style="display: flex; flex-direction: column; gap: 10px">
+    <h2 style="margin: 0; font-size: 13px; font-weight: 800; letter-spacing: 1px; text-transform: uppercase; color: {{ink2}}">App</h2>
+    <div style="display: flex; background: {{surface2}}; border-radius: 14px; padding: 4px">
+      <button onClick="{{ pickSimple }}" style="flex: 1; height: 40px; border: 0; border-radius: 10px; background: {{simpleBg}}; color: {{ink}}; font-family: Nunito, sans-serif; font-size: 14px; font-weight: 800">Simple</button>
+      <button onClick="{{ pickFull }}" style="flex: 1; height: 40px; border: 0; border-radius: 10px; background: {{fullBg}}; color: {{ink}}; font-family: Nunito, sans-serif; font-size: 14px; font-weight: 800">Full</button>
+    </div>
+    <span style="font-size: 13px; color: {{ink2}}; line-height: 1.4">{{profileNote}}</span>
+    <div style="display: flex; flex-direction: column; background: {{surface}}; border: 1px solid {{outline}}; border-radius: 20px; overflow: hidden">
+      <div style="display: flex; align-items: center; gap: 12px; min-height: 56px; padding: 0 16px; border-bottom: 1px solid {{outline}}"><span style="flex: 1; font-size: 16px; font-weight: 700">Where photos go</span><span style="font-size: 14px; color: {{ink2}}">2 places</span></div>
+      <div style="display: flex; align-items: center; gap: 12px; min-height: 56px; padding: 0 16px; border-bottom: 1px solid {{outline}}"><span style="flex: 1; font-size: 16px; font-weight: 700">Language</span><span style="font-size: 14px; color: {{ink2}}">Українська</span></div>
+      <div style="display: flex; align-items: center; gap: 12px; min-height: 56px; padding: 0 16px; border-bottom: 1px solid {{outline}}">
+        <svg width="30" height="30" viewBox="0 0 200 200" aria-hidden="true"><rect width="200" height="200" rx="46" fill="#FFF4E0"></rect>
+        <path d="M30 60 V30 H60 M140 30 H170 V60 M170 140 V170 H140 M60 170 H30 V140" fill="none" stroke="#F2B544" stroke-width="12" stroke-linecap="round" stroke-linejoin="round"></path>
+        <circle cx="66" cy="68" r="16" fill="#5E3A20"></circle><circle cx="134" cy="68" r="16" fill="#5E3A20"></circle>
+        <circle cx="100" cy="112" r="48" fill="#8A5A36"></circle>
+        <circle cx="80" cy="104" r="15" fill="#DFF3FF" stroke="#2A1D14" stroke-width="5"></circle><circle cx="120" cy="104" r="15" fill="#DFF3FF" stroke="#2A1D14" stroke-width="5"></circle>
+        <path d="M95 104 H105" stroke="#2A1D14" stroke-width="5" stroke-linecap="round"></path>
+        <circle cx="83" cy="107" r="4.5" fill="#2A1D14"></circle><circle cx="123" cy="107" r="4.5" fill="#2A1D14"></circle>
+        <path d="M92 124 H108 L100 133 Z" fill="#2A1D14" stroke="#2A1D14" stroke-width="2" stroke-linejoin="round"></path>
+        <path d="M100 133 V139" stroke="#2A1D14" stroke-width="3" stroke-linecap="round"></path></svg>
+        <span style="flex: 1; font-size: 16px; font-weight: 700">Replay the bear tour</span>
+      </div>
+      <div style="display: flex; align-items: center; gap: 12px; min-height: 56px; padding: 0 16px"><span style="flex: 1; font-size: 16px; font-weight: 700">About and licences</span><span style="font-size: 14px; color: {{ink2}}">Apache-2.0 · v1.0</span></div>
+    </div>
+  </section>
+  <span style="margin-top: auto; text-align: center; font-size: 12px; color: {{ink2}}">Klamsy works offline. No account, no tracking.</span>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"dark":{"editor":"boolean","default":false},"$preview":{"width":390,"height":844}}'>
+class Component extends DCLogic {
+  constructor(props) {
+    super(props);
+    this.state = { dark: null, full: false };
+  }
+  renderVals() {
+    var self = this;
+    var dark = this.state.dark === null ? (this.props.dark ?? false) : this.state.dark;
+    var t = dark
+      ? { bg: "#1B1410", surface: "#261C16", surface2: "#33261D", outline: "#4A382B", outline2: "#6A5442", ink: "#FFF4E0", ink2: "#CDB9A3", primary: "#E8C9A0", onPrimary: "#2A1D14", seg: "#4A382B" }
+      : { bg: "#FFF9EF", surface: "#FFFFFF", surface2: "#FFF4E0", outline: "#E9DCC6", outline2: "#CBB89C", ink: "#2A1D14", ink2: "#6B5446", primary: "#7A4E2D", onPrimary: "#FFF9EF", seg: "#FFFFFF" };
+    var full = this.state.full;
+    return {
+      bg: t.bg, surface: t.surface, surface2: t.surface2, outline: t.outline, outline2: t.outline2, ink: t.ink, ink2: t.ink2, primary: t.primary, onPrimary: t.onPrimary,
+      simpleBg: full ? "transparent" : t.seg,
+      fullBg: full ? t.seg : "transparent",
+      profileNote: full ? "Full: pack editing, upload destinations, dataset export and the cloud model wizard." : "Simple: camera, boxes and export. Everything else stays out of the way.",
+      pickSimple: function () { self.setState({ full: false }); },
+      pickFull: function () { self.setState({ full: true }); },
+      toggleDark: function () { self.setState({ dark: !dark }); }
+    };
+  }
+}
+</script>
+</body>
+</html>

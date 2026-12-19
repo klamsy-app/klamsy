@@ -1,0 +1,220 @@
+#!/usr/bin/env bash
+# Configure and build Klamsy for desktop or Android.
+#
+# Usage:
+#   scripts/build.sh desktop [--release]
+#   scripts/build.sh android [--release]
+#
+# Env (optional; detected by scripts/lib/toolchain.sh when unset):
+#   QT_ROOT, CMAKE_PREFIX_PATH, QT_HOST_PATH, QT_ANDROID_PATH
+#   ANDROID_SDK_ROOT, ANDROID_NDK, ANDROID_OPENSSL_DIR, JAVA_HOME
+#   BRAND_DIR   default brand/klamsy
+#
+# Output dirs: build-desktop / build-android for the default brand (see
+# CMakePresets.json); build-<brand>-desktop / build-<brand>-android for another
+# BRAND_DIR, since one build directory keeps the brand it was configured with.
+# Android prints the APK path when finished. Release APKs are unsigned; see
+# scripts/make-release.sh for a signed release candidate (maintainer tree).
+set -euo pipefail
+
+ROOT=$(cd "$(dirname "$0")/.." && pwd)
+# shellcheck source=lib/toolchain.sh
+source "$ROOT/scripts/lib/toolchain.sh"
+
+TARGET=""
+RELEASE=0
+while [[ $# -gt 0 ]]; do
+    case $1 in
+        desktop|android)
+            TARGET=$1
+            shift
+            ;;
+        --release)
+            RELEASE=1
+            shift
+            ;;
+        -h|--help)
+            sed -n '2,18p' "$0"
+            exit 0
+            ;;
+        *)
+            echo "unknown argument: $1" >&2
+            echo "usage: scripts/build.sh desktop|android [--release]" >&2
+            exit 2
+            ;;
+    esac
+done
+
+if [[ -z $TARGET ]]; then
+    echo "usage: scripts/build.sh desktop|android [--release]" >&2
+    exit 2
+fi
+
+klamsy_export_toolchain_env
+export BRAND_DIR=${BRAND_DIR:-brand/klamsy}
+
+BUILD_TYPE=Debug
+PRESET_SUFFIX=""
+if [[ $RELEASE -eq 1 ]]; then
+    BUILD_TYPE=Release
+    PRESET_SUFFIX=-release
+fi
+
+die() { echo "error: $*" >&2; exit 1; }
+
+PARALLEL=${CMAKE_BUILD_PARALLEL_LEVEL:-}
+if [[ -z $PARALLEL ]]; then
+    if command -v sysctl >/dev/null 2>&1; then
+        PARALLEL=$(sysctl -n hw.ncpu 2>/dev/null || echo 4)
+    elif command -v nproc >/dev/null 2>&1; then
+        PARALLEL=$(nproc)
+    else
+        PARALLEL=4
+    fi
+fi
+
+MAC_ARGS=()
+while IFS= read -r line; do
+    [[ -z $line ]] && continue
+    MAC_ARGS+=("$line")
+done < <(klamsy_mac_sdk_cmake_args || true)
+
+# The presets write to build-desktop / build-android, which belong to the default brand
+BRAND_NAME=$(basename "$BRAND_DIR")
+DIR_PREFIX=build
+if [[ $BRAND_NAME != klamsy ]]; then
+    DIR_PREFIX=build-$BRAND_NAME
+fi
+
+use_presets=0
+if [[ -f $ROOT/CMakePresets.json && $DIR_PREFIX == build ]] && command -v ninja >/dev/null 2>&1 \
+        && klamsy_cmake_at_least "$KLAMSY_CMAKE_PRESETS_MIN_VERSION"; then
+    use_presets=1
+fi
+
+# A build directory configured for another brand cannot be reused (cmake/Brand.cmake)
+check_build_dir_brand() {
+    local cache=$1/CMakeCache.txt cached
+    [[ -f $cache ]] || return 0
+    cached=$(sed -n 's/^BRAND_DIR:[A-Z]*=//p' "$cache" | head -1)
+    [[ -z $cached ]] && return 0
+    if [[ $(basename "$cached") != "$BRAND_NAME" ]]; then
+        die "$1 was configured for $cached, not $BRAND_DIR. Delete it, or build this brand into its own directory."
+    fi
+}
+
+if [[ $TARGET == desktop ]]; then
+    BUILD_DIR=$ROOT/$DIR_PREFIX-desktop
+    check_build_dir_brand "$BUILD_DIR"
+    QT_DESKTOP=${CMAKE_PREFIX_PATH:-$(klamsy_detect_qt_desktop)}
+    [[ -n $QT_DESKTOP ]] || die "Qt $KLAMSY_QT_VERSION desktop not found. Run scripts/bootstrap.sh"
+    [[ -f $QT_DESKTOP/lib/cmake/Qt6/Qt6Config.cmake ]] || die "Not a Qt prefix: $QT_DESKTOP"
+    export CMAKE_PREFIX_PATH=$QT_DESKTOP
+    export QT_HOST_PATH=$QT_DESKTOP
+
+    PRESET=desktop${PRESET_SUFFIX}
+    echo "Configuring desktop → $BUILD_DIR (brand=$BRAND_DIR, $BUILD_TYPE)"
+    echo "  CMAKE_PREFIX_PATH=$QT_DESKTOP"
+
+    if [[ $use_presets -eq 1 ]]; then
+        cmake -S "$ROOT" --preset "$PRESET" ${MAC_ARGS[@]+"${MAC_ARGS[@]}"}
+    else
+        GEN_ARGS=()
+        if command -v ninja >/dev/null 2>&1; then
+            GEN_ARGS=(-G Ninja)
+        fi
+        cmake -S "$ROOT" -B "$BUILD_DIR" \
+            ${GEN_ARGS[@]+"${GEN_ARGS[@]}"} \
+            -DCMAKE_PREFIX_PATH="$QT_DESKTOP" \
+            -DCMAKE_BUILD_TYPE="$BUILD_TYPE" \
+            -DBRAND_DIR="$BRAND_DIR" \
+            ${MAC_ARGS[@]+"${MAC_ARGS[@]}"}
+    fi
+
+    cmake --build "$BUILD_DIR" --parallel "$PARALLEL"
+
+    echo
+    echo "Desktop build OK."
+    if [[ -x $BUILD_DIR/bin/klamsy ]]; then
+        echo "  Run: $BUILD_DIR/bin/klamsy"
+    else
+        echo "  Binaries: $BUILD_DIR/bin/"
+    fi
+    exit 0
+fi
+
+# --- android ---
+BUILD_DIR=$ROOT/$DIR_PREFIX-android
+check_build_dir_brand "$BUILD_DIR"
+QT_ANDROID=${QT_ANDROID_PATH:-$(klamsy_detect_qt_android)}
+QT_HOST=${QT_HOST_PATH:-$(klamsy_detect_qt_desktop)}
+SDK=${ANDROID_SDK_ROOT:-$(klamsy_default_android_sdk_root)}
+NDK=${ANDROID_NDK:-$(klamsy_detect_ndk)}
+OPENSSL=${ANDROID_OPENSSL_DIR:-$(klamsy_default_android_openssl_dir)}
+JH=${JAVA_HOME:-$(klamsy_detect_java_home)}
+
+[[ -n $QT_ANDROID ]] || die "Qt Android $KLAMSY_QT_VERSION not found. Run scripts/bootstrap.sh"
+[[ -n $QT_HOST ]] || die "Qt host (desktop) $KLAMSY_QT_VERSION not found. Run scripts/bootstrap.sh"
+[[ -n $NDK ]] || die "Android NDK $KLAMSY_ANDROID_NDK not found. Run scripts/bootstrap.sh"
+[[ -d $SDK ]] || die "ANDROID_SDK_ROOT not found: $SDK"
+[[ -f $OPENSSL/CMakeLists.txt ]] || die "android_openssl not found at $OPENSSL (clone KDAB/android_openssl)"
+[[ -n $JH ]] || die "JDK $KLAMSY_JDK_MAJOR not found. Run scripts/bootstrap.sh"
+
+export JAVA_HOME=$JH
+export PATH=$JAVA_HOME/bin:$PATH
+export ANDROID_SDK_ROOT=$SDK
+export ANDROID_HOME=$SDK
+export ANDROID_NDK=$NDK
+export ANDROID_NDK_ROOT=$NDK
+export QT_HOST_PATH=$QT_HOST
+export QT_ANDROID_PATH=$QT_ANDROID
+export ANDROID_OPENSSL_DIR=$OPENSSL
+
+PRESET=android${PRESET_SUFFIX}
+echo "Configuring android → $BUILD_DIR (brand=$BRAND_DIR, $BUILD_TYPE)"
+echo "  QT_ANDROID_PATH=$QT_ANDROID"
+echo "  QT_HOST_PATH=$QT_HOST"
+echo "  ANDROID_SDK_ROOT=$SDK"
+echo "  ANDROID_NDK=$NDK"
+echo "  ANDROID_OPENSSL_DIR=$OPENSSL"
+echo "  JAVA_HOME=$JAVA_HOME"
+
+if [[ $use_presets -eq 1 ]]; then
+    cmake -S "$ROOT" --preset "$PRESET"
+else
+    GEN_ARGS=()
+    if command -v ninja >/dev/null 2>&1; then
+        GEN_ARGS=(-G Ninja)
+    fi
+    cmake -S "$ROOT" -B "$BUILD_DIR" \
+        ${GEN_ARGS[@]+"${GEN_ARGS[@]}"} \
+        -DCMAKE_TOOLCHAIN_FILE="$NDK/build/cmake/android.toolchain.cmake" \
+        -DANDROID_PLATFORM=android-$KLAMSY_ANDROID_MIN_API \
+        -DANDROID_ABI=arm64-v8a \
+        -DANDROID_SDK_ROOT="$SDK" \
+        -DCMAKE_PREFIX_PATH="$QT_ANDROID" \
+        -DQT_HOST_PATH="$QT_HOST" \
+        -DANDROID_OPENSSL_DIR="$OPENSSL" \
+        -DCMAKE_FIND_ROOT_PATH_MODE_PACKAGE=BOTH \
+        -DCMAKE_BUILD_TYPE="$BUILD_TYPE" \
+        -DBRAND_DIR="$BRAND_DIR"
+fi
+
+cmake --build "$BUILD_DIR" --parallel "$PARALLEL"
+cmake --build "$BUILD_DIR" --target apk --parallel "$PARALLEL"
+
+if [[ $RELEASE -eq 1 ]]; then
+    APK=$BUILD_DIR/android-build/build/outputs/apk/release/android-build-release-unsigned.apk
+    echo
+    echo "Android Release APK (unsigned):"
+    echo "  $APK"
+    echo "Sign / ship with scripts/make-release.sh (maintainer tree) or your own keystore."
+else
+    APK=$BUILD_DIR/android-build/build/outputs/apk/debug/android-build-debug.apk
+    echo
+    echo "Android Debug APK:"
+    echo "  $APK"
+    echo "Install: adb install -r \"$APK\""
+fi
+
+[[ -f $APK ]] || die "APK not found at $APK"

@@ -1,0 +1,1668 @@
+// Copyright (C) 2021 The Qt Company Ltd.
+// SPDX-License-Identifier: LicenseRef-Qt-Commercial OR BSD-3-Clause
+
+#include <QDebug>
+#include <algorithm>
+#include <QThreadPool>
+#include <QSettings>
+#include <QPointer>
+#include <QCoreApplication>
+#include <QDir>
+#include <QStandardPaths>
+#include <QUuid>
+
+#include "dataobject.h"
+#include "fileutils.h"
+#include "javanativeutils.h"
+#include "onnxdetector.h"
+#include "cloudrecognizer.h"
+#include "annotationexport.h"
+#include "uploaddestination.h"
+#include "brand.h"
+
+#include <QImageIOHandler>
+#include <QImageReader>
+
+namespace {
+
+QSize vocImageSize(const QDomDocument &xmlDoc)
+{
+    const QDomElement sizeElem = xmlDoc.documentElement().firstChildElement(QStringLiteral("size"));
+    if (sizeElem.isNull())
+        return {};
+    return QSize(sizeElem.firstChildElement(QStringLiteral("width")).text().toInt(),
+                 sizeElem.firstChildElement(QStringLiteral("height")).text().toInt());
+}
+
+// Map prediction centers from stored (sideways) pixel coords to upright using the file's EXIF
+// Orientation. Orientation=6 (Rotate90): stored W×H → upright H×W; (cx,cy,w,h) → (H-cy, cx, h, w).
+void mapPredictionCentersStoredToUpright(QList<QVariantMap> *predictions, QSize storedSize,
+                                         QImageIOHandler::Transformations transform)
+{
+    if (!predictions || !storedSize.isValid())
+        return;
+    const int storedW = storedSize.width();
+    const int storedH = storedSize.height();
+    for (QVariantMap &prediction : *predictions) {
+        const double cx = prediction.value(QStringLiteral("x")).toDouble();
+        const double cy = prediction.value(QStringLiteral("y")).toDouble();
+        const double w = prediction.value(QStringLiteral("width")).toDouble();
+        const double h = prediction.value(QStringLiteral("height")).toDouble();
+        double nx = cx;
+        double ny = cy;
+        double nw = w;
+        double nh = h;
+        switch (transform) {
+        case QImageIOHandler::TransformationRotate90:
+            nx = storedH - cy;
+            ny = cx;
+            nw = h;
+            nh = w;
+            break;
+        case QImageIOHandler::TransformationRotate270:
+            nx = cy;
+            ny = storedW - cx;
+            nw = h;
+            nh = w;
+            break;
+        case QImageIOHandler::TransformationRotate180:
+            nx = storedW - cx;
+            ny = storedH - cy;
+            break;
+        case QImageIOHandler::TransformationMirrorAndRotate90:
+            nx = storedH - cy;
+            ny = storedW - cx;
+            nw = h;
+            nh = w;
+            break;
+        case QImageIOHandler::TransformationFlipAndRotate90:
+            nx = cy;
+            ny = cx;
+            nw = h;
+            nh = w;
+            break;
+        case QImageIOHandler::TransformationMirror:
+            nx = storedW - cx;
+            break;
+        case QImageIOHandler::TransformationFlip:
+            ny = storedH - cy;
+            break;
+        case QImageIOHandler::TransformationNone:
+        default:
+            break;
+        }
+        prediction.insert(QStringLiteral("x"), nx);
+        prediction.insert(QStringLiteral("y"), ny);
+        prediction.insert(QStringLiteral("width"), nw);
+        prediction.insert(QStringLiteral("height"), nh);
+    }
+}
+
+// VOC <size> equal to the file's stored size and different from upright: boxes are in stored
+// coords — map them to upright and return true so the caller can rewrite the annotation. VOC
+// already upright, or matching neither size: leave boxes unchanged and return false.
+bool reorientSidewaysAnnotationsIfNeeded(const QString &localPath, QSize vocSize,
+                                         QList<QVariantMap> *predictions)
+{
+    if (!predictions || predictions->isEmpty() || !vocSize.isValid() || vocSize.isEmpty())
+        return false;
+    const QSize stored = UploadDestination::imageSizeStored(localPath);
+    const QSize upright = UploadDestination::imageSizeUpright(localPath);
+    if (!stored.isValid() || !upright.isValid() || stored == upright)
+        return false;
+    if (vocSize == upright || vocSize != stored)
+        return false;
+    QImageReader reader(localPath);
+    reader.setAutoTransform(true);
+    const auto transform = reader.transformation();
+    if (transform == QImageIOHandler::TransformationNone)
+        return false;
+    mapPredictionCentersStoredToUpright(predictions, stored, transform);
+    return true;
+}
+
+} // namespace
+
+static QList<QVariantMap> transformPredictionsToResizedSize(const QList<QVariantMap> &originalPredictions, int originalWidth, int originalHeight, int resizedWidth, int resizedHeight) {
+    QList<QVariantMap> resizedPredictions;
+
+    // Calculate the scale factors for width and height
+    double scaleX = static_cast<double>(resizedWidth) / originalWidth;
+    double scaleY = static_cast<double>(resizedHeight) / originalHeight;
+    qDebug() << "resizedWidth | resizedHeight" << resizedWidth<< "|" << resizedHeight;
+    qDebug() << "originalWidth | originalHeight" << originalWidth<< "|" << originalHeight;
+    qDebug() << "scalex | scaley" << scaleX<< "|" << scaleY;
+    for (const QVariantMap &prediction : originalPredictions) {
+        QVariantMap resizedPrediction;
+
+        qDebug() << "prediction before resizing: " << prediction["x"].toDouble() << "x" <<  prediction["y"].toDouble() << "|" << prediction["width"].toDouble() <<  "x" << prediction["height"].toDouble();
+
+        // Scale the coordinates and dimensions
+        double x = prediction["x"].toDouble() * scaleX;
+        double y = prediction["y"].toDouble() * scaleY;
+        double width = prediction["width"].toDouble() * scaleX;
+        double height = prediction["height"].toDouble() * scaleY;
+
+        // Update the prediction with scaled values
+        resizedPrediction["x"] = x;
+        resizedPrediction["y"] = y;
+        resizedPrediction["width"] = width;
+        resizedPrediction["height"] = height;
+
+        // Copy other values as they are (like class, confidence, etc.)
+        foreach (const QString &key, prediction.keys()) {
+            if (key != "x" && key != "y" && key != "width" && key != "height") {
+                resizedPrediction[key] = prediction[key];
+            }
+        }
+        qDebug() << "prediction after resizing: " << resizedPrediction["x"].toDouble() << "x" <<  resizedPrediction["y"].toDouble() << "|" << resizedPrediction["width"].toDouble() <<  "x" << resizedPrediction["height"].toDouble();
+
+        resizedPredictions.append(resizedPrediction);
+    }
+
+    return resizedPredictions;
+}
+
+static QString generateHash(const QString& input)
+{
+    QByteArray data = input.toUtf8();
+    return generateHash(data);
+}
+
+static QString generateHash(QByteArray& data) {
+    // Log the first and last bytes of the data
+    constexpr int loggedBytes = 10;
+    QString dataStart = QString::fromUtf8(data.left(loggedBytes).toHex());
+    QString dataEnd = QString::fromUtf8(data.right(loggedBytes).toHex());
+    qDebug() << "Data start (first" << loggedBytes << "bytes):" << dataStart;
+    qDebug() << "Data end (last" << loggedBytes << "bytes):" << dataEnd;
+
+    // Generate MD5 hash
+    QByteArray hash = QCryptographicHash::hash(data, QCryptographicHash::Md5);
+    QString hashString = QString(hash.toHex());
+
+    // Log the generated hash
+    qDebug() << "Generated MD5 hash:" << hashString;
+
+    return hashString;
+}
+
+// Usage example
+// QList<QVariantMap> originalPredictions = ...; // Get this from your data source
+// int originalWidth = ...; // Original image width
+// int originalHeight = ...; // Original image height
+// int resizedWidth = ...; // Resized image width (from settings)
+// int resizedHeight = ...; // Resized image height (from settings)
+
+// QList<QVariantMap> resizedPredictions = transformPredictionsToResizedSize(originalPredictions, originalWidth, originalHeight, resizedWidth, resizedHeight);
+
+DataController::DataController(QPointer<SqlDataManager> sqlManager_, QObject *parent)
+    : sqlManager(sqlManager_), cloudApi(std::make_unique<GoogleCloud>()), QObject{parent}  // Initialized SqlDataManager
+{
+}
+
+void DataController::setUploadEncodingForHash(const QString &hash, const PhotoUploadEncoding &encoding)
+{
+    if (hash.isEmpty())
+        return;
+    m_uploadEncodingByHash.insert(hash, encoding);
+}
+
+void DataController::clearAllUploadEncodings()
+{
+    m_uploadEncodingByHash.clear();
+}
+
+DataController::PhotoUploadEncoding DataController::uploadEncodingForHash(const QString &hash) const
+{
+    const auto it = m_uploadEncodingByHash.constFind(hash);
+    if (it != m_uploadEncodingByHash.cend())
+        return it.value();
+    PhotoUploadEncoding enc;
+    enc.imageWidth = settings.imageWidth;
+    enc.imageHeight = settings.imageHeight;
+    enc.imageQuality = settings.imageQuality;
+    return enc;
+}
+
+void DataController::updateSettings(const Settings &updatedSettings)
+{
+    qDebug() << "updateSettings in DataController " << updatedSettings.imageHeight;
+    settings = updatedSettings;
+}
+
+void DataController::populateXmlDocOLD(QDomDocument &xmlDoc, const QString &hash, const QString &fileName) // TODO remove
+{
+    QDomElement root = xmlDoc.createElement("annotation");
+    xmlDoc.appendChild(root);
+
+    // Create the folder element and append it to the root
+    QDomElement folder = xmlDoc.createElement("folder");
+    folder.appendChild(xmlDoc.createTextNode(""));
+    root.appendChild(folder);
+
+    // Create the filename element and append it to the root
+    QDomElement filename = xmlDoc.createElement("filename");
+    qDebug()<< "fileName = " << fileName;
+    filename.appendChild(xmlDoc.createTextNode(fileName));
+    root.appendChild(filename);
+
+
+    QString filePath = getImagePathHash(hash);
+    QDomElement path = xmlDoc.createElement("path");
+    path.appendChild(xmlDoc.createTextNode(filePath));
+    root.appendChild(path);
+
+    // Create the source element and append it to the root
+    QDomElement source = xmlDoc.createElement("source");
+    QDomElement database = xmlDoc.createElement("database");
+    database.appendChild(xmlDoc.createTextNode("roboflow.ai"));
+    source.appendChild(database);
+    root.appendChild(source);
+
+    // Get the width and height values from the image object
+    ImageData imageData = getOpenedImageData(hash);
+    int imageWidth = imageData.getWidth();
+    int imageHeight = imageData.getHeight();
+
+    {
+        const QSize scaled = UploadDestination::annotationSizeAfterResize(
+            QSize(imageWidth, imageHeight), QSize(settings.imageWidth, settings.imageHeight));
+        imageWidth = scaled.width();
+        imageHeight = scaled.height();
+    }
+
+    imageData.setFullSize(imageWidth,imageHeight);
+    qDebug() << "iimageWidth= " << imageWidth;
+    qDebug() << "imageHeight= " << imageHeight;
+
+    // !This should not be reached normally, because width/height should be set in DataController::addOpenedImage
+    // The image has not been clicked and in QML side it was not assigned to mainImage variable
+    // in this case the setOpenedImagesProperties method has not been called
+    if (imageWidth == 0 || imageHeight == 0) {
+        // The image has not been clicked, so its dimensions are not set.
+        // Load the image from the file path to get its dimensions.
+        qDebug() << "Faulty logic: should not be reached[imageWidth == 0 || imageHeight == 0]";
+        qDebug() << "iimageWidth == 0 or imageHeight == 0";
+        const QImage image = UploadDestination::readImageUpright(FileUtils::localPathOf(filePath));
+        if (!image.isNull()) {
+            imageWidth = image.width();
+            imageHeight = image.height();
+
+            // Update the ImageData with the obtained width and height.
+            ImageData imgData = getOpenedImageData(hash);
+            imgData.setFullSize(imageWidth, imageHeight);
+            setOpenedImagesProperties(filePath, imageWidth, imageHeight);
+        } else {
+            qDebug() << "Failed to load image for dimensions: " << filePath;
+            // Handle the error appropriately - perhaps set a default size or skip further processing.
+        }
+
+        qDebug() << "new iimageWidth= " << imageWidth;
+        qDebug() << "new imageHeight= " << imageHeight;
+    }
+
+    // Create the size element and append it to the root
+    QDomElement size = xmlDoc.createElement("size");
+
+    QDomElement width = xmlDoc.createElement("width");
+    width.appendChild(xmlDoc.createTextNode(QString::number(imageWidth)));
+    size.appendChild(width);
+
+    QDomElement height = xmlDoc.createElement("height");
+    height.appendChild(xmlDoc.createTextNode(QString::number(imageHeight)));
+    size.appendChild(height);
+
+    QDomElement depth = xmlDoc.createElement("depth");
+    //depth.appendChild(xmlDoc.createTextNode(QString::number(image.depth())));
+    depth.appendChild(xmlDoc.createTextNode("3"));
+    size.appendChild(depth);
+
+    root.appendChild(size);
+
+    // Create the segmented element and append it to the root
+    QDomElement segmented = xmlDoc.createElement("segmented");
+    segmented.appendChild(xmlDoc.createTextNode("0"));
+    root.appendChild(segmented);
+
+    QList<QVariantMap> predictionsByHash = getImagesPredictionsByFileNameHash(hash);
+    // childs for predictions
+    foreach (QVariantMap prediction, predictionsByHash) {
+        // Create an object element and append it to the root
+        QDomElement object = xmlDoc.createElement("object");
+        root.appendChild(object);
+
+        // Create the name element and append it to the object
+        QDomElement name = xmlDoc.createElement("name");
+        name.appendChild(xmlDoc.createTextNode(prediction["class"].toString()));
+        object.appendChild(name);
+
+        // Create the pose element and append it to the object
+        QDomElement pose = xmlDoc.createElement("pose");
+        pose.appendChild(xmlDoc.createTextNode("Unspecified"));
+        object.appendChild(pose);
+
+        // Create the truncated element and append it to the object
+        QDomElement truncated = xmlDoc.createElement("truncated");
+        truncated.appendChild(xmlDoc.createTextNode("0"));
+        object.appendChild(truncated);
+
+        // Create the difficult element and append it to the object
+        QDomElement difficult = xmlDoc.createElement("difficult");
+        difficult.appendChild(xmlDoc.createTextNode("0"));
+        object.appendChild(difficult);
+
+        // Create the occluded element and append it to the object
+        QDomElement occluded = xmlDoc.createElement("occluded");
+        occluded.appendChild(xmlDoc.createTextNode("0"));
+        object.appendChild(occluded);
+
+        // Create the bndbox element and append it to the object
+        QDomElement bndbox = xmlDoc.createElement("bndbox");
+        object.appendChild(bndbox);
+
+
+        // Create the xmin element and append it to the bndbox
+        QDomElement xmin = xmlDoc.createElement("xmin");
+        double xminNum = prediction["x"].toDouble() - prediction["width"].toDouble() / 2;
+        if (xminNum < 1.0) xminNum = 1.0; // Annotations in 0 position trancated because of border, so give 1 picsel to the small value < 1
+        xmin.appendChild(xmlDoc.createTextNode(QString::number(xminNum)));
+        bndbox.appendChild(xmin);
+
+        // Create the xmax element and append it to the bndbox
+        QDomElement xmax = xmlDoc.createElement("xmax");
+        double xmaxNum = prediction["x"].toDouble() + prediction["width"].toDouble() / 2;
+        if (xmaxNum < 1.0) xmaxNum = 1.0;
+        xmax.appendChild(xmlDoc.createTextNode(QString::number(xmaxNum)));
+        bndbox.appendChild(xmax);
+
+        // Create the ymin element and append it to the bndbox
+        QDomElement ymin = xmlDoc.createElement("ymin");
+        double yminNum = prediction["y"].toDouble() - prediction["height"].toDouble() / 2;
+        if (yminNum < 1.0) yminNum = 1.0;
+        ymin.appendChild(xmlDoc.createTextNode(QString::number(yminNum)));
+        bndbox.appendChild(ymin);
+
+        // Create the ymax element and append it to the bndbox
+        QDomElement ymax = xmlDoc.createElement("ymax");
+        double ymaxNum = prediction["y"].toDouble() + prediction["height"].toDouble() / 2;
+        if (ymaxNum < 1.0) ymaxNum = 1.0;
+        ymax.appendChild(xmlDoc.createTextNode(QString::number(ymaxNum)));
+        bndbox.appendChild(ymax);
+    }
+}
+
+void DataController::populateXmlDoc(QDomDocument &xmlDoc, const QString &hash, const QString &fileName, const bool resized)
+{
+    QDomElement root = xmlDoc.createElement("annotation");
+    xmlDoc.appendChild(root);
+
+    // Create the folder element and append it to the root
+    QDomElement folder = xmlDoc.createElement("folder");
+    folder.appendChild(xmlDoc.createTextNode(""));
+    root.appendChild(folder);
+
+    // Create the filename element and append it to the root
+    QDomElement filename = xmlDoc.createElement("filename");
+    qDebug()<< "DataController::populateXmlDoc fileName = " << fileName;
+    filename.appendChild(xmlDoc.createTextNode(fileName));
+    root.appendChild(filename);
+
+
+    QString originalFilePath = getImagePathHash(hash);
+    QDomElement path = xmlDoc.createElement("path");
+    path.appendChild(xmlDoc.createTextNode(originalFilePath));
+    root.appendChild(path);
+
+    // Create the source element and append it to the root
+    QDomElement source = xmlDoc.createElement("source");
+    QDomElement database = xmlDoc.createElement("database");
+    database.appendChild(xmlDoc.createTextNode(QString::fromUtf8(Brand::databaseTag())));
+    source.appendChild(database);
+    root.appendChild(source);
+
+    // Get the width and height values from the image object
+    ImageData imageData = getOpenedImageData(hash);
+    const int originalWidth = imageData.getWidth();
+    int imageWidth = originalWidth;
+    const int originalHeight = imageData.getHeight();
+    int imageHeight = originalHeight;
+
+    if (resized) {
+        const PhotoUploadEncoding enc = uploadEncodingForHash(hash);
+        const QSize scaled = UploadDestination::annotationSizeAfterResize(
+            QSize(imageWidth, imageHeight), QSize(enc.imageWidth, enc.imageHeight));
+        imageWidth = scaled.width();
+        imageHeight = scaled.height();
+    }
+
+    imageData.setFullSize(imageWidth,imageHeight);
+    qDebug() << "iimageWidth= " << imageWidth;
+    qDebug() << "imageHeight= " << imageHeight;
+
+    // !This should not be reached normally, because width/height should be set in DataController::addOpenedImage
+    // The image has not been clicked and in QML side it was not assigned to mainImage variable
+    // in this case the setOpenedImagesProperties method has not been called
+    if (imageWidth == 0 || imageHeight == 0) {
+        // The image has not been clicked, so its dimensions are not set.
+        // Load the image from the file path to get its dimensions.
+        qDebug() << "Faulty logic: should not be reached[imageWidth == 0 || imageHeight == 0]";
+        qDebug() << "iimageWidth == 0 or imageHeight == 0";
+        const QImage image = UploadDestination::readImageUpright(FileUtils::localPathOf(originalFilePath));
+        if (!image.isNull()) {
+            imageWidth = image.width();
+            imageHeight = image.height();
+
+            // Update the ImageData with the obtained width and height.
+            ImageData imgData = getOpenedImageData(hash);
+            imgData.setFullSize(imageWidth, imageHeight);
+            setOpenedImagesProperties(originalFilePath, imageWidth, imageHeight);
+        } else {
+            qDebug() << "Failed to load image for dimensions: " << originalFilePath;
+            // Handle the error appropriately - perhaps set a default size or skip further processing.
+        }
+
+        qDebug() << "new iimageWidth= " << imageWidth;
+        qDebug() << "new imageHeight= " << imageHeight;
+    }
+
+    // Create the size element and append it to the root
+    QDomElement size = xmlDoc.createElement("size");
+
+    QDomElement width = xmlDoc.createElement("width");
+    width.appendChild(xmlDoc.createTextNode(QString::number(imageWidth)));
+    size.appendChild(width);
+
+    QDomElement height = xmlDoc.createElement("height");
+    height.appendChild(xmlDoc.createTextNode(QString::number(imageHeight)));
+    size.appendChild(height);
+
+    QDomElement depth = xmlDoc.createElement("depth");
+    //depth.appendChild(xmlDoc.createTextNode(QString::number(image.depth())));
+    depth.appendChild(xmlDoc.createTextNode("3"));
+    size.appendChild(depth);
+
+    root.appendChild(size);
+
+    // Create the segmented element and append it to the root
+    QDomElement segmented = xmlDoc.createElement("segmented");
+    segmented.appendChild(xmlDoc.createTextNode("0"));
+    root.appendChild(segmented);
+
+    QList<QVariantMap> predictionsByHash = getImagesPredictionsByFileNameHash(hash);
+    if (resized) {
+        predictionsByHash = transformPredictionsToResizedSize(predictionsByHash, originalWidth, originalHeight, imageWidth, imageHeight);
+    }
+
+    // childs for predictions
+    foreach (QVariantMap prediction, predictionsByHash) {
+       // Create an object element and append it to the root
+        QDomElement object = xmlDoc.createElement("object");
+        root.appendChild(object);
+
+        // Create the name element and append it to the object
+        QDomElement name = xmlDoc.createElement("name");
+        name.appendChild(xmlDoc.createTextNode(prediction["class"].toString()));
+        object.appendChild(name);
+
+        // Create the pose element and append it to the object
+        QDomElement pose = xmlDoc.createElement("pose");
+        pose.appendChild(xmlDoc.createTextNode("Unspecified"));
+        object.appendChild(pose);
+
+        // Create the truncated element and append it to the object
+        QDomElement truncated = xmlDoc.createElement("truncated");
+        truncated.appendChild(xmlDoc.createTextNode("0"));
+        object.appendChild(truncated);
+
+        // Create the difficult element and append it to the object
+        QDomElement difficult = xmlDoc.createElement("difficult");
+        difficult.appendChild(xmlDoc.createTextNode("0"));
+        object.appendChild(difficult);
+
+        // Create the occluded element and append it to the object
+        QDomElement occluded = xmlDoc.createElement("occluded");
+        occluded.appendChild(xmlDoc.createTextNode("0"));
+        object.appendChild(occluded);
+
+        // The model's confidence, so a reopened photo shows what the model said (1 for boxes drawn
+        // by the user). Not part of Pascal VOC; VOC readers skip unknown elements.
+        constexpr int confidenceDecimals = 4;
+        QDomElement confidence = xmlDoc.createElement("confidence");
+        confidence.appendChild(xmlDoc.createTextNode(QString::number(prediction["confidence"].toDouble(), 'f', confidenceDecimals)));
+        object.appendChild(confidence);
+
+        // Create the bndbox element and append it to the object
+        QDomElement bndbox = xmlDoc.createElement("bndbox");
+        object.appendChild(bndbox);
+
+
+        // Create the xmin element and append it to the bndbox
+        QDomElement xmin = xmlDoc.createElement("xmin");
+        double xminNum = prediction["x"].toDouble() - prediction["width"].toDouble() / 2;
+        if (xminNum < 1.0) xminNum = 1.0; // Annotations in 0 position trancated because of border, so give 1 picsel to the small value < 1
+        xmin.appendChild(xmlDoc.createTextNode(QString::number(xminNum)));
+        bndbox.appendChild(xmin);
+
+        // Create the xmax element and append it to the bndbox
+        QDomElement xmax = xmlDoc.createElement("xmax");
+        double xmaxNum = prediction["x"].toDouble() + prediction["width"].toDouble() / 2;
+        if (xmaxNum < 1.0) xmaxNum = 1.0;
+        xmax.appendChild(xmlDoc.createTextNode(QString::number(xmaxNum)));
+        bndbox.appendChild(xmax);
+
+        // Create the ymin element and append it to the bndbox
+        QDomElement ymin = xmlDoc.createElement("ymin");
+        double yminNum = prediction["y"].toDouble() - prediction["height"].toDouble() / 2;
+        if (yminNum < 1.0) yminNum = 1.0;
+        ymin.appendChild(xmlDoc.createTextNode(QString::number(yminNum)));
+        bndbox.appendChild(ymin);
+
+        // Create the ymax element and append it to the bndbox
+        QDomElement ymax = xmlDoc.createElement("ymax");
+        double ymaxNum = prediction["y"].toDouble() + prediction["height"].toDouble() / 2;
+        if (ymaxNum < 1.0) ymaxNum = 1.0;
+        ymax.appendChild(xmlDoc.createTextNode(QString::number(ymaxNum)));
+        bndbox.appendChild(ymax);
+    }
+}
+
+void DataController::importXmlAnnotations(const QString& annotationsPath) {
+    // Logic to import XML annotations
+    qDebug() << "Importing XML annotations...";
+    // Add your implementation here
+}
+
+void DataController::serviceRewriteHashes(const QString &imagePath, const QString newName)
+{
+    // There is an issue - previously files have been saved with 640x640 extention.
+    // When another settings have been set, e.g. 1280x1280 - those files have not been
+    // treated as already annotated rather then new ones.
+    // This method:
+    // Opens the original file, calculates its hash, if it is NOT in the database,
+    // gets 640x640 version of this file, that is supposed to be in the database
+    // gets its predictions, transforms them to original file size and saves a new set of
+    // records for original file. 640x640 versions will still be present in the database, but
+    // it is not crusial now. Later I will change process of processing to resolution agnostic - only original file's
+    // hash will be unique Id of the file. Old records will be dropped from DB later.
+    const QString localPath = QQmlFile::urlToLocalFileOrQrc(imagePath);
+    const QImage image = UploadDestination::readImageUpright(localPath);
+    if (image.isNull()) {
+        qDebug() << "Failed to load image:" << imagePath;
+        return;
+    }
+
+    // Save the image to a buffer
+    QByteArray byteArray;
+    QBuffer buffer(&byteArray);
+    buffer.open(QIODevice::WriteOnly);
+    if (!image.save(&buffer, "JPG", -1)) {
+        qDebug() << "Failed to save image to buffer";
+        return;
+    }
+
+    // Generate hash for filename
+    QString fileHash = generateHash(byteArray);
+
+    auto result = sqlManager->isFilesContainsFile(fileHash);
+    bool exists = result.first;
+    if (exists) {
+        qDebug() << "SERVICE !!!!!!!!!!!! addOpenedImage: file in the database, file hash (key):" << fileHash;
+    } else {
+
+        auto newFileHash = getImageHashByPath(newName);
+
+        qDebug() << "newFileHash = " << newFileHash;
+
+        auto result = sqlManager->isFilesContainsFile(newFileHash);
+        bool exists = result.first;
+        int newFileId = result.second; // -1 if not exists
+        if (!exists) {
+            qDebug() << "SERVICE !!!!!!!!!!!! newFileHash - there is no file " << newFileHash;
+        } else {
+            QByteArray dbPredictions = sqlManager->getPredictionsByFileId(newFileId);
+
+            // Update the imagesPredictions map if predictions are found in the database
+            if (!dbPredictions.isEmpty()) {
+                QDomDocument xmlDoc;
+                if(!xmlDoc.setContent(dbPredictions)) {
+                    qDebug() << "Failed to parse the XML document.";
+                    //return; // or handle the error appropriately
+                }
+
+                QList<QVariantMap> predictions = convertXmlToPredictions(xmlDoc);
+
+                // trnsfpor, predictions
+
+                setImagesPredictionsByFileNameHash(fileHash, predictions);
+
+                QSharedPointer<ImageData> imageData = QSharedPointer<ImageData>::create();
+                imageData->setPath(imagePath);
+                imageData->setOriginalName(imagePath);
+                imageData->setFullSize(image.width(), image.height());
+                qDebug() << "2 = " << imageData->getHeight();
+                sqlAddImage(fileHash, imageData);
+                openedImages.insert(fileHash, imageData);
+
+                qDebug() << "Adding file name to openedImagesProperties:" << imagePath;
+                qDebug() << "hash:" << fileHash;
+
+                QVariantList predictionList;
+                for (const QVariantMap &prediction : predictions) {
+                    predictionList.append(QVariant(prediction));
+                }
+
+                insertOrUpdatePrediction(imagePath, predictionList);
+            }
+        }
+    }
+}
+
+QString DataController::cachedHashForLocalPath(const QString &localPath) const
+{
+    if (localPath.isEmpty())
+        return QString();
+    const QFileInfo info(localPath);
+    if (!info.exists())
+        return QString();
+    const qint64 mtimeMs = info.lastModified().toMSecsSinceEpoch();
+    const qint64 size = info.size();
+    const auto it = m_hashByPathIdentity.constFind(localPath);
+    if (it != m_hashByPathIdentity.cend() && it->mtimeMs == mtimeMs && it->size == size)
+        return it->hash;
+    if (!sqlManager)
+        return QString();
+    return sqlManager->cachedFileHashForPath(localPath, size, mtimeMs);
+}
+
+void DataController::rememberHashForLocalPath(const QString &localPath, const QString &hash) const
+{
+    if (localPath.isEmpty() || hash.isEmpty())
+        return;
+    const QFileInfo info(localPath);
+    if (!info.exists())
+        return;
+    FileIdentityCacheEntry entry;
+    entry.mtimeMs = info.lastModified().toMSecsSinceEpoch();
+    entry.size = info.size();
+    entry.hash = hash;
+    m_hashByPathIdentity.insert(localPath, entry);
+    if (sqlManager)
+        sqlManager->storeFileHashForPath(localPath, entry.size, entry.mtimeMs, hash);
+}
+
+void DataController::rememberPathHash(const QString &path, const QString &hash) const
+{
+    if (path.isEmpty() || hash.isEmpty())
+        return;
+    m_pathToHash.insert(path, hash);
+}
+
+QString DataController::createThumbnail(const QString &originalFilePath) {
+    // Load the original image upright (EXIF Orientation applied)
+    auto path = QQmlFile::urlToLocalFileOrQrc(originalFilePath);
+    QString thumbnailDirectory = getResizedImagesDirectory(true /*isForThumbnail*/);
+    QDir().mkpath(thumbnailDirectory); // Creates the directory if it does not exist
+
+    QFileInfo fileInfo(path.isEmpty() ? originalFilePath : path);
+    QString thumbnailPath = thumbnailDirectory + "/" + fileInfo.baseName() + "_thumbnail.jpg";
+    QFileInfo thumbInfo(thumbnailPath);
+    // Reuse a thumb that is at least as new as the source so session restore fills the strip fast.
+    if (thumbInfo.exists() && fileInfo.exists()
+            && thumbInfo.lastModified() >= fileInfo.lastModified()) {
+        return QUrl::fromLocalFile(thumbnailPath).toString();
+    }
+
+    const QImage originalImage = UploadDestination::readImageUpright(path);
+    if (originalImage.isNull()) {
+        qDebug() << "Failed to load original image for thumbnail creation:" << path;
+        return QString();
+    }
+
+    constexpr int thumbnailSide = 100;
+    const QSize thumbnailSize(thumbnailSide, thumbnailSide);
+
+    // Create the thumbnail
+    QImage thumbnail = originalImage.scaled(thumbnailSize, Qt::KeepAspectRatio, Qt::SmoothTransformation);
+
+    // Save the thumbnail image
+    if (!thumbnail.save(thumbnailPath)) {
+        qDebug() << "Failed to save thumbnail:" << thumbnailPath;
+        return QString();
+    }
+    qDebug() << "!!!! thumbnail:" << thumbnailPath;
+    QString fileUrl = QUrl::fromLocalFile(thumbnailPath).toString();
+    qDebug() << "!!!! fileUrl:" << fileUrl;
+    return fileUrl;
+}
+
+
+void DataController::processFirstImage(const QString &firstOpenedFile, bool recognizeIfMissing) {
+    qDebug() << "processFirstImage = " << firstOpenedFile
+             << "recognizeIfMissing =" << recognizeIfMissing;
+
+    QElapsedTimer timer;
+    timer.start(); // Start the timer
+
+    // Use QtConcurrent::run to create the thumbnail in a separate thread
+    QFutureWatcher<QString>* watcher = new QFutureWatcher<QString>(this);
+    QFuture<QString> future = QtConcurrent::run([this, firstOpenedFile]() {
+        return this->createThumbnail(firstOpenedFile);
+    });
+    // Connect the watcher's finished signal to handle the completion of the thumbnail creation
+    connect(watcher, &QFutureWatcher<QString>::finished, this, [this, watcher, firstOpenedFile]() {
+        // Get the result of the thumbnail creation
+        QString thumbnailPath = watcher->result();
+
+        // Emit the signal with the appropriate parameters based on the success of the operations
+        emit theFirstFileSaved(firstOpenedFile, thumbnailPath);
+
+        qDebug() << "Thumbnail creation completed for " << firstOpenedFile << " with path " << thumbnailPath;
+        watcher->deleteLater(); // Clean up the watcher
+    });
+
+    // Set the future for the watcher to monitor
+    watcher->setFuture(future);
+
+    if (settings.serviceMode) {
+        // Additional logic for service mode, if needed
+    }
+
+    qDebug() << "createThumbnail took" << timer.elapsed() << "milliseconds";
+
+    timer.restart(); // Restart the timer for the next operation
+
+    // Start processing the image by path synchronously (for now)
+    if (!processImageByPath(firstOpenedFile, recognizeIfMissing)) {
+        emit theFirstFileSaved(QString(), QString());
+    }
+
+    qDebug() << "processImageByPath took" << timer.elapsed() << "milliseconds";
+}
+/*
+void DataController::processFirstImage(const QString &firstOpenedFile) {
+    qDebug() << "processFirstImage = " << firstOpenedFile;
+
+    QElapsedTimer timer;
+    timer.start(); // Start the timer
+
+    bool ok = processImageByPath(firstOpenedFile);
+    qDebug() << "processImageByPath took" << timer.elapsed() << "milliseconds";
+
+    timer.restart(); // Restart the timer for the next operation
+
+    const QString thumbnailPath = createThumbnail(firstOpenedFile);
+    qDebug() << "createThumbnail took" << timer.elapsed() << "milliseconds";
+
+    if (!ok) {
+        emit theFirstFileSaved(QString(), QString());
+    } else {
+        emit theFirstFileSaved(firstOpenedFile, thumbnailPath);
+    }
+
+    qDebug() << "processFirstImage ok = " << ok;
+
+    if (settings.serviceMode) {
+        //serviceRewriteHashes(firstOpenedFile, newName.value());
+    }
+}*/
+
+
+static std::optional<QString> getFileHash(const QImage& image)
+{
+    // Save the image to a buffer
+    QByteArray byteArray;
+    QBuffer buffer(&byteArray);
+    buffer.open(QIODevice::WriteOnly);
+    if (!image.save(&buffer, "JPG", -1/*imageQuality*/)) {
+        qDebug() << "Failed to save image to buffer";
+        return std::nullopt;
+    }
+
+    // Generate hash for filename
+    return generateHash(byteArray);
+}
+
+// FileHash stays tied to the untransformed decode so existing DB hashes still match.
+// Decodes, re-encodes as JPEG and hashes; call it on a worker.
+static QString hashOfLocalFile(const QString &localPath)
+{
+    const QImage hashImage(localPath);
+    if (hashImage.isNull())
+        return QString();
+    const auto optHash = getFileHash(hashImage);
+    return optHash ? optHash.value() : QString();
+}
+
+std::optional<QList<QVariantMap>> DataController::getPredictions(int fileId, QSize *vocSize)
+{
+    QByteArray dbPredictions = sqlManager->getPredictionsByFileId(fileId);
+
+    // Update the imagesPredictions map if predictions are found in the database
+    if (!dbPredictions.isEmpty()) {
+        QDomDocument xmlDoc;
+        if(!xmlDoc.setContent(dbPredictions)) {
+            qDebug() << "Failed to parse the XML document.";
+            //return; // or handle the error appropriately
+        }
+
+        if (vocSize)
+            *vocSize = vocImageSize(xmlDoc);
+        QList<QVariantMap> predictions = convertXmlToPredictions(xmlDoc);
+        return predictions;
+    }
+    return std::nullopt;
+}
+
+void DataController::ensurePredictionsLoaded(const QString &hash)
+{
+    if (!getImagesPredictionsByFileNameHash(hash).isEmpty())
+        return;
+    if (!sqlManager)
+        return;
+    const auto [exists, fileId] = sqlManager->isFilesContainsFile(hash);
+    if (!exists)
+        return;
+    QSize vocSize;
+    const auto fromDb = getPredictions(fileId, &vocSize);
+    if (!fromDb)
+        return;
+    QList<QVariantMap> predictions = *fromDb;
+    const QString imagePath = getImagePathHash(hash);
+    const QString localPath = QQmlFile::urlToLocalFileOrQrc(imagePath);
+    if (!localPath.isEmpty()
+        && reorientSidewaysAnnotationsIfNeeded(localPath, vocSize, &predictions)) {
+        QVariantList predictionList;
+        for (const QVariantMap &prediction : predictions)
+            predictionList.append(prediction);
+        insertOrUpdatePrediction(imagePath, predictionList);
+    } else {
+        setImagesPredictionsByFileNameHash(hash, predictions);
+    }
+}
+
+bool DataController::processImageByPath(const QString& imagePath, bool recognizeIfMissing)
+{
+    const QString localPath = QQmlFile::urlToLocalFileOrQrc(imagePath);
+    qDebug() << "DataController::processImage: " << imagePath
+             << "recognizeIfMissing =" << recognizeIfMissing;
+
+    QElapsedTimer hashTimer;
+    hashTimer.start();
+    QString fileHash = cachedHashForLocalPath(localPath);
+    if (fileHash.isEmpty()) {
+        QFuture<QString> hashFuture = QtConcurrent::run(hashOfLocalFile, localPath);
+        fileHash = hashFuture.result();
+        if (fileHash.isEmpty()) {
+            qDebug() << "cannot process an image: " << imagePath;
+            return false;
+        }
+        rememberHashForLocalPath(localPath, fileHash);
+        qDebug() << "Capture: hash compute +" << hashTimer.elapsed() << "ms for" << localPath;
+    } else {
+        qDebug() << "Capture: hash cache hit +" << hashTimer.elapsed() << "ms for" << localPath;
+    }
+
+    // Upright size from the file header only; pixels are decoded on a worker when detection runs.
+    const QSize uprightSize = UploadDestination::imageSizeUpright(localPath);
+    return openHashedImage(imagePath, localPath, fileHash, uprightSize, recognizeIfMissing,
+                           false /*queueRecognition*/);
+}
+
+bool DataController::openHashedImage(const QString &imagePath, const QString &localPath,
+                                     const QString &fileHash, const QSize &uprightSize,
+                                     bool recognizeIfMissing, bool queueRecognition)
+{
+    rememberPathHash(imagePath, fileHash);
+
+    if (!uprightSize.isValid()) {
+        qDebug() << "getFileHash: Failed to read upright image size:" << imagePath;
+        return false;
+    }
+
+    auto optFileId = addOpenedImage(imagePath, uprightSize.width(), uprightSize.height(), fileHash);
+    if (!optFileId) {
+        return false;
+    }
+
+    QSize vocSize;
+    auto optPredictions = getPredictions(optFileId.value(), &vocSize);
+    if (optPredictions) {
+        QList<QVariantMap> predictions = optPredictions.value();
+        // Session restore must not rewrite Annotations just to reorient; keep the DB row as-is
+        // unless this open is allowed to detect (new photo / explicit detect).
+        if (recognizeIfMissing
+            && reorientSidewaysAnnotationsIfNeeded(localPath, vocSize, &predictions)) {
+            QVariantList predictionList;
+            for (const QVariantMap &prediction : predictions)
+                predictionList.append(prediction);
+            insertOrUpdatePrediction(imagePath, predictionList);
+        } else {
+            setImagesPredictionsByFileNameHash(fileHash, predictions);
+        }
+    } else if (recognizeIfMissing) {
+        if (queueRecognition) {
+            recognizeQueue.enqueue({imagePath, fileHash});
+            recognizeNextQueued();
+        } else {
+            recognizeInBackground(imagePath, fileHash, QImage());
+        }
+    } else {
+        // Restore with no Annotations row: show zero boxes; do not create a row or run detect.
+        setImagesPredictionsByFileNameHash(fileHash, {});
+    }
+
+    return true;
+}
+
+void DataController::finishRecognition(const QString &imagePath)
+{
+    lastRecognizedPath = imagePath;
+    emit predictionsComputed();
+    if (!queuedRecognitionPath.isEmpty() && imagePath == queuedRecognitionPath) {
+        queuedRecognitionPath.clear();
+        QTimer::singleShot(0, this, &DataController::recognizeNextQueued);
+    }
+}
+
+void DataController::failRecognition(const QString &imagePath, const QString &message)
+{
+    lastRecognizedPath = imagePath;
+    emit recognitionUnavailable(message);
+    if (!queuedRecognitionPath.isEmpty() && imagePath == queuedRecognitionPath) {
+        queuedRecognitionPath.clear();
+        QTimer::singleShot(0, this, &DataController::recognizeNextQueued);
+    }
+}
+
+void DataController::recognizeNextQueued()
+{
+    while (queuedRecognitionPath.isEmpty() && !recognizeQueue.isEmpty()) {
+        const QueuedRecognition next = recognizeQueue.dequeue();
+        // Removed from the strip, already has boxes, or is being recognised: nothing to do
+        if (!openedImages.contains(next.fileHash) || imagesPredictions.contains(next.fileHash)
+            || recognitionsInFlight.contains(next.fileHash))
+            continue;
+        queuedRecognitionPath = next.imagePath;
+        recognizeInBackground(next.imagePath, next.fileHash, QImage());
+    }
+}
+
+bool DataController::lastRecognitionWasFor(const QString &imagePath) const
+{
+    if (lastRecognizedPath.isEmpty() || imagePath.isEmpty())
+        return false;
+    return FileUtils::localPathOf(lastRecognizedPath) == FileUtils::localPathOf(imagePath);
+}
+
+void DataController::recognizeInBackground(const QString &imagePath, const QString &fileHash, const QImage &image)
+{
+    // Recognise on a worker thread so the photo is shown at once; the boxes are drawn when
+    // predictionsComputed() arrives. The active pack decides where: on the device, or for a
+    // cloud pack on its server.
+    // One run per photo: a second request while it runs would only repeat the same boxes
+    if (recognitionsInFlight.contains(fileHash)) {
+        qDebug() << "Capture: infer already running for" << imagePath;
+        return;
+    }
+    qDebug() << "Capture: infer start for" << imagePath;
+    const QString packId = activePackId();
+    const std::optional<ModelPack> pack = packManager ? packManager->pack(packId) : std::nullopt;
+    const bool cloud = pack && pack->cloud;
+    if (cloud && !packManager->cloudAllowed(packId)) {
+        failRecognition(imagePath, tr("\"%1\" recognises on %2. Allow sending photos there in Settings → Model packs.")
+                                       .arg(pack->name.isEmpty() ? packId : pack->name, pack->cloud->host()));
+        return;
+    }
+    const QString apiKey = cloud ? packManager->apiKey(packId) : QString();
+    // A photo the server already found nothing on is not sent again this session, unless the pack
+    // (generation) or the key changed since
+    const quint64 generation = OnnxDetector::packGeneration();
+    const QString cloudKey = fileHash + QLatin1Char('|') + packId + QLatin1Char('|') + QString::number(generation)
+                             + QLatin1Char('|') + QString::number(qHash(apiKey));
+    if (cloud && cloudFoundNothing.contains(cloudKey)) {
+        finishRecognition(imagePath);
+        return;
+    }
+    qDebug() << (cloud ? "recognising on" : "trying local inference...") << (cloud ? pack->cloud->host() : QString());
+
+    struct Result {
+        QList<QVariantMap> predictions;
+        OnnxDetector::RunInfo info;
+        QHash<int, QString> classNames; // cloud packs: names the server gave
+        bool dropped = false;           // cloud packs: withdrawn before it was sent
+    };
+    // A photo given without pixels is decoded upright on the worker, so the screen never waits
+    const QString localPath = QQmlFile::urlToLocalFileOrQrc(imagePath);
+    auto uprightImage = [image, localPath]() {
+        return image.isNull() ? UploadDestination::readImageUpright(localPath) : image;
+    };
+    const QString unreadable = tr("Could not read this photo");
+    recognitionsInFlight.insert(fileHash);
+    auto *watcher = new QFutureWatcher<Result>(this);
+    connect(watcher, &QFutureWatcher<Result>::finished, this, [this, watcher, imagePath, fileHash, image, packId, cloud, cloudKey]() {
+        watcher->deleteLater();
+        recognitionsInFlight.remove(fileHash);
+        const Result result = watcher->result();
+        // The result is saved as the active pack's, so it must come from that pack's model, not
+        // from one that was switched away from or replaced while it ran
+        if (result.info.generation != OnnxDetector::packGeneration()) {
+            qDebug() << "Inference used a model pack that has been switched since, running it again:" << imagePath;
+            if (openedImages.contains(fileHash))
+                recognizeInBackground(imagePath, fileHash, image);
+            else
+                finishRecognition(imagePath);
+            return;
+        }
+        if (result.dropped) { // withdrawn before it was sent
+            finishRecognition(imagePath);
+            return;
+        }
+        if (packManager && !result.classNames.isEmpty())
+            packManager->rememberClassNames(packId, result.classNames);
+        if (result.predictions.empty()) {
+            if (cloud && result.info.error.isEmpty())
+                cloudFoundNothing.insert(cloudKey);
+            qDebug() << "Inference didn't return any result" << result.info.error;
+            if (!result.info.error.isEmpty()) {
+                // No Annotations row on a failed run, so the next open of this photo detects again.
+                setImagesPredictionsByFileNameHash(fileHash, {});
+                failRecognition(imagePath, result.info.error);
+                finishRecognition(imagePath);
+                return;
+            }
+        } else {
+            qDebug() << result.predictions;
+        }
+        // Always write the Annotations row (including empty), even if the user left the photo
+        // or switched away before boxes appeared — capture → detect must persist.
+        setImagesPredictionsByFileNameHash(fileHash, result.predictions);
+        QVariantList predictionList;
+        for (const QVariantMap &prediction : result.predictions)
+            predictionList.append(QVariant(prediction));
+        insertOrUpdatePrediction(imagePath, predictionList);
+        qDebug() << "Capture: infer done"
+                 << (result.predictions.isEmpty() ? "(none)" : "")
+                 << "for" << imagePath
+                 << (openedImages.contains(fileHash) ? "" : "(photo no longer open)");
+        finishRecognition(imagePath);
+    });
+    if (cloud) {
+        // A pool of its own, one thread: requests wait for each other there, not in the shared
+        // pool that thumbnails, export and the local detector use
+        static QThreadPool cloudPool;
+        cloudPool.setMaxThreadCount(1);
+        cloudPool.setExpiryTimeout(-1); // keeps the thread, and so its connection to the server
+        // Right before sending: still this pack (generation) and still allowed
+        const QString consentKey = packManager->cloudConsentKey(packId);
+        auto stillWanted = [generation, consentKey]() {
+            return OnnxDetector::packGeneration() == generation && QSettings().value(consentKey, false).toBool();
+        };
+        watcher->setFuture(QtConcurrent::run(&cloudPool, [uprightImage, unreadable, pack = *pack, apiKey, generation, stillWanted]() {
+            const QImage photo = uprightImage();
+            if (photo.isNull())
+                return Result{{}, OnnxDetector::RunInfo{generation, unreadable}, {}};
+            const CloudRecognizer::Result answer = CloudRecognizer::recognize(photo, pack, apiKey, stillWanted);
+            Result result{answer.predictions, OnnxDetector::RunInfo{generation, answer.error}, answer.classNames};
+            result.dropped = answer.dropped;
+            return result;
+        }));
+    } else {
+        watcher->setFuture(QtConcurrent::run([uprightImage, unreadable, generation]() {
+            Result result;
+            const QImage photo = uprightImage();
+            if (photo.isNull()) {
+                result.info = OnnxDetector::RunInfo{generation, unreadable};
+                return result;
+            }
+            result.predictions = OnnxDetector::recognizeImage(photo, &result.info);
+            return result;
+        }));
+    }
+}
+
+bool DataController::processImageByPathHash(const QString& imagePath, const QString& hash)
+{
+    if (Q_UNLIKELY(imagePath.isEmpty() || hash.isEmpty())) {
+        qDebug() << "cannot process an image: " << imagePath << "|" << hash;
+        return false;
+    }
+
+    // TODO get rid of this, save image width/height to database and retrieve it here so no need to open a file here
+    const QImage image = UploadDestination::readImageUpright(QQmlFile::urlToLocalFileOrQrc(imagePath));
+    if (Q_UNLIKELY(image.isNull())) {
+        qDebug() << "getFileHash: Failed to load image:" << imagePath;
+        return false;
+    }
+
+    auto opt = addOpenedImage(imagePath, image.width(), image.height(), hash);
+
+    return opt.has_value();
+}
+
+std::optional<QString> DataController::getFileForSend(const QString &hash)
+{
+    if (!sendingResizedFiles.contains(hash)) {
+        return std::nullopt;
+    }
+    return sendingResizedFiles.value(hash);
+}
+
+QString DataController::saveCopyOfImageFromQml(const QString &imagePath) {
+    auto opt = saveCopyOfImage(imagePath, false/*resized*/, getImageHashByPath(imagePath));
+    return opt ? FileUtils::ensureFileUrl(opt.value()) : QString();
+}
+
+std::optional<QString> DataController::saveCopyOfImage(const QString& imagePath, const bool resized,
+                                                      const QString &fileHash) {
+    qDebug() << "DataController::saveCopyOfImage imagePath:" << imagePath;
+#if defined(Q_OS_ANDROID)
+    // A full-size copy goes to the gallery as the file's own bytes; decode only to resize.
+    const bool needsDecode = resized;
+#else
+    const bool needsDecode = true;
+#endif
+    QImage image;
+    if (needsDecode) {
+        image = UploadDestination::readImageUpright(QQmlFile::urlToLocalFileOrQrc(imagePath));
+        if (image.isNull()) {
+            qDebug() << "Failed to load image:" << imagePath;
+            return std::nullopt;
+        }
+
+        const PhotoUploadEncoding enc = uploadEncodingForHash(
+            !fileHash.isEmpty() ? fileHash : getImageHashByPath(imagePath));
+        // Apply resizing if necessary
+        if (resized && (image.width() != enc.imageWidth || image.height() != enc.imageHeight)) {
+            qDebug() << "Resizing image to:" << enc.imageWidth << "x" << enc.imageHeight;
+            image = resizeImage(image, enc.imageWidth, enc.imageHeight);
+        }
+    }
+
+    const QString hashForName = !fileHash.isEmpty() ? fileHash : getImageHashByPath(imagePath);
+    const PhotoUploadEncoding enc = uploadEncodingForHash(hashForName);
+    const QString newFileName = imageCopyFileName(hashForName, QDateTime::currentDateTime());
+
+    qDebug() << "DataController::saveCopyOfImage newFileName:" << newFileName;
+#if defined(Q_OS_ANDROID)
+    // Android specific code
+    QString title = newFileName;
+    QString standardPicturesPath = getPublicPicturesPath();
+    QString newFilePath = "file://" + standardPicturesPath + QLatin1Char('/')
+        + QString::fromUtf8(Brand::galleryFolder()) + QLatin1Char('/')
+        + (resized ? QString("%1x%2/").arg(enc.imageWidth).arg(enc.imageHeight) : QString())
+        + title;
+
+    QFileInfo newFileInfo(QQmlFile::urlToLocalFileOrQrc(newFilePath));
+    QFileInfo originalFileInfo(QQmlFile::urlToLocalFileOrQrc(imagePath));
+
+    // Check if the original and new file are in the same directory
+    // To prevent creation in the same directory - not acually needed since we are not saving in the same dir, so can be deleted
+    // There can be issues with resized pictures that arte in the subdir - in this case we will be createing a lot of copies in that subdir
+    // but we are using scheduleDeletion for all resized files.
+    if (originalFileInfo.absolutePath() == newFileInfo.absolutePath()) {
+        qDebug() << "Original and new file are in the same directory, skipping save:" << newFilePath;
+        return imagePath; // Return the original path if no new copy is saved
+    }
+
+    // Check if the file already exists
+    QFile file(QQmlFile::urlToLocalFileOrQrc(newFilePath));
+    if (!file.exists()) {
+        std::optional<QString> uriOpt;
+        if (needsDecode) {
+            // Same pinned quality as the desktop save path for resized upload copies.
+            const int jpegQuality = resized
+                ? std::clamp(int(enc.imageQuality), PhotoDefaults::minJpegQuality,
+                             PhotoDefaults::maxJpegQuality)
+                : PhotoDefaults::maxJpegQuality;
+            uriOpt = saveImageToGalleryNative(image, title, resized, enc.imageWidth, enc.imageHeight,
+                                              jpegQuality);
+        } else {
+            QFile original(QQmlFile::urlToLocalFileOrQrc(imagePath));
+            if (!original.open(QIODevice::ReadOnly)) {
+                qDebug() << "Failed to read image:" << imagePath << original.errorString();
+                return std::nullopt;
+            }
+            uriOpt = saveImageToGalleryByteArray(original.readAll(), title, resized, enc.imageWidth,
+                                                enc.imageHeight);
+        }
+        if (!uriOpt) {
+            qDebug() << "Failed to save image to gallery:" << title;
+            return std::nullopt;
+        }
+        qDebug() << "Image saved to gallery with URI:" << uriOpt.value();
+    } else {
+        qDebug() << "File already exists, skipping save:" << newFilePath;
+    }
+#else
+    // Desktop: upload resize uses the photo's pinned encoding box via getResizedImagesDirectory.
+    const QString resizedImagesDir =
+        resized ? getResizedImagesDirectory(false, QSize(enc.imageWidth, enc.imageHeight))
+                : getResizedImagesDirectory();
+    QString newFilePath = QDir(resizedImagesDir).filePath(newFileName);
+
+    QFileInfo originalFileInfo(QQmlFile::urlToLocalFileOrQrc(imagePath));
+    QFileInfo newFileInfo(newFilePath);
+
+    // Check if the original and new file are in the same directory
+    if (originalFileInfo.absolutePath() == newFileInfo.absolutePath() && originalFileInfo.fileName() != newFileInfo.fileName()) {
+        qDebug() << "Original and new file are in the same directory, skipping save:" << newFilePath;
+        return imagePath; // Return the original path if no new copy is saved
+    }
+
+    if (!QFile::exists(newFilePath)) {
+        QFile file(newFilePath);
+        // Gallery copies always use max JPEG quality; upload encoding uses the photo's pinned
+        // destination quality when resized.
+        const int jpegQuality = resized
+            ? std::clamp(int(enc.imageQuality), PhotoDefaults::minJpegQuality,
+                         PhotoDefaults::maxJpegQuality)
+            : PhotoDefaults::maxJpegQuality;
+        if (!file.open(QIODevice::WriteOnly) || !image.save(&file, "JPG", jpegQuality)) {
+            qDebug() << "Failed to save image:" << newFilePath;
+            return std::nullopt;
+        }
+    } else {
+        qDebug() << "File already exists, skipping save:" << newFilePath;
+    }
+#endif
+
+    // Save the original and new image paths to the database
+    sqlManager->saveImagePathsToDatabase(imagePath, newFilePath);
+
+    return newFilePath;
+}
+
+
+#include <QElapsedTimer>
+
+
+
+void DataController::processAndSaveImages(const QVariant& imagesVariant, bool recognizeIfMissing) {
+    const QStringList imagesList = imagesVariant.toStringList();
+    if (imagesList.isEmpty())
+        return;
+    // processFirstImage already opened the first one
+    for (const QString &imagePath : imagesList) {
+        if (imagePath != imagesList.first())
+            openQueue.enqueue({imagePath, recognizeIfMissing});
+    }
+    openNextQueued();
+}
+
+void DataController::openNextQueued()
+{
+    if (openPrepRunning || openQueue.isEmpty())
+        return;
+    const OpenQueueItem item = openQueue.dequeue();
+    const QString localPath = QQmlFile::urlToLocalFileOrQrc(item.imagePath);
+    const QString cachedHash = cachedHashForLocalPath(localPath);
+    const quint64 batch = openBatch;
+
+    struct Prepared {
+        QString thumbnailPath;
+        QString fileHash;
+        QSize uprightSize;
+    };
+    openPrepRunning = true;
+    auto *watcher = new QFutureWatcher<Prepared>(this);
+    connect(watcher, &QFutureWatcher<Prepared>::finished, this,
+            [this, watcher, item, localPath, cachedHash, batch]() {
+        watcher->deleteLater();
+        openPrepRunning = false;
+        // Next photo after this one is in, without waiting inside this handler
+        QTimer::singleShot(0, this, &DataController::openNextQueued);
+        if (batch != openBatch)
+            return; // the session was cleared while this photo was read
+        const Prepared prepared = watcher->result();
+        const bool alreadyOpen =
+            !prepared.fileHash.isEmpty() && openedImages.contains(prepared.fileHash);
+        if (alreadyOpen && item.recognizeIfMissing) {
+            // Opened again from the picker: it is in the strip already, so it is not added
+            // or recognised a second time
+            qDebug() << "Open: skip already-open" << item.imagePath;
+            return;
+        }
+        emit newImageFileSaved(item.imagePath, prepared.thumbnailPath);
+        if (alreadyOpen)
+            return;
+        if (prepared.fileHash.isEmpty()) {
+            qDebug() << "cannot process an image: " << item.imagePath;
+            return;
+        }
+        if (cachedHash.isEmpty())
+            rememberHashForLocalPath(localPath, prepared.fileHash);
+        if (!openHashedImage(item.imagePath, localPath, prepared.fileHash, prepared.uprightSize,
+                             item.recognizeIfMissing, true /*queueRecognition*/))
+            qDebug() << "DataController::openNextQueued: image has not been saved" << item.imagePath;
+    });
+    watcher->setFuture(QtConcurrent::run([this, imagePath = item.imagePath, localPath, cachedHash]() {
+        Prepared prepared;
+        prepared.thumbnailPath = createThumbnail(imagePath);
+        prepared.fileHash = cachedHash.isEmpty() ? hashOfLocalFile(localPath) : cachedHash;
+        prepared.uprightSize = UploadDestination::imageSizeUpright(localPath);
+        return prepared;
+    }));
+}
+
+
+QImage DataController::resizeImage(const QImage& originalImage, int width, int height) {
+    return originalImage.scaled(width, height, Qt::KeepAspectRatio, Qt::SmoothTransformation);
+}
+
+// Process thumbnails can be probably not needed here, but they are resized images, so let it be, can be refactored
+QString DataController::getResizedImagesDirectory(bool isForThumbnails, QSize size) const
+{
+    const QString picturesDir = QStandardPaths::writableLocation(QStandardPaths::PicturesLocation);
+    const QString galleryRoot =
+        picturesDir + QLatin1Char('/') + QString::fromUtf8(Brand::galleryFolder());
+    QString resizedImagesDir;
+    if (isForThumbnails) {
+        resizedImagesDir = galleryRoot + QStringLiteral("/thumbnails");
+    } else {
+        const int width = size.isEmpty() ? settings.imageWidth : size.width();
+        const int height = size.isEmpty() ? settings.imageHeight : size.height();
+        resizedImagesDir =
+            galleryRoot + QLatin1Char('/') + QStringLiteral("%1x%2").arg(width).arg(height);
+    }
+
+    QDir dir;
+    if (!dir.exists(resizedImagesDir))
+        dir.mkpath(resizedImagesDir);
+
+    qDebug() << "!dir.exists(resizedImagesDir)" << dir.exists(resizedImagesDir);
+    return resizedImagesDir;
+}
+
+/*
+QByteArray getImageByFilePath(const QString& imagePath, QSharedPointer<ImageData> imageData)
+{
+    qDebug() << "getImageByFilePath in : " << imagePath;
+    QString img_path2 = QUrl(imagePath).toLocalFile();
+    QString img_path = QQmlFile::urlToLocalFileOrQrc(imagePath);
+    qDebug() << "img_path in : " << img_path;
+    QImage image(img_path);
+    if (image.isNull()) {
+        qDebug() << "There is no image anymore";
+        return QByteArray();
+    }
+
+    QByteArray byteArray;
+    QBuffer buffer(&byteArray);
+    buffer.open(QIODevice::WriteOnly);
+    bool ok = image.save(&buffer, "JPG", settings.imageQuality ); // choose the format (e.g., "PNG", "JPG") depending on your need
+
+    if (!ok) {
+        qDebug() << "getImageByFilePath: Image not saved to the buffer";
+        return QByteArray();
+    }
+
+    return byteArray;
+}
+*/
+QByteArray DataController::getImageBase64Encoding(const QImage& image, const QString &format, int quality) {
+    // Convert QImage to QByteArray in the specified format
+    QByteArray byteArray;
+    QBuffer buffer(&byteArray);
+    buffer.open(QIODevice::WriteOnly);
+    image.save(&buffer, format.toUtf8().constData(), quality); // Save the image into the buffer as PNG/JPG
+
+    // Convert QByteArray to Base64
+    return byteArray.toBase64();
+}
+
+QString DataController::getImageHash(const QImage& image) {
+    QByteArray imageBase64Data = getImageBase64Encoding(image);
+
+    return generateHash(imageBase64Data);
+
+}
+
+QString DataController::getFolderAndFileName(const QString& fullPath) const {
+    // Decode the URL-encoded string
+    QString decodedPath = QUrl::fromPercentEncoding(fullPath.toUtf8());
+
+    // Find the last two '/' characters to get the immediate folder and file name
+    int lastSlashIndex = decodedPath.lastIndexOf('/');
+    int secondLastSlashIndex = decodedPath.lastIndexOf('/', lastSlashIndex - 1);
+
+    if (lastSlashIndex == -1 || secondLastSlashIndex == -1) {
+        // Return an empty string if slashes are not found
+        return QString{};
+    }
+
+    // Extract and return the folder and file name
+    return decodedPath.mid(secondLastSlashIndex + 1);
+}
+
+void DataController::batchInsertOrUpdateObjects(const QList<ObjectInfo>& objectsInfo) {
+    for (const ObjectInfo& info : objectsInfo) {
+        // Attempt to fetch an existing object by its class
+        ObjectInfo existingInfo = sqlManager->selectObject(info.objectClass);
+
+        // If the object does not exist, insert it
+        if (existingInfo.objectClass == -1) {
+            bool insertResult = sqlManager->addObject(info);
+            if (insertResult) {
+                qDebug() << "Inserted new object:" << info.objectClass << info.name;
+            } else {
+                qDebug() << "Failed to insert object:" << info.objectClass << info.name;
+            }
+        } else {
+            // Object exists, determine if any field has changed
+            if (existingInfo.name != info.name || existingInfo.description != info.description) {
+                bool updateResult = sqlManager->updateObject(info.objectClass, info.name, info.description);
+                if (updateResult) {
+                    qDebug() << "Updated existing object:" << info.objectClass << info.name;
+                } else {
+                    qDebug() << "Failed to update object:" << info.objectClass << info.name;
+                }
+            } else {
+                // If no fields have changed, log that the record is skipped
+                qDebug() << "Skipped object (no changes):" << info.objectClass << info.name;
+            }
+        }
+    }
+}
+
+// If originalFilePath is empty, we take it from openedImages, this param is used when we just insert into opened images, therefore we cannote retrieve the data from it
+QString DataController::generateFileNameWithAnnotations(const QString& originalFileNameHash, const QList<int>& objectClasses, const QString originalFilePath) {
+    qDebug() << "generateFileNameWithAnnotations originalFilePath = " << originalFilePath;
+    qDebug() << "generateFileNameWithAnnotations originalFileNameHash = " << originalFileNameHash;
+    qDebug() << "generateFileNameWithAnnotations objectClasses = " << objectClasses;
+    if (objectClasses.size() > 0)
+    {
+        qDebug() << "classes are:";
+        for (int objectClass : objectClasses) {qDebug() << objectClass;}
+    }
+
+    QString fileName;
+    QString dimensionString;
+
+    if (originalFilePath.isEmpty()) {
+        fileName = getImagePathHash(originalFileNameHash); // getImagePathHash gets data from openedImages, so call this only after populating openedImages
+
+        const ImageData imageData = getOpenedImageData(originalFileNameHash);
+        const int dimension = qMin(imageData.getWidth(), imageData.getHeight());
+        dimensionString = QString::number(dimension);
+    } else {
+        const QString urlToLocalFile = QQmlFile::urlToLocalFileOrQrc(originalFilePath);
+        qDebug() << "urlToLocalFile = " << urlToLocalFile;
+        // Extract the file name from the full file path
+        QFileInfo fileInfo(urlToLocalFile);
+        fileName = fileInfo.fileName(); // This gets the file name with extension
+        qDebug() << "extracted fileName = "  << fileName;
+
+        // Upright display dimensions from the file header (no pixel decode)
+        const QSize uprightSize = UploadDestination::imageSizeUpright(urlToLocalFile);
+        if (uprightSize.isValid()) {
+            int width = uprightSize.width();
+            int height = uprightSize.height();
+            int dimension = qMin(width, height);
+            dimensionString = QString::number(dimension);
+            qDebug() << "Extracted image dimensions: width =" << width << ", height =" << height << ", smallest dimension =" << dimension;
+        } else {
+            qWarning() << "Failed to load the image from path:" << originalFilePath << ". Cannot extract dimensions.";
+        }
+    }
+
+    qDebug() << "generateFileNameWithAnnotations fileName = " << fileName;
+
+    QSet<QString> uniqueClassNames;
+    for (int objectClass : objectClasses) {
+        ObjectInfo objectInfo = sqlManager->selectObject(objectClass);
+        const QString safe = UploadDestination::sanitizeClassNameForFile(objectInfo.name);
+        if (!safe.isEmpty())
+            uniqueClassNames.insert(safe);
+    }
+
+    QString fileBaseName = QFileInfo(QQmlFile::urlToLocalFileOrQrc(fileName)).baseName();
+    QString extension = QFileInfo(QQmlFile::urlToLocalFileOrQrc(fileName)).suffix();
+    // content:// and some gallery paths have no suffix; keep a real image extension for upload
+    if (extension.isEmpty())
+        extension = QStringLiteral("jpg");
+
+    QString classesString = uniqueClassNames.values().join("_");
+    if (!classesString.isEmpty()) {
+        classesString = "_" + classesString + "_";
+    }
+
+    QString hashPrefix = originalFileNameHash.left(fileNameHashChars);
+
+    qDebug() << "fileBaseName:" << fileBaseName;
+    qDebug() << "classesString:" << classesString;
+    qDebug() << "dimensionString (or empty if none):" << (dimensionString.isEmpty() ? "Empty" : dimensionString);
+    qDebug() << "hashPrefix:" << hashPrefix;
+    qDebug() << "extension:" << extension;
+
+    QString newFileName = QString("%1_%2%3%4%5.%6")
+                              .arg(fileBaseName)
+                              .arg(settings.userName)
+                              .arg(dimensionString.isEmpty() ? "" : "_" + dimensionString + (classesString.isEmpty() ? "_" : ""))
+                              .arg(classesString)
+                              .arg(hashPrefix)
+                              .arg(extension);
+
+    newFileName = UploadDestination::sanitizeUploadFileName(newFileName, extension);
+    qDebug() << "generateFileNameWithAnnotations newFileName(normalized) = " << newFileName;
+
+    return newFileName;
+}
+
+QList<int> DataController::getObjectClassesFromPredictions(const QString& fileHash) {
+    QList<int> objectClasses;
+    QList<QVariantMap> predictions = getImagesPredictionsByFileNameHash(fileHash);
+
+    qDebug() << "[getObjectClassesFromPredictions] Processing predictions for fileHash:" << fileHash;
+
+    QSet<int> uniqueClasses;
+    for (const QVariantMap& prediction : predictions) {
+        int objectClass = prediction["class"].toInt();
+        if (!uniqueClasses.contains(objectClass)) {
+            uniqueClasses.insert(objectClass);
+            objectClasses.append(objectClass);
+            qDebug() << "[getObjectClassesFromPredictions] Added unique class:" << objectClass;
+        }
+    }
+
+    qDebug() << "[getObjectClassesFromPredictions] Final list of unique object classes:" << objectClasses;
+    return objectClasses;
+}
+
+QVariantMap DataController::classNamesOfPack(const QString &packId) const
+{
+    QVariantMap names = packManager ? packManager->labelNames(packId) : QVariantMap();
+    if (packId == bundledPackId())
+        names.insert(sqlManager->fetchAllObjects());
+    return names;
+}
+
+QString DataController::photoPackId(const QString &imagePath) const
+{
+    return photoPackIdByHash(getImageHashByPath(imagePath));
+}
+
+QString DataController::photoPackIdByHash(const QString &hash) const
+{
+    if (hash.isEmpty())
+        return QString();
+    const auto [exists, fileId] = sqlManager->isFilesContainsFile(hash);
+    const auto packId = exists ? sqlManager->annotationPackId(fileId, bundledPackId()) : std::nullopt;
+    // While an edit has deleted the annotation, the photo still belongs to the pack it had
+    return packId ? *packId : editPackOfPhoto.value(hash);
+}
+
+QVariantMap DataController::classNamesForPhoto(const QString &imagePath, const QString &packId) const
+{
+    QVariantMap names = classNamesOfPack(packId);
+    const QString hash = getImageHashByPath(imagePath);
+    const auto [exists, fileId] = sqlManager->isFilesContainsFile(hash);
+    if (hash.isEmpty() || !exists)
+        return names;
+    QDomDocument xmlDoc;
+    if (!xmlDoc.setContent(sqlManager->getPredictionsByFileId(fileId)))
+        return names;
+    for (const QVariantMap &prediction : convertXmlToPredictions(xmlDoc)) {
+        const QString id = prediction.value(QStringLiteral("class")).toString();
+        if (!names.contains(id))
+            names.insert(id, QStringLiteral("#") + id);
+    }
+    return names;
+}
+
+void DataController::exportAnnotations(const QString &destinationUrl)
+{
+    // The database is read here, on its own thread; the photos are read and zipped on a worker.
+    // Only the photos annotated with the active pack: class ids of other packs mean other things
+    const QString packId = activePackId();
+    int otherPacks = 0;
+    const QList<QByteArray> annotations = sqlManager->fetchAnnotationXmlOfPack(packId, bundledPackId(), &otherPacks);
+    const QVariantMap objectsMap = classNamesOfPack(packId);
+    QMap<int, QString> classNames;
+    for (auto it = objectsMap.cbegin(); it != objectsMap.cend(); ++it)
+        classNames.insert(it.key().toInt(), it.value().toString());
+
+    const QUrl url(destinationUrl);
+    const QString destination = url.isLocalFile() ? url.toLocalFile() : destinationUrl;
+    const QString zipPath = QStandardPaths::writableLocation(QStandardPaths::CacheLocation)
+                            + QStringLiteral("/annotations-export.zip");
+    QDir().mkpath(QFileInfo(zipPath).absolutePath());
+
+    auto *watcher = new QFutureWatcher<QPair<bool, QString>>(this);
+    connect(watcher, &QFutureWatcher<QPair<bool, QString>>::finished, this, [this, watcher]() {
+        watcher->deleteLater();
+        const auto [success, message] = watcher->result();
+        emit annotationsExportFinished(success, message);
+    });
+    watcher->setFuture(QtConcurrent::run([annotations, classNames, zipPath, destination, otherPacks]() -> QPair<bool, QString> {
+        const AnnotationExport::Result result = AnnotationExport::writeZip(zipPath, annotations, classNames);
+        qDebug() << "exportAnnotations:" << result.images << "photos," << result.boxes << "boxes, skipped:" << result.skipped;
+        if (!result.error.isEmpty())
+            return {false, result.error};
+
+        // Copied by hand: QFile::copy cannot write to a content:// URI.
+        constexpr qint64 copyChunkBytes = qint64(1) << 20;
+        QFile zip(zipPath);
+        QFile target(destination);
+        bool copied = zip.open(QIODevice::ReadOnly) && target.open(QIODevice::WriteOnly | QIODevice::Truncate);
+        while (copied && !zip.atEnd()) {
+            const QByteArray chunk = zip.read(copyChunkBytes);
+            copied = !chunk.isEmpty() && target.write(chunk) == chunk.size();
+        }
+        const QString targetError = target.errorString();
+        zip.close();
+        target.close();
+        QFile::remove(zipPath);
+        if (!copied)
+            return {false, QCoreApplication::translate("DataController", "Cannot write the export: %1").arg(targetError)};
+
+        QString message = QCoreApplication::translate("DataController", "Exported %1 photos with %2 boxes")
+                              .arg(result.images).arg(result.boxes);
+        if (!result.skipped.isEmpty())
+            message += QCoreApplication::translate("DataController", "; %1 skipped").arg(result.skipped.size());
+        if (otherPacks > 0)
+            message += QCoreApplication::translate("DataController", "; %1 photos annotated with other packs are not included")
+                           .arg(otherPacks);
+        return {true, message};
+    }));
+}

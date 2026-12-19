@@ -1,0 +1,57 @@
+{
+  "font": {
+    "family": "Nunito",
+    "files": [
+      "resources/fonts/nunito/Nunito-Variable.ttf"
+    ]
+  },
+  "mascot": true,
+  "radii": {
+    "small": 8,
+    "control": 14,
+    "card": 20,
+    "sheet": 28
+  },
+  "colors": {
+    "light": {
+      "background": "#FFF9EF",
+      "surface": "#FFFFFF",
+      "surface2": "#FFF4E0",
+      "outline": "#E9DCC6",
+      "ink": "#2A1D14",
+      "ink2": "#6B5446",
+      "primary": "#7A4E2D",
+      "onPrimary": "#FFF9EF",
+      "bracket": "#F2B544",
+      "danger": "#B3261E",
+      "photoChrome": "#120D0A"
+    },
+    "dark": {
+      "background": "#1B1410",
+      "surface": "#261C16",
+      "surface2": "#33261D",
+      "outline": "#4A382B",
+      "ink": "#FFF4E0",
+      "ink2": "#CDB9A3",
+      "primary": "#E8C9A0",
+      "onPrimary": "#1B1410",
+      "bracket": "#F2B544",
+      "danger": "#B3261E",
+      "photoChrome": "#120D0A"
+    }
+  },
+  "detectionColors": [
+    "#F2B544",
+    "#4CC3FF",
+    "#FF6B6B",
+    "#3DDC97",
+    "#A78BFA",
+    "#F472B6",
+    "#C6F432",
+    "#FF9F43",
+    "#8FA6FF",
+    "#FFFFFF",
+    "#E8C9A0",
+    "#2DD4BF"
+  ]
+}

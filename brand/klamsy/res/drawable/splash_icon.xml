@@ -1,0 +1,122 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!--
+  Splash icon: VectorDrawable from brand/klamsy/icon.svg (mole art, same as the
+  adaptive launcher foreground). Viewport 300 with the 200-unit artwork centred
+  so it fills the API 31 splash / adaptive safe circle (2/3 of the drawable).
+  No SVG filters, masks, or text — ellipses/circles are path arcs.
+-->
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="240dp"
+    android:height="240dp"
+    android:viewportWidth="300"
+    android:viewportHeight="300">
+    <group
+        android:translateX="50"
+        android:translateY="50">
+        <!-- Cream tile (Theme.surface2 light / ic_launcher_background). -->
+        <path
+            android:fillColor="@color/splash_icon_surface"
+            android:pathData="M46,0H154A46,46 0 0 1 200,46V154A46,46 0 0 1 154,200H46A46,46 0 0 1 0,154V46A46,46 0 0 1 46,0Z" />
+        <!-- Corner brackets (Theme.bracket). -->
+        <path
+            android:pathData="M30,60V30H60M140,30H170V60M170,140V170H140M60,170H30V140"
+            android:strokeWidth="12"
+            android:strokeColor="@color/splash_icon_bracket"
+            android:strokeLineCap="round"
+            android:strokeLineJoin="round"
+            android:fillColor="@android:color/transparent" />
+        <!-- Body. -->
+        <path
+            android:fillColor="@color/splash_icon_body"
+            android:pathData="M46,110a54,48 0 1,0 108,0a54,48 0 1,0 -108,0" />
+        <!-- Tuft. -->
+        <path
+            android:pathData="M88,64Q94,54 100,63Q106,53 112,64"
+            android:strokeWidth="6"
+            android:strokeColor="@color/splash_icon_body"
+            android:strokeLineCap="round"
+            android:fillColor="@android:color/transparent" />
+        <!-- Glasses lenses (fill + ink ring). -->
+        <path
+            android:fillColor="@color/splash_icon_eye"
+            android:strokeWidth="6"
+            android:strokeColor="@color/splash_icon_ink"
+            android:pathData="M61,102a17,17 0 1,0 34,0a17,17 0 1,0 -34,0" />
+        <path
+            android:fillColor="@color/splash_icon_eye"
+            android:strokeWidth="6"
+            android:strokeColor="@color/splash_icon_ink"
+            android:pathData="M105,102a17,17 0 1,0 34,0a17,17 0 1,0 -34,0" />
+        <!-- Lens rings. -->
+        <path
+            android:pathData="M68,102a10,10 0 1,0 20,0a10,10 0 1,0 -20,0"
+            android:strokeWidth="2"
+            android:strokeColor="@color/splash_icon_lens_ring"
+            android:fillColor="@android:color/transparent" />
+        <path
+            android:pathData="M112,102a10,10 0 1,0 20,0a10,10 0 1,0 -20,0"
+            android:strokeWidth="2"
+            android:strokeColor="@color/splash_icon_lens_ring"
+            android:fillColor="@android:color/transparent" />
+        <!-- Bridge. -->
+        <path
+            android:pathData="M95,102H105"
+            android:strokeWidth="6"
+            android:strokeColor="@color/splash_icon_ink"
+            android:strokeLineCap="round"
+            android:fillColor="@android:color/transparent" />
+        <!-- Eye highlights (smile arcs). -->
+        <path
+            android:pathData="M72,104Q78,100 84,104"
+            android:strokeWidth="3.5"
+            android:strokeColor="@color/splash_icon_ink"
+            android:strokeLineCap="round"
+            android:fillColor="@android:color/transparent" />
+        <path
+            android:pathData="M116,104Q122,100 128,104"
+            android:strokeWidth="3.5"
+            android:strokeColor="@color/splash_icon_ink"
+            android:strokeLineCap="round"
+            android:fillColor="@android:color/transparent" />
+        <!-- Snout. -->
+        <path
+            android:fillColor="@color/splash_icon_snout"
+            android:pathData="M85,134a15,11 0 1,0 30,0a15,11 0 1,0 -30,0" />
+        <!-- Nose. -->
+        <path
+            android:fillColor="@color/splash_icon_nose"
+            android:pathData="M92,130a8,5.5 0 1,0 16,0a8,5.5 0 1,0 -16,0" />
+        <!-- Mouth. -->
+        <path
+            android:pathData="M93,143Q100,148 107,143"
+            android:strokeWidth="3"
+            android:strokeColor="@color/splash_icon_ink"
+            android:strokeLineCap="round"
+            android:fillColor="@android:color/transparent" />
+        <!-- Paws (fill + stroke from the SVG group). -->
+        <path
+            android:fillColor="@color/splash_icon_snout"
+            android:strokeWidth="2.5"
+            android:strokeColor="@color/splash_icon_ink"
+            android:pathData="M52,150Q50,136 62,134Q72,134 74,146L72,160Q62,164 52,150Z" />
+        <path
+            android:fillColor="@color/splash_icon_snout"
+            android:strokeWidth="2.5"
+            android:strokeColor="@color/splash_icon_ink"
+            android:pathData="M148,150Q150,136 138,134Q128,134 126,146L128,160Q138,164 148,150Z" />
+        <!-- Claws. -->
+        <path
+            android:pathData="M56,150L54,158M62,152L61,161M68,152L68,160M144,150L146,158M138,152L139,161M132,152L132,160"
+            android:strokeWidth="2.5"
+            android:strokeColor="@color/splash_icon_ink"
+            android:strokeLineCap="round"
+            android:fillColor="@android:color/transparent" />
+        <!-- Whiskers. -->
+        <path
+            android:pathData="M84,134L66,130M84,138L67,140M116,134L134,130M116,138L133,140"
+            android:strokeWidth="2"
+            android:strokeColor="@color/splash_icon_ink"
+            android:strokeLineCap="round"
+            android:fillColor="@android:color/transparent" />
+    </group>
+</vector>

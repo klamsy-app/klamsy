@@ -1,0 +1,16 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- Theme.surface2 (light) / ic_launcher_background — icon cream tile. -->
+    <color name="splash_icon_surface">#FFF4E0</color>
+    <!-- Theme.bracket — icon frame/accent; wordmark on splash_background. -->
+    <color name="splash_icon_bracket">#F2B544</color>
+    <color name="splash_wordmark">#F2B544</color>
+    <!-- Theme.ink (light) — strokes, mouth, whiskers, claw marks. -->
+    <color name="splash_icon_ink">#2A1D14</color>
+    <!-- From brand/klamsy/icon.svg (mole). -->
+    <color name="splash_icon_body">#4A4540</color>
+    <color name="splash_icon_eye">#DFF3FF</color>
+    <color name="splash_icon_lens_ring">#9CC9E8</color>
+    <color name="splash_icon_snout">#F2A0A8</color>
+    <color name="splash_icon_nose">#D9707D</color>
+</resources>

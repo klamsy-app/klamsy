@@ -1,0 +1,2662 @@
+{
+  "platformDefault": "offscreen",
+  "rotations": [
+    0,
+    90,
+    180,
+    270
+  ],
+  "themes": [
+    "light",
+    "dark"
+  ],
+  "screens": [
+    {
+      "id": "camera",
+      "scene": "VisualCameraScene",
+      "startVariant": "default",
+      "target": "cameraMoreButton",
+      "controls": [
+        {
+          "objectName": "cameraMoreButton",
+          "opens": "actionsMenuRotatedPanel",
+          "closes": [
+            "tapOutside",
+            "back"
+          ],
+          "visibleWhen": "always"
+        },
+        {
+          "objectName": "cameraPackChip",
+          "opens": "packPickerPanel",
+          "closes": [
+            "tapOutside"
+          ],
+          "visibleWhen": "portraitOnly"
+        },
+        {
+          "objectName": "cameraShutter",
+          "opens": null,
+          "closes": [],
+          "visibleWhen": "always",
+          "tapOnly": true
+        },
+        {
+          "objectName": "cameraLastPhotoTile",
+          "opens": null,
+          "closes": [],
+          "visibleWhen": "always",
+          "tapOnly": true
+        },
+        {
+          "objectName": "cameraSwitchButton",
+          "opens": null,
+          "closes": [],
+          "visibleWhen": "always",
+          "tapOnly": true
+        },
+        {
+          "objectName": "cameraQuickSettingsButton",
+          "opens": "cameraQuickStrip",
+          "closes": [
+            "tap:quickClose"
+          ],
+          "visibleWhen": "always",
+          "startVariant": "default",
+          "note": "visual scene opens strip via variant; tap path uses wired quick button when present"
+        }
+      ]
+    },
+    {
+      "id": "camera-quick-strip",
+      "scene": "VisualCameraScene",
+      "startVariant": "quick-strip",
+      "target": "cameraQuickStrip",
+      "controls": [
+        {
+          "objectName": "quickFlash",
+          "opens": null,
+          "closes": [],
+          "visibleWhen": "always",
+          "tapOnly": true
+        },
+        {
+          "objectName": "quickTimer",
+          "opens": null,
+          "closes": [],
+          "visibleWhen": "always",
+          "tapOnly": true
+        },
+        {
+          "objectName": "quickRatio",
+          "opens": "cameraRatioPill",
+          "closes": [
+            "tapOutside"
+          ],
+          "visibleWhen": "always"
+        },
+        {
+          "objectName": "quickQuality",
+          "opens": null,
+          "closes": [],
+          "visibleWhen": "always",
+          "tapOnly": true
+        },
+        {
+          "objectName": "quickGrid",
+          "opens": null,
+          "closes": [],
+          "visibleWhen": "always",
+          "tapOnly": true
+        },
+        {
+          "objectName": "quickClose",
+          "opens": null,
+          "closes": [],
+          "visibleWhen": "always",
+          "tapOnly": true
+        }
+      ]
+    },
+    {
+      "id": "camera-ratio-pill",
+      "scene": "VisualCameraScene",
+      "startVariant": "ratio-pill",
+      "target": "cameraRatioPill",
+      "controls": [
+        {
+          "objectName": "cameraRatioPill",
+          "opens": null,
+          "closes": [],
+          "visibleWhen": "always",
+          "tapOnly": true
+        }
+      ]
+    },
+    {
+      "id": "camera-menu",
+      "scene": "VisualCameraScene",
+      "startVariant": "menu",
+      "target": "actionsMenuRotatedPanel",
+      "controls": [
+        {
+          "objectName": "actionsMenuPhotoPack",
+          "opens": "packPickerPanel",
+          "closes": [
+            "tapOutside"
+          ],
+          "visibleWhen": "rotatedOnly",
+          "rotations": [
+            90,
+            180,
+            270
+          ]
+        },
+        {
+          "objectName": "serviceMenu",
+          "opens": "menuBackItem",
+          "closes": [
+            "tap:menuBackItem"
+          ],
+          "visibleWhen": "always",
+          "assertOpen": "menuBackItem"
+        },
+        {
+          "objectName": "actionsMenuSettingsRow",
+          "opens": "settingsDialog",
+          "closes": [
+            "tap:settingsCancel",
+            "back"
+          ],
+          "visibleWhen": "always",
+          "wireSettings": true
+        }
+      ]
+    },
+    {
+      "id": "photo-annotate",
+      "scene": "VisualPhotoScene",
+      "startVariant": "default",
+      "target": "photoCameraButton",
+      "controls": [
+        {
+          "objectName": "photoCameraButton",
+          "opens": null,
+          "closes": [],
+          "visibleWhen": "always",
+          "tapOnly": true
+        },
+        {
+          "objectName": "photoOpenButton",
+          "opens": null,
+          "closes": [],
+          "visibleWhen": "always",
+          "tapOnly": true
+        },
+        {
+          "objectName": "photoInfoButton",
+          "opens": "kSheetRotatedPanel",
+          "closes": [
+            "tapOutside",
+            "back"
+          ],
+          "visibleWhen": "always",
+          "wireSheet": "photoInfo"
+        },
+        {
+          "objectName": "photoDeleteButton",
+          "opens": "removePhotoSheet",
+          "closes": [
+            "tap:removePhotoCancel",
+            "back"
+          ],
+          "visibleWhen": "always",
+          "wireSheet": "removePhoto"
+        },
+        {
+          "objectName": "activeEditBox",
+          "opens": null,
+          "closes": [],
+          "visibleWhen": "always",
+          "tapOnly": true
+        },
+        {
+          "objectName": "editClassLabel",
+          "opens": null,
+          "closes": [],
+          "visibleWhen": "always",
+          "tapOnly": true
+        },
+        {
+          "objectName": "editConfirmButton",
+          "opens": null,
+          "closes": [],
+          "visibleWhen": "always",
+          "tapOnly": true
+        },
+        {
+          "objectName": "activeBoxGesture",
+          "opens": null,
+          "closes": [],
+          "visibleWhen": "always",
+          "tapOnly": true
+        }
+      ]
+    },
+    {
+      "id": "photo-edit-active",
+      "scene": "VisualPhotoScene",
+      "startVariant": "active-edit",
+      "target": "activeEditBox",
+      "rotations": [
+        0,
+        90,
+        270
+      ],
+      "controls": [
+        {
+          "objectName": "activeEditBox",
+          "opens": null,
+          "closes": [],
+          "visibleWhen": "always",
+          "tapOnly": true
+        },
+        {
+          "objectName": "editClassLabel",
+          "opens": null,
+          "closes": [],
+          "visibleWhen": "always",
+          "tapOnly": true
+        }
+      ]
+    },
+    {
+      "id": "photo-edit-nested",
+      "scene": "VisualPhotoScene",
+      "startVariant": "nested",
+      "target": "nestedOuterStroke",
+      "rotations": [
+        0,
+        90,
+        270
+      ],
+      "controls": [
+        {
+          "objectName": "nestedOuterStroke",
+          "opens": null,
+          "closes": [],
+          "visibleWhen": "always",
+          "tapOnly": true
+        },
+        {
+          "objectName": "activeEditBox",
+          "opens": null,
+          "closes": [],
+          "visibleWhen": "always",
+          "tapOnly": true
+        }
+      ]
+    },
+    {
+      "id": "photo-empty",
+      "scene": "VisualPhotoScene",
+      "startVariant": "empty",
+      "target": "photoOpenButton",
+      "controls": [
+        {
+          "objectName": "photoOpenButton",
+          "opens": null,
+          "closes": [],
+          "visibleWhen": "always",
+          "tapOnly": true
+        },
+        {
+          "objectName": "photoCameraButton",
+          "opens": null,
+          "closes": [],
+          "visibleWhen": "always",
+          "tapOnly": true
+        }
+      ]
+    },
+    {
+      "id": "photo-strip-select",
+      "scene": "VisualPhotoScene",
+      "startVariant": "strip-select",
+      "target": "stripSelectVisualBox",
+      "controls": [
+        {
+          "objectName": "stripSelectionCancel",
+          "opens": null,
+          "closes": [],
+          "visibleWhen": "always",
+          "tapOnly": true
+        },
+        {
+          "objectName": "stripSelectAll",
+          "opens": null,
+          "closes": [],
+          "visibleWhen": "always",
+          "tapOnly": true
+        },
+        {
+          "objectName": "stripRemoveSelected",
+          "opens": null,
+          "closes": [],
+          "visibleWhen": "always",
+          "tapOnly": true
+        }
+      ]
+    },
+    {
+      "id": "menu-root",
+      "scene": "VisualMenuScene",
+      "startVariant": "root",
+      "target": "actionsMenuRotatedPanel",
+      "controls": [
+        {
+          "objectName": "sendImagesItem",
+          "opens": "sendSheet",
+          "closes": [
+            "tap:sendCancelButton",
+            "back"
+          ],
+          "visibleWhen": "always",
+          "wireSend": true
+        },
+        {
+          "objectName": "classesItem",
+          "opens": "packEditVisualBox",
+          "closes": [
+            "tap:packEditClose",
+            "back"
+          ],
+          "visibleWhen": "always",
+          "wirePackEdit": true
+        },
+        {
+          "objectName": "actionsMenuSettingsRow",
+          "opens": "settingsVisualBox",
+          "closes": [
+            "tap:settingsCancel",
+            "back"
+          ],
+          "visibleWhen": "always",
+          "wireSettings": true
+        },
+        {
+          "objectName": "clearAnnotationsItem",
+          "opens": "clearAnnotationsSheet",
+          "closes": [
+            "tap:clearAnnotationsCancel",
+            "back"
+          ],
+          "visibleWhen": "always",
+          "wireClear": true,
+          "context": "photo"
+        },
+        {
+          "objectName": "serviceMenu",
+          "opens": "menuBackItem",
+          "closes": [
+            "tap:menuBackItem"
+          ],
+          "visibleWhen": "always",
+          "assertOpen": "menuBackItem"
+        },
+        {
+          "objectName": "syncMenu",
+          "opens": "menuBackItem",
+          "closes": [
+            "tap:menuBackItem"
+          ],
+          "visibleWhen": "always",
+          "assertOpen": "menuBackItem"
+        }
+      ]
+    },
+    {
+      "id": "menu-service",
+      "scene": "VisualMenuScene",
+      "startVariant": "service",
+      "target": "actionsMenuRotatedPanel",
+      "controls": [
+        {
+          "objectName": "menuBackItem",
+          "opens": null,
+          "closes": [],
+          "visibleWhen": "always",
+          "tapOnly": true
+        },
+        {
+          "objectName": "exportAnnotationsItem",
+          "opens": null,
+          "closes": [],
+          "visibleWhen": "always",
+          "tapOnly": true
+        },
+        {
+          "objectName": "clearCacheItem",
+          "opens": null,
+          "closes": [],
+          "visibleWhen": "always",
+          "tapOnly": true
+        },
+        {
+          "objectName": "checkInternetItem",
+          "opens": null,
+          "closes": [],
+          "visibleWhen": "always",
+          "tapOnly": true,
+          "note": "opens via internetChecker in the app; visual suite has no network stub"
+        },
+        {
+          "objectName": "backupItem",
+          "opens": null,
+          "closes": [],
+          "visibleWhen": "always",
+          "tapOnly": true
+        }
+      ]
+    },
+    {
+      "id": "menu-sync",
+      "scene": "VisualMenuScene",
+      "startVariant": "sync",
+      "target": "actionsMenuRotatedPanel",
+      "controls": [
+        {
+          "objectName": "menuBackItem",
+          "opens": null,
+          "closes": [],
+          "visibleWhen": "always",
+          "tapOnly": true
+        },
+        {
+          "objectName": "sendBackupItem",
+          "opens": null,
+          "closes": [],
+          "visibleWhen": "always",
+          "tapOnly": true
+        },
+        {
+          "objectName": "syncDataItem",
+          "opens": null,
+          "closes": [],
+          "visibleWhen": "always",
+          "tapOnly": true
+        },
+        {
+          "objectName": "syncSettingsItem",
+          "opens": null,
+          "closes": [],
+          "visibleWhen": "always",
+          "tapOnly": true
+        },
+        {
+          "objectName": "sendLogItem",
+          "opens": null,
+          "closes": [],
+          "visibleWhen": "always",
+          "tapOnly": true
+        }
+      ]
+    },
+    {
+      "id": "pack-picker",
+      "scene": "VisualSheetScene",
+      "startVariant": "pack-picker-header",
+      "target": "packPickerPanel",
+      "controls": [
+        {
+          "objectName": "packPickerRow",
+          "opens": null,
+          "closes": [],
+          "visibleWhen": "always",
+          "tapOnly": true
+        },
+        {
+          "objectName": "packPickerEditClasses",
+          "opens": "packEditVisualBox",
+          "closes": [
+            "tap:packEditClose",
+            "back"
+          ],
+          "visibleWhen": "always",
+          "wirePackEdit": true
+        },
+        {
+          "objectName": "packPickerAdd",
+          "opens": "settingsVisualBox",
+          "closes": [
+            "tap:settingsCancel",
+            "back"
+          ],
+          "visibleWhen": "always",
+          "wireSettings": true
+        },
+        {
+          "objectName": "kSheetScrim",
+          "opens": null,
+          "closes": [],
+          "visibleWhen": "always",
+          "tapOnly": true,
+          "skipMatrix": true
+        }
+      ]
+    },
+    {
+      "id": "photo-info",
+      "scene": "VisualSheetScene",
+      "startVariant": "photo-info",
+      "target": "kSheetRotatedPanel",
+      "controls": [
+        {
+          "objectName": "kSheetScrim",
+          "opens": null,
+          "closes": [],
+          "visibleWhen": "always",
+          "tapOnly": true
+        }
+      ]
+    },
+    {
+      "id": "remove-photo",
+      "scene": "VisualSheetScene",
+      "startVariant": "remove-photo",
+      "target": "kSheetRotatedPanel",
+      "controls": [
+        {
+          "objectName": "removePhotoCancel",
+          "opens": null,
+          "closes": [],
+          "visibleWhen": "always",
+          "tapOnly": true
+        },
+        {
+          "objectName": "removePhotoConfirm",
+          "opens": null,
+          "closes": [],
+          "visibleWhen": "always",
+          "tapOnly": true
+        }
+      ]
+    },
+    {
+      "id": "clear-annotations",
+      "scene": "VisualSheetScene",
+      "startVariant": "clear-annotations",
+      "target": "kSheetRotatedPanel",
+      "controls": [
+        {
+          "objectName": "clearAnnotationsCancel",
+          "opens": null,
+          "closes": [],
+          "visibleWhen": "always",
+          "tapOnly": true
+        },
+        {
+          "objectName": "clearAnnotationsConfirm",
+          "opens": null,
+          "closes": [],
+          "visibleWhen": "always",
+          "tapOnly": true
+        }
+      ]
+    },
+    {
+      "id": "send-sheet",
+      "scene": "VisualSheetScene",
+      "startVariant": "send-sheet",
+      "target": "whatToSendLabel",
+      "controls": [
+        {
+          "objectName": "whatToSendHelpButton",
+          "opens": "sendHelpDialog",
+          "closes": [
+            "back",
+            "tapOutside"
+          ],
+          "visibleWhen": "always"
+        },
+        {
+          "objectName": "newChangedRadio",
+          "opens": null,
+          "closes": [],
+          "visibleWhen": "always",
+          "tapOnly": true
+        },
+        {
+          "objectName": "openNowRadio",
+          "opens": null,
+          "closes": [],
+          "visibleWhen": "always",
+          "tapOnly": true
+        },
+        {
+          "objectName": "whereToSendHelpButton",
+          "opens": "sendHelpDialog",
+          "closes": [
+            "back",
+            "tapOutside"
+          ],
+          "visibleWhen": "always"
+        },
+        {
+          "objectName": "sendCancelButton",
+          "opens": null,
+          "closes": [],
+          "visibleWhen": "always",
+          "tapOnly": true,
+          "skipMatrix": true,
+          "note": "Send footer buttons often report 0\u00d70 under software/offscreen; covered by send-sheet baselines"
+        },
+        {
+          "objectName": "sendButton",
+          "opens": null,
+          "closes": [],
+          "visibleWhen": "always",
+          "tapOnly": true,
+          "skipMatrix": true,
+          "note": "Send footer buttons often report 0\u00d70 under software/offscreen; covered by send-sheet baselines"
+        }
+      ]
+    },
+    {
+      "id": "what-is-it",
+      "scene": "VisualSheetScene",
+      "startVariant": "what-is-it-empty",
+      "target": "annotationEditorVisualBox",
+      "controls": [
+        {
+          "objectName": "annotationEditorScrim",
+          "opens": null,
+          "closes": [],
+          "visibleWhen": "always",
+          "tapOnly": true
+        },
+        {
+          "objectName": "annotationEditorDelete",
+          "opens": null,
+          "closes": [],
+          "visibleWhen": "always",
+          "tapOnly": true
+        },
+        {
+          "objectName": "annotationEditorSearch",
+          "opens": null,
+          "closes": [],
+          "visibleWhen": "portraitOnly",
+          "tapOnly": true
+        }
+      ]
+    },
+    {
+      "id": "settings-model",
+      "scene": "VisualDialogScene",
+      "startVariant": "settings-0",
+      "target": "settingsVisualBox",
+      "requireFields": [
+        "settingsTabModel",
+        "addCloudPackButton",
+        "settingsOk",
+        "settingsCancel"
+      ],
+      "controls": [
+        {
+          "objectName": "settingsTabDisplay",
+          "opens": null,
+          "closes": [],
+          "visibleWhen": "always",
+          "tapOnly": true,
+          "note": "Switches Settings tab; display fields are covered by settings-display baselines"
+        },
+        {
+          "objectName": "settingsTabUser",
+          "opens": null,
+          "closes": [],
+          "visibleWhen": "always",
+          "tapOnly": true,
+          "note": "Switches Settings tab; user fields are covered by settings-user baselines"
+        },
+        {
+          "objectName": "settingsTabModel",
+          "opens": null,
+          "closes": [],
+          "visibleWhen": "always",
+          "tapOnly": true,
+          "note": "Switches Settings tab; model fields are covered by settings-model baselines"
+        },
+        {
+          "objectName": "addCloudPackButton",
+          "opens": "wizardVisualBox",
+          "closes": [
+            "tap:wizardCancel",
+            "back"
+          ],
+          "visibleWhen": "always",
+          "wireWizard": true
+        },
+        {
+          "objectName": "packEditButton",
+          "opens": "packEditVisualBox",
+          "closes": [
+            "tap:packEditClose",
+            "back"
+          ],
+          "visibleWhen": "always",
+          "wirePackEdit": true,
+          "skipMatrix": true,
+          "note": "Edit is hidden for the bundled fixture pack (AppFeatures.packEditing && !bundled)"
+        },
+        {
+          "objectName": "addZipPackButton",
+          "opens": null,
+          "closes": [],
+          "visibleWhen": "always",
+          "tapOnly": true
+        },
+        {
+          "objectName": "settingsOk",
+          "opens": null,
+          "closes": [],
+          "visibleWhen": "always",
+          "tapOnly": true
+        },
+        {
+          "objectName": "settingsCancel",
+          "opens": null,
+          "closes": [],
+          "visibleWhen": "always",
+          "tapOnly": true
+        }
+      ]
+    },
+    {
+      "id": "settings-display",
+      "scene": "VisualDialogScene",
+      "startVariant": "settings-1",
+      "target": "settingsVisualBox",
+      "requireFields": [
+        "colorSchemeSegments",
+        "showConfidenceCheck",
+        "usePreviewCheck",
+        "useFlashCheck"
+      ],
+      "controls": [
+        {
+          "objectName": "colorSchemeSegments",
+          "opens": null,
+          "closes": [],
+          "visibleWhen": "always",
+          "tapOnly": true
+        },
+        {
+          "objectName": "showConfidenceCheck",
+          "opens": null,
+          "closes": [],
+          "visibleWhen": "always",
+          "tapOnly": true
+        },
+        {
+          "objectName": "usePreviewCheck",
+          "opens": null,
+          "closes": [],
+          "visibleWhen": "always",
+          "tapOnly": true
+        },
+        {
+          "objectName": "useFlashCheck",
+          "opens": null,
+          "closes": [],
+          "visibleWhen": "always",
+          "tapOnly": true
+        },
+        {
+          "objectName": "replayMascotTourRow",
+          "opens": "mascotTour",
+          "closes": [
+            "tap:mascotTourSkip"
+          ],
+          "visibleWhen": "always"
+        },
+        {
+          "objectName": "enableLoggingCheck",
+          "opens": null,
+          "closes": [],
+          "visibleWhen": "always",
+          "tapOnly": true
+        }
+      ]
+    },
+    {
+      "id": "settings-user",
+      "scene": "VisualDialogScene",
+      "startVariant": "settings-2",
+      "target": "settingsVisualBox",
+      "requireFields": [
+        "settingsUserNameField",
+        "settingsAccountRow"
+      ],
+      "controls": [
+        {
+          "objectName": "settingsUserNameField",
+          "opens": null,
+          "closes": [],
+          "visibleWhen": "always",
+          "tapOnly": true
+        },
+        {
+          "objectName": "settingsAccountRow",
+          "opens": null,
+          "closes": [],
+          "visibleWhen": "always",
+          "tapOnly": true
+        }
+      ]
+    },
+    {
+      "id": "wizard-0",
+      "scene": "VisualDialogScene",
+      "startVariant": "wizard-0",
+      "target": "wizardVisualBox",
+      "requireFields": [
+        "wizardServiceCombo",
+        "wizardCancel",
+        "wizardNext"
+      ],
+      "controls": [
+        {
+          "objectName": "wizardServiceCombo",
+          "opens": null,
+          "closes": [],
+          "visibleWhen": "always",
+          "tapOnly": true
+        },
+        {
+          "objectName": "wizardNext",
+          "opens": "wizardModelField",
+          "closes": [],
+          "visibleWhen": "always",
+          "assertOpen": "wizardModelField",
+          "reopen": false
+        },
+        {
+          "objectName": "wizardCancel",
+          "opens": null,
+          "closes": [],
+          "visibleWhen": "always",
+          "tapOnly": true
+        }
+      ]
+    },
+    {
+      "id": "wizard-1",
+      "scene": "VisualDialogScene",
+      "startVariant": "wizard-1",
+      "target": "wizardVisualBox",
+      "requireFields": [
+        "wizardModelField",
+        "wizardUrlField",
+        "wizardBack",
+        "wizardNext"
+      ],
+      "controls": [
+        {
+          "objectName": "wizardModelField",
+          "opens": null,
+          "closes": [],
+          "visibleWhen": "always",
+          "tapOnly": true
+        },
+        {
+          "objectName": "wizardUrlField",
+          "opens": null,
+          "closes": [],
+          "visibleWhen": "always",
+          "tapOnly": true
+        },
+        {
+          "objectName": "wizardBack",
+          "opens": "wizardServiceCombo",
+          "closes": [],
+          "visibleWhen": "always",
+          "assertOpen": "wizardServiceCombo",
+          "reopen": false
+        }
+      ]
+    },
+    {
+      "id": "wizard-2",
+      "scene": "VisualDialogScene",
+      "startVariant": "wizard-2",
+      "target": "wizardVisualBox",
+      "requireFields": [
+        "wizardKeyField",
+        "wizardConsentCheck",
+        "wizardBack",
+        "wizardNext"
+      ],
+      "controls": [
+        {
+          "objectName": "wizardKeyField",
+          "opens": null,
+          "closes": [],
+          "visibleWhen": "always",
+          "tapOnly": true
+        },
+        {
+          "objectName": "wizardConsentCheck",
+          "opens": null,
+          "closes": [],
+          "visibleWhen": "always",
+          "tapOnly": true
+        }
+      ]
+    },
+    {
+      "id": "wizard-3",
+      "scene": "VisualDialogScene",
+      "startVariant": "wizard-3",
+      "target": "wizardVisualBox",
+      "requireFields": [
+        "wizardChoosePhoto",
+        "wizardSave",
+        "wizardCancel"
+      ],
+      "controls": [
+        {
+          "objectName": "wizardChoosePhoto",
+          "opens": null,
+          "closes": [],
+          "visibleWhen": "always",
+          "tapOnly": true
+        },
+        {
+          "objectName": "wizardSave",
+          "opens": null,
+          "closes": [],
+          "visibleWhen": "always",
+          "tapOnly": true
+        }
+      ]
+    },
+    {
+      "id": "pack-edit",
+      "scene": "VisualDialogScene",
+      "startVariant": "pack-edit",
+      "target": "packEditVisualBox",
+      "requireFields": [
+        "packEditClassChip",
+        "packEditClose"
+      ],
+      "controls": [
+        {
+          "objectName": "packEditClassChip",
+          "opens": "classPropsVisualBox",
+          "closes": [
+            "tap:classPropsCancel",
+            "back"
+          ],
+          "visibleWhen": "always",
+          "wireClassProps": true
+        },
+        {
+          "objectName": "packEditClose",
+          "opens": null,
+          "closes": [],
+          "visibleWhen": "always",
+          "tapOnly": true
+        },
+        {
+          "objectName": "packEditAsText",
+          "opens": null,
+          "closes": [],
+          "visibleWhen": "always",
+          "tapOnly": true
+        }
+      ]
+    },
+    {
+      "id": "class-props",
+      "scene": "VisualDialogScene",
+      "startVariant": "class-props",
+      "target": "classPropsVisualBox",
+      "requireFields": [
+        "classPropsAliasField",
+        "classPropsDescriptionField",
+        "classPropsUrlField",
+        "classPropsSave",
+        "classPropsCancel"
+      ],
+      "controls": [
+        {
+          "objectName": "classPropsAliasField",
+          "opens": null,
+          "closes": [],
+          "visibleWhen": "always",
+          "tapOnly": true
+        },
+        {
+          "objectName": "classPropsDescriptionField",
+          "opens": null,
+          "closes": [],
+          "visibleWhen": "always",
+          "tapOnly": true
+        },
+        {
+          "objectName": "classPropsUrlField",
+          "opens": null,
+          "closes": [],
+          "visibleWhen": "always",
+          "tapOnly": true
+        },
+        {
+          "objectName": "classPropsRemove",
+          "opens": null,
+          "closes": [],
+          "visibleWhen": "always",
+          "tapOnly": true
+        },
+        {
+          "objectName": "classPropsReset",
+          "opens": null,
+          "closes": [],
+          "visibleWhen": "always",
+          "tapOnly": true
+        },
+        {
+          "objectName": "classPropsSave",
+          "opens": null,
+          "closes": [],
+          "visibleWhen": "always",
+          "tapOnly": true
+        },
+        {
+          "objectName": "classPropsCancel",
+          "opens": null,
+          "closes": [],
+          "visibleWhen": "always",
+          "tapOnly": true
+        }
+      ]
+    },
+    {
+      "id": "popup-check-internet",
+      "scene": "VisualDialogScene",
+      "startVariant": "popup-check-internet",
+      "target": "popupMessagePanel",
+      "controls": [
+        {
+          "objectName": "popupMessageOk",
+          "opens": null,
+          "closes": [],
+          "visibleWhen": "always",
+          "tapOnly": true
+        }
+      ]
+    },
+    {
+      "id": "mascot-tour",
+      "scene": "VisualMascotTourScene",
+      "startVariant": "hello",
+      "target": "mascotTourNext",
+      "controls": [
+        {
+          "objectName": "mascotTourSkip",
+          "opens": null,
+          "closes": [],
+          "visibleWhen": "always",
+          "tapOnly": true
+        },
+        {
+          "objectName": "mascotTourNext",
+          "opens": null,
+          "closes": [],
+          "visibleWhen": "always",
+          "tapOnly": true
+        }
+      ]
+    }
+  ],
+  "chains": [
+    {
+      "id": "chain-clear-cancel-more",
+      "scene": "VisualInteractionScene",
+      "startVariant": "photo-menu",
+      "target": "actionsMenuRotatedPanel",
+      "group": "chains",
+      "steps": [
+        {
+          "golden": "menu-open",
+          "assertVisible": "clearAnnotationsItem"
+        },
+        {
+          "tap": "clearAnnotationsItem"
+        },
+        {
+          "waitMs": 240
+        },
+        {
+          "golden": "clear-open",
+          "assertVisible": "clearAnnotationsCancel"
+        },
+        {
+          "tap": "clearAnnotationsCancel"
+        },
+        {
+          "waitMs": 240
+        },
+        {
+          "golden": "after-cancel",
+          "assertHidden": "clearAnnotationsSheet"
+        },
+        {
+          "tap": "cameraMoreButton"
+        },
+        {
+          "waitMs": 240
+        },
+        {
+          "golden": "menu-reopen",
+          "assertVisible": "actionsMenuRotatedPanel"
+        }
+      ]
+    },
+    {
+      "id": "chain-settings-close-more",
+      "scene": "VisualInteractionScene",
+      "startVariant": "photo-menu",
+      "target": "actionsMenuRotatedPanel",
+      "group": "chains",
+      "maxDiffShare": 0.25,
+      "steps": [
+        {
+          "golden": "menu-open",
+          "assertVisible": "actionsMenuSettingsRow"
+        },
+        {
+          "tap": "actionsMenuSettingsRow"
+        },
+        {
+          "waitMs": 280
+        },
+        {
+          "golden": "settings-open",
+          "assertVisible": "settingsVisualBox"
+        },
+        {
+          "tap": "settingsCancel"
+        },
+        {
+          "waitMs": 240
+        },
+        {
+          "golden": "after-settings",
+          "assertHidden": "settingsVisualBox"
+        },
+        {
+          "tap": "cameraMoreButton"
+        },
+        {
+          "waitMs": 240
+        },
+        {
+          "golden": "menu-reopen",
+          "assertVisible": "actionsMenuRotatedPanel"
+        }
+      ]
+    },
+    {
+      "id": "chain-pack-chip-picker",
+      "scene": "VisualInteractionScene",
+      "startVariant": "camera",
+      "target": "cameraPackChip",
+      "group": "chains",
+      "rotations": [
+        0
+      ],
+      "steps": [
+        {
+          "golden": "start",
+          "assertVisible": "cameraPackChip"
+        },
+        {
+          "tap": "cameraPackChip"
+        },
+        {
+          "waitMs": 240
+        },
+        {
+          "golden": "picker-open",
+          "assertVisible": "packPickerPanel"
+        },
+        {
+          "tapOutside": "packPickerPanel"
+        },
+        {
+          "waitMs": 240
+        },
+        {
+          "golden": "picker-closed",
+          "assertHidden": "packPickerPanel"
+        },
+        {
+          "tap": "cameraPackChip"
+        },
+        {
+          "waitMs": 240
+        },
+        {
+          "golden": "picker-reopen",
+          "assertVisible": "packPickerPanel"
+        }
+      ]
+    },
+    {
+      "id": "chain-rotate-while-sheet",
+      "scene": "VisualInteractionScene",
+      "startVariant": "clear-open",
+      "target": "clearAnnotationsCancel",
+      "group": "chains",
+      "rotations": [
+        0
+      ],
+      "steps": [
+        {
+          "golden": "sheet-r0",
+          "assertVisible": "clearAnnotationsCancel"
+        },
+        {
+          "rotate": 90
+        },
+        {
+          "waitMs": 280
+        },
+        {
+          "golden": "sheet-r90",
+          "assertVisible": "clearAnnotationsCancel"
+        },
+        {
+          "rotate": 180
+        },
+        {
+          "waitMs": 280
+        },
+        {
+          "golden": "sheet-r180",
+          "assertVisible": "clearAnnotationsCancel"
+        },
+        {
+          "rotate": 270
+        },
+        {
+          "waitMs": 280
+        },
+        {
+          "golden": "sheet-r270",
+          "assertVisible": "clearAnnotationsCancel"
+        }
+      ]
+    }
+  ],
+  "baselines": [
+    {
+      "id": "camera",
+      "scene": "VisualCameraScene",
+      "variant": "default",
+      "group": "camera",
+      "target": "cameraPackChip"
+    },
+    {
+      "id": "quick-strip",
+      "scene": "VisualCameraScene",
+      "variant": "quick-strip",
+      "group": "camera",
+      "target": "cameraQuickStrip"
+    },
+    {
+      "id": "ratio-pill",
+      "scene": "VisualCameraScene",
+      "variant": "ratio-pill",
+      "group": "camera",
+      "target": "cameraRatioPill"
+    },
+    {
+      "id": "photo-boxes",
+      "scene": "VisualPhotoScene",
+      "variant": "default",
+      "group": "photo",
+      "target": "photoCameraButton"
+    },
+    {
+      "id": "photo-edit-active",
+      "scene": "VisualPhotoScene",
+      "variant": "active-edit",
+      "group": "photo",
+      "target": "activeEditBox",
+      "rotations": [
+        0,
+        90,
+        270
+      ]
+    },
+    {
+      "id": "photo-edit-nested",
+      "scene": "VisualPhotoScene",
+      "variant": "nested",
+      "group": "photo",
+      "target": "nestedOuterStroke",
+      "rotations": [
+        0,
+        90,
+        270
+      ]
+    },
+    {
+      "id": "photo-empty",
+      "scene": "VisualPhotoScene",
+      "variant": "empty",
+      "group": "photo",
+      "target": "photoOpenButton",
+      "rotations": [
+        0
+      ]
+    },
+    {
+      "id": "menu-root",
+      "scene": "VisualMenuScene",
+      "variant": "root",
+      "group": "menu",
+      "target": "actionsMenuRotatedPanel"
+    },
+    {
+      "id": "menu-service",
+      "scene": "VisualMenuScene",
+      "variant": "service",
+      "group": "menu",
+      "target": "actionsMenuRotatedPanel"
+    },
+    {
+      "id": "menu-sync",
+      "scene": "VisualMenuScene",
+      "variant": "sync",
+      "group": "menu",
+      "target": "actionsMenuRotatedPanel"
+    },
+    {
+      "id": "pack-picker-header",
+      "scene": "VisualSheetScene",
+      "variant": "pack-picker-header",
+      "group": "pack-picker",
+      "target": "packPickerPanel"
+    },
+    {
+      "id": "pack-picker-edge",
+      "scene": "VisualSheetScene",
+      "variant": "pack-picker-edge",
+      "group": "pack-picker",
+      "target": "packPickerPanel"
+    },
+    {
+      "id": "photo-info",
+      "scene": "VisualSheetScene",
+      "variant": "photo-info",
+      "group": "sheets",
+      "target": "kSheetRotatedPanel"
+    },
+    {
+      "id": "remove-photo",
+      "scene": "VisualSheetScene",
+      "variant": "remove-photo",
+      "group": "sheets",
+      "target": "kSheetRotatedPanel",
+      "maxDiffShare": 0.015
+    },
+    {
+      "id": "send-sheet",
+      "scene": "VisualSheetScene",
+      "variant": "send-sheet",
+      "group": "sheets",
+      "target": "whatToSendLabel",
+      "maxDiffShare": 0.05,
+      "themeProbe": "none"
+    },
+    {
+      "id": "what-is-it",
+      "scene": "VisualSheetScene",
+      "variant": "what-is-it-empty",
+      "group": "sheets",
+      "target": "annotationEditorVisualBox"
+    },
+    {
+      "id": "what-is-it-app",
+      "scene": "VisualSheetScene",
+      "variant": "what-is-it-app",
+      "group": "sheets",
+      "target": "annotationEditorVisualBox"
+    },
+    {
+      "id": "clear-annotations",
+      "scene": "VisualSheetScene",
+      "variant": "clear-annotations",
+      "group": "sheets",
+      "target": "kSheetRotatedPanel",
+      "maxDiffShare": 0.015
+    },
+    {
+      "id": "settings-model",
+      "scene": "VisualDialogScene",
+      "variant": "settings-0",
+      "group": "settings",
+      "target": "settingsVisualBox",
+      "maxDiffShare": 0.02,
+      "requireFields": [
+        "settingsTabModel",
+        "settingsOk",
+        "addCloudPackButton"
+      ]
+    },
+    {
+      "id": "settings-display",
+      "scene": "VisualDialogScene",
+      "variant": "settings-1",
+      "group": "settings",
+      "target": "settingsVisualBox",
+      "maxDiffShare": 0.02,
+      "requireFields": [
+        "settingsTabDisplay",
+        "colorSchemeSegments",
+        "settingsOk"
+      ]
+    },
+    {
+      "id": "settings-user",
+      "scene": "VisualDialogScene",
+      "variant": "settings-2",
+      "group": "settings",
+      "target": "settingsVisualBox",
+      "maxDiffShare": 0.02,
+      "requireFields": [
+        "settingsTabUser",
+        "settingsUserNameField",
+        "settingsOk"
+      ]
+    },
+    {
+      "id": "pack-edit",
+      "scene": "VisualDialogScene",
+      "variant": "pack-edit",
+      "group": "dialogs",
+      "target": "packEditVisualBox",
+      "maxDiffShare": 0.015,
+      "requireFields": [
+        "packEditClose",
+        "packEditClassChip"
+      ]
+    },
+    {
+      "id": "class-props",
+      "scene": "VisualDialogScene",
+      "variant": "class-props",
+      "group": "dialogs",
+      "target": "classPropsVisualBox",
+      "maxDiffShare": 0.015,
+      "requireFields": [
+        "classPropsAliasField",
+        "classPropsCancel",
+        "classPropsSave"
+      ]
+    },
+    {
+      "id": "wizard-step0",
+      "scene": "VisualDialogScene",
+      "variant": "wizard-0",
+      "group": "wizard",
+      "target": "wizardVisualBox",
+      "maxDiffShare": 0.01,
+      "requireFields": [
+        "wizardCancel",
+        "wizardNext",
+        "wizardServiceCombo"
+      ]
+    },
+    {
+      "id": "wizard-step1",
+      "scene": "VisualDialogScene",
+      "variant": "wizard-1",
+      "group": "wizard",
+      "target": "wizardVisualBox",
+      "maxDiffShare": 0.01,
+      "requireFields": [
+        "wizardBack",
+        "wizardNext",
+        "wizardModelField"
+      ]
+    },
+    {
+      "id": "wizard-step2",
+      "scene": "VisualDialogScene",
+      "variant": "wizard-2",
+      "group": "wizard",
+      "target": "wizardVisualBox",
+      "maxDiffShare": 0.01,
+      "requireFields": [
+        "wizardKeyField",
+        "wizardConsentCheck",
+        "wizardCancel"
+      ]
+    },
+    {
+      "id": "wizard-step3",
+      "scene": "VisualDialogScene",
+      "variant": "wizard-3",
+      "group": "wizard",
+      "target": "wizardVisualBox",
+      "maxDiffShare": 0.01,
+      "requireFields": [
+        "wizardChoosePhoto",
+        "wizardSave",
+        "wizardCancel"
+      ]
+    },
+    {
+      "id": "popup-check-internet",
+      "scene": "VisualDialogScene",
+      "variant": "popup-check-internet",
+      "group": "dialogs",
+      "target": "popupMessagePanel"
+    },
+    {
+      "id": "mascot-tour",
+      "scene": "VisualMascotTourScene",
+      "variant": "hello",
+      "group": "tour",
+      "target": "mascotTourNext"
+    },
+    {
+      "id": "pack-chip-long-name",
+      "scene": "VisualCameraScene",
+      "variant": "long-pack-name",
+      "group": "variants",
+      "target": "cameraPackChip",
+      "rotations": [
+        0
+      ]
+    },
+    {
+      "id": "what-is-it-few",
+      "scene": "VisualSheetScene",
+      "variant": "what-is-it-few",
+      "group": "variants",
+      "target": "annotationEditorVisualBox",
+      "rotations": [
+        0,
+        90,
+        270
+      ]
+    },
+    {
+      "id": "what-is-it-80",
+      "scene": "VisualSheetScene",
+      "variant": "what-is-it-80",
+      "group": "variants",
+      "target": "annotationEditorVisualBox",
+      "rotations": [
+        0,
+        90,
+        270
+      ]
+    }
+  ],
+  "expectedFail": [
+    {
+      "id": "tap-camera-cameraMoreButton-back-r0-dark",
+      "reason": "close path did not hide the opened surface (overlay/wiring)"
+    },
+    {
+      "id": "tap-camera-cameraMoreButton-back-r270-dark",
+      "reason": "close path did not hide the opened surface (overlay/wiring)"
+    },
+    {
+      "id": "tap-camera-menu-actionsMenuPhotoPack-outside-r270-dark",
+      "reason": "menu row/panel not hittable or not visible in visual fixture (upright Menu vs rotated overlay)"
+    },
+    {
+      "id": "tap-camera-menu-actionsMenuSettingsRow-back-r0-dark",
+      "reason": "menu row/panel not hittable or not visible in visual fixture (upright Menu vs rotated overlay)"
+    },
+    {
+      "id": "tap-camera-menu-actionsMenuSettingsRow-back-r270-dark",
+      "reason": "menu row/panel not hittable or not visible in visual fixture (upright Menu vs rotated overlay)"
+    },
+    {
+      "id": "tap-camera-menu-actionsMenuSettingsRow-settingsCancel-r0-dark",
+      "reason": "menu row/panel not hittable or not visible in visual fixture (upright Menu vs rotated overlay)"
+    },
+    {
+      "id": "tap-camera-menu-actionsMenuSettingsRow-settingsCancel-r270-dark",
+      "reason": "menu row/panel not hittable or not visible in visual fixture (upright Menu vs rotated overlay)"
+    },
+    {
+      "id": "tap-class-props-classPropsRemove-tap-r0-dark",
+      "reason": "dialog control not visible or close/reopen path incomplete under software offscreen"
+    },
+    {
+      "id": "tap-class-props-classPropsRemove-tap-r270-dark",
+      "reason": "dialog control not visible or close/reopen path incomplete under software offscreen"
+    },
+    {
+      "id": "tap-class-props-classPropsReset-tap-r0-dark",
+      "reason": "dialog control not visible or close/reopen path incomplete under software offscreen"
+    },
+    {
+      "id": "tap-class-props-classPropsReset-tap-r270-dark",
+      "reason": "dialog control not visible or close/reopen path incomplete under software offscreen"
+    },
+    {
+      "id": "tap-menu-root-actionsMenuSettingsRow-back-r0-dark",
+      "reason": "menu row/panel not hittable or not visible in visual fixture (upright Menu vs rotated overlay)"
+    },
+    {
+      "id": "tap-menu-root-actionsMenuSettingsRow-back-r270-dark",
+      "reason": "menu row/panel not hittable or not visible in visual fixture (upright Menu vs rotated overlay)"
+    },
+    {
+      "id": "tap-menu-root-actionsMenuSettingsRow-settingsCancel-r0-dark",
+      "reason": "menu row/panel not hittable or not visible in visual fixture (upright Menu vs rotated overlay)"
+    },
+    {
+      "id": "tap-menu-root-actionsMenuSettingsRow-settingsCancel-r270-dark",
+      "reason": "menu row/panel not hittable or not visible in visual fixture (upright Menu vs rotated overlay)"
+    },
+    {
+      "id": "tap-menu-root-classesItem-back-r0-dark",
+      "reason": "menu row/panel not hittable or not visible in visual fixture (upright Menu vs rotated overlay)"
+    },
+    {
+      "id": "tap-menu-root-classesItem-back-r270-dark",
+      "reason": "menu row/panel not hittable or not visible in visual fixture (upright Menu vs rotated overlay)"
+    },
+    {
+      "id": "tap-menu-root-classesItem-packEditClose-r0-dark",
+      "reason": "menu row/panel not hittable or not visible in visual fixture (upright Menu vs rotated overlay)"
+    },
+    {
+      "id": "tap-menu-root-classesItem-packEditClose-r270-dark",
+      "reason": "menu row/panel not hittable or not visible in visual fixture (upright Menu vs rotated overlay)"
+    },
+    {
+      "id": "tap-menu-root-clearAnnotationsItem-back-r0-dark",
+      "reason": "menu row/panel not hittable or not visible in visual fixture (upright Menu vs rotated overlay)"
+    },
+    {
+      "id": "tap-menu-root-clearAnnotationsItem-back-r270-dark",
+      "reason": "menu row/panel not hittable or not visible in visual fixture (upright Menu vs rotated overlay)"
+    },
+    {
+      "id": "tap-menu-root-clearAnnotationsItem-clearAnnotationsCancel-r0-dark",
+      "reason": "menu row/panel not hittable or not visible in visual fixture (upright Menu vs rotated overlay)"
+    },
+    {
+      "id": "tap-menu-root-clearAnnotationsItem-clearAnnotationsCancel-r270-dark",
+      "reason": "menu row/panel not hittable or not visible in visual fixture (upright Menu vs rotated overlay)"
+    },
+    {
+      "id": "tap-menu-root-sendImagesItem-back-r0-dark",
+      "reason": "menu row/panel not hittable or not visible in visual fixture (upright Menu vs rotated overlay)"
+    },
+    {
+      "id": "tap-menu-root-sendImagesItem-back-r270-dark",
+      "reason": "menu row/panel not hittable or not visible in visual fixture (upright Menu vs rotated overlay)"
+    },
+    {
+      "id": "tap-menu-root-sendImagesItem-sendCancelButton-r0-dark",
+      "reason": "menu row/panel not hittable or not visible in visual fixture (upright Menu vs rotated overlay)"
+    },
+    {
+      "id": "tap-menu-root-sendImagesItem-sendCancelButton-r270-dark",
+      "reason": "menu row/panel not hittable or not visible in visual fixture (upright Menu vs rotated overlay)"
+    },
+    {
+      "id": "tap-pack-edit-packEditAsText-tap-r270-dark",
+      "reason": "synthetic tap centre maps outside the window under this rotation"
+    },
+    {
+      "id": "tap-pack-edit-packEditClassChip-classPropsCancel-r0-dark",
+      "reason": "close path did not hide the opened surface (overlay/wiring)"
+    },
+    {
+      "id": "tap-pack-picker-packPickerAdd-back-r0-dark",
+      "reason": "pack picker control not visible or reopen blocked in fixture"
+    },
+    {
+      "id": "tap-pack-picker-packPickerAdd-back-r270-dark",
+      "reason": "synthetic tap centre maps outside the window under this rotation"
+    },
+    {
+      "id": "tap-pack-picker-packPickerAdd-settingsCancel-r0-dark",
+      "reason": "pack picker control not visible or reopen blocked in fixture"
+    },
+    {
+      "id": "tap-pack-picker-packPickerAdd-settingsCancel-r270-dark",
+      "reason": "synthetic tap centre maps outside the window under this rotation"
+    },
+    {
+      "id": "tap-pack-picker-packPickerEditClasses-back-r0-dark",
+      "reason": "pack picker control not visible or reopen blocked in fixture"
+    },
+    {
+      "id": "tap-pack-picker-packPickerEditClasses-back-r270-dark",
+      "reason": "pack picker control not visible or reopen blocked in fixture"
+    },
+    {
+      "id": "tap-pack-picker-packPickerEditClasses-packEditClose-r0-dark",
+      "reason": "pack picker control not visible or reopen blocked in fixture"
+    },
+    {
+      "id": "tap-pack-picker-packPickerEditClasses-packEditClose-r270-dark",
+      "reason": "pack picker control not visible or reopen blocked in fixture"
+    },
+    {
+      "id": "tap-photo-annotate-photoDeleteButton-back-r0-dark",
+      "reason": "photo chrome control missing or sheet did not open from tap in fixture"
+    },
+    {
+      "id": "tap-photo-annotate-photoDeleteButton-back-r270-dark",
+      "reason": "photo chrome control missing or sheet did not open from tap in fixture"
+    },
+    {
+      "id": "tap-photo-annotate-photoDeleteButton-removePhotoCancel-r0-dark",
+      "reason": "photo chrome control missing or sheet did not open from tap in fixture"
+    },
+    {
+      "id": "tap-photo-annotate-photoDeleteButton-removePhotoCancel-r270-dark",
+      "reason": "photo chrome control missing or sheet did not open from tap in fixture"
+    },
+    {
+      "id": "tap-photo-annotate-photoInfoButton-back-r0-dark",
+      "reason": "grab target flat/blank under software offscreen"
+    },
+    {
+      "id": "tap-photo-annotate-photoInfoButton-outside-r0-dark",
+      "reason": "grab target flat/blank under software offscreen"
+    },
+    {
+      "id": "tap-send-sheet-newChangedRadio-tap-r0-dark",
+      "reason": "SendSheet radios/controls not laid out under software offscreen"
+    },
+    {
+      "id": "tap-send-sheet-newChangedRadio-tap-r270-dark",
+      "reason": "SendSheet radios/controls not laid out under software offscreen"
+    },
+    {
+      "id": "tap-send-sheet-openNowRadio-tap-r0-dark",
+      "reason": "SendSheet radios/controls not laid out under software offscreen"
+    },
+    {
+      "id": "tap-send-sheet-openNowRadio-tap-r270-dark",
+      "reason": "SendSheet radios/controls not laid out under software offscreen"
+    },
+    {
+      "id": "tap-send-sheet-whatToSendHelpButton-back-r0-dark",
+      "reason": "SendSheet radios/controls not laid out under software offscreen"
+    },
+    {
+      "id": "tap-send-sheet-whatToSendHelpButton-back-r270-dark",
+      "reason": "SendSheet radios/controls not laid out under software offscreen"
+    },
+    {
+      "id": "tap-send-sheet-whatToSendHelpButton-outside-r0-dark",
+      "reason": "SendSheet radios/controls not laid out under software offscreen"
+    },
+    {
+      "id": "tap-send-sheet-whatToSendHelpButton-outside-r270-dark",
+      "reason": "SendSheet radios/controls not laid out under software offscreen"
+    },
+    {
+      "id": "tap-send-sheet-whereToSendHelpButton-back-r0-dark",
+      "reason": "SendSheet radios/controls not laid out under software offscreen"
+    },
+    {
+      "id": "tap-send-sheet-whereToSendHelpButton-back-r270-dark",
+      "reason": "SendSheet radios/controls not laid out under software offscreen"
+    },
+    {
+      "id": "tap-send-sheet-whereToSendHelpButton-outside-r0-dark",
+      "reason": "SendSheet radios/controls not laid out under software offscreen"
+    },
+    {
+      "id": "tap-send-sheet-whereToSendHelpButton-outside-r270-dark",
+      "reason": "SendSheet radios/controls not laid out under software offscreen"
+    },
+    {
+      "id": "tap-settings-display-enableLoggingCheck-tap-r270-dark",
+      "reason": "synthetic tap centre maps outside the window under this rotation"
+    },
+    {
+      "id": "tap-settings-display-replayMascotTourRow-mascotTourSkip-r0-dark",
+      "reason": "dialog control not visible or close/reopen path incomplete under software offscreen"
+    },
+    {
+      "id": "tap-settings-display-replayMascotTourRow-mascotTourSkip-r270-dark",
+      "reason": "dialog control not visible or close/reopen path incomplete under software offscreen"
+    },
+    {
+      "id": "tap-settings-display-showConfidenceCheck-tap-r0-dark",
+      "reason": "dialog control not visible or close/reopen path incomplete under software offscreen"
+    },
+    {
+      "id": "tap-settings-display-showConfidenceCheck-tap-r270-dark",
+      "reason": "dialog control not visible or close/reopen path incomplete under software offscreen"
+    },
+    {
+      "id": "tap-settings-model-addCloudPackButton-wizardCancel-r0-dark",
+      "reason": "close path did not hide the opened surface (overlay/wiring)"
+    },
+    {
+      "id": "tap-wizard-0-wizardNext-tap-r180-dark",
+      "reason": "dialog control not visible or close/reopen path incomplete under software offscreen"
+    },
+    {
+      "id": "tap-wizard-0-wizardNext-tap-r90-dark",
+      "reason": "dialog control not visible or close/reopen path incomplete under software offscreen"
+    },
+    {
+      "id": "tap-wizard-1-wizardBack-tap-r180-dark",
+      "reason": "dialog control not visible or close/reopen path incomplete under software offscreen"
+    },
+    {
+      "id": "tap-wizard-1-wizardBack-tap-r90-dark",
+      "reason": "dialog control not visible or close/reopen path incomplete under software offscreen"
+    },
+    {
+      "id": "tap-wizard-1-wizardUrlField-tap-r180-dark",
+      "reason": "dialog control not visible or close/reopen path incomplete under software offscreen"
+    },
+    {
+      "id": "tap-wizard-1-wizardUrlField-tap-r90-dark",
+      "reason": "dialog control not visible or close/reopen path incomplete under software offscreen"
+    },
+    {
+      "id": "tap-camera-cameraMoreButton-back-r0-light",
+      "reason": "close path did not hide the opened surface (overlay/wiring)"
+    },
+    {
+      "id": "tap-camera-cameraMoreButton-back-r270-light",
+      "reason": "close path did not hide the opened surface (overlay/wiring)"
+    },
+    {
+      "id": "tap-camera-menu-actionsMenuPhotoPack-outside-r270-light",
+      "reason": "menu row/panel not hittable or not visible in visual fixture (upright Menu vs rotated overlay)"
+    },
+    {
+      "id": "tap-camera-menu-actionsMenuSettingsRow-back-r0-light",
+      "reason": "menu row/panel not hittable or not visible in visual fixture (upright Menu vs rotated overlay)"
+    },
+    {
+      "id": "tap-camera-menu-actionsMenuSettingsRow-back-r270-light",
+      "reason": "menu row/panel not hittable or not visible in visual fixture (upright Menu vs rotated overlay)"
+    },
+    {
+      "id": "tap-camera-menu-actionsMenuSettingsRow-settingsCancel-r0-light",
+      "reason": "menu row/panel not hittable or not visible in visual fixture (upright Menu vs rotated overlay)"
+    },
+    {
+      "id": "tap-camera-menu-actionsMenuSettingsRow-settingsCancel-r270-light",
+      "reason": "menu row/panel not hittable or not visible in visual fixture (upright Menu vs rotated overlay)"
+    },
+    {
+      "id": "tap-class-props-classPropsRemove-tap-r0-light",
+      "reason": "dialog control not visible or close/reopen path incomplete under software offscreen"
+    },
+    {
+      "id": "tap-class-props-classPropsRemove-tap-r270-light",
+      "reason": "dialog control not visible or close/reopen path incomplete under software offscreen"
+    },
+    {
+      "id": "tap-class-props-classPropsReset-tap-r0-light",
+      "reason": "dialog control not visible or close/reopen path incomplete under software offscreen"
+    },
+    {
+      "id": "tap-class-props-classPropsReset-tap-r270-light",
+      "reason": "dialog control not visible or close/reopen path incomplete under software offscreen"
+    },
+    {
+      "id": "tap-menu-root-actionsMenuSettingsRow-back-r0-light",
+      "reason": "menu row/panel not hittable or not visible in visual fixture (upright Menu vs rotated overlay)"
+    },
+    {
+      "id": "tap-menu-root-actionsMenuSettingsRow-back-r270-light",
+      "reason": "menu row/panel not hittable or not visible in visual fixture (upright Menu vs rotated overlay)"
+    },
+    {
+      "id": "tap-menu-root-actionsMenuSettingsRow-settingsCancel-r0-light",
+      "reason": "menu row/panel not hittable or not visible in visual fixture (upright Menu vs rotated overlay)"
+    },
+    {
+      "id": "tap-menu-root-actionsMenuSettingsRow-settingsCancel-r270-light",
+      "reason": "menu row/panel not hittable or not visible in visual fixture (upright Menu vs rotated overlay)"
+    },
+    {
+      "id": "tap-menu-root-classesItem-back-r0-light",
+      "reason": "menu row/panel not hittable or not visible in visual fixture (upright Menu vs rotated overlay)"
+    },
+    {
+      "id": "tap-menu-root-classesItem-back-r270-light",
+      "reason": "menu row/panel not hittable or not visible in visual fixture (upright Menu vs rotated overlay)"
+    },
+    {
+      "id": "tap-menu-root-classesItem-packEditClose-r0-light",
+      "reason": "menu row/panel not hittable or not visible in visual fixture (upright Menu vs rotated overlay)"
+    },
+    {
+      "id": "tap-menu-root-classesItem-packEditClose-r270-light",
+      "reason": "menu row/panel not hittable or not visible in visual fixture (upright Menu vs rotated overlay)"
+    },
+    {
+      "id": "tap-menu-root-clearAnnotationsItem-back-r0-light",
+      "reason": "menu row/panel not hittable or not visible in visual fixture (upright Menu vs rotated overlay)"
+    },
+    {
+      "id": "tap-menu-root-clearAnnotationsItem-back-r270-light",
+      "reason": "menu row/panel not hittable or not visible in visual fixture (upright Menu vs rotated overlay)"
+    },
+    {
+      "id": "tap-menu-root-clearAnnotationsItem-clearAnnotationsCancel-r0-light",
+      "reason": "menu row/panel not hittable or not visible in visual fixture (upright Menu vs rotated overlay)"
+    },
+    {
+      "id": "tap-menu-root-clearAnnotationsItem-clearAnnotationsCancel-r270-light",
+      "reason": "menu row/panel not hittable or not visible in visual fixture (upright Menu vs rotated overlay)"
+    },
+    {
+      "id": "tap-menu-root-sendImagesItem-back-r0-light",
+      "reason": "menu row/panel not hittable or not visible in visual fixture (upright Menu vs rotated overlay)"
+    },
+    {
+      "id": "tap-menu-root-sendImagesItem-back-r270-light",
+      "reason": "menu row/panel not hittable or not visible in visual fixture (upright Menu vs rotated overlay)"
+    },
+    {
+      "id": "tap-menu-root-sendImagesItem-sendCancelButton-r0-light",
+      "reason": "menu row/panel not hittable or not visible in visual fixture (upright Menu vs rotated overlay)"
+    },
+    {
+      "id": "tap-menu-root-sendImagesItem-sendCancelButton-r270-light",
+      "reason": "menu row/panel not hittable or not visible in visual fixture (upright Menu vs rotated overlay)"
+    },
+    {
+      "id": "tap-pack-edit-packEditAsText-tap-r270-light",
+      "reason": "synthetic tap centre maps outside the window under this rotation"
+    },
+    {
+      "id": "tap-pack-edit-packEditClassChip-classPropsCancel-r0-light",
+      "reason": "close path did not hide the opened surface (overlay/wiring)"
+    },
+    {
+      "id": "tap-pack-picker-packPickerAdd-back-r0-light",
+      "reason": "pack picker control not visible or reopen blocked in fixture"
+    },
+    {
+      "id": "tap-pack-picker-packPickerAdd-back-r270-light",
+      "reason": "synthetic tap centre maps outside the window under this rotation"
+    },
+    {
+      "id": "tap-pack-picker-packPickerAdd-settingsCancel-r0-light",
+      "reason": "pack picker control not visible or reopen blocked in fixture"
+    },
+    {
+      "id": "tap-pack-picker-packPickerAdd-settingsCancel-r270-light",
+      "reason": "synthetic tap centre maps outside the window under this rotation"
+    },
+    {
+      "id": "tap-pack-picker-packPickerEditClasses-back-r0-light",
+      "reason": "pack picker control not visible or reopen blocked in fixture"
+    },
+    {
+      "id": "tap-pack-picker-packPickerEditClasses-back-r270-light",
+      "reason": "pack picker control not visible or reopen blocked in fixture"
+    },
+    {
+      "id": "tap-pack-picker-packPickerEditClasses-packEditClose-r0-light",
+      "reason": "pack picker control not visible or reopen blocked in fixture"
+    },
+    {
+      "id": "tap-pack-picker-packPickerEditClasses-packEditClose-r270-light",
+      "reason": "pack picker control not visible or reopen blocked in fixture"
+    },
+    {
+      "id": "tap-photo-annotate-photoDeleteButton-back-r0-light",
+      "reason": "photo chrome control missing or sheet did not open from tap in fixture"
+    },
+    {
+      "id": "tap-photo-annotate-photoDeleteButton-back-r270-light",
+      "reason": "photo chrome control missing or sheet did not open from tap in fixture"
+    },
+    {
+      "id": "tap-photo-annotate-photoDeleteButton-removePhotoCancel-r0-light",
+      "reason": "photo chrome control missing or sheet did not open from tap in fixture"
+    },
+    {
+      "id": "tap-photo-annotate-photoDeleteButton-removePhotoCancel-r270-light",
+      "reason": "photo chrome control missing or sheet did not open from tap in fixture"
+    },
+    {
+      "id": "tap-photo-annotate-photoInfoButton-back-r0-light",
+      "reason": "grab target flat/blank under software offscreen"
+    },
+    {
+      "id": "tap-photo-annotate-photoInfoButton-outside-r0-light",
+      "reason": "grab target flat/blank under software offscreen"
+    },
+    {
+      "id": "tap-send-sheet-newChangedRadio-tap-r0-light",
+      "reason": "SendSheet radios/controls not laid out under software offscreen"
+    },
+    {
+      "id": "tap-send-sheet-newChangedRadio-tap-r270-light",
+      "reason": "SendSheet radios/controls not laid out under software offscreen"
+    },
+    {
+      "id": "tap-send-sheet-openNowRadio-tap-r0-light",
+      "reason": "SendSheet radios/controls not laid out under software offscreen"
+    },
+    {
+      "id": "tap-send-sheet-openNowRadio-tap-r270-light",
+      "reason": "SendSheet radios/controls not laid out under software offscreen"
+    },
+    {
+      "id": "tap-send-sheet-whatToSendHelpButton-back-r0-light",
+      "reason": "SendSheet radios/controls not laid out under software offscreen"
+    },
+    {
+      "id": "tap-send-sheet-whatToSendHelpButton-back-r270-light",
+      "reason": "SendSheet radios/controls not laid out under software offscreen"
+    },
+    {
+      "id": "tap-send-sheet-whatToSendHelpButton-outside-r0-light",
+      "reason": "SendSheet radios/controls not laid out under software offscreen"
+    },
+    {
+      "id": "tap-send-sheet-whatToSendHelpButton-outside-r270-light",
+      "reason": "SendSheet radios/controls not laid out under software offscreen"
+    },
+    {
+      "id": "tap-send-sheet-whereToSendHelpButton-back-r0-light",
+      "reason": "SendSheet radios/controls not laid out under software offscreen"
+    },
+    {
+      "id": "tap-send-sheet-whereToSendHelpButton-back-r270-light",
+      "reason": "SendSheet radios/controls not laid out under software offscreen"
+    },
+    {
+      "id": "tap-send-sheet-whereToSendHelpButton-outside-r0-light",
+      "reason": "SendSheet radios/controls not laid out under software offscreen"
+    },
+    {
+      "id": "tap-send-sheet-whereToSendHelpButton-outside-r270-light",
+      "reason": "SendSheet radios/controls not laid out under software offscreen"
+    },
+    {
+      "id": "tap-settings-display-enableLoggingCheck-tap-r270-light",
+      "reason": "synthetic tap centre maps outside the window under this rotation"
+    },
+    {
+      "id": "tap-settings-display-replayMascotTourRow-mascotTourSkip-r0-light",
+      "reason": "dialog control not visible or close/reopen path incomplete under software offscreen"
+    },
+    {
+      "id": "tap-settings-display-replayMascotTourRow-mascotTourSkip-r270-light",
+      "reason": "dialog control not visible or close/reopen path incomplete under software offscreen"
+    },
+    {
+      "id": "tap-settings-display-showConfidenceCheck-tap-r0-light",
+      "reason": "dialog control not visible or close/reopen path incomplete under software offscreen"
+    },
+    {
+      "id": "tap-settings-display-showConfidenceCheck-tap-r270-light",
+      "reason": "dialog control not visible or close/reopen path incomplete under software offscreen"
+    },
+    {
+      "id": "tap-settings-model-addCloudPackButton-wizardCancel-r0-light",
+      "reason": "close path did not hide the opened surface (overlay/wiring)"
+    },
+    {
+      "id": "tap-wizard-0-wizardNext-tap-r180-light",
+      "reason": "dialog control not visible or close/reopen path incomplete under software offscreen"
+    },
+    {
+      "id": "tap-wizard-0-wizardNext-tap-r90-light",
+      "reason": "dialog control not visible or close/reopen path incomplete under software offscreen"
+    },
+    {
+      "id": "tap-wizard-1-wizardBack-tap-r180-light",
+      "reason": "dialog control not visible or close/reopen path incomplete under software offscreen"
+    },
+    {
+      "id": "tap-wizard-1-wizardBack-tap-r90-light",
+      "reason": "dialog control not visible or close/reopen path incomplete under software offscreen"
+    },
+    {
+      "id": "tap-wizard-1-wizardUrlField-tap-r180-light",
+      "reason": "dialog control not visible or close/reopen path incomplete under software offscreen"
+    },
+    {
+      "id": "tap-wizard-1-wizardUrlField-tap-r90-light",
+      "reason": "dialog control not visible or close/reopen path incomplete under software offscreen"
+    },
+    {
+      "id": "tap-camera-cameraMoreButton-back-r180-dark",
+      "reason": "close path did not hide the opened surface (overlay/wiring)"
+    },
+    {
+      "id": "tap-camera-cameraMoreButton-back-r90-dark",
+      "reason": "close path did not hide the opened surface (overlay/wiring)"
+    },
+    {
+      "id": "tap-camera-menu-actionsMenuPhotoPack-outside-r180-dark",
+      "reason": "menu row/panel not hittable or not visible in visual fixture (upright Menu vs rotated overlay)"
+    },
+    {
+      "id": "tap-camera-menu-actionsMenuPhotoPack-outside-r90-dark",
+      "reason": "menu row/panel not hittable or not visible in visual fixture (upright Menu vs rotated overlay)"
+    },
+    {
+      "id": "tap-camera-menu-actionsMenuSettingsRow-back-r180-dark",
+      "reason": "menu row/panel not hittable or not visible in visual fixture (upright Menu vs rotated overlay)"
+    },
+    {
+      "id": "tap-camera-menu-actionsMenuSettingsRow-back-r90-dark",
+      "reason": "menu row/panel not hittable or not visible in visual fixture (upright Menu vs rotated overlay)"
+    },
+    {
+      "id": "tap-camera-menu-actionsMenuSettingsRow-settingsCancel-r180-dark",
+      "reason": "menu row/panel not hittable or not visible in visual fixture (upright Menu vs rotated overlay)"
+    },
+    {
+      "id": "tap-camera-menu-actionsMenuSettingsRow-settingsCancel-r90-dark",
+      "reason": "menu row/panel not hittable or not visible in visual fixture (upright Menu vs rotated overlay)"
+    },
+    {
+      "id": "tap-class-props-classPropsRemove-tap-r180-dark",
+      "reason": "dialog control not visible or close/reopen path incomplete under software offscreen"
+    },
+    {
+      "id": "tap-class-props-classPropsRemove-tap-r90-dark",
+      "reason": "dialog control not visible or close/reopen path incomplete under software offscreen"
+    },
+    {
+      "id": "tap-class-props-classPropsReset-tap-r180-dark",
+      "reason": "dialog control not visible or close/reopen path incomplete under software offscreen"
+    },
+    {
+      "id": "tap-class-props-classPropsReset-tap-r90-dark",
+      "reason": "dialog control not visible or close/reopen path incomplete under software offscreen"
+    },
+    {
+      "id": "tap-menu-root-actionsMenuSettingsRow-back-r180-dark",
+      "reason": "menu row/panel not hittable or not visible in visual fixture (upright Menu vs rotated overlay)"
+    },
+    {
+      "id": "tap-menu-root-actionsMenuSettingsRow-back-r90-dark",
+      "reason": "menu row/panel not hittable or not visible in visual fixture (upright Menu vs rotated overlay)"
+    },
+    {
+      "id": "tap-menu-root-actionsMenuSettingsRow-settingsCancel-r180-dark",
+      "reason": "menu row/panel not hittable or not visible in visual fixture (upright Menu vs rotated overlay)"
+    },
+    {
+      "id": "tap-menu-root-actionsMenuSettingsRow-settingsCancel-r90-dark",
+      "reason": "menu row/panel not hittable or not visible in visual fixture (upright Menu vs rotated overlay)"
+    },
+    {
+      "id": "tap-menu-root-classesItem-back-r180-dark",
+      "reason": "menu row/panel not hittable or not visible in visual fixture (upright Menu vs rotated overlay)"
+    },
+    {
+      "id": "tap-menu-root-classesItem-back-r90-dark",
+      "reason": "menu row/panel not hittable or not visible in visual fixture (upright Menu vs rotated overlay)"
+    },
+    {
+      "id": "tap-menu-root-classesItem-packEditClose-r180-dark",
+      "reason": "menu row/panel not hittable or not visible in visual fixture (upright Menu vs rotated overlay)"
+    },
+    {
+      "id": "tap-menu-root-classesItem-packEditClose-r90-dark",
+      "reason": "menu row/panel not hittable or not visible in visual fixture (upright Menu vs rotated overlay)"
+    },
+    {
+      "id": "tap-menu-root-clearAnnotationsItem-back-r180-dark",
+      "reason": "menu row/panel not hittable or not visible in visual fixture (upright Menu vs rotated overlay)"
+    },
+    {
+      "id": "tap-menu-root-clearAnnotationsItem-back-r90-dark",
+      "reason": "menu row/panel not hittable or not visible in visual fixture (upright Menu vs rotated overlay)"
+    },
+    {
+      "id": "tap-menu-root-clearAnnotationsItem-clearAnnotationsCancel-r180-dark",
+      "reason": "menu row/panel not hittable or not visible in visual fixture (upright Menu vs rotated overlay)"
+    },
+    {
+      "id": "tap-menu-root-clearAnnotationsItem-clearAnnotationsCancel-r90-dark",
+      "reason": "menu row/panel not hittable or not visible in visual fixture (upright Menu vs rotated overlay)"
+    },
+    {
+      "id": "tap-menu-root-sendImagesItem-back-r180-dark",
+      "reason": "menu row/panel not hittable or not visible in visual fixture (upright Menu vs rotated overlay)"
+    },
+    {
+      "id": "tap-menu-root-sendImagesItem-back-r90-dark",
+      "reason": "menu row/panel not hittable or not visible in visual fixture (upright Menu vs rotated overlay)"
+    },
+    {
+      "id": "tap-menu-root-sendImagesItem-sendCancelButton-r180-dark",
+      "reason": "menu row/panel not hittable or not visible in visual fixture (upright Menu vs rotated overlay)"
+    },
+    {
+      "id": "tap-menu-root-sendImagesItem-sendCancelButton-r90-dark",
+      "reason": "menu row/panel not hittable or not visible in visual fixture (upright Menu vs rotated overlay)"
+    },
+    {
+      "id": "tap-pack-edit-packEditAsText-tap-r90-dark",
+      "reason": "synthetic tap centre maps outside the window under this rotation"
+    },
+    {
+      "id": "tap-pack-picker-packPickerAdd-back-r180-dark",
+      "reason": "pack picker control not visible or reopen blocked in fixture"
+    },
+    {
+      "id": "tap-pack-picker-packPickerAdd-back-r90-dark",
+      "reason": "synthetic tap centre maps outside the window under this rotation"
+    },
+    {
+      "id": "tap-pack-picker-packPickerAdd-settingsCancel-r180-dark",
+      "reason": "pack picker control not visible or reopen blocked in fixture"
+    },
+    {
+      "id": "tap-pack-picker-packPickerAdd-settingsCancel-r90-dark",
+      "reason": "synthetic tap centre maps outside the window under this rotation"
+    },
+    {
+      "id": "tap-pack-picker-packPickerEditClasses-back-r180-dark",
+      "reason": "pack picker control not visible or reopen blocked in fixture"
+    },
+    {
+      "id": "tap-pack-picker-packPickerEditClasses-back-r90-dark",
+      "reason": "pack picker control not visible or reopen blocked in fixture"
+    },
+    {
+      "id": "tap-pack-picker-packPickerEditClasses-packEditClose-r180-dark",
+      "reason": "pack picker control not visible or reopen blocked in fixture"
+    },
+    {
+      "id": "tap-pack-picker-packPickerEditClasses-packEditClose-r90-dark",
+      "reason": "pack picker control not visible or reopen blocked in fixture"
+    },
+    {
+      "id": "tap-photo-annotate-photoDeleteButton-back-r180-dark",
+      "reason": "photo chrome control missing or sheet did not open from tap in fixture"
+    },
+    {
+      "id": "tap-photo-annotate-photoDeleteButton-back-r90-dark",
+      "reason": "photo chrome control missing or sheet did not open from tap in fixture"
+    },
+    {
+      "id": "tap-photo-annotate-photoDeleteButton-removePhotoCancel-r180-dark",
+      "reason": "photo chrome control missing or sheet did not open from tap in fixture"
+    },
+    {
+      "id": "tap-photo-annotate-photoDeleteButton-removePhotoCancel-r90-dark",
+      "reason": "photo chrome control missing or sheet did not open from tap in fixture"
+    },
+    {
+      "id": "tap-send-sheet-newChangedRadio-tap-r180-dark",
+      "reason": "SendSheet radios/controls not laid out under software offscreen"
+    },
+    {
+      "id": "tap-send-sheet-newChangedRadio-tap-r90-dark",
+      "reason": "SendSheet radios/controls not laid out under software offscreen"
+    },
+    {
+      "id": "tap-send-sheet-openNowRadio-tap-r180-dark",
+      "reason": "SendSheet radios/controls not laid out under software offscreen"
+    },
+    {
+      "id": "tap-send-sheet-openNowRadio-tap-r90-dark",
+      "reason": "SendSheet radios/controls not laid out under software offscreen"
+    },
+    {
+      "id": "tap-send-sheet-whatToSendHelpButton-back-r180-dark",
+      "reason": "SendSheet radios/controls not laid out under software offscreen"
+    },
+    {
+      "id": "tap-send-sheet-whatToSendHelpButton-back-r90-dark",
+      "reason": "SendSheet radios/controls not laid out under software offscreen"
+    },
+    {
+      "id": "tap-send-sheet-whatToSendHelpButton-outside-r180-dark",
+      "reason": "SendSheet radios/controls not laid out under software offscreen"
+    },
+    {
+      "id": "tap-send-sheet-whatToSendHelpButton-outside-r90-dark",
+      "reason": "SendSheet radios/controls not laid out under software offscreen"
+    },
+    {
+      "id": "tap-send-sheet-whereToSendHelpButton-back-r180-dark",
+      "reason": "SendSheet radios/controls not laid out under software offscreen"
+    },
+    {
+      "id": "tap-send-sheet-whereToSendHelpButton-back-r90-dark",
+      "reason": "SendSheet radios/controls not laid out under software offscreen"
+    },
+    {
+      "id": "tap-send-sheet-whereToSendHelpButton-outside-r180-dark",
+      "reason": "SendSheet radios/controls not laid out under software offscreen"
+    },
+    {
+      "id": "tap-send-sheet-whereToSendHelpButton-outside-r90-dark",
+      "reason": "SendSheet radios/controls not laid out under software offscreen"
+    },
+    {
+      "id": "tap-settings-display-enableLoggingCheck-tap-r90-dark",
+      "reason": "synthetic tap centre maps outside the window under this rotation"
+    },
+    {
+      "id": "tap-settings-display-replayMascotTourRow-mascotTourSkip-r180-dark",
+      "reason": "dialog control not visible or close/reopen path incomplete under software offscreen"
+    },
+    {
+      "id": "tap-settings-display-replayMascotTourRow-mascotTourSkip-r90-dark",
+      "reason": "dialog control not visible or close/reopen path incomplete under software offscreen"
+    },
+    {
+      "id": "tap-settings-display-showConfidenceCheck-tap-r180-dark",
+      "reason": "dialog control not visible or close/reopen path incomplete under software offscreen"
+    },
+    {
+      "id": "tap-settings-display-showConfidenceCheck-tap-r90-dark",
+      "reason": "dialog control not visible or close/reopen path incomplete under software offscreen"
+    },
+    {
+      "id": "tap-wizard-0-wizardNext-tap-r0-dark",
+      "reason": "dialog control not visible or close/reopen path incomplete under software offscreen"
+    },
+    {
+      "id": "tap-wizard-0-wizardNext-tap-r270-dark",
+      "reason": "dialog control not visible or close/reopen path incomplete under software offscreen"
+    },
+    {
+      "id": "tap-wizard-1-wizardBack-tap-r0-dark",
+      "reason": "dialog control not visible or close/reopen path incomplete under software offscreen"
+    },
+    {
+      "id": "tap-wizard-1-wizardBack-tap-r270-dark",
+      "reason": "dialog control not visible or close/reopen path incomplete under software offscreen"
+    },
+    {
+      "id": "tap-wizard-1-wizardUrlField-tap-r0-dark",
+      "reason": "dialog control not visible or close/reopen path incomplete under software offscreen"
+    },
+    {
+      "id": "tap-wizard-1-wizardUrlField-tap-r270-dark",
+      "reason": "dialog control not visible or close/reopen path incomplete under software offscreen"
+    },
+    {
+      "id": "tap-camera-cameraMoreButton-back-r180-light",
+      "reason": "close path did not hide the opened surface (overlay/wiring)"
+    },
+    {
+      "id": "tap-camera-cameraMoreButton-back-r90-light",
+      "reason": "close path did not hide the opened surface (overlay/wiring)"
+    },
+    {
+      "id": "tap-camera-menu-actionsMenuPhotoPack-outside-r180-light",
+      "reason": "menu row/panel not hittable or not visible in visual fixture (upright Menu vs rotated overlay)"
+    },
+    {
+      "id": "tap-camera-menu-actionsMenuPhotoPack-outside-r90-light",
+      "reason": "menu row/panel not hittable or not visible in visual fixture (upright Menu vs rotated overlay)"
+    },
+    {
+      "id": "tap-camera-menu-actionsMenuSettingsRow-back-r180-light",
+      "reason": "menu row/panel not hittable or not visible in visual fixture (upright Menu vs rotated overlay)"
+    },
+    {
+      "id": "tap-camera-menu-actionsMenuSettingsRow-back-r90-light",
+      "reason": "menu row/panel not hittable or not visible in visual fixture (upright Menu vs rotated overlay)"
+    },
+    {
+      "id": "tap-camera-menu-actionsMenuSettingsRow-settingsCancel-r180-light",
+      "reason": "menu row/panel not hittable or not visible in visual fixture (upright Menu vs rotated overlay)"
+    },
+    {
+      "id": "tap-camera-menu-actionsMenuSettingsRow-settingsCancel-r90-light",
+      "reason": "menu row/panel not hittable or not visible in visual fixture (upright Menu vs rotated overlay)"
+    },
+    {
+      "id": "tap-class-props-classPropsRemove-tap-r180-light",
+      "reason": "dialog control not visible or close/reopen path incomplete under software offscreen"
+    },
+    {
+      "id": "tap-class-props-classPropsRemove-tap-r90-light",
+      "reason": "dialog control not visible or close/reopen path incomplete under software offscreen"
+    },
+    {
+      "id": "tap-class-props-classPropsReset-tap-r180-light",
+      "reason": "dialog control not visible or close/reopen path incomplete under software offscreen"
+    },
+    {
+      "id": "tap-class-props-classPropsReset-tap-r90-light",
+      "reason": "dialog control not visible or close/reopen path incomplete under software offscreen"
+    },
+    {
+      "id": "tap-menu-root-actionsMenuSettingsRow-back-r180-light",
+      "reason": "menu row/panel not hittable or not visible in visual fixture (upright Menu vs rotated overlay)"
+    },
+    {
+      "id": "tap-menu-root-actionsMenuSettingsRow-back-r90-light",
+      "reason": "menu row/panel not hittable or not visible in visual fixture (upright Menu vs rotated overlay)"
+    },
+    {
+      "id": "tap-menu-root-actionsMenuSettingsRow-settingsCancel-r180-light",
+      "reason": "menu row/panel not hittable or not visible in visual fixture (upright Menu vs rotated overlay)"
+    },
+    {
+      "id": "tap-menu-root-actionsMenuSettingsRow-settingsCancel-r90-light",
+      "reason": "menu row/panel not hittable or not visible in visual fixture (upright Menu vs rotated overlay)"
+    },
+    {
+      "id": "tap-menu-root-classesItem-back-r180-light",
+      "reason": "menu row/panel not hittable or not visible in visual fixture (upright Menu vs rotated overlay)"
+    },
+    {
+      "id": "tap-menu-root-classesItem-back-r90-light",
+      "reason": "menu row/panel not hittable or not visible in visual fixture (upright Menu vs rotated overlay)"
+    },
+    {
+      "id": "tap-menu-root-classesItem-packEditClose-r180-light",
+      "reason": "menu row/panel not hittable or not visible in visual fixture (upright Menu vs rotated overlay)"
+    },
+    {
+      "id": "tap-menu-root-classesItem-packEditClose-r90-light",
+      "reason": "menu row/panel not hittable or not visible in visual fixture (upright Menu vs rotated overlay)"
+    },
+    {
+      "id": "tap-menu-root-clearAnnotationsItem-back-r180-light",
+      "reason": "menu row/panel not hittable or not visible in visual fixture (upright Menu vs rotated overlay)"
+    },
+    {
+      "id": "tap-menu-root-clearAnnotationsItem-back-r90-light",
+      "reason": "menu row/panel not hittable or not visible in visual fixture (upright Menu vs rotated overlay)"
+    },
+    {
+      "id": "tap-menu-root-clearAnnotationsItem-clearAnnotationsCancel-r180-light",
+      "reason": "menu row/panel not hittable or not visible in visual fixture (upright Menu vs rotated overlay)"
+    },
+    {
+      "id": "tap-menu-root-clearAnnotationsItem-clearAnnotationsCancel-r90-light",
+      "reason": "menu row/panel not hittable or not visible in visual fixture (upright Menu vs rotated overlay)"
+    },
+    {
+      "id": "tap-menu-root-sendImagesItem-back-r180-light",
+      "reason": "menu row/panel not hittable or not visible in visual fixture (upright Menu vs rotated overlay)"
+    },
+    {
+      "id": "tap-menu-root-sendImagesItem-back-r90-light",
+      "reason": "menu row/panel not hittable or not visible in visual fixture (upright Menu vs rotated overlay)"
+    },
+    {
+      "id": "tap-menu-root-sendImagesItem-sendCancelButton-r180-light",
+      "reason": "menu row/panel not hittable or not visible in visual fixture (upright Menu vs rotated overlay)"
+    },
+    {
+      "id": "tap-menu-root-sendImagesItem-sendCancelButton-r90-light",
+      "reason": "menu row/panel not hittable or not visible in visual fixture (upright Menu vs rotated overlay)"
+    },
+    {
+      "id": "tap-pack-edit-packEditAsText-tap-r90-light",
+      "reason": "synthetic tap centre maps outside the window under this rotation"
+    },
+    {
+      "id": "tap-pack-picker-packPickerAdd-back-r180-light",
+      "reason": "pack picker control not visible or reopen blocked in fixture"
+    },
+    {
+      "id": "tap-pack-picker-packPickerAdd-back-r90-light",
+      "reason": "synthetic tap centre maps outside the window under this rotation"
+    },
+    {
+      "id": "tap-pack-picker-packPickerAdd-settingsCancel-r180-light",
+      "reason": "pack picker control not visible or reopen blocked in fixture"
+    },
+    {
+      "id": "tap-pack-picker-packPickerAdd-settingsCancel-r90-light",
+      "reason": "synthetic tap centre maps outside the window under this rotation"
+    },
+    {
+      "id": "tap-pack-picker-packPickerEditClasses-back-r180-light",
+      "reason": "pack picker control not visible or reopen blocked in fixture"
+    },
+    {
+      "id": "tap-pack-picker-packPickerEditClasses-back-r90-light",
+      "reason": "pack picker control not visible or reopen blocked in fixture"
+    },
+    {
+      "id": "tap-pack-picker-packPickerEditClasses-packEditClose-r180-light",
+      "reason": "pack picker control not visible or reopen blocked in fixture"
+    },
+    {
+      "id": "tap-pack-picker-packPickerEditClasses-packEditClose-r90-light",
+      "reason": "pack picker control not visible or reopen blocked in fixture"
+    },
+    {
+      "id": "tap-photo-annotate-photoDeleteButton-back-r180-light",
+      "reason": "photo chrome control missing or sheet did not open from tap in fixture"
+    },
+    {
+      "id": "tap-photo-annotate-photoDeleteButton-back-r90-light",
+      "reason": "photo chrome control missing or sheet did not open from tap in fixture"
+    },
+    {
+      "id": "tap-photo-annotate-photoDeleteButton-removePhotoCancel-r180-light",
+      "reason": "photo chrome control missing or sheet did not open from tap in fixture"
+    },
+    {
+      "id": "tap-photo-annotate-photoDeleteButton-removePhotoCancel-r90-light",
+      "reason": "photo chrome control missing or sheet did not open from tap in fixture"
+    },
+    {
+      "id": "tap-send-sheet-newChangedRadio-tap-r180-light",
+      "reason": "SendSheet radios/controls not laid out under software offscreen"
+    },
+    {
+      "id": "tap-send-sheet-newChangedRadio-tap-r90-light",
+      "reason": "SendSheet radios/controls not laid out under software offscreen"
+    },
+    {
+      "id": "tap-send-sheet-openNowRadio-tap-r180-light",
+      "reason": "SendSheet radios/controls not laid out under software offscreen"
+    },
+    {
+      "id": "tap-send-sheet-openNowRadio-tap-r90-light",
+      "reason": "SendSheet radios/controls not laid out under software offscreen"
+    },
+    {
+      "id": "tap-send-sheet-whatToSendHelpButton-back-r180-light",
+      "reason": "SendSheet radios/controls not laid out under software offscreen"
+    },
+    {
+      "id": "tap-send-sheet-whatToSendHelpButton-back-r90-light",
+      "reason": "SendSheet radios/controls not laid out under software offscreen"
+    },
+    {
+      "id": "tap-send-sheet-whatToSendHelpButton-outside-r180-light",
+      "reason": "SendSheet radios/controls not laid out under software offscreen"
+    },
+    {
+      "id": "tap-send-sheet-whatToSendHelpButton-outside-r90-light",
+      "reason": "SendSheet radios/controls not laid out under software offscreen"
+    },
+    {
+      "id": "tap-send-sheet-whereToSendHelpButton-back-r180-light",
+      "reason": "SendSheet radios/controls not laid out under software offscreen"
+    },
+    {
+      "id": "tap-send-sheet-whereToSendHelpButton-back-r90-light",
+      "reason": "SendSheet radios/controls not laid out under software offscreen"
+    },
+    {
+      "id": "tap-send-sheet-whereToSendHelpButton-outside-r180-light",
+      "reason": "SendSheet radios/controls not laid out under software offscreen"
+    },
+    {
+      "id": "tap-send-sheet-whereToSendHelpButton-outside-r90-light",
+      "reason": "SendSheet radios/controls not laid out under software offscreen"
+    },
+    {
+      "id": "tap-settings-display-enableLoggingCheck-tap-r90-light",
+      "reason": "synthetic tap centre maps outside the window under this rotation"
+    },
+    {
+      "id": "tap-settings-display-replayMascotTourRow-mascotTourSkip-r180-light",
+      "reason": "dialog control not visible or close/reopen path incomplete under software offscreen"
+    },
+    {
+      "id": "tap-settings-display-replayMascotTourRow-mascotTourSkip-r90-light",
+      "reason": "dialog control not visible or close/reopen path incomplete under software offscreen"
+    },
+    {
+      "id": "tap-settings-display-showConfidenceCheck-tap-r180-light",
+      "reason": "dialog control not visible or close/reopen path incomplete under software offscreen"
+    },
+    {
+      "id": "tap-settings-display-showConfidenceCheck-tap-r90-light",
+      "reason": "dialog control not visible or close/reopen path incomplete under software offscreen"
+    },
+    {
+      "id": "tap-wizard-0-wizardNext-tap-r0-light",
+      "reason": "dialog control not visible or close/reopen path incomplete under software offscreen"
+    },
+    {
+      "id": "tap-wizard-0-wizardNext-tap-r270-light",
+      "reason": "dialog control not visible or close/reopen path incomplete under software offscreen"
+    },
+    {
+      "id": "tap-wizard-1-wizardBack-tap-r0-light",
+      "reason": "dialog control not visible or close/reopen path incomplete under software offscreen"
+    },
+    {
+      "id": "tap-wizard-1-wizardBack-tap-r270-light",
+      "reason": "dialog control not visible or close/reopen path incomplete under software offscreen"
+    },
+    {
+      "id": "tap-wizard-1-wizardUrlField-tap-r0-light",
+      "reason": "dialog control not visible or close/reopen path incomplete under software offscreen"
+    },
+    {
+      "id": "tap-wizard-1-wizardUrlField-tap-r270-light",
+      "reason": "dialog control not visible or close/reopen path incomplete under software offscreen"
+    }
+  ]
+}

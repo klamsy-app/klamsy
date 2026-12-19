@@ -1,0 +1,27 @@
+# gitleaks configuration: the default rules plus extra rules for secret formats the default
+# rules miss. gitleaks picks this file up when it scans the repository root.
+
+title = "klamsy"
+
+[extend]
+useDefault = true
+
+[[rules]]
+id = "telegram-bot-token"
+description = "Telegram bot token"
+regex = '''\b\d{8,10}:AA[A-Za-z0-9_-]{33}\b'''
+keywords = [":aa"]
+
+[[rules]]
+id = "google-app-password"
+description = "Google app password assigned to a password variable"
+regex = '''(?i)(?:password|passwd|pwd)\w*\s*[=:]\s*["']([a-z]{4} ?[a-z]{4} ?[a-z]{4} ?[a-z]{4})["']'''
+secretGroup = 1
+keywords = ["pass", "pwd"]
+
+[[rules]]
+id = "roboflow-api-key"
+description = "Roboflow API key passed to the Roboflow client or in a request URL"
+regex = '''(?i)(?:roboflow\s*\(\s*api_key\s*=\s*\\?["']|roboflow\.com/[^\s"']*[?&]api_key=)([A-Za-z0-9]{20})\b'''
+secretGroup = 1
+keywords = ["roboflow"]

@@ -1,0 +1,13 @@
+{
+    "endpoints": {
+        "file": "",
+        "annotation": "",
+        "database": "",
+        "createUser": "",
+        "sendPin": "",
+        "objectsList": "",
+        "userSettings": "",
+        "uploadLog": "",
+        "roboflowDataset": ""
+    }
+}

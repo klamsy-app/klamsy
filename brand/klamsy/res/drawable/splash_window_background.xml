@@ -1,0 +1,19 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!--
+  Pre-Android 12 window background (Klamsy): splash_background, sharp vector
+  icon centred, stylised "Klamsy" wordmark at the bottom.
+-->
+<layer-list xmlns:android="http://schemas.android.com/apk/res/android">
+    <item android:drawable="@color/splash_background" />
+    <item
+        android:drawable="@drawable/splash_icon"
+        android:gravity="center"
+        android:width="240dp"
+        android:height="240dp" />
+    <item
+        android:drawable="@drawable/splash_wordmark"
+        android:gravity="bottom|center_horizontal"
+        android:width="200dp"
+        android:height="80dp"
+        android:bottom="48dp" />
+</layer-list>

@@ -1,0 +1,2 @@
+# Path prefix, or path:substring, of hex literals still allowed outside Theme.qml.
+# Prefer empty: every colour in Main.qml / qml/ should come from Theme.

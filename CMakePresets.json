@@ -1,0 +1,73 @@
+{
+  "version": 2,
+  "cmakeMinimumRequired": {
+    "major": 3,
+    "minor": 20,
+    "patch": 0
+  },
+  "configurePresets": [
+    {
+      "name": "desktop",
+      "displayName": "Desktop Debug",
+      "generator": "Ninja",
+      "binaryDir": "${sourceDir}/build-desktop",
+      "cacheVariables": {
+        "CMAKE_BUILD_TYPE": "Debug",
+        "CMAKE_PREFIX_PATH": "$env{CMAKE_PREFIX_PATH}",
+        "BRAND_DIR": "$env{BRAND_DIR}"
+      }
+    },
+    {
+      "name": "desktop-release",
+      "displayName": "Desktop Release",
+      "inherits": "desktop",
+      "cacheVariables": {
+        "CMAKE_BUILD_TYPE": "Release"
+      }
+    },
+    {
+      "name": "android",
+      "displayName": "Android arm64 Debug",
+      "generator": "Ninja",
+      "binaryDir": "${sourceDir}/build-android",
+      "cacheVariables": {
+        "CMAKE_BUILD_TYPE": "Debug",
+        "CMAKE_TOOLCHAIN_FILE": "$env{ANDROID_NDK}/build/cmake/android.toolchain.cmake",
+        "ANDROID_PLATFORM": "android-24",
+        "ANDROID_ABI": "arm64-v8a",
+        "ANDROID_SDK_ROOT": "$env{ANDROID_SDK_ROOT}",
+        "CMAKE_PREFIX_PATH": "$env{QT_ANDROID_PATH}",
+        "QT_HOST_PATH": "$env{QT_HOST_PATH}",
+        "ANDROID_OPENSSL_DIR": "$env{ANDROID_OPENSSL_DIR}",
+        "CMAKE_FIND_ROOT_PATH_MODE_PACKAGE": "BOTH",
+        "BRAND_DIR": "$env{BRAND_DIR}"
+      }
+    },
+    {
+      "name": "android-release",
+      "displayName": "Android arm64 Release",
+      "inherits": "android",
+      "cacheVariables": {
+        "CMAKE_BUILD_TYPE": "Release"
+      }
+    }
+  ],
+  "buildPresets": [
+    {
+      "name": "desktop",
+      "configurePreset": "desktop"
+    },
+    {
+      "name": "desktop-release",
+      "configurePreset": "desktop-release"
+    },
+    {
+      "name": "android",
+      "configurePreset": "android"
+    },
+    {
+      "name": "android-release",
+      "configurePreset": "android-release"
+    }
+  ]
+}

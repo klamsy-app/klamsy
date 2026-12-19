@@ -1,0 +1,26 @@
+# Agent notes: src/upload
+
+Sending *annotated* photos to a destination (the Send sheet). Separate from cloud recognition
+(`src/cloud`). Tests: `tests/upload-destination`.
+
+- Each pack has its own destination and settings (kind, URLs or dataset slug, separate HTTP and
+  Roboflow API keys, photo size, JPEG quality, the Duplicate boxes overlap). Shown under the
+  selected pack on Settings → Model packs.
+- Kinds: `Nowhere` (default); `<brand> cloud (GCP)` only when the build bundles
+  `cloud-config.json`; `Own server (HTTP)`: https photo URL (http only to localhost), optional
+  annotation URL, body `jpeg` / `base64` / `multipart`, optional API key (header + Bearer prefix by
+  default); `Roboflow dataset`: project slug, one split per destination (`train`/`valid`/`test`)
+  and an API key. A split per send or per photo is a later task (docs/good-first-issues.md).
+- Each pack keeps its own Roboflow key (not shared per host). Switching a pack between HTTP and
+  Roboflow never sends the other kind's key.
+- On the first launch with per-pack settings, old global upload settings (both keys) were copied
+  once into every pack that had none, and the legacy `upload/apiKey/*` secrets removed.
+- Consent is per host (the checkbox names the host in ASCII); nothing is uploaded until ticked.
+- Roboflow: upload the photo (`POST /dataset/{project}/upload`, base64), read the image id, then
+  post YOLO annotations (`POST /dataset/{project}/annotate/{id}` with a label map).
+- GCP requests: file + annotation endpoints with the same query parameters; GCP only sends photos
+  annotated with the built-in pack. HTTP and Roboflow send each photo to the destination of its
+  `Annotations.PackID`. A pack without a destination shows as "not set up" on the Send sheet and
+  is never dropped silently.
+- The Duplicate boxes overlap stored here overrides the pack's `postprocess.iou` for on-device
+  recognition (`OnnxDetector::setNmsIouOverride`, set from `main.cpp`).

@@ -1,0 +1,7 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Android picks the app's language from the phone's language list, but only among
+     languages the app has resources for. This string gives Ukrainian a resource, so a phone
+     set to Ukrainian starts the app in Ukrainian and Qt loads the Ukrainian translation. -->
+<resources>
+    <string name="klamsy_language">en</string>
+</resources>

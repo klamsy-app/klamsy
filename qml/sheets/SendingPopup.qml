@@ -1,0 +1,236 @@
+import "../.."
+import ".."
+import QtQuick 2.15
+import QtQuick.Controls 2.15
+import QtQuick.Layouts
+
+Rectangle {
+    property alias listViewModel: fileList.model
+    id: sendingPopup
+    anchors.fill: parent
+    anchors.centerIn: parent
+    visible: false
+    clip: true
+
+    color: Theme.surface
+
+    property string fatalStopMessage: ""
+
+    signal repeatSend(var notFinishedFilesList);
+
+    Connections {
+        target: typeof controller !== "undefined" ? controller : null
+        function onSendRunFatalStopped(message) {
+            sendingPopup.fatalStopMessage = message
+        }
+    }
+
+    states: [
+        State {
+            name: "initial"
+            StateChangeScript {
+                script: {
+                    fileList.model.clear();
+                }
+            }
+        },
+        State {
+            name: "sendResized"
+            StateChangeScript {
+                script: {
+                    console.log("Send resized images clicked")
+                    fileList.model.clear();
+                    qmlSendImagesMenuItemSignal(true);
+                }
+            }
+        },
+        State {
+            name: "sendFull"
+            StateChangeScript {
+                script: {
+                    console.log("Send full images clicked")
+                    fileList.model.clear();
+                    qmlSendImagesMenuItemSignal(false/*resized*/);
+                }
+            }
+        },
+        State {
+            name: "sendAllFull"
+            StateChangeScript {
+                script: {
+                    console.log("Send all full images clicked")
+                    fileList.model.clear();
+                    qmlSendAllImagesMenuItemSignal(false/*resized*/);
+                }
+            }
+        },
+        State {
+            name: "sendSheet"
+            StateChangeScript {
+                script: {
+                    console.log("Send sheet started")
+                    fileList.model.clear();
+                }
+            }
+        },
+        State {
+            name: "openFiles"
+            StateChangeScript {
+                script: {
+                    console.log("Open Files clicked")
+                    fileList.model.clear();
+                }
+            }
+        }
+    ]
+
+    function close() {
+        sendingPopup.visible = false;
+    }
+
+    function open() {
+        sendingPopup.visible = true;
+    }
+
+    ColumnLayout{
+        anchors.fill: parent
+        spacing: 10 // Add some spacing between elements
+
+        Text {
+            id: header
+            text: qsTr("Sending Files")
+            font.pointSize: 20
+            color: Theme.ink
+            Layout.alignment: Qt.AlignHCenter
+        }
+
+        Label {
+            id: fatalBanner
+            objectName: "fatalStopBanner"
+            Layout.fillWidth: true
+            Layout.leftMargin: 10
+            Layout.rightMargin: 10
+            visible: sendingPopup.fatalStopMessage.length > 0
+            text: sendingPopup.fatalStopMessage
+            textFormat: Text.PlainText // may quote a server or network error
+            wrapMode: Text.WordWrap
+            color: Theme.surface2
+            padding: 8
+            background: Rectangle {
+                color: Theme.danger
+                radius: 4
+            }
+        }
+
+        ScrollView {
+            id: scrollView
+            Layout.fillWidth: true
+            Layout.fillHeight: true
+
+            ListModel {
+                id: sentFilesModel
+            }
+
+            Component {
+                id: fileListDelegete
+                Item{
+                    width: parent.width
+                    height: 40
+                    Layout.alignment: Qt.AlignRight | Qt.AlignHCenter
+                    Rectangle {
+                        anchors.fill: parent
+                        border.color: "lightgray" // set the color of the border
+                        border.width: 2 // set the width of the border
+
+                        color: {
+                            if (model.status === "start") {
+                                return "white"; // Start of the process
+                            } else if (model.status === "success") {
+                                return "yellow"; // Uploaded a file
+                            } else if (model.status === "successAnnotation") {
+                                return "lightgreen"; // Success upon annotation
+                            } else {
+                                return "red"; // fail
+                            }
+                        }
+
+                        Text {
+                            text: model.fileName.length > 30 ? "..." + model.fileName.substring(model.fileName.length - 30) : model.fileName
+                            elide: Text.ElideMiddle
+                            anchors.verticalCenter: parent.verticalCenter
+                            anchors.left: parent.left
+                            anchors.leftMargin: 10
+                            anchors.right: parent.right
+                            anchors.rightMargin: 10
+                        }
+
+                        MouseArea {
+                            anchors.fill: parent
+                            onClicked: {
+                                console.log("Full path of the file:", model.filePath)
+                            }
+                        }
+                    }
+                }
+            }
+
+            ListView {
+                id: fileList
+                anchors.fill: parent
+                model: sentFilesModel
+                spacing: 2
+
+                delegate: fileListDelegete
+            }
+        }
+        RowLayout{
+            Layout.alignment: Qt.AlignBottom
+
+            KButton {
+                id: okButton
+                text: qsTr("OK")
+                variant: "primary"
+                enabled: true
+                Layout.alignment: Qt.AlignLeft
+                onClicked: {
+                    controller.setCallbackCounterToZero() // Stop batch processing
+                    sendingPopup.fatalStopMessage = ""
+                    sendingPopup.state = "initial"
+                    sendingPopup.close()
+                }
+                Layout.leftMargin: 10
+            }
+            Item {
+                Layout.fillWidth: true
+                //Layout.preferredWidth: parent.width / 2 - capture.width/2 // Adjust this value as needed
+            }
+            KButton {
+                text: qsTr("Repeat")
+                variant: "outline"
+                enabled: false // Multiple repeat for all files cause crash, to be investigated
+                Layout.rightMargin: 10
+                onClicked: {
+                    console.error("State is ", sendingPopup.state);
+                    if (sendingPopup.state == "sendResized") {
+                        fileList.model.clear(); // Clear current files and resend all from scratch TODO implement sending only yellow/white files
+                        qmlSendImagesMenuItemSignal(true);
+                    } else if (sendingPopup.state == "sendFull") {
+                        fileList.model.clear();
+                        qmlSendImagesMenuItemSignal(false);
+                    } else if (sendingPopup.state == "sendAllFull") {
+                        fileList.model.clear();
+                        qmlSendAllImagesMenuItemSignal(false);
+                    } else {
+                        console.error("Unknown sendingPopup.state:", sendingPopup.state);
+                    }
+                }
+            }
+        }
+    }
+    // Function to open the popup with a specific state
+    function openWithState(state) {
+        sendingPopup.fatalStopMessage = ""
+        sendingPopup.open();
+        sendingPopup.state = state;
+    }
+}

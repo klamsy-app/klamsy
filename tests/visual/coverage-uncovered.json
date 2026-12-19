@@ -1,0 +1,35 @@
+{
+  "description": "Controls with no non-expectedFail case and no baseline/chain coverageScreen. Reviewed gaps the coverage gate accepts; do not hide new gaps here without a reason.",
+  "controls": [
+    {
+      "screen": "photo-annotate",
+      "control": "photoDeleteButton",
+      "reason": "All tap cases expectedFail: photo chrome control missing or sheet did not open from tap in fixture"
+    },
+    {
+      "screen": "pack-picker",
+      "control": "packPickerEditClasses",
+      "reason": "All tap cases expectedFail: pack picker control not visible or reopen blocked in fixture"
+    },
+    {
+      "screen": "pack-picker",
+      "control": "packPickerAdd",
+      "reason": "All tap cases expectedFail: pack picker not visible / synthetic tap centre outside window under rotation"
+    },
+    {
+      "screen": "wizard-0",
+      "control": "wizardNext",
+      "reason": "All tap cases expectedFail: dialog control not visible or close/reopen path incomplete under software offscreen"
+    },
+    {
+      "screen": "wizard-1",
+      "control": "wizardUrlField",
+      "reason": "All tap cases expectedFail: dialog control not visible or close/reopen path incomplete under software offscreen"
+    },
+    {
+      "screen": "wizard-1",
+      "control": "wizardBack",
+      "reason": "All tap cases expectedFail: dialog control not visible or close/reopen path incomplete under software offscreen"
+    }
+  ]
+}

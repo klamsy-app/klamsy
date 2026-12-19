@@ -1,0 +1,95 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Klamsy photo with detections</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link href="https://fonts.googleapis.com/css2?family=Nunito:wght@400;600;700;800&amp;display=swap" rel="stylesheet">
+<style>
+body{margin:0}
+a{color:#F2B544}a:hover{color:#FFF4E0}
+</style>
+</helmet>
+<div style="width: 390px; height: 844px; position: relative; overflow: hidden; background: #120D0A; font-family: Nunito, system-ui, sans-serif; color: #FFF4E0">
+
+  <svg style="position: absolute; left: 0; top: 96px" width="390" height="560" viewBox="0 0 390 560" aria-hidden="true">
+    <rect width="390" height="560" fill="#8A9A8E"></rect>
+    <rect y="360" width="390" height="200" fill="#9C6F48"></rect><rect y="356" width="390" height="10" fill="#7E5636"></rect>
+    <ellipse cx="46" cy="262" rx="18" ry="34" fill="#3F7D4E"></ellipse><ellipse cx="74" cy="258" rx="18" ry="38" fill="#4E9460"></ellipse><ellipse cx="60" cy="244" rx="14" ry="30" fill="#3F7D4E"></ellipse>
+    <rect x="32" y="292" width="58" height="72" rx="8" fill="#C2694A"></rect>
+    <rect x="134" y="220" width="142" height="112" rx="8" fill="#2B2F36"></rect><rect x="142" y="228" width="126" height="94" rx="4" fill="#4A6FA5"></rect>
+    <path d="M118 354 L292 354 L280 334 L130 334 Z" fill="#C9CDD2"></path>
+    <rect x="302" y="298" width="46" height="58" rx="8" fill="#F4F1EA"></rect><circle cx="352" cy="324" r="12" fill="none" stroke="#F4F1EA" stroke-width="6"></circle>
+    <rect x="230" y="420" width="112" height="22" rx="3" fill="#3C6E9E"></rect><rect x="236" y="400" width="100" height="20" rx="3" fill="#C94F4F"></rect>
+    <ellipse cx="116" cy="444" rx="68" ry="36" fill="#E39B52"></ellipse><circle cx="62" cy="414" r="30" fill="#E39B52"></circle>
+    <path d="M40 396 L44 372 L60 388 Z M70 386 L84 370 L86 394 Z" fill="#E39B52"></path>
+    <path d="M178 452 Q206 430 196 404" fill="none" stroke="#E39B52" stroke-width="12" stroke-linecap="round"></path>
+  </svg>
+
+  <div style="position: absolute; left: 0; right: 0; top: 0; height: 96px; display: flex; align-items: flex-end; justify-content: space-between; padding: 0 8px 10px; box-sizing: border-box">
+    <button aria-label="Back to camera" style="width: 48px; height: 48px; border: 0; background: transparent; display: flex; align-items: center; justify-content: center"><svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="#FFF4E0" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M15 18 9 12l6-6"></path></svg></button>
+    <div style="display: flex; flex-direction: column; align-items: center; gap: 2px">
+      <span style="font-size: 16px; font-weight: 800">Found 5 things</span>
+      <span style="font-size: 12px; font-weight: 700; color: #CDB9A3">COCO · photo 12 of 12</span>
+    </div>
+    <button aria-label="More" style="width: 48px; height: 48px; border: 0; background: transparent; display: flex; align-items: center; justify-content: center"><svg width="24" height="24" viewBox="0 0 24 24" fill="#FFF4E0" aria-hidden="true"><circle cx="5" cy="12" r="2"></circle><circle cx="12" cy="12" r="2"></circle><circle cx="19" cy="12" r="2"></circle></svg></button>
+  </div>
+
+  <div style="position: absolute; left: 22px; top: 322px; width: 76px; height: 140px; border: 3px solid #3DDC97; border-radius: 6px; box-shadow: 0 0 0 1px rgba(0,0,0,.5), inset 0 0 0 1px rgba(0,0,0,.5)"></div>
+  <span style="position: absolute; left: 20px; top: 298px; background: #3DDC97; color: #1A120C; border-radius: 8px; padding: 2px 8px; font-size: 13px; font-weight: 800; box-shadow: 0 0 0 1px rgba(0,0,0,.45)">plant {{c1}}</span>
+  <div style="position: absolute; left: 116px; top: 306px; width: 178px; height: 146px; border: 3px solid #4CC3FF; border-radius: 6px; box-shadow: 0 0 0 1px rgba(0,0,0,.5), inset 0 0 0 1px rgba(0,0,0,.5)"></div>
+  <span style="position: absolute; left: 114px; top: 282px; background: #4CC3FF; color: #1A120C; border-radius: 8px; padding: 2px 8px; font-size: 13px; font-weight: 800; box-shadow: 0 0 0 1px rgba(0,0,0,.45)">laptop {{c2}}</span>
+  <div style="position: absolute; left: 298px; top: 386px; width: 62px; height: 68px; border: 3px solid #F2B544; border-radius: 6px; box-shadow: 0 0 0 1px rgba(0,0,0,.5), inset 0 0 0 1px rgba(0,0,0,.5)"></div>
+  <span style="position: absolute; right: 12px; top: 362px; background: #F2B544; color: #1A120C; border-radius: 8px; padding: 2px 8px; font-size: 13px; font-weight: 800; box-shadow: 0 0 0 1px rgba(0,0,0,.45)">cup {{c3}}</span>
+  <div style="position: absolute; left: 226px; top: 488px; width: 118px; height: 54px; border: 3px solid #F472B6; border-radius: 6px; box-shadow: 0 0 0 1px rgba(0,0,0,.5), inset 0 0 0 1px rgba(0,0,0,.5)"></div>
+  <span style="position: absolute; left: 224px; top: 546px; background: #F472B6; color: #1A120C; border-radius: 8px; padding: 2px 8px; font-size: 13px; font-weight: 800; box-shadow: 0 0 0 1px rgba(0,0,0,.45)">book {{c4}}</span>
+  <div style="position: absolute; left: 24px; top: 468px; width: 160px; height: 112px; border: 3px solid #FF6B6B; border-radius: 6px; box-shadow: 0 0 0 1px rgba(0,0,0,.5), inset 0 0 0 1px rgba(0,0,0,.5)"></div>
+  <span style="position: absolute; left: 22px; top: 584px; background: #FF6B6B; color: #1A120C; border-radius: 8px; padding: 2px 8px; font-size: 13px; font-weight: 800; box-shadow: 0 0 0 1px rgba(0,0,0,.45)">cat {{c5}}</span>
+
+  <div style="position: absolute; left: 16px; right: 16px; top: 112px; display: flex; align-items: center; gap: 10px; background: #FFF9EF; color: #2A1D14; border-radius: 18px; padding: 8px 14px 8px 8px; box-shadow: 0 8px 20px rgba(0,0,0,.3)">
+    <svg width="40" height="48" viewBox="0 0 200 240" aria-hidden="true">
+      <path d="M22 62 V48 H36 M178 62 V48 H164" fill="none" stroke="#F2B544" stroke-width="7" stroke-linecap="round" stroke-linejoin="round"></path>
+        <ellipse cx="76" cy="222" rx="18" ry="11" fill="#5E3A20"></ellipse><ellipse cx="124" cy="222" rx="18" ry="11" fill="#5E3A20"></ellipse>
+        <ellipse cx="50" cy="128" rx="13" ry="28" fill="#8A5A36" transform="rotate(-35 50 128)"></ellipse><ellipse cx="150" cy="128" rx="13" ry="28" fill="#8A5A36" transform="rotate(35 150 128)"></ellipse>
+        <ellipse cx="100" cy="176" rx="44" ry="46" fill="#8A5A36"></ellipse><ellipse cx="100" cy="184" rx="27" ry="30" fill="#A26F46"></ellipse>
+        <circle cx="38" cy="106" r="13" fill="#5E3A20"></circle><circle cx="162" cy="106" r="13" fill="#5E3A20"></circle>
+        <circle cx="66" cy="48" r="16" fill="#5E3A20"></circle><circle cx="134" cy="48" r="16" fill="#5E3A20"></circle><circle cx="100" cy="90" r="46" fill="#8A5A36"></circle>
+        <circle cx="81" cy="84" r="14" fill="#DFF3FF" stroke="#2A1D14" stroke-width="5"></circle><circle cx="119" cy="84" r="14" fill="#DFF3FF" stroke="#2A1D14" stroke-width="5"></circle><path d="M95 84 H105" stroke="#2A1D14" stroke-width="5" stroke-linecap="round"></path>
+        <path d="M75 87 Q81 80 87 87 M113 87 Q119 80 125 87" fill="none" stroke="#2A1D14" stroke-width="3.5" stroke-linecap="round"></path>
+        <path d="M93 102 H107 L100 110 Z" fill="#2A1D14"></path><path d="M91 115 Q100 126 109 115" fill="#2A1D14" stroke="#2A1D14" stroke-width="2" stroke-linejoin="round"></path>
+    </svg>
+    <span style="flex: 1; font-size: 14px; font-weight: 700">Your first boxes! Tap one to fix it.</span>
+    <button aria-label="Dismiss" style="width: 32px; height: 32px; border: 0; background: transparent; display: flex; align-items: center; justify-content: center"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="#6B5446" stroke-width="2.4" stroke-linecap="round" aria-hidden="true"><path d="M18 6 6 18M6 6l12 12"></path></svg></button>
+  </div>
+
+  <div style="position: absolute; left: 0; right: 0; top: 656px; bottom: 0; display: flex; align-items: center; justify-content: space-between; gap: 4px; padding: 0 16px 24px; box-sizing: border-box">
+    <button style="display: flex; flex-direction: column; align-items: center; gap: 4px; width: 64px; height: 56px; justify-content: center; border: 0; background: transparent; color: #FFF4E0; font-family: Nunito, sans-serif; font-size: 12px; font-weight: 700"><svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="#FFF4E0" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M4 8V4h4M16 4h4v4M20 16v4h-4M8 20H4v-4M12 9v6M9 12h6"></path></svg>Add box</button>
+    <button style="display: flex; flex-direction: column; align-items: center; gap: 4px; width: 64px; height: 56px; justify-content: center; border: 0; background: transparent; color: #FFF4E0; font-family: Nunito, sans-serif; font-size: 12px; font-weight: 700"><svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="#FFF4E0" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M8 6h13M8 12h13M8 18h13M3 6h.01M3 12h.01M3 18h.01"></path></svg>Classes</button>
+    <button onClick="{{ toggleConf }}" style="display: flex; flex-direction: column; align-items: center; gap: 4px; width: 64px; height: 56px; justify-content: center; border: 0; background: transparent; color: #FFF4E0; font-family: Nunito, sans-serif; font-size: 12px; font-weight: 700"><svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="#FFF4E0" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 3v18h18M7 15l4-4 3 3 5-6"></path></svg>{{confLabel}}</button>
+    <button style="display: flex; align-items: center; justify-content: center; gap: 8px; width: 112px; height: 52px; border: 0; border-radius: 26px; background: #F2B544; color: #2A1D14; font-family: Nunito, sans-serif; font-size: 15px; font-weight: 800"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="#2A1D14" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M22 2 11 13M22 2l-7 20-4-9-9-4z"></path></svg>Send</button>
+  </div>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"showConfidence":{"editor":"boolean","default":true},"$preview":{"width":390,"height":844}}'>
+class Component extends DCLogic {
+  constructor(props) {
+    super(props);
+    this.state = { conf: null };
+  }
+  renderVals() {
+    var on = this.state.conf === null ? (this.props.showConfidence ?? true) : this.state.conf;
+    var self = this;
+    return {
+      c1: on ? "88%" : "", c2: on ? "97%" : "", c3: on ? "94%" : "", c4: on ? "71%" : "", c5: on ? "92%" : "",
+      confLabel: on ? "Hide %" : "Show %",
+      toggleConf: function () { self.setState({ conf: !on }); }
+    };
+  }
+}
+</script>
+</body>
+</html>

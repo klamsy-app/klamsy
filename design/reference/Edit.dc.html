@@ -1,0 +1,98 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Klamsy fix a box</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link href="https://fonts.googleapis.com/css2?family=Nunito:wght@400;600;700;800&amp;display=swap" rel="stylesheet">
+<style>
+body{margin:0}
+a{color:#7A4E2D}a:hover{color:#2A1D14}
+</style>
+</helmet>
+<div style="width: 390px; height: 844px; position: relative; overflow: hidden; background: #120D0A; font-family: Nunito, system-ui, sans-serif; color: #FFF4E0">
+
+  <svg style="position: absolute; left: 0; top: -230px" width="390" height="560" viewBox="0 0 390 560" aria-hidden="true">
+    <rect width="390" height="560" fill="#8A9A8E"></rect>
+    <rect y="360" width="390" height="200" fill="#9C6F48"></rect><rect y="356" width="390" height="10" fill="#7E5636"></rect>
+    <rect x="32" y="292" width="58" height="72" rx="8" fill="#C2694A"></rect>
+    <rect x="134" y="220" width="142" height="112" rx="8" fill="#2B2F36"></rect><rect x="142" y="228" width="126" height="94" rx="4" fill="#4A6FA5"></rect>
+    <path d="M118 354 L292 354 L280 334 L130 334 Z" fill="#C9CDD2"></path>
+    <rect x="302" y="298" width="46" height="58" rx="8" fill="#F4F1EA"></rect><circle cx="352" cy="324" r="12" fill="none" stroke="#F4F1EA" stroke-width="6"></circle>
+    <rect x="230" y="420" width="112" height="22" rx="3" fill="#3C6E9E"></rect><rect x="236" y="400" width="100" height="20" rx="3" fill="#C94F4F"></rect>
+    <ellipse cx="116" cy="444" rx="68" ry="36" fill="#E39B52"></ellipse><circle cx="62" cy="414" r="30" fill="#E39B52"></circle>
+    <path d="M40 396 L44 372 L60 388 Z M70 386 L84 370 L86 394 Z" fill="#E39B52"></path>
+    <path d="M178 452 Q206 430 196 404" fill="none" stroke="#E39B52" stroke-width="12" stroke-linecap="round"></path>
+  </svg>
+
+  <div style="position: absolute; left: 298px; top: 60px; width: 62px; height: 68px; border: 3px solid #F2B544; border-radius: 6px; opacity: .55"></div>
+  <div style="position: absolute; left: 226px; top: 162px; width: 118px; height: 54px; border: 3px solid #F472B6; border-radius: 6px; opacity: .55"></div>
+
+  <div style="position: absolute; left: 24px; top: 142px; width: {{boxW}}px; height: 112px; border: 3px solid #FF6B6B; border-radius: 6px; box-shadow: 0 0 0 1px rgba(0,0,0,.5), inset 0 0 0 1px rgba(0,0,0,.5)"></div>
+  <span style="position: absolute; left: 22px; top: 118px; background: #FF6B6B; color: #1A120C; border-radius: 8px; padding: 2px 8px; font-size: 13px; font-weight: 800">{{cls}}</span>
+  <span style="position: absolute; left: 16px; top: 134px; width: 16px; height: 16px; border-radius: 8px; background: #FFF9EF; border: 3px solid #FF6B6B"></span>
+  <span style="position: absolute; left: {{handleX}}px; top: 134px; width: 16px; height: 16px; border-radius: 8px; background: #FFF9EF; border: 3px solid #FF6B6B"></span>
+  <span style="position: absolute; left: 16px; top: 246px; width: 16px; height: 16px; border-radius: 8px; background: #FFF9EF; border: 3px solid #FF6B6B"></span>
+  <button onClick="{{ grow }}" aria-label="Drag corner to resize" style="position: absolute; left: {{touchX}}px; top: 230px; width: 48px; height: 48px; border-radius: 24px; border: 2px dashed rgba(255,244,224,.7); background: transparent; display: flex; align-items: center; justify-content: center; padding: 0"><span style="width: 16px; height: 16px; border-radius: 8px; background: #FFF9EF; border: 3px solid #FF6B6B"></span></button>
+  <span style="position: absolute; left: 230px; top: 300px; font-size: 12px; font-weight: 700; color: #FFF4E0; background: rgba(18,13,10,.6); padding: 4px 8px; border-radius: 8px">{{sizeLabel}}</span>
+
+  <div style="position: absolute; left: 0; right: 0; top: 344px; bottom: 0; background: #FFF9EF; color: #2A1D14; border-radius: 28px 28px 0 0; padding: 10px 20px 24px; box-sizing: border-box; display: flex; flex-direction: column; gap: 14px">
+    <span style="align-self: center; width: 40px; height: 5px; border-radius: 3px; background: #E9DCC6"></span>
+    <div style="display: flex; align-items: center; justify-content: space-between">
+      <h2 style="margin: 0; font-size: 20px; font-weight: 800">What is it?</h2>
+      <button aria-label="Delete this box" style="display: flex; align-items: center; gap: 6px; height: 40px; padding: 0 12px; border: 0; border-radius: 12px; background: #FDECEA; color: #B3261E; font-family: Nunito, sans-serif; font-size: 14px; font-weight: 800"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="#B3261E" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 7h16M9 7V4h6v3M6 7l1 13h10l1-13"></path></svg>Delete</button>
+    </div>
+    <label style="display: flex; align-items: center; gap: 10px; height: 48px; border: 1.5px solid #E9DCC6; border-radius: 14px; padding: 0 14px; background: #FFFFFF">
+      <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="#6B5446" stroke-width="2.2" stroke-linecap="round" aria-hidden="true"><circle cx="11" cy="11" r="7"></circle><path d="m20 20-3.5-3.5"></path></svg>
+      <input aria-label="Search classes" placeholder="Search 80 classes" style="flex: 1; border: 0; outline: 0; font-family: Nunito, sans-serif; font-size: 15px; background: transparent; color: #2A1D14">
+    </label>
+    <div style="display: flex; flex-direction: column">
+      <sc-for list="{{ classes }}" as="c" hint-placeholder-count="5">
+        <button onClick="{{ c.pick }}" style="display: flex; align-items: center; gap: 12px; height: 52px; border: 0; border-bottom: 1px solid #F1E6D3; background: transparent; padding: 0 4px; font-family: Nunito, sans-serif; font-size: 16px; color: #2A1D14; text-align: left">
+          <span style="width: 14px; height: 14px; border-radius: 7px; background: {{c.color}}; box-shadow: 0 0 0 1px rgba(0,0,0,.35)"></span>
+          <span style="flex: 1; font-weight: 700">{{c.name}}</span>
+          <span style="font-size: 13px; color: #6B5446">{{c.note}}</span>
+          <sc-if value="{{ c.on }}" hint-placeholder-val="{{ false }}"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="#7A4E2D" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 6 9 17l-5-5"></path></svg></sc-if>
+        </button>
+      </sc-for>
+    </div>
+    <button style="height: 52px; border: 0; border-radius: 14px; background: #7A4E2D; color: #FFF9EF; font-family: Nunito, sans-serif; font-size: 16px; font-weight: 800; margin-top: auto">Done</button>
+  </div>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":390,"height":844}}'>
+class Component extends DCLogic {
+  constructor(props) {
+    super(props);
+    this.state = { cls: "cat", grown: false };
+  }
+  renderVals() {
+    var self = this;
+    var list = [
+      { name: "cat", color: "#FF6B6B", note: "92% · model" },
+      { name: "dog", color: "#FFFFFF", note: "6%" },
+      { name: "teddy bear", color: "#E8C9A0", note: "1%" },
+      { name: "bird", color: "#E8C9A0", note: "" },
+      { name: "sheep", color: "#A78BFA", note: "" }
+    ];
+    var w = this.state.grown ? 196 : 160;
+    return {
+      cls: this.state.cls,
+      boxW: w,
+      handleX: 16 + w,
+      touchX: w,
+      sizeLabel: w + " × 112 px",
+      grow: function () { self.setState({ grown: !self.state.grown }); },
+      classes: list.map(function (c) {
+        return { name: c.name, color: c.color, note: c.note, on: c.name === self.state.cls, pick: function () { self.setState({ cls: c.name }); } };
+      })
+    };
+  }
+}
+</script>
+</body>
+</html>

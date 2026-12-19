@@ -1,0 +1,107 @@
+buildscript {
+    repositories {
+        google()
+        mavenCentral()
+    }
+
+    dependencies {
+        // AGP 7.4's bundled aapt2 cannot read android-36.jar (RES_TABLE_TYPE_TYPE overlap).
+        classpath 'com.android.tools.build:gradle:8.7.2'
+    }
+}
+
+repositories {
+    google()
+    mavenCentral()
+}
+
+apply plugin: 'com.android.application'
+
+dependencies {
+    implementation fileTree(dir: 'libs', include: ['*.jar', '*.aar'])
+    //implementation 'org.json:json:20210307'
+    //implementation fileTree(dir: 'libs', include: ['*.aar'])
+    //implementation project(":libs:onnxruntime-mobile-1.18.0")
+}
+
+android {
+    /*******************************************************
+     * The following variables:
+     * - androidBuildToolsVersion,
+     * - androidCompileSdkVersion
+     * - qtAndroidDir - holds the path to qt android files
+     *                   needed to build any Qt application
+     *                   on Android.
+     *
+     * are defined in gradle.properties file. This file is
+     * updated by QtCreator and androiddeployqt tools.
+     * Changing them manually might break the compilation!
+     *******************************************************/
+
+    // Brand application id from androiddeployqt (e.g. org.klamsy.app).
+    namespace androidPackageName
+
+    // Play requires target API 36 (as of 2026-08-31). Compile against at least that
+    // platform when it is installed; androiddeployqt may still report an older value.
+    def playTargetCompileSdk = 36
+    def qtCompileSdkDigits = androidCompileSdkVersion.toString().replaceAll("[^0-9]", "")
+    def qtCompileSdk = qtCompileSdkDigits ? qtCompileSdkDigits.toInteger() : 0
+    compileSdk Math.max(qtCompileSdk, playTargetCompileSdk)
+    buildToolsVersion androidBuildToolsVersion
+    ndkVersion androidNdkVersion
+
+    // Extract native libraries from the APK
+    packaging {
+        jniLibs {
+            useLegacyPackaging true
+        }
+    }
+
+    sourceSets {
+        main {
+            manifest.srcFile 'AndroidManifest.xml'
+            java.srcDirs = [qtAndroidDir + '/src', 'src', 'java']
+            aidl.srcDirs = [qtAndroidDir + '/src', 'src', 'aidl']
+            res.srcDirs = [qtAndroidDir + '/res', 'res']
+            resources.srcDirs = ['resources']
+            renderscript.srcDirs = ['src']
+            assets.srcDirs = ['assets']
+            jniLibs.srcDirs = ['libs']
+       }
+    }
+
+    tasks.withType(JavaCompile).configureEach {
+        options.incremental = true
+    }
+
+    compileOptions {
+        sourceCompatibility JavaVersion.VERSION_1_8
+        targetCompatibility JavaVersion.VERSION_1_8
+    }
+
+    lint {
+        abortOnError false
+    }
+
+    // Do not compress Qt binary resources file
+    androidResources {
+        noCompress 'rcc'
+    }
+
+    defaultConfig {
+        resConfigs "en", "uk"
+        minSdk qtMinSdkVersion.toInteger()
+        targetSdk qtTargetSdkVersion.toInteger()
+        ndk.abiFilters = qtTargetAbiList.split(",")
+    }
+
+    // Field / Release APKs must not be debuggable. Debug builds keep debuggable for development.
+    buildTypes {
+        release {
+            debuggable false
+        }
+        debug {
+            debuggable true
+        }
+    }
+}

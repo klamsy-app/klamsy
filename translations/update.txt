@@ -1,0 +1,1 @@
+lupdate -recursive . -ts brand/klamsy/translations/klamsy_translation_ua.ts

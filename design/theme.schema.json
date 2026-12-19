@@ -1,0 +1,74 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://klamsy.app/design/theme.schema.json",
+  "title": "Brand theme.json",
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["font", "mascot", "radii", "colors", "detectionColors"],
+  "properties": {
+    "font": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["family", "files"],
+      "properties": {
+        "family": { "type": "string", "minLength": 1 },
+        "files": {
+          "type": "array",
+          "minItems": 1,
+          "items": { "type": "string", "minLength": 1 }
+        }
+      }
+    },
+    "mascot": { "type": "boolean" },
+    "radii": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["small", "control", "card", "sheet"],
+      "properties": {
+        "small": { "type": "integer", "minimum": 0 },
+        "control": { "type": "integer", "minimum": 0 },
+        "card": { "type": "integer", "minimum": 0 },
+        "sheet": { "type": "integer", "minimum": 0 }
+      }
+    },
+    "colors": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["light", "dark"],
+      "properties": {
+        "light": { "$ref": "#/$defs/colorSet" },
+        "dark": { "$ref": "#/$defs/colorSet" }
+      }
+    },
+    "detectionColors": {
+      "type": "array",
+      "minItems": 12,
+      "maxItems": 12,
+      "items": { "type": "string", "pattern": "^#[0-9A-Fa-f]{6}$" }
+    }
+  },
+  "$defs": {
+    "colorSet": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "background", "surface", "surface2", "outline",
+        "ink", "ink2", "primary", "onPrimary",
+        "bracket", "danger", "photoChrome"
+      ],
+      "properties": {
+        "background": { "type": "string", "pattern": "^#[0-9A-Fa-f]{6}$" },
+        "surface": { "type": "string", "pattern": "^#[0-9A-Fa-f]{6}$" },
+        "surface2": { "type": "string", "pattern": "^#[0-9A-Fa-f]{6}$" },
+        "outline": { "type": "string", "pattern": "^#[0-9A-Fa-f]{6}$" },
+        "ink": { "type": "string", "pattern": "^#[0-9A-Fa-f]{6}$" },
+        "ink2": { "type": "string", "pattern": "^#[0-9A-Fa-f]{6}$" },
+        "primary": { "type": "string", "pattern": "^#[0-9A-Fa-f]{6}$" },
+        "onPrimary": { "type": "string", "pattern": "^#[0-9A-Fa-f]{6}$" },
+        "bracket": { "type": "string", "pattern": "^#[0-9A-Fa-f]{6}$" },
+        "danger": { "type": "string", "pattern": "^#[0-9A-Fa-f]{6}$" },
+        "photoChrome": { "type": "string", "pattern": "^#[0-9A-Fa-f]{6}$" }
+      }
+    }
+  }
+}
