@@ -16,6 +16,7 @@ Do not ask the human for toolchain paths — use the scripts (they detect `$HOME
 `ANDROID_SDK_ROOT` / Homebrew commandlinetools, JDK 17, and KDAB `android_openssl`).
 
 ```sh
+scripts/setup-and-build.sh desktop   # check, install after one confirmation, pack, build
 scripts/bootstrap.sh                 # report deps; --install to fetch missing ones
 scripts/build.sh desktop             # → build-desktop/bin/klamsy
 scripts/build.sh android             # → debug APK path printed at the end
