@@ -8,7 +8,8 @@
 #
 # Env (optional):
 #   QT_ROOT              default $HOME/Qt
-#   ANDROID_SDK_ROOT     default $HOME/Android/Sdk (or Homebrew commandlinetools if present)
+#   ANDROID_SDK_ROOT     default: the first that exists of $HOME/Android/Sdk, /opt/android-sdk,
+#                        /usr/lib/android-sdk, Homebrew commandlinetools; else $HOME/Android/Sdk
 #   ANDROID_OPENSSL_DIR  default $HOME/android_openssl
 #   BRAND_DIR            default brand/klamsy (its packs/ holds the model pack)
 #   ANDROID_NDK / ANDROID_HOME / CMAKE_PREFIX_PATH / QT_HOST_PATH / QT_ANDROID_PATH / JAVA_HOME
@@ -26,7 +27,7 @@ while [[ $# -gt 0 ]]; do
         --desktop) SCOPE=desktop; shift ;;
         --android) SCOPE=android; shift ;;
         -h|--help)
-            sed -n '2,14p' "$0"
+            sed -n '2,15p' "$0"
             exit 0
             ;;
         *)
@@ -375,7 +376,11 @@ if [[ $need_android -eq 1 ]]; then
     if [[ -d $sdk ]]; then
         ok "Android SDK root $sdk"
     else
-        bad "Android SDK root $sdk" "Set ANDROID_SDK_ROOT or install command-line tools; with --install packages are installed there"
+        bad "Android SDK: none found (looked in ANDROID_SDK_ROOT, ANDROID_HOME, ${KLAMSY_ANDROID_SDK_CANDIDATES[*]})" \
+            "If you have one elsewhere: export ANDROID_SDK_ROOT=/path/to/sdk and run this again."
+        printf '         %s\n' \
+            "Otherwise install the command-line tools: https://developer.android.com/studio#command-line-tools-only" \
+            "  ($(klamsy_host_os | sed 's/macos/brew install --cask android-commandlinetools/; s/linux/or on Debian and Ubuntu: sudo apt install google-android-cmdline-tools-*/; s/windows/see bootstrap.ps1/; s/unknown/see BUILDING.md/'))"
         if [[ $DO_INSTALL -eq 1 ]]; then
             mkdir -p "$sdk"
         fi

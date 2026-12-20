@@ -57,7 +57,21 @@ klamsy_default_qt_root() {
     echo "${QT_ROOT:-$HOME/Qt}"
 }
 
-klamsy_default_android_sdk_root() {
+# Places an Android SDK is looked for when neither ANDROID_SDK_ROOT nor ANDROID_HOME is set:
+# Android Studio's default, common system-wide folders (distro packages install into
+# /usr/lib/android-sdk), and the Homebrew command-line tools.
+KLAMSY_ANDROID_SDK_CANDIDATES=(
+    "$HOME/Android/Sdk"
+    /opt/android-sdk
+    /usr/lib/android-sdk
+    /opt/homebrew/share/android-commandlinetools
+    /usr/local/share/android-commandlinetools
+)
+
+# An existing Android SDK: ANDROID_SDK_ROOT, ANDROID_HOME, or the first candidate folder that
+# exists. Prints nothing when there is none.
+klamsy_find_android_sdk() {
+    local c
     if [[ -n ${ANDROID_SDK_ROOT:-} ]]; then
         echo "$ANDROID_SDK_ROOT"
         return
@@ -66,20 +80,19 @@ klamsy_default_android_sdk_root() {
         echo "$ANDROID_HOME"
         return
     fi
-    if [[ -d $HOME/Android/Sdk ]]; then
-        echo "$HOME/Android/Sdk"
-        return
-    fi
-    # Homebrew command-line tools layout (no personal user path).
-    if [[ -d /opt/homebrew/share/android-commandlinetools ]]; then
-        echo /opt/homebrew/share/android-commandlinetools
-        return
-    fi
-    if [[ -d /usr/local/share/android-commandlinetools ]]; then
-        echo /usr/local/share/android-commandlinetools
-        return
-    fi
-    echo "$HOME/Android/Sdk"
+    for c in "${KLAMSY_ANDROID_SDK_CANDIDATES[@]}"; do
+        if [[ -d $c ]]; then
+            echo "$c"
+            return
+        fi
+    done
+}
+
+# The SDK to use: an existing one, else $HOME/Android/Sdk (where --install would put it).
+klamsy_default_android_sdk_root() {
+    local found
+    found=$(klamsy_find_android_sdk)
+    echo "${found:-$HOME/Android/Sdk}"
 }
 
 klamsy_default_android_openssl_dir() {
