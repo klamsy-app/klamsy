@@ -3,16 +3,18 @@
 # shellcheck shell=bash
 
 # Versions pinned to what this tree builds with (see CMakeLists.txt, BUILDING.md, CI).
-KLAMSY_QT_VERSION="${KLAMSY_QT_VERSION:-6.7.3}"
+KLAMSY_QT_VERSION="${KLAMSY_QT_VERSION:-6.12.1}"
 KLAMSY_CMAKE_MIN_VERSION="${KLAMSY_CMAKE_MIN_VERSION:-3.18}"
-KLAMSY_JDK_MAJOR="${KLAMSY_JDK_MAJOR:-17}"
-KLAMSY_ANDROID_MIN_API="${KLAMSY_ANDROID_MIN_API:-24}"
+KLAMSY_JDK_MAJOR="${KLAMSY_JDK_MAJOR:-21}"
+KLAMSY_ANDROID_MIN_API="${KLAMSY_ANDROID_MIN_API:-28}"
 KLAMSY_ANDROID_TARGET_API="${KLAMSY_ANDROID_TARGET_API:-36}"
 KLAMSY_ANDROID_BUILD_TOOLS="${KLAMSY_ANDROID_BUILD_TOOLS:-36.0.0}"
-KLAMSY_ANDROID_NDK="${KLAMSY_ANDROID_NDK:-26.1.10909125}"
+KLAMSY_ANDROID_NDK="${KLAMSY_ANDROID_NDK:-30.0.16248370}"
 KLAMSY_ONNXRUNTIME_VERSION="${KLAMSY_ONNXRUNTIME_VERSION:-1.16.3}"
 # Qt modules matching find_package in CMakeLists.txt (aqt extras beyond the default kit).
-KLAMSY_QT_AQT_MODULES="${KLAMSY_QT_AQT_MODULES:-qtmultimedia qtsvg}"
+# Where aqtinstall comes from: its 3.3.0 release cannot find Qt 6.11+ for Android or Windows.
+KLAMSY_AQT_SOURCE="${KLAMSY_AQT_SOURCE:-git+https://github.com/miurahr/aqtinstall.git@4c759852b1108cc801d8e24979136b895b5155d4}"
+KLAMSY_QT_AQT_MODULES="${KLAMSY_QT_AQT_MODULES:-qtmultimedia}"
 KLAMSY_QT_COMPONENTS="Quick Xml Multimedia Sql Core Concurrent Network LinguistTools Svg QuickShapesPrivate"
 
 klamsy_repo_root() {
@@ -34,7 +36,7 @@ klamsy_qt_desktop_arch() {
     case "$(klamsy_host_os)" in
         macos) echo clang_64 ;;
         linux) echo linux_gcc_64 ;;
-        windows) echo win64_msvc2019_64 ;;
+        windows) echo win64_msvc2022_64 ;;
         *) echo unknown ;;
     esac
 }
@@ -44,7 +46,7 @@ klamsy_qt_desktop_dir_name() {
     case "$(klamsy_host_os)" in
         macos) echo macos ;;
         linux) echo gcc_64 ;;
-        windows) echo msvc2019_64 ;;
+        windows) echo msvc2022_64 ;;
         *) echo unknown ;;
     esac
 }
@@ -99,9 +101,10 @@ klamsy_default_android_openssl_dir() {
     echo "${ANDROID_OPENSSL_DIR:-$HOME/android_openssl}"
 }
 
-# Lowest Qt the desktop app builds with (find_package in CMakeLists.txt). Android builds use
-# exactly KLAMSY_QT_VERSION: its host Qt must match the Android Qt, and Qt 6.7 pairs with NDK r26.
-KLAMSY_QT_DESKTOP_MIN_VERSION="${KLAMSY_QT_DESKTOP_MIN_VERSION:-6.5}"
+# Lowest Qt the desktop app builds with (find_package in CMakeLists.txt; Qt 6.8 is the previous LTS). Android builds use
+# exactly KLAMSY_QT_VERSION: its host Qt must match the Android Qt, and each Qt release supports
+# one NDK (Qt 6.12: NDK r30, JDK 21, Android 9 / API 28 and newer).
+KLAMSY_QT_DESKTOP_MIN_VERSION="${KLAMSY_QT_DESKTOP_MIN_VERSION:-6.8}"
 
 # Directory that holds Qt6/Qt6Config.cmake under a Qt prefix: lib/cmake for Qt's own
 # installers, lib/<multiarch>/cmake or lib64/cmake for distro packages.
@@ -120,11 +123,20 @@ klamsy_is_qt_prefix() {
     klamsy_qt_cmake_dir "$1" >/dev/null
 }
 
-# Qt version of a prefix, from Qt6ConfigVersion.cmake.
+# Qt version of a prefix. Qt6ConfigVersion.cmake sets PACKAGE_VERSION itself in some builds and
+# includes Qt6ConfigVersionImpl.cmake, which sets it, in others (the Qt online installer).
 klamsy_qt_prefix_version() {
-    local dir
+    local dir f v
     dir=$(klamsy_qt_cmake_dir "$1") || return 1
-    sed -n 's/^set(PACKAGE_VERSION "\([0-9.]*\)").*/\1/p' "$dir/Qt6/Qt6ConfigVersion.cmake" 2>/dev/null | head -1
+    for f in "$dir/Qt6/Qt6ConfigVersionImpl.cmake" "$dir/Qt6/Qt6ConfigVersion.cmake"; do
+        [[ -f $f ]] || continue
+        v=$(sed -n 's/^ *set(PACKAGE_VERSION "\([0-9.]*\)").*/\1/p' "$f" | head -1)
+        if [[ -n $v ]]; then
+            echo "$v"
+            return 0
+        fi
+    done
+    return 1
 }
 
 # True when version $1 (major.minor[.patch]) is at least $2 (major.minor).
@@ -437,7 +449,9 @@ klamsy_brand_has_pack() {
 # Commands that build the COCO demo pack into a brand, for hints.
 klamsy_pack_commands() {
     local brand=${1:-brand/klamsy}
-    echo "python3 -m venv .venv-coco && source .venv-coco/bin/activate"
+    local py
+    py=$(klamsy_find_pack_python) || py=python3.12
+    echo "$py -m venv .venv-coco && source .venv-coco/bin/activate"
     echo "pip install -r packs/coco-demo/requirements.txt"
     echo "python packs/coco-demo/make_pack.py $brand/packs --force"
 }
@@ -455,11 +469,13 @@ WARN
 }
 
 # First Python 3.10+ on PATH (make_pack.py and its pinned dependencies need it).
+# The pinned PyTorch (packs/coco-demo/requirements.txt) has wheels for Python 3.10 to 3.13;
+# 3.12 is what CI uses.
 klamsy_find_pack_python() {
     local c
-    for c in python3.12 python3.11 python3.10 python3; do
+    for c in python3.12 python3.11 python3.10 python3.13 python3; do
         if command -v "$c" >/dev/null 2>&1 \
-                && "$c" -c 'import sys; sys.exit(0 if sys.version_info >= (3, 10) else 1)' 2>/dev/null; then
+                && "$c" -c 'import sys; sys.exit(0 if (3, 10) <= sys.version_info[:2] <= (3, 13) else 1)' 2>/dev/null; then
             echo "$c"
             return 0
         fi
@@ -476,17 +492,28 @@ klamsy_make_coco_pack() {
     venv=$root/.venv-coco
     dest=$(klamsy_brand_pack_dir "$brand")
     py=$(klamsy_find_pack_python) || {
-        echo "error: building the model pack needs Python 3.10 or newer on PATH" >&2
+        echo "error: building the model pack needs Python 3.10 to 3.13 (3.12 recommended) on PATH" >&2
         return 1
     }
-    echo "Building the COCO demo pack into $dest (venv: $venv) …"
+    echo "Building the COCO demo pack into $dest (venv: $venv, $("$py" --version 2>&1)) …"
     if [[ ! -d $venv ]]; then
-        "$py" -m venv "$venv"
+        "$py" -m venv "$venv" || {
+            echo "error: could not create $venv (on Debian and Ubuntu: sudo apt install python3-venv)" >&2
+            return 1
+        }
     fi
     local vpy=$venv/bin/python
     [[ -x $vpy ]] || vpy=$venv/Scripts/python.exe
-    "$vpy" -m pip install -q --upgrade pip
-    "$vpy" -m pip install -q -r "$root/packs/coco-demo/requirements.txt"
+    # Each step stops the build of the pack on failure: callers may run this with set -e off.
+    "$vpy" -m pip install -q --upgrade pip || { echo "error: pip could not update itself in $venv" >&2; return 1; }
+    "$vpy" -m pip install -q -r "$root/packs/coco-demo/requirements.txt" || {
+        echo "error: could not install the Python packages for the model pack (see pip's output above)." >&2
+        echo "  If $venv was made with an unsupported Python, delete it and run this again." >&2
+        return 1
+    }
     # From the repo root: the checkpoint download lands there (ignored by git).
-    (cd "$root" && "$vpy" packs/coco-demo/make_pack.py "$dest" --force)
+    (cd "$root" && "$vpy" packs/coco-demo/make_pack.py "$dest" --force) || {
+        echo "error: make_pack.py failed (see its output above)" >&2
+        return 1
+    }
 }

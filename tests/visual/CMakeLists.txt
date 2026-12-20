@@ -1,6 +1,6 @@
 cmake_minimum_required(VERSION 3.16)
 
-# Desktop offscreen golden-screenshot suite for Klamsy (Qt 6.7.3).
+# Desktop offscreen golden-screenshot suite for Klamsy (goldens made with Qt 6.7.3).
 project(visual-test LANGUAGES CXX)
 
 set(CMAKE_CXX_STANDARD 17)

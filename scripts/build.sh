@@ -161,6 +161,9 @@ if [[ $TARGET == desktop ]]; then
     klamsy_brand_has_pack "$BRAND_DIR" || echo "  No model pack: recognition is off (see the warning above)."
     if [[ -x $BUILD_DIR/bin/klamsy ]]; then
         echo "  Run: $BUILD_DIR/bin/klamsy"
+        if [[ $(klamsy_host_os) == macos ]]; then
+            echo "  The camera needs an app bundle on macOS: scripts/package-macos.sh --build-dir $BUILD_DIR --keep-work"
+        fi
     else
         echo "  Binaries: $BUILD_DIR/bin/"
     fi

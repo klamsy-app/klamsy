@@ -10,7 +10,7 @@
 set -euo pipefail
 
 ROOT=$(cd "$(dirname "$0")/.." && pwd)
-QT_PREFIX=${QT_PREFIX:-${QT_HOST_PATH:-$HOME/Qt/6.7.3/macos}}
+QT_PREFIX=${QT_PREFIX:-${QT_HOST_PATH:-$HOME/Qt/6.12.1/macos}}
 MACDEPLOYQT=${MACDEPLOYQT:-$QT_PREFIX/bin/macdeployqt}
 BUILD_DIR=$ROOT/build-desktop-klamsy
 OUT_DMG=$ROOT/dist/Klamsy.dmg

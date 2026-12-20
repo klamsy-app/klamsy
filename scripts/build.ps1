@@ -22,41 +22,23 @@ param(
 
 $ErrorActionPreference = 'Stop'
 
-$QtVersion = '6.7.3'
-$AndroidMinApi = 24
-$AndroidNdkVersion = '26.1.10909125'
-$JdkMajor = 17
+. (Join-Path $PSScriptRoot 'lib\toolchain.ps1')
+$QtVersion = $KlamsyQtVersion
+$AndroidMinApi = $KlamsyAndroidMinApi
+$AndroidNdkVersion = $KlamsyAndroidNdk
+$JdkMajor = $KlamsyJdkMajor
 
 $RepoRoot = Resolve-Path (Join-Path $PSScriptRoot '..')
-$QtRoot = if ($env:QT_ROOT) { $env:QT_ROOT } else { Join-Path $HOME 'Qt' }
 $BrandDir = if ($env:BRAND_DIR) { $env:BRAND_DIR } else { 'brand/klamsy' }
 $BuildType = if ($Release) { 'Release' } else { 'Debug' }
 $env:BRAND_DIR = $BrandDir
 
-function Get-QtDesktopPrefix {
-    if ($env:CMAKE_PREFIX_PATH -and (Test-Path (Join-Path $env:CMAKE_PREFIX_PATH 'lib\cmake\Qt6\Qt6Config.cmake'))) {
-        return $env:CMAKE_PREFIX_PATH
-    }
-    if ($env:QT_HOST_PATH -and (Test-Path (Join-Path $env:QT_HOST_PATH 'lib\cmake\Qt6\Qt6Config.cmake'))) {
-        if ($env:QT_HOST_PATH -notmatch 'android') { return $env:QT_HOST_PATH }
-    }
-    $candidate = Join-Path $QtRoot "$QtVersion\msvc2019_64"
-    if (Test-Path (Join-Path $candidate 'lib\cmake\Qt6\Qt6Config.cmake')) { return $candidate }
-    return $null
-}
-
-function Get-QtAndroidPrefix {
-    if ($env:QT_ANDROID_PATH -and (Test-Path (Join-Path $env:QT_ANDROID_PATH 'lib\cmake\Qt6\Qt6Config.cmake'))) {
-        return $env:QT_ANDROID_PATH
-    }
-    $candidate = Join-Path $QtRoot "$QtVersion\android_arm64_v8a"
-    if (Test-Path (Join-Path $candidate 'lib\cmake\Qt6\Qt6Config.cmake')) { return $candidate }
-    return $null
-}
-
 function Get-AndroidSdk {
     if ($env:ANDROID_SDK_ROOT) { return $env:ANDROID_SDK_ROOT }
     if ($env:ANDROID_HOME) { return $env:ANDROID_HOME }
+    foreach ($c in @((Join-Path $env:LOCALAPPDATA 'Android\Sdk'), (Join-Path $HOME 'Android\Sdk'))) {
+        if (Test-Path $c) { return $c }
+    }
     return (Join-Path $HOME 'Android\Sdk')
 }
 
@@ -131,14 +113,18 @@ if (Get-Command ninja -ErrorAction SilentlyContinue) {
 if ($Target -eq 'desktop') {
     $BuildDir = Join-Path $RepoRoot "$DirPrefix-desktop"
     Assert-BuildDirBrand $BuildDir
-    $QtDesktop = Get-QtDesktopPrefix
-    if (-not $QtDesktop) { throw "Qt $QtVersion desktop not found. Run .\scripts\bootstrap.ps1" }
+    $QtDesktop = Find-KlamsyQtDesktop
+    if (-not $QtDesktop) { throw "Qt $KlamsyQtDesktopMin or newer (desktop, MSVC x64) not found. Run .\scripts\bootstrap.ps1" }
+    $clTarget = Get-KlamsyClTarget
+    if ($clTarget -and $clTarget -ne 'x64') {
+        throw "cl.exe on PATH builds for $clTarget; Qt's msvc*_64 kit needs x64. Open ""x64 Native Tools Command Prompt for VS 2022"", or run Enter-VsDevShell with -Arch amd64."
+    }
     $env:CMAKE_PREFIX_PATH = $QtDesktop
     $env:QT_HOST_PATH = $QtDesktop
 
     Write-NoPackWarning
     Write-Host "Configuring desktop → $BuildDir (brand=$BrandDir, $BuildType)"
-    Write-Host "  CMAKE_PREFIX_PATH=$QtDesktop"
+    Write-Host "  CMAKE_PREFIX_PATH=$QtDesktop (Qt $(Get-KlamsyQtVersion $QtDesktop))"
 
     $preset = if ($Release) { 'desktop-release' } else { 'desktop' }
     if ($UsePresets) {
@@ -171,15 +157,16 @@ if ($Target -eq 'desktop') {
 # Android
 $BuildDir = Join-Path $RepoRoot "$DirPrefix-android"
 Assert-BuildDirBrand $BuildDir
-$QtAndroid = Get-QtAndroidPrefix
-$QtHost = Get-QtDesktopPrefix
+$QtAndroid = Find-KlamsyQtAndroid
+# The host Qt of an Android build must be the same version as the Android Qt.
+$QtHost = Find-KlamsyQtDesktop -Exact
 $Sdk = Get-AndroidSdk
 $Ndk = Get-AndroidNdk $Sdk
 $Openssl = if ($env:ANDROID_OPENSSL_DIR) { $env:ANDROID_OPENSSL_DIR } else { Join-Path $HOME 'android_openssl' }
 $JavaHome = $env:JAVA_HOME
 
 if (-not $QtAndroid) { throw "Qt Android $QtVersion not found. Run .\scripts\bootstrap.ps1" }
-if (-not $QtHost) { throw "Qt host (desktop) $QtVersion not found. Run .\scripts\bootstrap.ps1" }
+if (-not $QtHost) { throw "Qt host (desktop) $QtVersion not found; an Android build needs the same desktop Qt as its Android Qt. Run .\scripts\bootstrap.ps1 -Scope android" }
 if (-not $Ndk) { throw "Android NDK $AndroidNdkVersion not found. Run .\scripts\bootstrap.ps1" }
 if (-not (Test-Path $Sdk)) { throw "ANDROID_SDK_ROOT not found: $Sdk" }
 if (-not (Test-Path (Join-Path $Openssl 'CMakeLists.txt'))) {

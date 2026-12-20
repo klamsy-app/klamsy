@@ -6,7 +6,7 @@ set -euo pipefail
 ROOT=$(cd "$(dirname "$0")/.." && pwd)
 SVG=${1:-$ROOT/brand/klamsy/icon.svg}
 RES=${2:-$ROOT/brand/klamsy/res}
-QT_PREFIX=${QT_PREFIX:-$HOME/Qt/6.7.3/macos}
+QT_PREFIX=${QT_PREFIX:-$HOME/Qt/6.12.1/macos}
 if [[ ! -d $QT_PREFIX/lib/QtSvg.framework ]]; then
     echo "QtSvg.framework not found under $QT_PREFIX/lib; set QT_PREFIX to a macOS Qt with Qt SVG" >&2
     exit 1

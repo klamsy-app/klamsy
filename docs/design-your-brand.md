@@ -42,7 +42,7 @@ WCAG AA contrast (ink on surfaces, onPrimary on primary, label ink `#1A120C` on 
 
 ```sh
 cmake -B build-mybrand -S . \
-    -DCMAKE_PREFIX_PATH=$HOME/Qt/6.7.3/macos \
+    -DCMAKE_PREFIX_PATH=$HOME/Qt/6.12.1/macos \
     -DBRAND_DIR=brand/mybrand
 cmake --build build-mybrand --parallel
 ```

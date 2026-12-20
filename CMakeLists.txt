@@ -27,9 +27,9 @@ klamsy_brand_require_android_icons()
 set(CMAKE_CXX_STANDARD 17)
 set(CMAKE_CXX_STANDARD_REQUIRED ON)
 
-find_package(Qt6 6.5 REQUIRED COMPONENTS Quick Xml Multimedia Sql Core Concurrent Network LinguistTools Svg)
+find_package(Qt6 6.8 REQUIRED COMPONENTS Quick Xml Multimedia Sql Core Concurrent Network LinguistTools Svg)
 # QtQuick.Shapes is a QML module; this Qt build ships only the private CMake target.
-find_package(Qt6 6.5 REQUIRED COMPONENTS QuickShapesPrivate)
+find_package(Qt6 6.8 REQUIRED COMPONENTS QuickShapesPrivate)
 if(NOT TARGET Qt6::QuickShapes)
     add_library(Qt6::QuickShapes INTERFACE IMPORTED)
     set_target_properties(Qt6::QuickShapes PROPERTIES
@@ -311,11 +311,12 @@ if(ANDROID)
     # Generated package dir: IDE edits under android-package/ are overwritten on assemble.
     set_property(TARGET ${BRAND_TARGET_NAME} APPEND PROPERTY
         QT_ANDROID_PACKAGE_SOURCE_DIR "${KLAMSY_ANDROID_PACKAGE_DIR}")
-    # Match BUILDING.md: min API 24, target API 36 (Android 16). Must be target
+    # Match BUILDING.md: min API 28 (Android 9, the oldest Qt 6.12 supports), target API 36
+    # (Android 16). Must be target
     # properties (androiddeployqt reads them into gradle.properties). Google Play
     # requires API 36 for new apps and updates as of 2026-08-31
     # (https://developer.android.com/google/play/requirements/target-sdk).
-    set(androidMinSdkVersion 24)
+    set(androidMinSdkVersion 28)
     set(androidTargetSdkVersion 36)
     set_target_properties(${BRAND_TARGET_NAME} PROPERTIES
         QT_ANDROID_MIN_SDK_VERSION ${androidMinSdkVersion}

@@ -89,20 +89,21 @@ install_hint_jdk() {
     esac
 }
 
+# aqtinstall in its own venv (<repo>/.venv-aqt): distro Pythons refuse pip installs outside a
+# venv, and the aqtinstall release cannot find Qt 6.11+ for Android, so it comes from
+# KLAMSY_AQT_SOURCE (the same source as CI).
+AQT_VENV=$ROOT/.venv-aqt
+
 aqt_cmd() {
-    if command -v aqt >/dev/null 2>&1; then
-        echo aqt
-        return
-    fi
-    if python3 -c 'import aqt' >/dev/null 2>&1; then
-        echo "python3 -m aqt"
+    if [[ -x $AQT_VENV/bin/aqt ]]; then
+        echo "$AQT_VENV/bin/aqt"
         return
     fi
     echo ""
 }
 
 ensure_aqt() {
-    local cmd
+    local cmd py
     cmd=$(aqt_cmd)
     if [[ -n $cmd ]]; then
         echo "$cmd"
@@ -111,14 +112,20 @@ ensure_aqt() {
     if [[ $DO_INSTALL -ne 1 ]]; then
         return 1
     fi
-    echo "Installing aqtinstall (user pip)…" >&2
-    python3 -m pip install --user -q aqtinstall
-    cmd=$(aqt_cmd)
-    if [[ -z $cmd ]]; then
-        echo "error: aqtinstall not available after pip install" >&2
+    py=$(command -v python3) || {
+        echo "error: python3 is needed to download Qt with aqtinstall" >&2
         return 1
-    fi
-    echo "$cmd"
+    }
+    echo "Installing aqtinstall into $AQT_VENV …" >&2
+    "$py" -m venv "$AQT_VENV" >&2 || {
+        echo "error: could not create $AQT_VENV (on Debian and Ubuntu: sudo apt install python3-venv)" >&2
+        return 1
+    }
+    "$AQT_VENV/bin/python" -m pip install -q "$KLAMSY_AQT_SOURCE" >&2 || {
+        echo "error: could not install aqtinstall from $KLAMSY_AQT_SOURCE" >&2
+        return 1
+    }
+    aqt_cmd
 }
 
 install_qt_desktop() {
@@ -157,7 +164,7 @@ install_qt_android() {
     arch=$(klamsy_qt_android_arch)
     echo "Installing Qt ${KLAMSY_QT_VERSION} Android ($arch) into $root …"
     # shellcheck disable=SC2086
-    $aqt install-qt "$host" android "$KLAMSY_QT_VERSION" "$arch" -O "$root" -m $modules
+    $aqt install-qt all_os android "$KLAMSY_QT_VERSION" "$arch" -O "$root" -m $modules
 }
 
 find_sdkmanager() {
@@ -255,6 +262,28 @@ echo "  ANDROID_OPENSSL_DIR=$(klamsy_default_android_openssl_dir)"
 echo "  scope=$SCOPE  install=$DO_INSTALL"
 echo
 
+# Linux: the compiler, Ninja, Python (aqtinstall downloads Qt with it) and the OpenGL and
+# xkbcommon headers Qt needs, in one apt run before anything that uses them.
+if [[ $DO_INSTALL -eq 1 && $(klamsy_host_os) == linux ]] && command -v apt-get >/dev/null 2>&1; then
+    apt_missing=()
+    command -v g++ >/dev/null 2>&1 || command -v clang++ >/dev/null 2>&1 || apt_missing+=(build-essential)
+    command -v cmake >/dev/null 2>&1 || apt_missing+=(cmake)
+    command -v ninja >/dev/null 2>&1 || apt_missing+=(ninja-build)
+    command -v git >/dev/null 2>&1 || apt_missing+=(git)
+    command -v python3 >/dev/null 2>&1 || apt_missing+=(python3)
+    python3 -m venv --help >/dev/null 2>&1 || apt_missing+=(python3-venv)
+    python3 -m pip --version >/dev/null 2>&1 || apt_missing+=(python3-pip)
+    [[ -f /usr/include/GL/gl.h ]] || apt_missing+=(libgl1-mesa-dev)
+    [[ -f /usr/include/xkbcommon/xkbcommon.h ]] || apt_missing+=(libxkbcommon-dev)
+    # Qt Multimedia from the Qt installer links against VA-API.
+    ldconfig -p 2>/dev/null | grep -q 'libva-drm.so.2' || apt_missing+=(libva-dev)
+    if ((${#apt_missing[@]})); then
+        echo "Installing with apt: ${apt_missing[*]}"
+        sudo apt-get update && sudo apt-get install -y "${apt_missing[@]}" \
+            || echo "warning: apt could not install ${apt_missing[*]}; see its output above" >&2
+    fi
+fi
+
 echo "Core (desktop)"
 # CMake
 cmake_ver=""
@@ -326,7 +355,7 @@ if [[ -n $qt_desktop ]]; then
 else
     host_aqt=$(klamsy_host_os | sed 's/macos/mac/')
     bad "Qt $KLAMSY_QT_DESKTOP_MIN_VERSION or newer, desktop (looked in CMAKE_PREFIX_PATH, \$QT_ROOT/6.*/$(klamsy_qt_desktop_dir_name), qtpaths6)" \
-        "Install: python3 -m pip install aqtinstall && aqt install-qt $host_aqt desktop $KLAMSY_QT_VERSION $(klamsy_qt_desktop_arch) -O \"\$QT_ROOT\" -m $KLAMSY_QT_AQT_MODULES"
+        "Install: scripts/bootstrap.sh --install (or aqt install-qt $host_aqt desktop $KLAMSY_QT_VERSION $(klamsy_qt_desktop_arch) -O \"\$QT_ROOT\" -m $KLAMSY_QT_AQT_MODULES)"
     if [[ $DO_INSTALL -eq 1 && $need_desktop -eq 1 ]]; then
         install_qt_desktop || true
     fi
@@ -336,8 +365,10 @@ fi
 ok "ONNX Runtime $KLAMSY_ONNXRUNTIME_VERSION (desktop: CMake downloads NuGet Microsoft.ML.OnnxRuntime into build-*/_deps/; Android: android/libs/onnxruntime-android-${KLAMSY_ONNXRUNTIME_VERSION}.aar)"
 
 # Python: only for optional tooling / --install
-if command -v python3 >/dev/null 2>&1; then
-    ok "Python3 $(python3 --version 2>&1 | awk '{print $2}') (needed for aqt --install, visual suite, coco-demo pack)"
+if pack_py=$(klamsy_find_pack_python); then
+    ok "Python $("$pack_py" --version 2>&1 | awk '{print $2}') ($pack_py; for aqtinstall, the visual suite and the coco-demo pack)"
+elif command -v python3 >/dev/null 2>&1; then
+    warn "Python3 $(python3 --version 2>&1 | awk '{print $2}') works for aqtinstall, but the model pack needs Python 3.10 to 3.13 (3.12 recommended): brew install python@3.12 / sudo apt install python3.12"
 else
     if [[ $DO_INSTALL -eq 1 ]]; then
         bad "Python3 (required for --install via aqtinstall)" "Install: brew install python / sudo apt install python3"
@@ -430,7 +461,7 @@ if [[ $need_android -eq 1 ]]; then
 
     ndk=$(klamsy_detect_ndk)
     if [[ -n $ndk ]]; then
-        ok "Android NDK $KLAMSY_ANDROID_NDK at $ndk (Qt $KLAMSY_QT_VERSION requires NDK r26)"
+        ok "Android NDK $KLAMSY_ANDROID_NDK at $ndk (the NDK Qt $KLAMSY_QT_VERSION is built with)"
     else
         bad "Android NDK $KLAMSY_ANDROID_NDK" \
             "Install: sdkmanager \"ndk;${KLAMSY_ANDROID_NDK}\""
@@ -445,7 +476,7 @@ if [[ $need_android -eq 1 ]]; then
         ok "Qt $KLAMSY_QT_VERSION desktop as the Android host Qt at $qt_host"
     else
         host_aqt=$(klamsy_host_os | sed 's/macos/mac/')
-        bad "Qt $KLAMSY_QT_VERSION desktop (host Qt for Android; Android builds use exactly this version, which pairs with NDK r26)" \
+        bad "Qt $KLAMSY_QT_VERSION desktop (host Qt for Android; Android builds use exactly this version, with NDK $KLAMSY_ANDROID_NDK)" \
             "Install: aqt install-qt $host_aqt desktop $KLAMSY_QT_VERSION $(klamsy_qt_desktop_arch) -O \"\$QT_ROOT\" -m $KLAMSY_QT_AQT_MODULES"
         if [[ $DO_INSTALL -eq 1 ]]; then
             install_qt_desktop || true
@@ -458,7 +489,7 @@ if [[ $need_android -eq 1 ]]; then
     else
         host_aqt=$(klamsy_host_os | sed 's/macos/mac/')
         bad "Qt $KLAMSY_QT_VERSION Android ($(klamsy_qt_android_arch))" \
-            "Install: aqt install-qt $host_aqt android $KLAMSY_QT_VERSION $(klamsy_qt_android_arch) -O \"\$QT_ROOT\" -m $KLAMSY_QT_AQT_MODULES"
+            "Install: aqt install-qt all_os android $KLAMSY_QT_VERSION $(klamsy_qt_android_arch) -O \"\$QT_ROOT\" -m $KLAMSY_QT_AQT_MODULES"
         if [[ $DO_INSTALL -eq 1 ]]; then
             install_qt_android || true
         fi

@@ -1,4 +1,7 @@
-# Visual golden-screenshot suite (Klamsy, Qt 6.7.3)
+# Visual golden-screenshot suite (Klamsy)
+
+The goldens were made with Qt 6.7.3. Builds now use Qt 6.12, which may render some text or
+controls differently; regenerating goldens needs a human decision.
 
 Klamsy UI screens, menus, sheets and dialogs are rendered inside an `ApplicationWindow` host
 (`VisualHost.qml`) with the Qt software backend on `offscreen`, grabbed with

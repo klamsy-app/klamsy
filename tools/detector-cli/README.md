@@ -14,7 +14,7 @@ desktop build of the app downloads exactly that into `build-desktop/_deps/` (see
 
 ```sh
 cmake -S tools/detector-cli -B build-detector-cli \
-    -DCMAKE_PREFIX_PATH=$HOME/Qt/6.7.3/macos \
+    -DCMAKE_PREFIX_PATH=$HOME/Qt/6.12.1/macos \
     -DONNXRUNTIME_ROOT=$PWD/build-desktop/_deps/onnxruntime-osx-arm64-1.16.3 \
     -DCMAKE_BUILD_TYPE=Release
 cmake --build build-detector-cli

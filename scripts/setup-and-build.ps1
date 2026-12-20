@@ -25,12 +25,54 @@ param(
 
 $ErrorActionPreference = 'Stop'
 
+. (Join-Path $PSScriptRoot 'lib\toolchain.ps1')
 $RepoRoot = Resolve-Path (Join-Path $PSScriptRoot '..')
 $BrandDir = if ($env:BRAND_DIR) { $env:BRAND_DIR } else { 'brand/klamsy' }
 $PackDir = if ([System.IO.Path]::IsPathRooted($BrandDir)) { Join-Path $BrandDir 'packs' } else { Join-Path $RepoRoot "$BrandDir\packs" }
 $Venv = Join-Path $RepoRoot '.venv-coco'
 $QtRoot = if ($env:QT_ROOT) { $env:QT_ROOT } else { Join-Path $HOME 'Qt' }
-$AndroidSdkRoot = if ($env:ANDROID_SDK_ROOT) { $env:ANDROID_SDK_ROOT } elseif ($env:ANDROID_HOME) { $env:ANDROID_HOME } else { Join-Path $HOME 'Android\Sdk' }
+$AndroidSdkRoot = if ($env:ANDROID_SDK_ROOT) { $env:ANDROID_SDK_ROOT } elseif ($env:ANDROID_HOME) { $env:ANDROID_HOME } else {
+    $found = @((Join-Path $env:LOCALAPPDATA 'Android\Sdk'), (Join-Path $HOME 'Android\Sdk')) | Where-Object { Test-Path $_ } | Select-Object -First 1
+    if ($found) { $found } else { Join-Path $env:LOCALAPPDATA 'Android\Sdk' }
+}
+
+# What step 2 would install, from the same checks bootstrap.ps1 makes. Each line names the
+# item and where it goes.
+function Get-InstallPlan {
+    $plan = @()
+    $cmake = Get-Command cmake -ErrorAction SilentlyContinue
+    if (-not $cmake) {
+        $plan += '  CMake:              through winget (Kitware.CMake)'
+    } else {
+        $cmakeVer = (cmake --version | Select-Object -First 1) -replace '.* ([0-9.]+).*', '$1'
+        if (-not (Test-KlamsyVersionAtLeast $cmakeVer $KlamsyCMakeMin)) {
+            $plan += "  CMake:              newer than $cmakeVer, through winget (Kitware.CMake)"
+        }
+    }
+    if (-not (Get-Command ninja -ErrorAction SilentlyContinue)) {
+        $plan += '  Ninja:              through winget (Ninja-build.Ninja)'
+    }
+    $needPython = -not (Get-KlamsyPackPython)
+    if ($needPython) {
+        $plan += "  Python ${KlamsyPackPython}:        through winget (Python.Python.$KlamsyPackPython)"
+    }
+    $needQt = @()
+    if (-not (Find-KlamsyQtDesktop)) { $needQt += "desktop ($KlamsyQtDesktopArch)" }
+    if ($Target -eq 'android') {
+        if (-not (Find-KlamsyQtDesktop -Exact) -and $needQt.Count -eq 0) { $needQt += "desktop ($KlamsyQtDesktopArch, host for Android)" }
+        if (-not (Find-KlamsyQtAndroid)) { $needQt += 'android_arm64_v8a' }
+    }
+    if ($needQt.Count -gt 0) {
+        $aqtReady = Test-Path (Join-Path $RepoRoot '.venv-aqt\Scripts\aqt.exe')
+        $plan += "  Qt ${KlamsyQtVersion}:         $($needQt -join ', ') into $QtRoot   (QT_ROOT)"
+        if (-not $aqtReady) { $plan += "  aqtinstall:         into $(Join-Path $RepoRoot '.venv-aqt') (needs git), to download Qt" }
+    }
+    if ($Target -eq 'android') {
+        $plan += "  Android SDK, NDK:   missing packages into $AndroidSdkRoot   (ANDROID_SDK_ROOT)"
+        $plan += "  JDK ${KlamsyJdkMajor}, android_openssl: when missing (winget; git clone)"
+    }
+    return $plan
+}
 
 function Write-Step([int]$Number, [string]$Text) {
     Write-Host ''
@@ -67,13 +109,12 @@ Write-Step 2 'Installing what is missing'
 if ($toolchainOk -and $packOk) {
     Write-Host 'Nothing to install.'
 } else {
-    Write-Host 'This step would write to:'
+    if (-not $toolchainOk -and (Get-KlamsyClTarget) -ne 'x64') {
+        Stop-At 2 'no x64 MSVC compiler on PATH' 'Open "x64 Native Tools Command Prompt for VS 2022" (or run Enter-VsDevShell with -Arch amd64), then run this script again. This script cannot install Visual Studio for you.'
+    }
+    Write-Host 'This step would install:'
     if (-not $toolchainOk) {
-        Write-Host "  Qt:                 $QtRoot   (QT_ROOT)"
-        if ($Target -eq 'android') {
-            Write-Host "  Android SDK, NDK:   $AndroidSdkRoot   (ANDROID_SDK_ROOT)"
-        }
-        Write-Host '  Tools such as CMake through winget, when they are missing.'
+        Get-InstallPlan | ForEach-Object { Write-Host $_ }
     }
     if (-not $packOk) {
         Write-Host "  Model pack:         $PackDir"
@@ -96,8 +137,11 @@ if ($toolchainOk -and $packOk) {
         Write-Host "Building the COCO demo pack into $PackDir (venv: $Venv) ..."
         $venvPython = Join-Path $Venv 'Scripts\python.exe'
         if (-not (Test-Path $venvPython)) {
-            & py -3 -m venv $Venv
-            if ($LASTEXITCODE -ne 0) { Stop-At 2 'could not create the Python venv' 'Install Python 3.10 or newer (winget install Python.Python.3.12).' }
+            # PyTorch for the pack has no wheels for the newest Python, so use $KlamsyPackPython.
+            $py = Get-KlamsyPackPython
+            if (-not $py) { Stop-At 2 "Python $KlamsyPackPython not found" "Install it (winget install Python.Python.$KlamsyPackPython) and run this script again." }
+            & $py[0] $py[1] -m venv $Venv
+            if ($LASTEXITCODE -ne 0) { Stop-At 2 'could not create the Python venv' "See the output above; the venv needs Python $KlamsyPackPython." }
         }
         & $venvPython -m pip install -q --upgrade pip
         & $venvPython -m pip install -q -r (Join-Path $RepoRoot 'packs\coco-demo\requirements.txt')
