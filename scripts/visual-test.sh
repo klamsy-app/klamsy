@@ -67,7 +67,7 @@ while [[ $# -gt 0 ]]; do
   esac
 done
 
-QT_PREFIX=${CMAKE_PREFIX_PATH:-$HOME/Qt/6.7.3/macos}
+QT_PREFIX=${CMAKE_PREFIX_PATH:-$HOME/Qt/6.12.1/macos}
 SDK=${CMAKE_OSX_SYSROOT:-/Library/Developer/CommandLineTools/SDKs/MacOSX15.4.sdk}
 REPORT_DIR="$ROOT/$BUILD_DIR/visual-report"
 

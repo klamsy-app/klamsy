@@ -6,14 +6,14 @@ Short guidance for coding agents on this Qt 6 (QML + C++) app. How-to detail liv
 ## What this is
 
 On-device (or cloud-pack) object recognition in photos, box correction, YOLO + COCO export.
-Android is verified end to end (Qt 6.7.3, NDK r26, JDK 17). Windows / macOS desktop work; Linux
+Android builds use Qt 6.12.1, NDK r30, JDK 21 and API 28+ (verified on a phone with Qt 6.7.3; recheck on a device after the Qt 6.12 move). Desktop builds take Qt 6.8 or newer. Windows / macOS desktop work; Linux
 desktop builds and runs from the build directory. Default brand: Klamsy (`org.klamsy.app`). Other brands use
 `-DBRAND_DIR=brand/<name>`.
 
 ## Build, test, install
 
 Do not ask the human for toolchain paths — use the scripts (they detect `$HOME/Qt`,
-`ANDROID_SDK_ROOT` / Homebrew commandlinetools, JDK 17, and KDAB `android_openssl`).
+`ANDROID_SDK_ROOT` / Homebrew commandlinetools, JDK 21, and KDAB `android_openssl`).
 
 ```sh
 scripts/setup-and-build.sh desktop   # check, install after one confirmation, pack, build

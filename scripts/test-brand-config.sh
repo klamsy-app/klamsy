@@ -10,7 +10,7 @@ ROOT=$(cd "$(dirname "$0")/.." && pwd)
 TMP=$(mktemp -d)
 trap 'rm -rf "$TMP"' EXIT
 
-QT_PREFIX=${QT_PREFIX:-$HOME/Qt/6.7.3/macos}
+QT_PREFIX=${QT_PREFIX:-$HOME/Qt/6.12.1/macos}
 # Prefer an explicit ONNXRUNTIME_ROOT; otherwise reuse a desktop build's unpack, or
 # leave empty so CMake downloads NuGet the same way build-desktop does.
 if [[ -z ${ONNXRUNTIME_ROOT:-} ]]; then
@@ -660,11 +660,11 @@ assert_android_icons_required() {
     local ndk_toolchain=
     if [[ -n ${ANDROID_NDK:-} && -f ${ANDROID_NDK}/build/cmake/android.toolchain.cmake ]]; then
         ndk_toolchain=${ANDROID_NDK}/build/cmake/android.toolchain.cmake
-    elif [[ -f /opt/homebrew/share/android-commandlinetools/ndk/26.1.10909125/build/cmake/android.toolchain.cmake ]]; then
-        ndk_toolchain=/opt/homebrew/share/android-commandlinetools/ndk/26.1.10909125/build/cmake/android.toolchain.cmake
+    elif [[ -f /opt/homebrew/share/android-commandlinetools/ndk/30.0.16248370/build/cmake/android.toolchain.cmake ]]; then
+        ndk_toolchain=/opt/homebrew/share/android-commandlinetools/ndk/30.0.16248370/build/cmake/android.toolchain.cmake
     fi
     if [[ -z $ndk_toolchain ]]; then
-        echo "SKIP: Android NDK toolchain not found (set ANDROID_NDK or install ndk/26.1.10909125)"
+        echo "SKIP: Android NDK toolchain not found (set ANDROID_NDK or install ndk/30.0.16248370)"
         # Soft skip locally (rc 2 → not PASS); CI must fail — same as the no-cloud check.
         if [[ -n ${CI:-}${GITHUB_ACTIONS:-}${GITLAB_CI:-} ]]; then
             return 1

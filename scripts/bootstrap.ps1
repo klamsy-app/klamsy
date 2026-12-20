@@ -6,6 +6,10 @@
 #
 # Env (optional):
 #   QT_ROOT, ANDROID_SDK_ROOT, ANDROID_OPENSSL_DIR, JAVA_HOME, CMAKE_PREFIX_PATH, QT_ANDROID_PATH
+#
+# Desktop takes any Qt 6.5 or newer (MSVC x64 kit) from CMAKE_PREFIX_PATH, QT_ROOT,
+# %USERPROFILE%\Qt or C:\Qt. Android needs exactly the Qt version in scripts\lib\toolchain.ps1,
+# for both the desktop (host) and the Android kit.
 
 [CmdletBinding()]
 param(
@@ -16,19 +20,29 @@ param(
 
 $ErrorActionPreference = 'Stop'
 
-$QtVersion = '6.7.3'
-$CMakeMin = '3.18'
-$JdkMajor = 17
-$AndroidTargetApi = 36
-$AndroidMinApi = 24
-$AndroidBuildTools = '36.0.0'
-$AndroidNdk = '26.1.10909125'
-$OnnxVersion = '1.16.3'
-$AqtModules = @('qtmultimedia', 'qtsvg')
+. (Join-Path $PSScriptRoot 'lib\toolchain.ps1')
+$QtVersion = $KlamsyQtVersion
+$CMakeMin = $KlamsyCMakeMin
+$JdkMajor = $KlamsyJdkMajor
+$AndroidTargetApi = $KlamsyAndroidTargetApi
+$AndroidMinApi = $KlamsyAndroidMinApi
+$AndroidBuildTools = $KlamsyAndroidBuildTools
+$AndroidNdk = $KlamsyAndroidNdk
+$OnnxVersion = $KlamsyOnnxVersion
+$AqtModules = $KlamsyAqtModules
+$QtArch = $KlamsyQtDesktopArch
 $QtComponents = 'Quick Xml Multimedia Sql Core Concurrent Network LinguistTools Svg QuickShapesPrivate'
 
 $QtRoot = if ($env:QT_ROOT) { $env:QT_ROOT } else { Join-Path $HOME 'Qt' }
-$AndroidSdkRoot = if ($env:ANDROID_SDK_ROOT) { $env:ANDROID_SDK_ROOT } elseif ($env:ANDROID_HOME) { $env:ANDROID_HOME } else { Join-Path $HOME 'Android\Sdk' }
+# Android SDK: ANDROID_SDK_ROOT, ANDROID_HOME, then Android Studio's default (%LOCALAPPDATA%\Android\Sdk)
+# and %USERPROFILE%\Android\Sdk; a new one goes into the first of those two.
+$AndroidSdkCandidates = @()
+if ($env:LOCALAPPDATA) { $AndroidSdkCandidates += (Join-Path $env:LOCALAPPDATA 'Android\Sdk') }
+$AndroidSdkCandidates += (Join-Path $HOME 'Android\Sdk')
+$AndroidSdkRoot = if ($env:ANDROID_SDK_ROOT) { $env:ANDROID_SDK_ROOT } elseif ($env:ANDROID_HOME) { $env:ANDROID_HOME } else {
+    $found = $AndroidSdkCandidates | Where-Object { Test-Path $_ } | Select-Object -First 1
+    if ($found) { $found } else { $AndroidSdkCandidates[0] }
+}
 $AndroidOpensslDir = if ($env:ANDROID_OPENSSL_DIR) { $env:ANDROID_OPENSSL_DIR } else { Join-Path $HOME 'android_openssl' }
 
 $script:Pass = 0
@@ -57,24 +71,6 @@ function Test-VersionAtLeast([string]$Have, [string]$Need) {
     }
 }
 
-function Get-QtDesktopPrefix {
-    if ($env:CMAKE_PREFIX_PATH -and (Test-Path (Join-Path $env:CMAKE_PREFIX_PATH 'lib\cmake\Qt6\Qt6Config.cmake'))) {
-        return $env:CMAKE_PREFIX_PATH
-    }
-    $candidate = Join-Path $QtRoot "$QtVersion\msvc2019_64"
-    if (Test-Path (Join-Path $candidate 'lib\cmake\Qt6\Qt6Config.cmake')) { return $candidate }
-    return $null
-}
-
-function Get-QtAndroidPrefix {
-    if ($env:QT_ANDROID_PATH -and (Test-Path (Join-Path $env:QT_ANDROID_PATH 'lib\cmake\Qt6\Qt6Config.cmake'))) {
-        return $env:QT_ANDROID_PATH
-    }
-    $candidate = Join-Path $QtRoot "$QtVersion\android_arm64_v8a"
-    if (Test-Path (Join-Path $candidate 'lib\cmake\Qt6\Qt6Config.cmake')) { return $candidate }
-    return $null
-}
-
 function Test-QtComponents([string]$Prefix) {
     $missing = @()
     foreach ($c in @('Quick', 'Xml', 'Multimedia', 'Sql', 'Core', 'Concurrent', 'Network', 'LinguistTools', 'Svg')) {
@@ -87,17 +83,26 @@ function Test-QtComponents([string]$Prefix) {
     return $missing
 }
 
+# aqtinstall in its own venv (<repo>\.venv-aqt), from $KlamsyAqtSource (the same as CI).
+$AqtVenv = Join-Path (Resolve-Path (Join-Path $PSScriptRoot '..')) '.venv-aqt'
 function Ensure-Aqt {
-    if (Get-Command aqt -ErrorAction SilentlyContinue) { return 'aqt' }
-    try {
-        python -c 'import aqt' 2>$null
-        if ($LASTEXITCODE -eq 0) { return 'python -m aqt' }
-    } catch { }
+    $aqtExe = Join-Path $AqtVenv 'Scripts\aqt.exe'
+    if (Test-Path $aqtExe) { return "& `"$aqtExe`"" }
     if (-not $Install) { return $null }
-    Write-Host 'Installing aqtinstall (user pip)…'
-    python -m pip install --user -q aqtinstall
-    if (Get-Command aqt -ErrorAction SilentlyContinue) { return 'aqt' }
-    return 'python -m aqt'
+    $py = Get-KlamsyPackPython
+    if (-not $py) {
+        Write-Host "  Python $KlamsyPackPython is needed to download Qt (winget install Python.Python.$KlamsyPackPython)"
+        return $null
+    }
+    Write-Host "Installing aqtinstall into $AqtVenv …"
+    & $py[0] $py[1] -m venv $AqtVenv
+    if ($LASTEXITCODE -ne 0) { return $null }
+    & (Join-Path $AqtVenv 'Scripts\python.exe') -m pip install -q $KlamsyAqtSource
+    if ($LASTEXITCODE -ne 0 -or -not (Test-Path $aqtExe)) {
+        Write-Host "  Could not install aqtinstall from $KlamsyAqtSource (needs git on PATH)"
+        return $null
+    }
+    return "& `"$aqtExe`""
 }
 
 Write-Host 'Klamsy toolchain check (Windows)'
@@ -133,49 +138,51 @@ if (Get-Command ninja -ErrorAction SilentlyContinue) {
     if ($Install) { winget install -e --id Ninja-build.Ninja }
 }
 
-# MSVC is the supported Windows toolchain for this project (see CI win64_msvc2019_64).
-$cl = Get-Command cl -ErrorAction SilentlyContinue
-if ($cl) {
-    Write-Ok 'MSVC C++ compiler (cl) on PATH'
+# MSVC x64 is the supported Windows toolchain for this project (Qt's msvc*_64 kits, CI).
+$clTarget = Get-KlamsyClTarget
+if ($clTarget -eq 'x64') {
+    Write-Ok 'MSVC C++ compiler (cl, x64) on PATH'
+} elseif ($clTarget) {
+    Write-Miss "MSVC C++ compiler on PATH builds for $clTarget, not x64" 'Open "x64 Native Tools Command Prompt for VS 2022", or in PowerShell run: Enter-VsDevShell -Arch amd64 -HostArch amd64 (or Launch-VsDevShell.ps1 -Arch amd64)'
 } else {
-    Write-Miss 'MSVC C++ compiler (cl)' 'Install Visual Studio 2022 Build Tools with Desktop C++ workload, then open a VS developer shell'
+    Write-Miss 'MSVC C++ compiler (cl)' 'Install Visual Studio 2022 Build Tools with the Desktop C++ workload, then open "x64 Native Tools Command Prompt for VS 2022"'
 }
 
-$qtDesktop = Get-QtDesktopPrefix
+$qtDesktop = Find-KlamsyQtDesktop
 if ($qtDesktop) {
     $missing = Test-QtComponents $qtDesktop
     if ($missing.Count -eq 0) {
-        Write-Ok "Qt $QtVersion desktop at $qtDesktop"
+        Write-Ok "Qt $(Get-KlamsyQtVersion $qtDesktop) desktop at $qtDesktop (need >= $KlamsyQtDesktopMin)"
         Write-Ok "Qt modules: $QtComponents"
     } else {
-        Write-Miss "Qt desktop missing modules: $($missing -join ' ')" "aqt install-qt windows desktop $QtVersion win64_msvc2019_64 -O `"$QtRoot`" -m $($AqtModules -join ' ')"
+        Write-Miss "Qt desktop missing modules: $($missing -join ' ')" "aqt install-qt windows desktop $QtVersion $QtArch -O `"$QtRoot`" -m $($AqtModules -join ' ')"
         if ($Install) {
             $aqt = Ensure-Aqt
             if ($aqt) {
-                Invoke-Expression "$aqt install-qt windows desktop $QtVersion win64_msvc2019_64 -O `"$QtRoot`" -m $($AqtModules -join ' ')"
+                Invoke-Expression "$aqt install-qt windows desktop $QtVersion $QtArch -O `"$QtRoot`" -m $($AqtModules -join ' ')"
             }
         }
     }
 } else {
-    Write-Miss "Qt $QtVersion desktop (msvc2019_64)" "Install: pip install aqtinstall; aqt install-qt windows desktop $QtVersion win64_msvc2019_64 -O `"$QtRoot`" -m $($AqtModules -join ' ')"
+    Write-Miss "Qt $KlamsyQtDesktopMin or newer, desktop MSVC x64 (looked in CMAKE_PREFIX_PATH, QT_HOST_PATH, $((Get-KlamsyQtRoots) -join ', '))" "Install: pip install aqtinstall; aqt install-qt windows desktop $QtVersion $QtArch -O `"$QtRoot`" -m $($AqtModules -join ' ')"
     if ($Install -and ($Scope -eq 'all' -or $Scope -eq 'desktop' -or $Scope -eq 'android')) {
         $aqt = Ensure-Aqt
         if ($aqt) {
-            Invoke-Expression "$aqt install-qt windows desktop $QtVersion win64_msvc2019_64 -O `"$QtRoot`" -m $($AqtModules -join ' ')"
+            Invoke-Expression "$aqt install-qt windows desktop $QtVersion $QtArch -O `"$QtRoot`" -m $($AqtModules -join ' ')"
         }
     }
 }
 
 Write-Ok "ONNX Runtime $OnnxVersion (desktop: CMake downloads NuGet Microsoft.ML.OnnxRuntime into build-*/_deps/; Android: android\libs\onnxruntime-android-$OnnxVersion.aar)"
 
-if (Get-Command python -ErrorAction SilentlyContinue) {
-    Write-Ok "Python $(python --version 2>&1) (needed for aqt -Install, visual suite, coco-demo pack)"
+if (Get-KlamsyPackPython) {
+    Write-Ok "Python $KlamsyPackPython (py -$KlamsyPackPython; for aqtinstall and the coco-demo model pack)"
 } else {
     if ($Install) {
-        Write-Miss 'Python' 'Install: winget install Python.Python.3.12'
-        winget install -e --id Python.Python.3.12
+        Write-Miss "Python $KlamsyPackPython" "Install: winget install Python.Python.$KlamsyPackPython"
+        winget install -e --id "Python.Python.$KlamsyPackPython"
     } else {
-        Write-WarnMsg 'Python not on PATH (needed for aqtinstall, visual-test, coco-demo)'
+        Write-WarnMsg "Python $KlamsyPackPython not found by the py launcher (the model pack's PyTorch has no wheels for newer Python yet). Install: winget install Python.Python.$KlamsyPackPython"
     }
 }
 
@@ -187,9 +194,9 @@ if ($needAndroid) {
     $javaHome = $env:JAVA_HOME
     if (-not $javaHome) {
         $candidates = @(
-            'C:\Program Files\Eclipse Adoptium\jdk-17*',
-            'C:\Program Files\Microsoft\jdk-17*',
-            'C:\Program Files\Java\jdk-17*'
+            "C:\Program Files\Eclipse Adoptium\jdk-$JdkMajor*",
+            "C:\Program Files\Microsoft\jdk-$JdkMajor*",
+            "C:\Program Files\Java\jdk-$JdkMajor*"
         )
         foreach ($pattern in $candidates) {
             $hit = Get-Item $pattern -ErrorAction SilentlyContinue | Select-Object -First 1
@@ -200,21 +207,24 @@ if ($needAndroid) {
         $env:JAVA_HOME = $javaHome
         $env:PATH = "$(Join-Path $javaHome 'bin');$env:PATH"
         $verLine = & "$javaHome\bin\java.exe" -version 2>&1 | Select-Object -First 1
-        if ("$verLine" -match '"17') {
-            Write-Ok "JDK 17 (JAVA_HOME=$javaHome)"
+        if ("$verLine" -match "`"$JdkMajor") {
+            Write-Ok "JDK $JdkMajor (JAVA_HOME=$javaHome)"
         } else {
-            Write-Miss "JDK at $javaHome is not 17" 'Install: winget install EclipseAdoptium.Temurin.17.JDK'
+            Write-Miss "JDK at $javaHome is not $JdkMajor" "Install: winget install EclipseAdoptium.Temurin.$JdkMajor.JDK, then set JAVA_HOME to it"
         }
     } else {
-        Write-Miss "JDK $JdkMajor" 'Install: winget install EclipseAdoptium.Temurin.17.JDK'
-        if ($Install) { winget install -e --id EclipseAdoptium.Temurin.17.JDK }
+        Write-Miss "JDK $JdkMajor" "Install: winget install EclipseAdoptium.Temurin.$JdkMajor.JDK"
+        if ($Install) { winget install -e --id "EclipseAdoptium.Temurin.$JdkMajor.JDK" }
     }
 
     if (Test-Path $AndroidSdkRoot) {
         Write-Ok "Android SDK root $AndroidSdkRoot"
     } else {
-        Write-Miss "Android SDK root $AndroidSdkRoot" 'Set ANDROID_SDK_ROOT; install command-line tools from https://developer.android.com/studio#command-line-tools-only'
-        if ($Install) { New-Item -ItemType Directory -Force -Path $AndroidSdkRoot | Out-Null }
+        Write-Miss "Android SDK: none found (looked in ANDROID_SDK_ROOT, ANDROID_HOME, $($AndroidSdkCandidates -join ', '))" 'If you have one elsewhere: $env:ANDROID_SDK_ROOT = "D:\path\to\sdk", then run this again. Otherwise install the command-line tools: https://developer.android.com/studio#command-line-tools-only'
+        if ($Install) {
+            Write-Host "  A new Android SDK goes into $AndroidSdkRoot (set ANDROID_SDK_ROOT first for another folder)"
+            New-Item -ItemType Directory -Force -Path $AndroidSdkRoot | Out-Null
+        }
     }
 
     $platform = Join-Path $AndroidSdkRoot "platforms\android-$AndroidTargetApi"
@@ -233,7 +243,7 @@ if ($needAndroid) {
 
     $ndk = if ($env:ANDROID_NDK) { $env:ANDROID_NDK } else { Join-Path $AndroidSdkRoot "ndk\$AndroidNdk" }
     if (Test-Path (Join-Path $ndk 'build\cmake\android.toolchain.cmake')) {
-        Write-Ok "Android NDK $AndroidNdk at $ndk (Qt $QtVersion requires NDK r26)"
+        Write-Ok "Android NDK $AndroidNdk at $ndk (the NDK Qt $QtVersion is built with)"
     } else {
         Write-Miss "Android NDK $AndroidNdk" "sdkmanager `"ndk;$AndroidNdk`""
     }
@@ -262,15 +272,29 @@ if ($needAndroid) {
         }
     }
 
-    $qtAndroid = Get-QtAndroidPrefix
-    if ($qtAndroid) {
-        Write-Ok "Qt $QtVersion Android (android_arm64_v8a) at $qtAndroid"
+    # The host Qt of an Android build must be the same version as the Android Qt.
+    $qtHost = Find-KlamsyQtDesktop -Exact
+    if ($qtHost) {
+        Write-Ok "Qt $QtVersion desktop as the Android host Qt at $qtHost"
     } else {
-        Write-Miss "Qt $QtVersion Android (android_arm64_v8a)" "aqt install-qt windows android $QtVersion android_arm64_v8a -O `"$QtRoot`" -m $($AqtModules -join ' ')"
+        Write-Miss "Qt $QtVersion desktop (host Qt for Android; Android builds use exactly this version)" "aqt install-qt windows desktop $QtVersion $QtArch -O `"$QtRoot`" -m $($AqtModules -join ' ')"
         if ($Install) {
             $aqt = Ensure-Aqt
             if ($aqt) {
-                Invoke-Expression "$aqt install-qt windows android $QtVersion android_arm64_v8a -O `"$QtRoot`" -m $($AqtModules -join ' ')"
+                Invoke-Expression "$aqt install-qt windows desktop $QtVersion $QtArch -O `"$QtRoot`" -m $($AqtModules -join ' ')"
+            }
+        }
+    }
+
+    $qtAndroid = Find-KlamsyQtAndroid
+    if ($qtAndroid) {
+        Write-Ok "Qt $QtVersion Android (android_arm64_v8a) at $qtAndroid"
+    } else {
+        Write-Miss "Qt $QtVersion Android (android_arm64_v8a)" "aqt install-qt all_os android $QtVersion android_arm64_v8a -O `"$QtRoot`" -m $($AqtModules -join ' ')"
+        if ($Install) {
+            $aqt = Ensure-Aqt
+            if ($aqt) {
+                Invoke-Expression "$aqt install-qt all_os android $QtVersion android_arm64_v8a -O `"$QtRoot`" -m $($AqtModules -join ' ')"
             }
         }
     }

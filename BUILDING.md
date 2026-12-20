@@ -29,20 +29,22 @@ scripts/build.sh desktop          # or: scripts/build.sh android
 
 The desktop app is `build-desktop/bin/klamsy`. The repository has no model weights. On macOS
 and Linux, `bootstrap.sh --install` or `build.sh … --with-pack` builds the COCO demo pack
-(Python 3.10+, about 350 MB to download). Without a pack the scripts and CMake warn, and the app
+(Python 3.10 to 3.13, 3.12 recommended; about 350 MB to download). Without a pack the scripts and CMake warn, and the app
 works except recognition until you [add one](#model-pack).
 
 ## Platforms
 
 | Build for | Build on | Checked with | Go to |
 |---|---|---|---|
-| Android | macOS, Linux, Windows | Qt 6.7.3, Galaxy A53 (Android 16) | [Android](#android) |
-| Windows | Windows | MSVC, Qt 6.7.3 | [Windows](#windows) |
-| macOS | macOS | Apple silicon, Qt 6.7.3 | [macOS](#macos) |
-| Linux | Linux | Debian 13, Qt 6.8.2 | [Linux](#linux) |
+| Android | macOS, Linux, Windows | Qt 6.12.1 in CI; on a phone only with Qt 6.7.3 so far | [Android](#android) |
+| Windows | Windows | MSVC 2022 x64, Qt 6.12.1 in CI | [Windows](#windows) |
+| macOS | macOS | Apple silicon, Qt 6.12.1 in CI | [macOS](#macos) |
+| Linux | Linux | Ubuntu 22.04, Qt 6.12.1 and 6.8.3 in CI; Debian 13, Qt 6.8.2 | [Linux](#linux) |
 | iPhone, iPad | | not available yet | [iPhone and iPad](#iphone-and-ipad) |
 
-Every platform needs **Qt 6.5+**, **CMake 3.18+** (3.20 for the presets) and **Ninja**. Turn on
+Desktop builds need **Qt 6.8 or newer** (the previous LTS; any later Qt 6 works). Android and
+release builds use exactly **Qt 6.12.1**, the current LTS. Every platform needs **CMake 3.18+**
+(3.20 for the presets) and **Ninja**. Turn on
 the secret check before your first commit (needs [gitleaks](https://github.com/gitleaks/gitleaks)):
 
 ```sh
@@ -53,8 +55,8 @@ git config core.hooksPath .githooks
 
 ## Android
 
-**You need:** Qt 6.7.3 for Android and the desktop Qt of the same version, Android SDK (API 36)
-and NDK r26, JDK 17, and [android_openssl](https://github.com/KDAB/android_openssl) cloned to
+**You need:** Qt 6.12.1 for Android and the desktop Qt of the same version, Android SDK (API 36)
+and NDK r30 (30.0.16248370), JDK 21, and [android_openssl](https://github.com/KDAB/android_openssl) cloned to
 `~/android_openssl`. `scripts/bootstrap.sh --install` fetches what it can.
 
 ```sh
@@ -67,12 +69,12 @@ scripts/build.sh android --release  # unsigned release APK
 
 | Component | Required | Checked |
 |---|---|---|
-| Qt for Android | 6.5+ | 6.7.3 |
-| Desktop Qt (`QT_HOST_PATH`) | same as above | 6.7.3 |
+| Qt for Android | 6.12.1 (what the scripts and CI use) | 6.12.1 |
+| Desktop Qt (`QT_HOST_PATH`) | same as above | 6.12.1 |
 | CMake | 3.18+ (3.20 for presets) | 4.4.2 |
-| Android NDK | Qt 6.5 → r25b, Qt 6.6+ → r26 | 26.1.10909125 |
-| Android SDK | min API 24, target API 36 | build-tools 36.0.0 |
-| JDK | 11+ | 17 |
+| Android NDK | the one the Qt release names (Qt 6.12 → r30) | 30.0.16248370 |
+| Android SDK | min API 28 (Android 9, the oldest Qt 6.12 runs on), target API 36 | build-tools 36.0.0 |
+| JDK | 21 (Qt 6.12) | 21 |
 | ONNX Runtime | in the repository | 1.16.3 (`android/libs/`) |
 
 Qt modules: Quick, Xml, Multimedia, Sql, Core, Concurrent, Network, LinguistTools, Svg,
@@ -81,19 +83,20 @@ QuickShapesPrivate. Target API 36 is what
 2026-08-31.
 
 ```sh
-python3 -m pip install aqtinstall
-aqt install-qt mac desktop 6.7.3 clang_64 -O "$QT_ROOT" -m qtmultimedia qtsvg
-aqt install-qt mac android 6.7.3 android_arm64_v8a -O "$QT_ROOT" -m qtmultimedia qtsvg
-sdkmanager "platform-tools" "platforms;android-36" "build-tools;36.0.0" "ndk;26.1.10909125"
+# The aqtinstall 3.3.0 release cannot find Qt 6.11+ for Android or Windows; this main-branch commit can.
+python3 -m pip install "git+https://github.com/miurahr/aqtinstall.git@4c759852b1108cc801d8e24979136b895b5155d4"
+aqt install-qt mac desktop 6.12.1 clang_64 -O "$QT_ROOT" -m qtmultimedia
+aqt install-qt all_os android 6.12.1 android_arm64_v8a -O "$QT_ROOT" -m qtmultimedia
+sdkmanager "platform-tools" "platforms;android-36" "build-tools;36.0.0" "ndk;30.0.16248370"
 git clone https://github.com/KDAB/android_openssl.git "$HOME/android_openssl"
 ```
 
-On a Linux host the desktop Qt is `linux desktop 6.7.3 linux_gcc_64`; on Windows,
-`windows desktop 6.7.3 win64_msvc2019_64`. On macOS, JDK 17 from Homebrew:
+On a Linux host the desktop Qt is `linux desktop 6.12.1 linux_gcc_64`; on Windows,
+`windows desktop 6.12.1 win64_msvc2022_64`. On macOS, JDK 21 from Homebrew:
 
 ```sh
-brew install openjdk@17
-export JAVA_HOME="$(brew --prefix openjdk@17)/libexec/openjdk.jdk/Contents/Home"
+brew install openjdk@21
+export JAVA_HOME="$(brew --prefix openjdk@21)/libexec/openjdk.jdk/Contents/Home"
 export PATH="$JAVA_HOME/bin:$PATH"
 ```
 
@@ -103,15 +106,15 @@ export PATH="$JAVA_HOME/bin:$PATH"
 <summary>Build by hand with CMake</summary>
 
 ```sh
-QT_HOST_PATH=${QT_HOST_PATH:-$HOME/Qt/6.7.3/macos}          # gcc_64 on Linux, msvc2019_64 on Windows
-QT_ANDROID_PATH=${QT_ANDROID_PATH:-$HOME/Qt/6.7.3/android_arm64_v8a}
+QT_HOST_PATH=${QT_HOST_PATH:-$HOME/Qt/6.12.1/macos}          # gcc_64 on Linux, msvc2022_64 on Windows
+QT_ANDROID_PATH=${QT_ANDROID_PATH:-$HOME/Qt/6.12.1/android_arm64_v8a}
 SDK_PATH=${ANDROID_SDK_ROOT:-${ANDROID_HOME:?set ANDROID_SDK_ROOT}}
-NDK_PATH=${ANDROID_NDK:-$SDK_PATH/ndk/26.1.10909125}
+NDK_PATH=${ANDROID_NDK:-$SDK_PATH/ndk/30.0.16248370}
 ANDROID_OPENSSL_DIR=${ANDROID_OPENSSL_DIR:-$HOME/android_openssl}
 
 cmake -B build-android -S . \
     -DCMAKE_TOOLCHAIN_FILE=$NDK_PATH/build/cmake/android.toolchain.cmake \
-    -DANDROID_PLATFORM=android-24 \
+    -DANDROID_PLATFORM=android-28 \
     -DANDROID_ABI=arm64-v8a \
     -DANDROID_SDK_ROOT=$SDK_PATH \
     -DCMAKE_PREFIX_PATH=$QT_ANDROID_PATH \
@@ -164,7 +167,7 @@ adb install -r build-android/android-build/build/outputs/apk/debug/android-build
 
 | Symptom | Fix |
 |---|---|
-| `Unable to locate a Java Runtime` | Put JDK 17 on `PATH` and `JAVA_HOME` in this shell. |
+| `Unable to locate a Java Runtime` | Put JDK 21 on `PATH` and `JAVA_HOME` in this shell. |
 | `ANDROID_OPENSSL_DIR is not set` | Pass `-DANDROID_OPENSSL_DIR=...` to cmake. |
 | `Could not find a configuration file for package "Qt6"` | `CMAKE_PREFIX_PATH` must be the *Android* Qt, with `-DCMAKE_FIND_ROOT_PATH_MODE_PACKAGE=BOTH`. |
 | `Could not locate Android SDK build tools` | Pass `-DANDROID_SDK_ROOT=<Android SDK>` to cmake. |
@@ -180,7 +183,11 @@ adb install -r build-android/android-build/build/outputs/apk/debug/android-build
 ## Windows
 
 **You need:** Visual Studio 2022 Build Tools ("Desktop development with C++"), CMake, Ninja and
-Qt 6.7.3 `msvc2019_64`. Use an "x64 Native Tools" or VS Developer PowerShell.
+an MSVC x64 Qt 6.8 or newer (`msvc2022_64`; the scripts also look in `C:\Qt`). Use the
+"x64 Native Tools Command Prompt for VS 2022", or in PowerShell
+`Enter-VsDevShell -Arch amd64 -HostArch amd64`: a plain "Developer PowerShell" often puts the
+32-bit compiler first, which the scripts reject. The model pack needs Python 3.12
+(`winget install Python.Python.3.12`); PyTorch has no wheels for newer Python yet.
 
 ```powershell
 .\scripts\build.ps1 desktop          # add -Release for a release build
@@ -192,12 +199,19 @@ their zip from the "Windows zip" job in [build.yml](.github/workflows/build.yml)
 
 ## macOS
 
-**You need:** Xcode Command Line Tools, `brew install cmake ninja`, and Qt 6.7.3 `clang_64`.
+**You need:** Xcode Command Line Tools, `brew install cmake ninja`, and Qt 6.8 or newer
+(`clang_64` / `macos`).
 
 ```sh
 scripts/build.sh desktop             # add --release for a release build
 build-desktop/bin/klamsy
 ```
+
+macOS asks for camera access only for an app bundle, so `build-desktop/bin/klamsy` started from
+a terminal gets no camera ("Access to camera not granted"); everything else works. For the
+camera, build with the model pack (`--with-pack`), then make the `.app` with
+`scripts/package-macos.sh --build-dir build-desktop --keep-work` and open the `Klamsy.app` it
+leaves, or open the `.dmg`.
 
 <details>
 <summary><code>'cstddef' file not found</code></summary>
@@ -207,7 +221,7 @@ The Command Line Tools SDK lacks the C++ headers. `scripts/build.sh` fixes this 
 ```sh
 SDK=${CMAKE_OSX_SYSROOT:-/Library/Developer/CommandLineTools/SDKs/MacOSX15.4.sdk}
 cmake -B build-desktop -S . \
-    -DCMAKE_PREFIX_PATH=$HOME/Qt/6.7.3/macos \
+    -DCMAKE_PREFIX_PATH=$HOME/Qt/6.12.1/macos \
     -DCMAKE_OSX_SYSROOT=$SDK \
     -DCMAKE_CXX_FLAGS="-nostdinc++ -isystem $SDK/usr/include/c++/v1"
 ```
@@ -218,7 +232,9 @@ cmake -B build-desktop -S . \
 
 ## Linux
 
-**You need:** a C++17 compiler, CMake, Ninja and Qt 6.5+. The distribution's Qt works.
+**You need:** a C++17 compiler, CMake, Ninja and Qt 6.8 or newer. The distribution's Qt works
+when it is 6.8+ (Debian 13 has 6.8.2); where it is older, as on Ubuntu 24.04,
+`scripts/bootstrap.sh --install` downloads Qt 6.12.1 instead.
 
 <details>
 <summary>Packages for Debian 13</summary>
