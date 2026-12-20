@@ -186,9 +186,34 @@ find_sdkmanager() {
     echo ""
 }
 
+# Say once where Android SDK packages go, and how to choose another folder, before downloading.
+SDK_TARGET_SHOWN=0
+show_android_sdk_target() {
+    local sdk=$1
+    [[ $SDK_TARGET_SHOWN -eq 1 ]] && return 0
+    SDK_TARGET_SHOWN=1
+    if [[ -n $(klamsy_find_android_sdk) ]]; then
+        echo "Android SDK packages go into the existing SDK at $sdk"
+    else
+        echo "No Android SDK found, so a new one goes into $sdk"
+    fi
+    echo "  (for another folder: export ANDROID_SDK_ROOT=/path/to/sdk, then run this again)"
+}
+
+# Installs all the SDK packages in one sdkmanager run; later calls in the same run do nothing.
+SDK_INSTALL_TRIED=0
 install_android_sdk_packages() {
     local sdk sm
+    [[ $SDK_INSTALL_TRIED -eq 1 ]] && return 0
+    SDK_INSTALL_TRIED=1
     sdk=$(klamsy_default_android_sdk_root)
+    show_android_sdk_target "$sdk"
+    if [[ -d $sdk && ! -w $sdk ]]; then
+        echo "error: $sdk is not writable by $(id -un), so packages cannot be installed there." >&2
+        echo "  Install them with that SDK's own sdkmanager as its owner (for example with sudo)," >&2
+        echo "  or set ANDROID_SDK_ROOT to a folder you own and run this again." >&2
+        return 1
+    fi
     mkdir -p "$sdk"
     sm=$(find_sdkmanager)
     if [[ -z $sm ]]; then
@@ -381,9 +406,6 @@ if [[ $need_android -eq 1 ]]; then
         printf '         %s\n' \
             "Otherwise install the command-line tools: https://developer.android.com/studio#command-line-tools-only" \
             "  ($(klamsy_host_os | sed 's/macos/brew install --cask android-commandlinetools/; s/linux/or on Debian and Ubuntu: sudo apt install google-android-cmdline-tools-*/; s/windows/see bootstrap.ps1/; s/unknown/see BUILDING.md/'))"
-        if [[ $DO_INSTALL -eq 1 ]]; then
-            mkdir -p "$sdk"
-        fi
     fi
 
     if [[ -d $sdk/platforms/android-$KLAMSY_ANDROID_TARGET_API ]]; then
