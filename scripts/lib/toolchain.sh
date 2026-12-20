@@ -325,3 +325,73 @@ klamsy_export_toolchain_env() {
         export PATH=$JAVA_HOME/bin:$PATH
     fi
 }
+
+# Model pack directory of a brand. Relative BRAND_DIR values are relative to the repo root.
+klamsy_brand_pack_dir() {
+    local brand=${1:-brand/klamsy}
+    case $brand in
+        /*) echo "$brand/packs" ;;
+        *) echo "$(klamsy_repo_root)/$brand/packs" ;;
+    esac
+}
+
+klamsy_brand_has_pack() {
+    [[ -f $(klamsy_brand_pack_dir "${1:-}")/manifest.json ]]
+}
+
+# Commands that build the COCO demo pack into a brand, for hints.
+klamsy_pack_commands() {
+    local brand=${1:-brand/klamsy}
+    echo "python3 -m venv .venv-coco && source .venv-coco/bin/activate"
+    echo "pip install -r packs/coco-demo/requirements.txt"
+    echo "python packs/coco-demo/make_pack.py $brand/packs --force"
+}
+
+klamsy_print_no_pack_warning() {
+    local brand=${1:-brand/klamsy}
+    cat >&2 <<WARN
+
+WARNING: no model pack in $brand/packs (manifest.json not found).
+         The app will build and run, but recognition finds nothing until a pack is added.
+         Build the COCO demo pack (80 everyday objects) with --with-pack, or by hand:
+WARN
+    klamsy_pack_commands "$brand" | sed 's/^/           /' >&2
+    echo >&2
+}
+
+# First Python 3.10+ on PATH (make_pack.py and its pinned dependencies need it).
+klamsy_find_pack_python() {
+    local c
+    for c in python3.12 python3.11 python3.10 python3; do
+        if command -v "$c" >/dev/null 2>&1 \
+                && "$c" -c 'import sys; sys.exit(0 if sys.version_info >= (3, 10) else 1)' 2>/dev/null; then
+            echo "$c"
+            return 0
+        fi
+    done
+    return 1
+}
+
+# Build the COCO demo pack into a brand's packs/ in a venv at <repo>/.venv-coco.
+# Downloads the checkpoint (about 350 MB) and the Python dependencies.
+klamsy_make_coco_pack() {
+    local brand=${1:-brand/klamsy}
+    local root venv py dest
+    root=$(klamsy_repo_root)
+    venv=$root/.venv-coco
+    dest=$(klamsy_brand_pack_dir "$brand")
+    py=$(klamsy_find_pack_python) || {
+        echo "error: building the model pack needs Python 3.10 or newer on PATH" >&2
+        return 1
+    }
+    echo "Building the COCO demo pack into $dest (venv: $venv) …"
+    if [[ ! -d $venv ]]; then
+        "$py" -m venv "$venv"
+    fi
+    local vpy=$venv/bin/python
+    [[ -x $vpy ]] || vpy=$venv/Scripts/python.exe
+    "$vpy" -m pip install -q --upgrade pip
+    "$vpy" -m pip install -q -r "$root/packs/coco-demo/requirements.txt"
+    # From the repo root: the checkpoint download lands there (ignored by git).
+    (cd "$root" && "$vpy" packs/coco-demo/make_pack.py "$dest" --force)
+}

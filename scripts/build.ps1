@@ -98,6 +98,20 @@ $UsePresets = (Test-Path (Join-Path $RepoRoot 'CMakePresets.json')) `
     -and (Test-CMakeReadsPresets)
 
 # A build directory configured for another brand cannot be reused (cmake/Brand.cmake)
+# The build packages the brand's packs/ folder only when it has manifest.json.
+function Write-NoPackWarning {
+    $packDir = if ([System.IO.Path]::IsPathRooted($BrandDir)) { Join-Path $BrandDir 'packs' } else { Join-Path $RepoRoot "$BrandDir\packs" }
+    if (Test-Path (Join-Path $packDir 'manifest.json')) { return }
+    Write-Warning @"
+no model pack in $BrandDir/packs (manifest.json not found).
+The app will build and run, but recognition finds nothing until a pack is added.
+Build the COCO demo pack (80 everyday objects) with Python 3.10+:
+  py -3.12 -m venv .venv-coco; .\.venv-coco\Scripts\Activate.ps1
+  pip install -r packs/coco-demo/requirements.txt
+  python packs/coco-demo/make_pack.py $BrandDir/packs --force
+"@
+}
+
 function Assert-BuildDirBrand([string]$Dir) {
     $cache = Join-Path $Dir 'CMakeCache.txt'
     if (-not (Test-Path $cache)) { return }
@@ -122,6 +136,7 @@ if ($Target -eq 'desktop') {
     $env:CMAKE_PREFIX_PATH = $QtDesktop
     $env:QT_HOST_PATH = $QtDesktop
 
+    Write-NoPackWarning
     Write-Host "Configuring desktop → $BuildDir (brand=$BrandDir, $BuildType)"
     Write-Host "  CMAKE_PREFIX_PATH=$QtDesktop"
 
@@ -182,6 +197,7 @@ $env:QT_HOST_PATH = $QtHost
 $env:QT_ANDROID_PATH = $QtAndroid
 $env:ANDROID_OPENSSL_DIR = $Openssl
 
+Write-NoPackWarning
 Write-Host "Configuring android → $BuildDir (brand=$BrandDir, $BuildType)"
 Write-Host "  QT_ANDROID_PATH=$QtAndroid"
 Write-Host "  QT_HOST_PATH=$QtHost"

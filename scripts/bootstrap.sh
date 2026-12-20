@@ -3,12 +3,14 @@
 #
 # Usage:
 #   scripts/bootstrap.sh            # report only; exit 1 if anything required is missing
-#   scripts/bootstrap.sh --install  # install missing pieces into QT_ROOT / ANDROID_SDK_ROOT
+#   scripts/bootstrap.sh --install  # install missing pieces into QT_ROOT / ANDROID_SDK_ROOT,
+#                                   # and build the COCO demo model pack when the brand has none
 #
 # Env (optional):
 #   QT_ROOT              default $HOME/Qt
 #   ANDROID_SDK_ROOT     default $HOME/Android/Sdk (or Homebrew commandlinetools if present)
 #   ANDROID_OPENSSL_DIR  default $HOME/android_openssl
+#   BRAND_DIR            default brand/klamsy (its packs/ holds the model pack)
 #   ANDROID_NDK / ANDROID_HOME / CMAKE_PREFIX_PATH / QT_HOST_PATH / QT_ANDROID_PATH / JAVA_HOME
 set -euo pipefail
 
@@ -24,7 +26,7 @@ while [[ $# -gt 0 ]]; do
         --desktop) SCOPE=desktop; shift ;;
         --android) SCOPE=android; shift ;;
         -h|--help)
-            sed -n '2,16p' "$0"
+            sed -n '2,14p' "$0"
             exit 0
             ;;
         *)
@@ -315,6 +317,20 @@ else
         bad "Python3 (required for --install via aqtinstall)" "Install: brew install python / sudo apt install python3"
     else
         warn "Python3 not on PATH (needed for aqtinstall, scripts/visual-test.sh, packs/coco-demo)"
+    fi
+fi
+
+# Model pack: optional for the build, needed for recognition.
+BRAND=${BRAND_DIR:-brand/klamsy}
+if klamsy_brand_has_pack "$BRAND"; then
+    ok "Model pack in $BRAND/packs"
+else
+    warn "No model pack in $BRAND/packs: the app builds, but recognition finds nothing"
+    if [[ $DO_INSTALL -eq 1 ]]; then
+        klamsy_make_coco_pack "$BRAND" || warn "Could not build the model pack; see the output above"
+    else
+        klamsy_pack_commands "$BRAND" | sed 's/^/         /'
+        echo "         or: scripts/build.sh desktop|android --with-pack"
     fi
 fi
 
