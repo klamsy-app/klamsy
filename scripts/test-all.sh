@@ -15,8 +15,8 @@ source "$ROOT/scripts/lib/toolchain.sh"
 klamsy_export_toolchain_env
 
 QT_DESKTOP=${CMAKE_PREFIX_PATH:-$(klamsy_detect_qt_desktop)}
-if [[ -z $QT_DESKTOP || ! -f $QT_DESKTOP/lib/cmake/Qt6/Qt6Config.cmake ]]; then
-    echo "error: Qt $KLAMSY_QT_VERSION desktop not found. Run scripts/bootstrap.sh" >&2
+if [[ -z $QT_DESKTOP ]] || ! klamsy_is_qt_prefix "$QT_DESKTOP"; then
+    echo "error: Qt $KLAMSY_QT_DESKTOP_MIN_VERSION or newer (desktop) not found. Run scripts/bootstrap.sh" >&2
     exit 1
 fi
 

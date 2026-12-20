@@ -86,38 +86,119 @@ klamsy_default_android_openssl_dir() {
     echo "${ANDROID_OPENSSL_DIR:-$HOME/android_openssl}"
 }
 
+# Lowest Qt the desktop app builds with (find_package in CMakeLists.txt). Android builds use
+# exactly KLAMSY_QT_VERSION: its host Qt must match the Android Qt, and Qt 6.7 pairs with NDK r26.
+KLAMSY_QT_DESKTOP_MIN_VERSION="${KLAMSY_QT_DESKTOP_MIN_VERSION:-6.5}"
+
+# Directory that holds Qt6/Qt6Config.cmake under a Qt prefix: lib/cmake for Qt's own
+# installers, lib/<multiarch>/cmake or lib64/cmake for distro packages.
+klamsy_qt_cmake_dir() {
+    local prefix=$1 d
+    for d in "$prefix/lib/cmake" "$prefix"/lib/*/cmake "$prefix/lib64/cmake"; do
+        if [[ -f $d/Qt6/Qt6Config.cmake ]]; then
+            echo "$d"
+            return 0
+        fi
+    done
+    return 1
+}
+
+klamsy_is_qt_prefix() {
+    klamsy_qt_cmake_dir "$1" >/dev/null
+}
+
+# Qt version of a prefix, from Qt6ConfigVersion.cmake.
+klamsy_qt_prefix_version() {
+    local dir
+    dir=$(klamsy_qt_cmake_dir "$1") || return 1
+    sed -n 's/^set(PACKAGE_VERSION "\([0-9.]*\)").*/\1/p' "$dir/Qt6/Qt6ConfigVersion.cmake" 2>/dev/null | head -1
+}
+
+# True when version $1 (major.minor[.patch]) is at least $2 (major.minor).
+klamsy_version_at_least() {
+    local maj=${1%%.*} rest=${1#*.} min need_maj=${2%%.*} need_min=${2#*.}
+    min=${rest%%.*}
+    need_min=${need_min%%.*}
+    [[ $maj =~ ^[0-9]+$ && $min =~ ^[0-9]+$ ]] || return 1
+    ((maj > need_maj || (maj == need_maj && min >= need_min)))
+}
+
+# Desktop Qt prefix. With "exact", only KLAMSY_QT_VERSION (the host Qt of an Android build);
+# otherwise any Qt 6 at or above KLAMSY_QT_DESKTOP_MIN_VERSION, in this order: CMAKE_PREFIX_PATH,
+# QT_HOST_PATH, KLAMSY_QT_VERSION under QT_ROOT, the newest other version under QT_ROOT, and a
+# system Qt found through qtpaths6 / qmake6 (distro packages).
 klamsy_detect_qt_desktop() {
-    local root ver dir
+    local mode=${1:-any}
+    local root dir cand v best="" best_v=""
     root=$(klamsy_default_qt_root)
-    ver=$KLAMSY_QT_VERSION
     dir=$(klamsy_qt_desktop_dir_name)
-    if [[ -n ${CMAKE_PREFIX_PATH:-} && -f ${CMAKE_PREFIX_PATH}/lib/cmake/Qt6/Qt6Config.cmake ]]; then
+
+    _klamsy_qt_ok() {
+        local prefix=$1 ver
+        klamsy_is_qt_prefix "$prefix" || return 1
+        ver=$(klamsy_qt_prefix_version "$prefix")
+        if [[ $mode == exact ]]; then
+            [[ $ver == "$KLAMSY_QT_VERSION" ]]
+        else
+            [[ ${ver%%.*} == 6 ]] && klamsy_version_at_least "$ver" "$KLAMSY_QT_DESKTOP_MIN_VERSION"
+        fi
+    }
+
+    if [[ -n ${CMAKE_PREFIX_PATH:-} ]] && _klamsy_qt_ok "$CMAKE_PREFIX_PATH"; then
         echo "$CMAKE_PREFIX_PATH"
         return
     fi
-    if [[ -n ${QT_HOST_PATH:-} && -f ${QT_HOST_PATH}/lib/cmake/Qt6/Qt6Config.cmake ]]; then
-        # On desktop builds QT_HOST_PATH is the desktop Qt.
-        if [[ $(klamsy_host_os) != macos && $(klamsy_host_os) != linux && $(klamsy_host_os) != windows ]]; then
-            :
-        fi
-        # Prefer explicit desktop path when it looks like desktop Qt (has qmake and not android_ prefix).
-        if [[ -x ${QT_HOST_PATH}/bin/qmake || -x ${QT_HOST_PATH}/bin/qmake.exe ]]; then
-            case ${QT_HOST_PATH} in
-                *android*) ;;
-                *) echo "$QT_HOST_PATH"; return ;;
-            esac
-        fi
+    # QT_HOST_PATH counts when it looks like a desktop Qt (has qmake, no android in the path).
+    if [[ -n ${QT_HOST_PATH:-} && ( -x ${QT_HOST_PATH}/bin/qmake || -x ${QT_HOST_PATH}/bin/qmake.exe ) ]]; then
+        case ${QT_HOST_PATH} in
+            *android*) ;;
+            *)
+                if _klamsy_qt_ok "$QT_HOST_PATH"; then
+                    echo "$QT_HOST_PATH"
+                    return
+                fi
+                ;;
+        esac
     fi
-    if [[ -f $root/$ver/$dir/lib/cmake/Qt6/Qt6Config.cmake ]]; then
-        echo "$root/$ver/$dir"
+    for cand in "$root/$KLAMSY_QT_VERSION/$dir" "$root/$KLAMSY_QT_VERSION/clang_64"; do
+        if _klamsy_qt_ok "$cand"; then
+            echo "$cand"
+            return
+        fi
+    done
+    [[ $mode == exact ]] && { echo ""; return; }
+
+    # Newest other Qt 6 under QT_ROOT (Qt online installer and aqt layout: <root>/<version>/<dir>).
+    for cand in "$root"/6.*/"$dir" "$root"/6.*/clang_64; do
+        [[ -d $cand ]] || continue
+        _klamsy_qt_ok "$cand" || continue
+        v=$(klamsy_qt_prefix_version "$cand")
+        if [[ -z $best_v ]] || klamsy_version_newer "$v" "$best_v"; then
+            best=$cand
+            best_v=$v
+        fi
+    done
+    if [[ -n $best ]]; then
+        echo "$best"
         return
     fi
-    # aqt on mac may still use clang_64 as the folder name on older layouts.
-    if [[ $(klamsy_host_os) == macos && -f $root/$ver/clang_64/lib/cmake/Qt6/Qt6Config.cmake ]]; then
-        echo "$root/$ver/clang_64"
-        return
-    fi
+
+    # System Qt (for example qt6-base-dev and friends on Debian or Ubuntu).
+    local tool prefix
+    for tool in qtpaths6 qtpaths qmake6; do
+        command -v "$tool" >/dev/null 2>&1 || continue
+        prefix=$("$tool" -query QT_INSTALL_PREFIX 2>/dev/null || "$tool" --query QT_INSTALL_PREFIX 2>/dev/null || true)
+        if [[ -n $prefix ]] && _klamsy_qt_ok "$prefix"; then
+            echo "$prefix"
+            return
+        fi
+    done
     echo ""
+}
+
+# True when version $1 is newer than $2 (dotted numbers).
+klamsy_version_newer() {
+    [[ $1 != "$2" && $(printf '%s\n%s\n' "$1" "$2" | sort -V | tail -1) == "$1" ]]
 }
 
 klamsy_detect_qt_android() {
@@ -157,14 +238,15 @@ klamsy_detect_ndk() {
 klamsy_qt_has_components() {
     local prefix=$1
     local missing=()
-    local c config
+    local c config cmake_dir
+    cmake_dir=$(klamsy_qt_cmake_dir "$prefix") || { printf 'Qt6'; return 1; }
     for c in Quick Xml Multimedia Sql Core Concurrent Network LinguistTools Svg; do
-        config=$prefix/lib/cmake/Qt6${c}/Qt6${c}Config.cmake
+        config=$cmake_dir/Qt6${c}/Qt6${c}Config.cmake
         if [[ ! -f $config ]]; then
             missing+=("$c")
         fi
     done
-    if [[ ! -d $prefix/lib/cmake/Qt6QuickShapesPrivate ]]; then
+    if [[ ! -d $cmake_dir/Qt6QuickShapesPrivate ]]; then
         missing+=("QuickShapesPrivate")
     fi
     if ((${#missing[@]})); then

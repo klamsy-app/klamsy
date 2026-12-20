@@ -288,7 +288,7 @@ qt_desktop=$(klamsy_detect_qt_desktop)
 if [[ -n $qt_desktop ]]; then
     missing=""
     if missing=$(klamsy_qt_has_components "$qt_desktop"); then
-        ok "Qt $KLAMSY_QT_VERSION desktop at $qt_desktop"
+        ok "Qt $(klamsy_qt_prefix_version "$qt_desktop") desktop at $qt_desktop (need >= $KLAMSY_QT_DESKTOP_MIN_VERSION)"
         ok "Qt modules: $KLAMSY_QT_COMPONENTS"
     else
         bad "Qt desktop at $qt_desktop missing modules: $missing" \
@@ -299,7 +299,7 @@ if [[ -n $qt_desktop ]]; then
     fi
 else
     host_aqt=$(klamsy_host_os | sed 's/macos/mac/')
-    bad "Qt $KLAMSY_QT_VERSION desktop ($(klamsy_qt_desktop_dir_name))" \
+    bad "Qt $KLAMSY_QT_DESKTOP_MIN_VERSION or newer, desktop (looked in CMAKE_PREFIX_PATH, \$QT_ROOT/6.*/$(klamsy_qt_desktop_dir_name), qtpaths6)" \
         "Install: python3 -m pip install aqtinstall && aqt install-qt $host_aqt desktop $KLAMSY_QT_VERSION $(klamsy_qt_desktop_arch) -O \"\$QT_ROOT\" -m $KLAMSY_QT_AQT_MODULES"
     if [[ $DO_INSTALL -eq 1 && $need_desktop -eq 1 ]]; then
         install_qt_desktop || true
@@ -409,6 +409,19 @@ if [[ $need_android -eq 1 ]]; then
             "Install: sdkmanager \"ndk;${KLAMSY_ANDROID_NDK}\""
         if [[ $DO_INSTALL -eq 1 ]]; then
             install_android_sdk_packages || true
+        fi
+    fi
+
+    # Android builds need a desktop (host) Qt of the same version as the Android Qt.
+    qt_host=$(klamsy_detect_qt_desktop exact)
+    if [[ -n $qt_host ]]; then
+        ok "Qt $KLAMSY_QT_VERSION desktop as the Android host Qt at $qt_host"
+    else
+        host_aqt=$(klamsy_host_os | sed 's/macos/mac/')
+        bad "Qt $KLAMSY_QT_VERSION desktop (host Qt for Android; Android builds use exactly this version, which pairs with NDK r26)" \
+            "Install: aqt install-qt $host_aqt desktop $KLAMSY_QT_VERSION $(klamsy_qt_desktop_arch) -O \"\$QT_ROOT\" -m $KLAMSY_QT_AQT_MODULES"
+        if [[ $DO_INSTALL -eq 1 ]]; then
+            install_qt_desktop || true
         fi
     fi
 

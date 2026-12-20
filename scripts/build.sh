@@ -129,15 +129,15 @@ if [[ $TARGET == desktop ]]; then
     BUILD_DIR=$ROOT/$DIR_PREFIX-desktop
     check_build_dir_brand "$BUILD_DIR"
     QT_DESKTOP=${CMAKE_PREFIX_PATH:-$(klamsy_detect_qt_desktop)}
-    [[ -n $QT_DESKTOP ]] || die "Qt $KLAMSY_QT_VERSION desktop not found. Run scripts/bootstrap.sh"
-    [[ -f $QT_DESKTOP/lib/cmake/Qt6/Qt6Config.cmake ]] || die "Not a Qt prefix: $QT_DESKTOP"
+    [[ -n $QT_DESKTOP ]] || die "Qt $KLAMSY_QT_DESKTOP_MIN_VERSION or newer (desktop) not found. Run scripts/bootstrap.sh"
+    klamsy_is_qt_prefix "$QT_DESKTOP" || die "Not a Qt prefix: $QT_DESKTOP"
     export CMAKE_PREFIX_PATH=$QT_DESKTOP
     export QT_HOST_PATH=$QT_DESKTOP
 
     ensure_pack
     PRESET=desktop${PRESET_SUFFIX}
     echo "Configuring desktop → $BUILD_DIR (brand=$BRAND_DIR, $BUILD_TYPE)"
-    echo "  CMAKE_PREFIX_PATH=$QT_DESKTOP"
+    echo "  CMAKE_PREFIX_PATH=$QT_DESKTOP (Qt $(klamsy_qt_prefix_version "$QT_DESKTOP"))"
 
     if [[ $use_presets -eq 1 ]]; then
         cmake -S "$ROOT" --preset "$PRESET" ${MAC_ARGS[@]+"${MAC_ARGS[@]}"}
@@ -171,14 +171,15 @@ fi
 BUILD_DIR=$ROOT/$DIR_PREFIX-android
 check_build_dir_brand "$BUILD_DIR"
 QT_ANDROID=${QT_ANDROID_PATH:-$(klamsy_detect_qt_android)}
-QT_HOST=${QT_HOST_PATH:-$(klamsy_detect_qt_desktop)}
+# The host Qt of an Android build must be the same version as the Android Qt.
+QT_HOST=$(klamsy_detect_qt_desktop exact)
 SDK=${ANDROID_SDK_ROOT:-$(klamsy_default_android_sdk_root)}
 NDK=${ANDROID_NDK:-$(klamsy_detect_ndk)}
 OPENSSL=${ANDROID_OPENSSL_DIR:-$(klamsy_default_android_openssl_dir)}
 JH=${JAVA_HOME:-$(klamsy_detect_java_home)}
 
 [[ -n $QT_ANDROID ]] || die "Qt Android $KLAMSY_QT_VERSION not found. Run scripts/bootstrap.sh"
-[[ -n $QT_HOST ]] || die "Qt host (desktop) $KLAMSY_QT_VERSION not found. Run scripts/bootstrap.sh"
+[[ -n $QT_HOST ]] || die "Qt host (desktop) $KLAMSY_QT_VERSION not found; an Android build needs the same desktop Qt as its Android Qt. Run scripts/bootstrap.sh --android"
 [[ -n $NDK ]] || die "Android NDK $KLAMSY_ANDROID_NDK not found. Run scripts/bootstrap.sh"
 [[ -d $SDK ]] || die "ANDROID_SDK_ROOT not found: $SDK"
 [[ -f $OPENSSL/CMakeLists.txt ]] || die "android_openssl not found at $OPENSSL (clone KDAB/android_openssl)"
