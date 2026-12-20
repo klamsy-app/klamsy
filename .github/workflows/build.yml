@@ -1,19 +1,24 @@
-# Public CI: desktop packages + unsigned Android APK on tag push or manual run.
+# Public CI: desktop packages + unsigned Android APK on tag push, pull request to main, or manual run.
 # No repository secrets — unsigned / ad-hoc only. Not run in this maintainer session.
+# Pull requests from forks get the same read-only token and no secrets.
 name: build
 
 "on":
   push:
     tags:
       - "v*"
+  pull_request:
+    branches:
+      - main
   workflow_dispatch:
 
 # The jobs only read the code and upload build artifacts; the token can change nothing.
 permissions:
   contents: read
 
+# One run per pull request or ref: a new push to a pull request cancels its older run.
 concurrency:
-  group: build-${{ github.ref }}
+  group: build-${{ github.event.pull_request.number || github.ref }}
   cancel-in-progress: true
 
 env:
@@ -23,8 +28,9 @@ jobs:
   linux-appimage:
     name: Linux AppImage
     runs-on: ubuntu-22.04
-    # Manual runs only until this package has been checked on a real machine; builds the COCO pack.
-    if: github.event_name == 'workflow_dispatch'
+    # Pull requests and manual runs only: left out of tag builds until this package has been
+    # checked on a real machine. Builds the COCO pack.
+    if: github.event_name != 'push'
     steps:
       - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
 
@@ -354,8 +360,9 @@ jobs:
   macos-dmg:
     name: macOS dmg
     runs-on: macos-15
-    # Manual runs only until this package has been checked on a real machine; builds the COCO pack.
-    if: github.event_name == 'workflow_dispatch'
+    # Pull requests and manual runs only: left out of tag builds until this package has been
+    # checked on a real machine. Builds the COCO pack.
+    if: github.event_name != 'push'
     steps:
       - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
 
