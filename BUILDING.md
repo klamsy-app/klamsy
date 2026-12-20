@@ -4,6 +4,19 @@ One Qt 6 source tree, four apps: Android, Windows, macOS and Linux.
 
 ## Quick start
 
+One command checks the toolchain, shows what is missing and where it would go, installs it after
+you confirm, builds the model pack and then the app:
+
+```sh
+scripts/setup-and-build.sh desktop        # or: android (macOS, Linux)
+```
+
+```powershell
+.\scripts\setup-and-build.ps1 desktop     # or: android (Windows, VS Developer PowerShell)
+```
+
+The same steps one by one:
+
 ```sh
 scripts/bootstrap.sh --install    # macOS, Linux: check and fetch what is missing, model pack too
 scripts/build.sh desktop          # or: scripts/build.sh android

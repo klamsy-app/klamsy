@@ -7,8 +7,8 @@ to sign a separate contributor agreement: contributions are under this project's
 
 ## Getting started
 
-1. Build and run the app as described in [BUILDING.md](BUILDING.md) (two commands:
-   `scripts/bootstrap.sh` then `scripts/build.sh desktop`, or the Windows `.ps1` equivalents).
+1. Build and run the app as described in [BUILDING.md](BUILDING.md) (one command:
+   `scripts/setup-and-build.sh desktop`, or `.\scripts\setup-and-build.ps1 desktop` on Windows).
 2. Pick an item from [docs/good-first-issues.md](docs/good-first-issues.md), or open an issue
    describing what you want to change before starting on something large.
 3. Coding agents: follow [AGENTS.md](AGENTS.md) for the same build, test and install steps.
