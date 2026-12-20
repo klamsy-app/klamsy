@@ -98,6 +98,9 @@ if(EXISTS "${BRAND_DIR}/packs/manifest.json")
     set(KLAMSY_BUILTIN_PACK_DIR "${BRAND_DIR}/packs")
 else()
     set(KLAMSY_BUILTIN_PACK_DIR "")
+    message(WARNING "No model pack in ${BRAND_DIR}/packs (manifest.json not found): the app builds, "
+        "but recognition finds nothing. Build the COCO demo pack with "
+        "packs/coco-demo/make_pack.py (see BUILDING.md, Model pack) or scripts/build.sh --with-pack.")
 endif()
 
 # Cloud config: only from the brand dir (no fallback to config/cloud-config.json).

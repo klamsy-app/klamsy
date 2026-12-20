@@ -2137,6 +2137,10 @@ to return click Back button</source>
         <translation>Що це?</translation>
     </message>
     <message>
+        <source>There are no classes to choose because no model pack is installed. Add one in Settings → Model packs.</source>
+        <translation>Немає класів для вибору, бо не встановлено жодного пакета моделей. Додайте його в Налаштування → Пакети моделей.</translation>
+    </message>
+    <message>
         <source>Delete</source>
         <translation>Видалити</translation>
     </message>

@@ -5,7 +5,7 @@ One Qt 6 source tree, four apps: Android, Windows, macOS and Linux.
 ## Quick start
 
 ```sh
-scripts/bootstrap.sh --install    # macOS, Linux: check and fetch what is missing
+scripts/bootstrap.sh --install    # macOS, Linux: check and fetch what is missing, model pack too
 scripts/build.sh desktop          # or: scripts/build.sh android
 ```
 
@@ -14,8 +14,10 @@ scripts/build.sh desktop          # or: scripts/build.sh android
 .\scripts\build.ps1 desktop       # or: .\scripts\build.ps1 android
 ```
 
-The desktop app is `build-desktop/bin/klamsy`. A build from source has no model pack yet:
-everything works except recognition until you [add one](#model-pack).
+The desktop app is `build-desktop/bin/klamsy`. The repository has no model weights. On macOS
+and Linux, `bootstrap.sh --install` or `build.sh … --with-pack` builds the COCO demo pack
+(Python 3.10+, about 350 MB to download). Without a pack the scripts and CMake warn, and the app
+works except recognition until you [add one](#model-pack).
 
 ## Platforms
 
@@ -245,8 +247,12 @@ The app loads its pack from the brand's `packs/` folder (`manifest.json`, the ON
 pack, which knows 80 everyday objects:
 
 ```sh
+python3 -m venv .venv-coco && source .venv-coco/bin/activate
+pip install -r packs/coco-demo/requirements.txt
 python packs/coco-demo/make_pack.py brand/<name>/packs --force
 ```
+
+Or let the build do it: `scripts/build.sh desktop --with-pack` (also `android`).
 
 Your own model: [Model packs](docs/model-packs.md). The format:
 [pack-manifest.md](docs/reference/pack-manifest.md). Build again after changing a pack.

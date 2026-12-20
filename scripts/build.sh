@@ -2,8 +2,12 @@
 # Configure and build Klamsy for desktop or Android.
 #
 # Usage:
-#   scripts/build.sh desktop [--release]
-#   scripts/build.sh android [--release]
+#   scripts/build.sh desktop [--release] [--with-pack]
+#   scripts/build.sh android [--release] [--with-pack]
+#
+# --with-pack  build the COCO demo model pack into the brand's packs/ first when the brand
+#              has none (Python 3.10+, downloads about 350 MB). Without a pack the app
+#              builds and runs, but recognition finds nothing; the script warns about it.
 #
 # Env (optional; detected by scripts/lib/toolchain.sh when unset):
 #   QT_ROOT, CMAKE_PREFIX_PATH, QT_HOST_PATH, QT_ANDROID_PATH
@@ -23,6 +27,7 @@ source "$ROOT/scripts/lib/toolchain.sh"
 
 TARGET=""
 RELEASE=0
+WITH_PACK=0
 while [[ $# -gt 0 ]]; do
     case $1 in
         desktop|android)
@@ -33,20 +38,24 @@ while [[ $# -gt 0 ]]; do
             RELEASE=1
             shift
             ;;
+        --with-pack)
+            WITH_PACK=1
+            shift
+            ;;
         -h|--help)
-            sed -n '2,18p' "$0"
+            sed -n '2,21p' "$0"
             exit 0
             ;;
         *)
             echo "unknown argument: $1" >&2
-            echo "usage: scripts/build.sh desktop|android [--release]" >&2
+            echo "usage: scripts/build.sh desktop|android [--release] [--with-pack]" >&2
             exit 2
             ;;
     esac
 done
 
 if [[ -z $TARGET ]]; then
-    echo "usage: scripts/build.sh desktop|android [--release]" >&2
+    echo "usage: scripts/build.sh desktop|android [--release] [--with-pack]" >&2
     exit 2
 fi
 
@@ -78,6 +87,19 @@ while IFS= read -r line; do
     [[ -z $line ]] && continue
     MAC_ARGS+=("$line")
 done < <(klamsy_mac_sdk_cmake_args || true)
+
+# Model pack: the build packages the brand's packs/ folder only when it has manifest.json.
+# Runs after the toolchain checks so a missing Qt or SDK is reported before the download.
+PACK_ADDED=0
+ensure_pack() {
+    klamsy_brand_has_pack "$BRAND_DIR" && return 0
+    if [[ $WITH_PACK -eq 1 ]]; then
+        klamsy_make_coco_pack "$BRAND_DIR" || die "could not build the model pack"
+        PACK_ADDED=1
+    else
+        klamsy_print_no_pack_warning "$BRAND_DIR"
+    fi
+}
 
 # The presets write to build-desktop / build-android, which belong to the default brand
 BRAND_NAME=$(basename "$BRAND_DIR")
@@ -112,6 +134,7 @@ if [[ $TARGET == desktop ]]; then
     export CMAKE_PREFIX_PATH=$QT_DESKTOP
     export QT_HOST_PATH=$QT_DESKTOP
 
+    ensure_pack
     PRESET=desktop${PRESET_SUFFIX}
     echo "Configuring desktop → $BUILD_DIR (brand=$BRAND_DIR, $BUILD_TYPE)"
     echo "  CMAKE_PREFIX_PATH=$QT_DESKTOP"
@@ -135,6 +158,7 @@ if [[ $TARGET == desktop ]]; then
 
     echo
     echo "Desktop build OK."
+    klamsy_brand_has_pack "$BRAND_DIR" || echo "  No model pack: recognition is off (see the warning above)."
     if [[ -x $BUILD_DIR/bin/klamsy ]]; then
         echo "  Run: $BUILD_DIR/bin/klamsy"
     else
@@ -169,6 +193,14 @@ export ANDROID_NDK_ROOT=$NDK
 export QT_HOST_PATH=$QT_HOST
 export QT_ANDROID_PATH=$QT_ANDROID
 export ANDROID_OPENSSL_DIR=$OPENSSL
+
+ensure_pack
+
+# Assets packaged before the pack existed would stay in the APK (packs/coco-demo/README.md).
+if [[ $PACK_ADDED -eq 1 && -d $BUILD_DIR/android-build ]]; then
+    echo "Removing $BUILD_DIR/android-build so the new pack is packaged"
+    rm -rf -- "$BUILD_DIR/android-build"
+fi
 
 PRESET=android${PRESET_SUFFIX}
 echo "Configuring android → $BUILD_DIR (brand=$BRAND_DIR, $BUILD_TYPE)"
@@ -218,3 +250,4 @@ else
 fi
 
 [[ -f $APK ]] || die "APK not found at $APK"
+klamsy_brand_has_pack "$BRAND_DIR" || klamsy_print_no_pack_warning "$BRAND_DIR"

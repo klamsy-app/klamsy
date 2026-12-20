@@ -333,6 +333,20 @@ Popup {
                         }
                     }
 
+                    // No classes to choose: no model pack is installed (for example a build
+                    // from source without one). Stays while the sheet is open.
+                    Label {
+                        objectName: "annotationEditorNoPack"
+                        visible: root.classCount === 0
+                        Layout.fillWidth: true
+                        Layout.leftMargin: Theme.space3
+                        Layout.rightMargin: Theme.space3
+                        text: qsTr("There are no classes to choose because no model pack is installed. Add one in Settings → Model packs.")
+                        wrapMode: Text.WordWrap
+                        color: Theme.ink2
+                        font.pixelSize: Theme.fontBody
+                    }
+
                     RowLayout {
                         Layout.fillWidth: true
                         Layout.fillHeight: true
