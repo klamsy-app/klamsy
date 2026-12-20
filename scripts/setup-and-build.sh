@@ -65,7 +65,11 @@ else
     if [[ $toolchain_ok -eq 0 ]]; then
         echo "  Qt:                 $(klamsy_default_qt_root)   (QT_ROOT)"
         if [[ $TARGET == android ]]; then
-            echo "  Android SDK, NDK:   $(klamsy_default_android_sdk_root)   (ANDROID_SDK_ROOT)"
+            if [[ -n $(klamsy_find_android_sdk) ]]; then
+                echo "  Android SDK, NDK:   $(klamsy_default_android_sdk_root)   (existing SDK; ANDROID_SDK_ROOT)"
+            else
+                echo "  Android SDK, NDK:   $(klamsy_default_android_sdk_root)   (new; none found; ANDROID_SDK_ROOT)"
+            fi
             echo "  android_openssl:    $(klamsy_default_android_openssl_dir)   (ANDROID_OPENSSL_DIR)"
         fi
         echo "  System packages (CMake, Ninja, JDK) through brew or apt, when they are missing."
