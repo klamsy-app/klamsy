@@ -17,6 +17,12 @@ if(NOT DEFINED SOURCE_ANDROID_DIR OR NOT DEFINED DEST_DIR OR NOT DEFINED MANIFES
     message(FATAL_ERROR "AssembleAndroidPackage.cmake: missing required -D variables")
 endif()
 
+# Optional -D KLAMSY_BUILTIN_PACK (default ON): OFF skips the brand pack copy, same as
+# the desktop side's KLAMSY_BUILTIN_PACK_DIR being empty.
+if(NOT DEFINED KLAMSY_BUILTIN_PACK)
+    set(KLAMSY_BUILTIN_PACK ON)
+endif()
+
 file(MAKE_DIRECTORY "${DEST_DIR}")
 
 include("${CMAKE_CURRENT_LIST_DIR}/AndroidPackageExclusions.cmake")
@@ -104,8 +110,9 @@ if(EXISTS "${BRAND_DIR}/res")
     endforeach()
 endif()
 
-# Built-in pack: only when the brand ships packs/manifest.json (same rule as desktop).
-if(EXISTS "${BRAND_DIR}/packs/manifest.json")
+# Built-in pack: only when KLAMSY_BUILTIN_PACK is ON and the brand ships
+# packs/manifest.json (same rule as desktop).
+if(KLAMSY_BUILTIN_PACK AND EXISTS "${BRAND_DIR}/packs/manifest.json")
     file(GLOB_RECURSE _klamsy_brand_packs LIST_DIRECTORIES false "${BRAND_DIR}/packs/*")
     foreach(_src IN LISTS _klamsy_brand_packs)
         klamsy_rel_path(_rel "${_src}" "${BRAND_DIR}/packs")

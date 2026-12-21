@@ -286,6 +286,10 @@ python packs/coco-demo/make_pack.py brand/<name>/packs --force
 
 Or let the build do it: `scripts/build.sh desktop --with-pack` (also `android`).
 
+To ship without any built-in pack — smaller binary, the user installs a pack in the app —
+configure with `-DKLAMSY_BUILTIN_PACK=OFF` (the brand's `packs/` is then ignored on every
+platform: no `assets/pack` in the APK, no `pack/` next to the desktop executable).
+
 Your own model: [Model packs](docs/model-packs.md). The format:
 [pack-manifest.md](docs/reference/pack-manifest.md). Build again after changing a pack.
 
