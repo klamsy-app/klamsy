@@ -2,12 +2,15 @@
 # Configure and build Klamsy for desktop or Android.
 #
 # Usage:
-#   scripts/build.sh desktop [--release] [--with-pack]
-#   scripts/build.sh android [--release] [--with-pack]
+#   scripts/build.sh desktop [--release] [--with-pack] [--no-pack]
+#   scripts/build.sh android [--release] [--with-pack] [--no-pack]
 #
 # --with-pack  build the COCO demo model pack into the brand's packs/ first when the brand
 #              has none (Python 3.10+, downloads about 350 MB). Without a pack the app
 #              builds and runs, but recognition finds nothing; the script warns about it.
+# --no-pack   configure with -DKLAMSY_BUILTIN_PACK=OFF: the brand's packs/ is ignored and
+#              the app ships without a model (smaller binary; a pack can be installed
+#              in the app later). Mutually exclusive with --with-pack.
 #
 # Env (optional; detected by scripts/lib/toolchain.sh when unset):
 #   QT_ROOT, CMAKE_PREFIX_PATH, QT_HOST_PATH, QT_ANDROID_PATH
@@ -28,6 +31,7 @@ source "$ROOT/scripts/lib/toolchain.sh"
 TARGET=""
 RELEASE=0
 WITH_PACK=0
+NO_PACK=0
 while [[ $# -gt 0 ]]; do
     case $1 in
         desktop|android)
@@ -42,21 +46,37 @@ while [[ $# -gt 0 ]]; do
             WITH_PACK=1
             shift
             ;;
+        --no-pack)
+            NO_PACK=1
+            shift
+            ;;
         -h|--help)
-            sed -n '2,21p' "$0"
+            sed -n '2,24p' "$0"
             exit 0
             ;;
         *)
             echo "unknown argument: $1" >&2
-            echo "usage: scripts/build.sh desktop|android [--release] [--with-pack]" >&2
+            echo "usage: scripts/build.sh desktop|android [--release] [--with-pack] [--no-pack]" >&2
             exit 2
             ;;
     esac
 done
 
 if [[ -z $TARGET ]]; then
-    echo "usage: scripts/build.sh desktop|android [--release] [--with-pack]" >&2
+    echo "usage: scripts/build.sh desktop|android [--release] [--with-pack] [--no-pack]" >&2
     exit 2
+fi
+
+if [[ $WITH_PACK -eq 1 && $NO_PACK -eq 1 ]]; then
+    echo "error: --with-pack and --no-pack are mutually exclusive" >&2
+    exit 2
+fi
+
+# --no-pack passes -DKLAMSY_BUILTIN_PACK=OFF; cmake --preset cannot take -D, so the
+# preset path is bypassed below.
+PACK_ARGS=()
+if [[ $NO_PACK -eq 1 ]]; then
+    PACK_ARGS=(-DKLAMSY_BUILTIN_PACK=OFF)
 fi
 
 klamsy_export_toolchain_env
@@ -109,7 +129,8 @@ if [[ $BRAND_NAME != klamsy ]]; then
 fi
 
 use_presets=0
-if [[ -f $ROOT/CMakePresets.json && $DIR_PREFIX == build ]] && command -v ninja >/dev/null 2>&1 \
+if [[ -f $ROOT/CMakePresets.json && $DIR_PREFIX == build && $NO_PACK -eq 0 ]] \
+        && command -v ninja >/dev/null 2>&1 \
         && klamsy_cmake_at_least "$KLAMSY_CMAKE_PRESETS_MIN_VERSION"; then
     use_presets=1
 fi
@@ -134,7 +155,9 @@ if [[ $TARGET == desktop ]]; then
     export CMAKE_PREFIX_PATH=$QT_DESKTOP
     export QT_HOST_PATH=$QT_DESKTOP
 
-    ensure_pack
+    if [[ $NO_PACK -eq 0 ]]; then
+        ensure_pack
+    fi
     PRESET=desktop${PRESET_SUFFIX}
     echo "Configuring desktop → $BUILD_DIR (brand=$BRAND_DIR, $BUILD_TYPE)"
     echo "  CMAKE_PREFIX_PATH=$QT_DESKTOP (Qt $(klamsy_qt_prefix_version "$QT_DESKTOP"))"
@@ -151,6 +174,7 @@ if [[ $TARGET == desktop ]]; then
             -DCMAKE_PREFIX_PATH="$QT_DESKTOP" \
             -DCMAKE_BUILD_TYPE="$BUILD_TYPE" \
             -DBRAND_DIR="$BRAND_DIR" \
+            ${PACK_ARGS[@]+"${PACK_ARGS[@]}"} \
             ${MAC_ARGS[@]+"${MAC_ARGS[@]}"}
     fi
 
@@ -198,7 +222,9 @@ export QT_HOST_PATH=$QT_HOST
 export QT_ANDROID_PATH=$QT_ANDROID
 export ANDROID_OPENSSL_DIR=$OPENSSL
 
-ensure_pack
+if [[ $NO_PACK -eq 0 ]]; then
+    ensure_pack
+fi
 
 # Assets packaged before the pack existed would stay in the APK (packs/coco-demo/README.md).
 if [[ $PACK_ADDED -eq 1 && -d $BUILD_DIR/android-build ]]; then
@@ -233,7 +259,8 @@ else
         -DANDROID_OPENSSL_DIR="$OPENSSL" \
         -DCMAKE_FIND_ROOT_PATH_MODE_PACKAGE=BOTH \
         -DCMAKE_BUILD_TYPE="$BUILD_TYPE" \
-        -DBRAND_DIR="$BRAND_DIR"
+        -DBRAND_DIR="$BRAND_DIR" \
+        ${PACK_ARGS[@]+"${PACK_ARGS[@]}"}
 fi
 
 cmake --build "$BUILD_DIR" --parallel "$PARALLEL"

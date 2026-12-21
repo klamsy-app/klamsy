@@ -18,6 +18,8 @@ unzip -l klamsy-release-unsigned.apk | grep "assets/pack"
 
 ```sh
 gh workflow run build --repo klamsy-app/klamsy --ref <branch>   # if no fresh run exists
+# optional: build a smaller APK without the COCO pack (~45 MB instead of ~145 MB):
+#   gh workflow run build --repo klamsy-app/klamsy --ref <branch> -f with_coco_pack=false
 gh run list --repo klamsy-app/klamsy --branch <branch> -L 3
 
 RUN=<run-id>
