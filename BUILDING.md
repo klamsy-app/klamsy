@@ -141,6 +141,9 @@ scripts/check-android-release-not-debuggable.sh \
 apksigner sign --ks <your.keystore> <apk>
 ```
 
+For the CI-built unsigned APK (artifact `klamsy-android-apk-unsigned`), see
+[docs/android-release-apk.md](docs/android-release-apk.md).
+
 ### Install on a phone
 
 Turn on USB debugging, connect the phone, then:
