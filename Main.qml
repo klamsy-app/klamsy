@@ -3565,6 +3565,8 @@ ApplicationWindow {
                 readonly property bool overPhoto: frame.width > frame.height
                 // Annotate chrome owns the bottom/side rail; keep Start-screen open/camera only.
                 visible: cameraScreen.state !== "PhotoAnnotate"
+                // While the camera covers this row no finger, key or screen reader may work it
+                enabled: !(cameraScreen.visible && cameraScreen.state === "PhotoCapture")
                 parent: overPhoto ? clipItem : mainColumnLayout
                 z: 20
                 anchors.left: overPhoto ? parent.left : undefined

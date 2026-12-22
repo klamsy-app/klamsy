@@ -13,6 +13,11 @@ Rectangle {
     anchors.fill : parent
     // Camera and photo screens always sit on photo chrome (both themes).
     color: Theme.photoChrome
+    // The camera covers the screen behind it: take every tap its own controls leave free, so
+    // none reaches what is hidden underneath. Declared first, so every control stays above it.
+    MouseArea {
+        anchors.fill: parent
+    }
     property alias camera : captureSession.camera
     property string capturedImagePath
     property rect photoRect: Qt.rect(0, 0, 0, 0) // where the annotation screen shows the photo
@@ -78,6 +83,8 @@ Rectangle {
         const ir = insets ? insets.right : 0
         const ib = insets ? insets.bottom : 0
         const vf = viewfinderFrame
+        if (!vf) // still being created
+            return
         const key = [width, height, il, it, ir, ib, viewStart, aspect,
                      vf.x, vf.y, vf.width, vf.height].join("|")
         if (key === layoutLogKey)
@@ -789,7 +796,7 @@ Rectangle {
             readonly property int logIntervalMs: 1000
             interval: logIntervalMs
             repeat: true
-            running: SettingsManager.serviceMode
+            running: SettingsManager.serviceMode === true
                      && cameraUI.visible && cameraUI.state === "PhotoCapture"
             onTriggered: cameraController.logVideoSinkFrameRotation(videoOutput.videoSink)
         }
