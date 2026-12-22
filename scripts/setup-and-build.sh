@@ -3,17 +3,18 @@
 #
 # Usage:
 #   scripts/setup-and-build.sh desktop [--release] [--yes]
-#   scripts/setup-and-build.sh android [--release] [--yes]
+#   scripts/setup-and-build.sh android [--debug] [--yes]
 #
 # Steps, stopping with a message at the first one that fails:
 #   1. check the toolchain (scripts/bootstrap.sh);
 #   2. show what is missing and where it would go, ask once, then install it
 #      (scripts/bootstrap.sh --install) and build the COCO demo model pack if the brand has none;
-#   3. build the app (scripts/build.sh) and print where the result is;
-#   4. android only: zipalign + apksigner the release APK when a keystore is available
-#      (KLAMSY_KEYSTORE, default ~/keys/klamsy-release.jks; the password is asked
-#      interactively). No keystore, JDK or build-tools → the unsigned APK stays and
-#      the script prints how to finish by hand.
+#   3. build the app (scripts/build.sh) and print where the result is — android builds
+#      Release by default so step 4 can sign it (--debug for a debug APK instead);
+#   4. android only: zipalign + apksigner the release APK this run produced, when a
+#      keystore is available (KLAMSY_KEYSTORE, default ~/keys/klamsy-release.jks; the
+#      password is asked interactively). No keystore, JDK or build-tools → the unsigned
+#      APK stays and the script prints how to finish by hand.
 #
 # --yes  install without asking (for scripts and CI).
 # Env: the same as scripts/bootstrap.sh and scripts/build.sh (QT_ROOT, ANDROID_SDK_ROOT,
@@ -27,22 +28,35 @@ source "$ROOT/scripts/lib/toolchain.sh"
 TARGET=""
 BUILD_ARGS=()
 ASSUME_YES=0
+WANT_DEBUG=0
+WANT_RELEASE=0
 while [[ $# -gt 0 ]]; do
     case $1 in
         desktop|android) TARGET=$1; shift ;;
-        --release) BUILD_ARGS+=(--release); shift ;;
+        --release) WANT_RELEASE=1; shift ;;
+        --debug) WANT_DEBUG=1; shift ;;
         --yes|-y) ASSUME_YES=1; shift ;;
-        -h|--help) sed -n '2,16p' "$0"; exit 0 ;;
+        -h|--help) sed -n '2,20p' "$0"; exit 0 ;;
         *)
             echo "unknown argument: $1" >&2
-            echo "usage: scripts/setup-and-build.sh desktop|android [--release] [--yes]" >&2
+            echo "usage: scripts/setup-and-build.sh desktop|android [--release|--debug] [--yes]" >&2
             exit 2
             ;;
     esac
 done
 if [[ -z $TARGET ]]; then
-    echo "usage: scripts/setup-and-build.sh desktop|android [--release] [--yes]" >&2
+    echo "usage: scripts/setup-and-build.sh desktop|android [--release|--debug] [--yes]" >&2
     exit 2
+fi
+if [[ $WANT_RELEASE -eq 1 && $WANT_DEBUG -eq 1 ]]; then
+    echo "--release and --debug are mutually exclusive" >&2
+    exit 2
+fi
+# Android builds Release by default: step 4 signs the release APK. --debug opts out.
+if [[ $TARGET == android && $WANT_DEBUG -eq 0 ]]; then
+    BUILD_ARGS+=(--release)
+elif [[ $WANT_RELEASE -eq 1 ]]; then
+    BUILD_ARGS+=(--release)
 fi
 
 BRAND=${BRAND_DIR:-brand/klamsy}
@@ -106,28 +120,28 @@ else
 fi
 
 step 3 "Building Klamsy ($TARGET)"
-"$ROOT/scripts/build.sh" "$TARGET" ${BUILD_ARGS[@]+"${BUILD_ARGS[@]}"} \
-    || stop_at 3 "the build failed" "See the compiler or CMake output above; BUILDING.md lists common fixes."
+build_log=$(mktemp "${TMPDIR:-/tmp}/klamsy-build.XXXXXX")
+if ! "$ROOT/scripts/build.sh" "$TARGET" ${BUILD_ARGS[@]+"${BUILD_ARGS[@]}"} 2>&1 | tee "$build_log"; then
+    rm -f "$build_log"
+    stop_at 3 "the build failed" "See the compiler or CMake output above; BUILDING.md lists common fixes."
+fi
+# The exact APK this run produced, from build.sh's own output — never a stale file.
+BUILT_APK=$(awk '/^Android (Release|Debug) APK/{getline; gsub(/^[[:space:]]+/,""); print; exit}' "$build_log")
+rm -f "$build_log"
 
-# Android only: zipalign + apksigner the unsigned release APK. Every skip path leaves
-# the unsigned APK in place and prints the manual commands — signing is best-effort,
-# the build itself already succeeded.
+# Android only: zipalign + apksigner the release APK this run produced. Every skip
+# path leaves the unsigned APK in place and prints the manual commands — signing is
+# best-effort, the build itself already succeeded.
 sign_android_apk() {
-    local brand_name dir_prefix build_dir rel dbg bt sdk jh ks aligned signed
+    local apk=$1 brand_name aligned signed bt sdk jh ks alias_args outdir
     brand_name=$(basename "$BRAND")
-    dir_prefix=build
-    [[ $brand_name != klamsy ]] && dir_prefix="build-$brand_name"
-    build_dir="$ROOT/$dir_prefix-android"
-    rel="$build_dir/android-build/build/outputs/apk/release/android-build-release-unsigned.apk"
-    dbg="$build_dir/android-build/build/outputs/apk/debug/android-build-debug.apk"
-
-    if [[ ! -f $rel ]]; then
-        if [[ -f $dbg ]]; then
-            echo "No unsigned release APK; the debug APK is already signed:"
-            echo "  adb install -r \"$dbg\""
-        else
-            echo "warning: no APK found under $build_dir/android-build" >&2
-        fi
+    if [[ -z $apk || ! -f $apk ]]; then
+        echo "warning: could not determine this run's APK; nothing signed." >&2
+        return 0
+    fi
+    if [[ $apk != */release/* ]]; then
+        echo "This run produced a non-release APK (the build signs debug APKs itself):"
+        echo "  adb install -r \"$apk\""
         return 0
     fi
 
@@ -139,7 +153,7 @@ sign_android_apk() {
     if [[ -z $bt ]]; then
         echo "No Android build-tools under $sdk — cannot zipalign/sign."
         echo "Install them: sdkmanager \"build-tools;36.0.0\""
-        echo "Unsigned APK: $rel"
+        echo "Unsigned APK: $apk"
         return 0
     fi
     bt="$sdk/build-tools/$bt"
@@ -153,7 +167,7 @@ sign_android_apk() {
 No Java found — cannot run apksigner (any JDK 17+ works for signing).
   macOS:  brew install openjdk@17
   Linux:  sudo apt install openjdk-17-jdk
-Unsigned APK: $rel
+Unsigned APK: $apk
 EOF
         return 0
     fi
@@ -162,30 +176,29 @@ EOF
     if [[ ! -f $ks ]]; then
         cat <<EOF
 No signing key at $ks — APK left unsigned:
-  $rel
+  $apk
 To sign later see docs/android-release-apk.md, or set KLAMSY_KEYSTORE=/path/to.keystore
-and re-run: scripts/setup-and-build.sh android --release
+and re-run: scripts/setup-and-build.sh android
 EOF
         return 0
     fi
 
+    outdir=${apk%/*}
+    aligned=$outdir/${brand_name}-aligned.apk
+    signed=$outdir/${brand_name}-signed.apk
     if [[ ! -t 0 ]]; then
-        aligned="$build_dir/android-build/build/outputs/apk/release/${brand_name}-aligned.apk"
-        signed="$build_dir/android-build/build/outputs/apk/release/${brand_name}-signed.apk"
         cat <<EOF
 Non-interactive shell: cannot ask for the keystore password. Sign by hand:
-  "$bt/zipalign" -p -f 4 "$rel" "$aligned"
+  "$bt/zipalign" -p -f 4 "$apk" "$aligned"
   "$bt/apksigner" sign --ks "$ks" --out "$signed" "$aligned"
 EOF
         return 0
     fi
 
-    aligned="$build_dir/android-build/build/outputs/apk/release/${brand_name}-aligned.apk"
-    signed="$build_dir/android-build/build/outputs/apk/release/${brand_name}-signed.apk"
-    local alias_args=()
+    alias_args=()
     [[ -n ${KLAMSY_KEY_ALIAS:-} ]] && alias_args=(--ks-key-alias "$KLAMSY_KEY_ALIAS")
 
-    "$bt/zipalign" -p -f 4 "$rel" "$aligned" || return 1
+    "$bt/zipalign" -p -f 4 "$apk" "$aligned" || return 1
     # apksigner asks for the keystore and key passwords interactively.
     "$bt/apksigner" sign --ks "$ks" ${alias_args[@]+"${alias_args[@]}"} \
         --out "$signed" "$aligned" || return 1
@@ -201,7 +214,7 @@ EOF
 
 if [[ $TARGET == android ]]; then
     step 4 "Signing the APK"
-    sign_android_apk \
+    sign_android_apk "$BUILT_APK" \
         || stop_at 4 "signing failed" "The unsigned APK is still at the path above; see docs/android-release-apk.md."
 fi
 
