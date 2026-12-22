@@ -15,6 +15,12 @@ scripts/setup-and-build.sh desktop        # or: android (macOS, Linux)
 .\scripts\setup-and-build.ps1 desktop     # or: android (Windows, VS Developer PowerShell)
 ```
 
+For Android the script goes one step further: when `KLAMSY_KEYSTORE` (default
+`~/keys/klamsy-release.jks`) exists it zipaligns and signs the release APK,
+asking for the password, then prints the `adb install -r` command. Whole flow:
+clone → `scripts/setup-and-build.sh android` → `adb install -r <signed apk>`.
+Any JDK 17+ runs the signing tools; the build itself still wants JDK 21.
+
 The same steps one by one:
 
 ```sh
@@ -36,7 +42,7 @@ works except recognition until you [add one](#model-pack).
 
 | Build for | Build on | Checked with | Go to |
 |---|---|---|---|
-| Android | macOS, Linux, Windows | Qt 6.12.1 in CI; on a phone only with Qt 6.7.3 so far | [Android](#android) |
+| Android | macOS, Linux, Windows | Qt 6.12.1 in CI and on a phone (CI APK; the built-in COCO pack recognises offline) | [Android](#android) |
 | Windows | Windows | MSVC 2022 x64, Qt 6.12.1 in CI | [Windows](#windows) |
 | macOS | macOS | Apple silicon, Qt 6.12.1 in CI | [macOS](#macos) |
 | Linux | Linux | Ubuntu 22.04, Qt 6.12.1 and 6.8.3 in CI; Debian 13, Qt 6.8.2 | [Linux](#linux) |
@@ -56,7 +62,8 @@ git config core.hooksPath .githooks
 ## Android
 
 **You need:** Qt 6.12.1 for Android and the desktop Qt of the same version, Android SDK (API 36)
-and NDK r30 (30.0.16248370), JDK 21, and [android_openssl](https://github.com/KDAB/android_openssl) cloned to
+and NDK r30 (30.0.16248370), JDK 21 (JDK 17+ is enough for the signing tools), and
+[android_openssl](https://github.com/KDAB/android_openssl) cloned to
 `~/android_openssl`. `scripts/bootstrap.sh --install` fetches what it can.
 
 ```sh
@@ -74,7 +81,7 @@ scripts/build.sh android --release  # unsigned release APK
 | CMake | 3.18+ (3.20 for presets) | 4.4.2 |
 | Android NDK | the one the Qt release names (Qt 6.12 → r30) | 30.0.16248370 |
 | Android SDK | min API 28 (Android 9, the oldest Qt 6.12 runs on), target API 36 | build-tools 36.0.0 |
-| JDK | 21 (Qt 6.12) | 21 |
+| JDK | 21 for the build (Qt 6.12); 17+ also runs apksigner | 21 |
 | ONNX Runtime | in the repository | 1.16.3 (`android/libs/`) |
 
 Qt modules: Quick, Xml, Multimedia, Sql, Core, Concurrent, Network, LinguistTools, Svg,
@@ -141,8 +148,10 @@ scripts/check-android-release-not-debuggable.sh \
 apksigner sign --ks <your.keystore> <apk>
 ```
 
-For the CI-built unsigned APK (artifact `klamsy-android-apk-unsigned`), see
-[docs/android-release-apk.md](docs/android-release-apk.md).
+`scripts/setup-and-build.sh android` does the zipalign + sign step for you when
+`KLAMSY_KEYSTORE` points at a keystore (default `~/keys/klamsy-release.jks`); without
+one it leaves the unsigned APK and prints the manual commands. The CI-built unsigned
+APK flow is in [docs/android-release-apk.md](docs/android-release-apk.md).
 
 ### Install on a phone
 
