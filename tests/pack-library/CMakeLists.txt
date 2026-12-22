@@ -8,6 +8,8 @@ set(CMAKE_CXX_STANDARD_REQUIRED ON)
 set(CMAKE_AUTOMOC ON)
 
 find_package(Qt6 6.5 REQUIRED COMPONENTS Core Gui Test)
+# Qt 6.9 and newer declare the private headers only on request; older Qt has them with Core.
+find_package(Qt6 OPTIONAL_COMPONENTS CorePrivate)
 
 set(APP_DIR "${CMAKE_CURRENT_SOURCE_DIR}/../..")
 get_filename_component(APP_DIR "${APP_DIR}" ABSOLUTE)
