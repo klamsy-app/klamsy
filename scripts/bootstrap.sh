@@ -112,8 +112,10 @@ ensure_aqt() {
     if [[ $DO_INSTALL -ne 1 ]]; then
         return 1
     fi
-    py=$(command -v python3) || {
-        echo "error: python3 is needed to download Qt with aqtinstall" >&2
+    # The pinned aqtinstall needs py7zr>=1.1.3, which requires Python 3.10+; the
+    # macOS /usr/bin/python3 (3.9) cannot resolve it, so prefer the pack Python.
+    py=$(klamsy_find_pack_python) || {
+        echo "error: Python 3.10-3.13 is needed to download Qt with aqtinstall (e.g. brew install python@3.12)" >&2
         return 1
     }
     echo "Installing aqtinstall into $AQT_VENV …" >&2

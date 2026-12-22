@@ -13,7 +13,9 @@ or Roboflow, and hobbyists.
 ## Get it
 
 - **Android:** download the APK from [Releases](../../releases), then check it is genuine:
-  [SECURITY.md](SECURITY.md#check-that-your-copy-is-genuine).
+  [SECURITY.md](SECURITY.md#check-that-your-copy-is-genuine). To build it yourself:
+  clone, `scripts/setup-and-build.sh android`, `adb install -r <signed apk>` — three commands,
+  see [BUILDING.md](BUILDING.md).
 - **Windows, macOS, Linux:** build it from source, see [for developers](docs/for-developers.md).
 
 ## Start here
