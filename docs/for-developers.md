@@ -6,12 +6,16 @@ your way around in five minutes.
 ## Build and test
 
 ```sh
-scripts/setup-and-build.sh android   # one command: check, install, pack, build Release, sign
-                                     # (--debug for a debug APK instead)
-scripts/bootstrap.sh            # checks Qt, the Android SDK and JDK; --install fetches what is missing
-scripts/build.sh desktop        # or: scripts/build.sh android
+# One command does it all — check, install, build the pack, build Release, sign:
+scripts/setup-and-build.sh android   # or: desktop
+adb install -r <signed apk>          # the path the script prints; --debug for a debug APK
+```
+
+```sh
+# Or step by step:
+scripts/bootstrap.sh --install  # check and fetch what is missing, model pack too
+scripts/build.sh desktop        # or: scripts/build.sh android [--release]
 scripts/test-all.sh             # every unit test suite
-adb install -r <signed apk>     # the path setup-and-build.sh prints at the end
 ```
 
 A build from source has no model pack yet, so recognition is off until you add one: the

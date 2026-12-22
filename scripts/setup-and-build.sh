@@ -133,7 +133,7 @@ rm -f "$build_log"
 # path leaves the unsigned APK in place and prints the manual commands — signing is
 # best-effort, the build itself already succeeded.
 sign_android_apk() {
-    local apk=$1 brand_name aligned signed bt sdk jh ks alias_args outdir
+    local apk=$1 brand_name aligned signed bt sdk jh ks alias_args outdir jdk_major kt
     brand_name=$(basename "$BRAND")
     if [[ -z $apk || ! -f $apk ]]; then
         echo "warning: could not determine this run's APK; nothing signed." >&2
@@ -158,11 +158,20 @@ sign_android_apk() {
     fi
     bt="$sdk/build-tools/$bt"
 
-    if ! command -v java >/dev/null 2>&1; then
-        jh=${JAVA_HOME:-$(klamsy_detect_java_home)}
-        [[ -n $jh ]] && export PATH="$jh/bin:$PATH"
+    # /usr/bin/java on macOS is a stub that exists even with no JDK installed —
+    # command -v alone is not enough, the binary must actually run.
+    if ! java -version >/dev/null 2>&1; then
+        jh=""
+        for jdk_major in "$KLAMSY_JDK_MAJOR" 17; do
+            jh=$(klamsy_detect_java_home "$jdk_major")
+            [[ -n $jh ]] && break
+        done
+        if [[ -n $jh ]]; then
+            export JAVA_HOME=$jh
+            export PATH=$JAVA_HOME/bin:$PATH
+        fi
     fi
-    if ! command -v java >/dev/null 2>&1; then
+    if ! java -version >/dev/null 2>&1; then
         cat <<EOF
 No Java found — cannot run apksigner (any JDK 17+ works for signing).
   macOS:  brew install openjdk@17
@@ -174,7 +183,7 @@ EOF
 
     ks=${KLAMSY_KEYSTORE:-$HOME/keys/klamsy-release.jks}
     if [[ ! -f $ks ]]; then
-        local kt=keytool
+        kt=keytool
         [[ -n ${JAVA_HOME:-} && -x $JAVA_HOME/bin/keytool ]] && kt=$JAVA_HOME/bin/keytool
         cat <<EOF
 No signing key at $ks — the APK cannot be installed on a phone as is:
