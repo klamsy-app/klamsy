@@ -6,6 +6,11 @@ include(cmake/Brand.cmake)
 
 project(${BRAND_TARGET_NAME} VERSION 0.1.0 LANGUAGES C CXX)
 
+# Bundle the brand's packs/ as the built-in model pack (assets/pack on Android, pack/
+# next to the desktop executable). OFF ships the app without a model — smaller binary,
+# the user installs a pack later.
+option(KLAMSY_BUILTIN_PACK "Bundle the brand's packs/ as the built-in model pack" ON)
+
 # App version for the splash and About sheet (QML via context properties). The build id, date
 # and time come from cmake/BuildStamp.cmake, which runs at every build (see the app target).
 set(APP_VERSION "${PROJECT_VERSION}")
@@ -93,8 +98,12 @@ configure_file(
     COPYONLY
 )
 
-# Built-in pack: only from the brand's packs/ (no fallback to a shared in-tree pack).
-if(EXISTS "${BRAND_DIR}/packs/manifest.json")
+# Built-in pack: only from the brand's packs/ (no fallback to a shared in-tree pack),
+# and only when KLAMSY_BUILTIN_PACK is ON.
+if(NOT KLAMSY_BUILTIN_PACK)
+    set(KLAMSY_BUILTIN_PACK_DIR "")
+    message(STATUS "Built-in pack disabled (KLAMSY_BUILTIN_PACK=OFF): the app builds without a model pack")
+elseif(EXISTS "${BRAND_DIR}/packs/manifest.json")
     set(KLAMSY_BUILTIN_PACK_DIR "${BRAND_DIR}/packs")
 else()
     set(KLAMSY_BUILTIN_PACK_DIR "")
@@ -223,7 +232,9 @@ if(ANDROID)
     # Assemble android-package/ once at configure and again when inputs change (stamped
     # custom command). Pack decision is inside AssembleAndroidPackage.cmake from
     # BRAND_DIR/packs/manifest.json at build time (same rule as desktop).
-    if(EXISTS "${BRAND_DIR}/packs/manifest.json")
+    if(NOT KLAMSY_BUILTIN_PACK)
+        message(STATUS "Brand pack: disabled (KLAMSY_BUILTIN_PACK=OFF)")
+    elseif(EXISTS "${BRAND_DIR}/packs/manifest.json")
         message(STATUS "Brand pack: ${BRAND_DIR}/packs → android-package/assets/pack")
     else()
         message(STATUS "Brand pack: none (BRAND_DIR has no packs/manifest.json)")
@@ -240,6 +251,7 @@ if(ANDROID)
         -DDEST_DIR=${KLAMSY_ANDROID_PACKAGE_DIR}
         -DMANIFEST_FILE=${KLAMSY_ANDROID_MANIFEST_GENERATED}
         -DBRAND_DIR=${BRAND_DIR}
+        -DKLAMSY_BUILTIN_PACK=${KLAMSY_BUILTIN_PACK}
         -P ${KLAMSY_ASSEMBLE_ANDROID_PACKAGE_SCRIPT}
     )
     execute_process(COMMAND ${KLAMSY_ASSEMBLE_ANDROID_PACKAGE_CMD} RESULT_VARIABLE _assemble_rc)
@@ -275,10 +287,13 @@ if(ANDROID)
         list(APPEND KLAMSY_ANDROID_PACKAGE_OUTPUTS "${KLAMSY_ANDROID_PACKAGE_DIR}/res/${_rel}")
     endforeach()
 
-    # Always watch brand packs/ so adding a pack later triggers reconfigure. BYPRODUCTS
-    # (destination assets/pack/…) only when the brand ships packs/manifest.json.
-    file(GLOB_RECURSE KLAMSY_BRAND_PACK_INPUTS CONFIGURE_DEPENDS "${BRAND_DIR}/packs/*")
-    if(EXISTS "${BRAND_DIR}/packs/manifest.json")
+    # Watch brand packs/ so adding a pack later triggers reconfigure. BYPRODUCTS
+    # (destination assets/pack/…) only when the brand ships packs/manifest.json and
+    # KLAMSY_BUILTIN_PACK is ON.
+    if(KLAMSY_BUILTIN_PACK)
+        file(GLOB_RECURSE KLAMSY_BRAND_PACK_INPUTS CONFIGURE_DEPENDS "${BRAND_DIR}/packs/*")
+    endif()
+    if(KLAMSY_BUILTIN_PACK AND EXISTS "${BRAND_DIR}/packs/manifest.json")
         foreach(_src IN LISTS KLAMSY_BRAND_PACK_INPUTS)
             file(RELATIVE_PATH _rel "${BRAND_DIR}/packs" "${_src}")
             string(REPLACE "\\" "/" _rel "${_rel}")

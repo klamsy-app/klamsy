@@ -11,6 +11,11 @@ name: build
     branches:
       - main
   workflow_dispatch:
+    inputs:
+      with_coco_pack:
+        description: "Bundle the COCO demo pack into the APK (~100 MB); off = smaller APK, install a pack in the app"
+        type: boolean
+        default: true
 
 # The jobs only read the code and upload build artifacts; the token can change nothing.
 permissions:
@@ -515,6 +520,49 @@ jobs:
 
       - name: Clone android_openssl
         run: git clone --depth 1 https://github.com/KDAB/android_openssl.git "${RUNNER_TEMP}/android_openssl"
+
+      # Built-in pack is gitignored under brand/*/packs/; CMake copies brand/klamsy/packs
+      # to android-package/assets/pack when packs/manifest.json exists. The dispatch input
+      # with_coco_pack=false skips all of this (push/tag/PR runs always include the pack).
+      - name: Decide COCO pack
+        id: coco-pack-decision
+        run: echo "enabled=${{ inputs.with_coco_pack || github.event_name != 'workflow_dispatch' }}" >> "$GITHUB_OUTPUT"
+
+      - name: Cache COCO pack
+        id: coco-pack
+        if: steps.coco-pack-decision.outputs.enabled == 'true'
+        uses: actions/cache@0057852bfaa89a56745cba8c7296529d2fc39830 # v4
+        with:
+          path: brand/klamsy/packs
+          key: coco-pack-${{ runner.os }}-${{ hashFiles('packs/coco-demo/make_pack.py', 'packs/coco-demo/manifest.json', 'packs/coco-demo/labels.json', 'packs/coco-demo/requirements.txt') }}
+
+      - uses: actions/setup-python@a26af69be951a213d495a4c3e4e4022e16d87065 # v5
+        if: steps.coco-pack-decision.outputs.enabled == 'true' && steps.coco-pack.outputs.cache-hit != 'true'
+        with:
+          python-version: "3.12"
+
+      - name: Build COCO pack
+        if: steps.coco-pack-decision.outputs.enabled == 'true' && steps.coco-pack.outputs.cache-hit != 'true'
+        shell: bash
+        run: |
+          set -euo pipefail
+          python -m venv "${RUNNER_TEMP}/venv-coco"
+          # shellcheck disable=SC1091
+          source "${RUNNER_TEMP}/venv-coco/bin/activate"
+          python -m pip install -q --upgrade pip
+          python -m pip install -q -r packs/coco-demo/requirements.txt
+          python packs/coco-demo/make_pack.py brand/klamsy/packs --force
+
+      - name: Require COCO pack before configure
+        if: steps.coco-pack-decision.outputs.enabled == 'true'
+        shell: bash
+        run: |
+          set -euo pipefail
+          if [[ ! -f brand/klamsy/packs/manifest.json || ! -f brand/klamsy/packs/model.onnx ]]; then
+            echo "error: COCO pack missing at brand/klamsy/packs (need manifest.json and model.onnx)." >&2
+            echo "Build it with: python packs/coco-demo/make_pack.py brand/klamsy/packs --force" >&2
+            exit 1
+          fi
 
       - name: Build unsigned Release APK
         env:
