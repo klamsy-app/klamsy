@@ -324,16 +324,17 @@ klamsy_java_major() {
 }
 
 klamsy_detect_java_home() {
+    local major=${1:-$KLAMSY_JDK_MAJOR}
     if [[ -n ${JAVA_HOME:-} && -x ${JAVA_HOME}/bin/java ]]; then
         echo "$JAVA_HOME"
         return
     fi
     local candidates=(
-        /opt/homebrew/opt/openjdk@17/libexec/openjdk.jdk/Contents/Home
-        /usr/local/opt/openjdk@17/libexec/openjdk.jdk/Contents/Home
-        /usr/lib/jvm/java-17-openjdk
-        /usr/lib/jvm/java-17-openjdk-amd64
-        /usr/lib/jvm/temurin-17
+        /opt/homebrew/opt/openjdk@${major}/libexec/openjdk.jdk/Contents/Home
+        /usr/local/opt/openjdk@${major}/libexec/openjdk.jdk/Contents/Home
+        /usr/lib/jvm/java-${major}-openjdk
+        /usr/lib/jvm/java-${major}-openjdk-amd64
+        /usr/lib/jvm/temurin-${major}
     )
     local c
     for c in "${candidates[@]}"; do
@@ -344,7 +345,7 @@ klamsy_detect_java_home() {
     done
     if command -v /usr/libexec/java_home >/dev/null 2>&1; then
         local jh
-        jh=$(/usr/libexec/java_home -v 17 2>/dev/null || true)
+        jh=$(/usr/libexec/java_home -v "$major" 2>/dev/null || true)
         if [[ -n $jh && -x $jh/bin/java ]]; then
             echo "$jh"
             return
