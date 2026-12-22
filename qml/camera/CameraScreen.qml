@@ -719,18 +719,11 @@ Rectangle {
                             "qtDeviceDegrees", qtDeviceDegrees)
             }
 
-            // Qt 6.7 Android mirrors a front-camera frame twice: once in sensor space
-            // (QQuickVideoOutput reads the format's mirrored flag) and once on screen
-            // (QSGVideoNode reads the frame's). When the frame turns by 90 or 270 degrees
-            // (portrait), the pair adds up to a half turn, so the preview shows upside down
-            // and not mirrored. A vertical flip turns that into the usual mirrored selfie.
-            // The flip follows the camera whose frames are on screen: after a switch the last
-            // frame of the previous camera stays up until the new one delivers, so the preview
-            // is hidden and keeps its flip until a couple of new frames have arrived.
+            // No flip of our own: the front camera is drawn as the Android build's Qt (6.12)
+            // delivers it.
             readonly property bool frontCamera: camera.cameraDevice.position === CameraDevice.FrontFace
-            readonly property bool portraitScreen: Screen.orientation === Qt.PortraitOrientation
-                                                   || Screen.orientation === Qt.InvertedPortraitOrientation
-            property bool shownFront: false // set from frames, never bound to frontCamera
+            // After a camera switch the last frame of the previous one stays up until the new one
+            // delivers, so the preview is hidden until a couple of new frames have arrived.
             property int framesToWait: 0
             opacity: framesToWait > 0 ? 0 : 1
             Behavior on opacity { NumberAnimation { duration: 120 } }
@@ -744,16 +737,8 @@ Rectangle {
                     if (videoOutput.framesToWait <= 0)
                         return
                     videoOutput.framesToWait -= 1
-                    if (videoOutput.framesToWait === 0)
-                        videoOutput.shownFront = videoOutput.frontCamera
                 }
             }
-            transform: Scale {
-                origin.y: videoOutput.height / 2
-                yScale: Qt.platform.os === "android" && videoOutput.shownFront
-                        && videoOutput.portraitScreen ? -1 : 1
-            }
-
             MouseArea {
                 anchors.fill: parent;
             }
@@ -771,7 +756,6 @@ Rectangle {
                                 }
             }
             Component.onCompleted: {
-                shownFront = frontCamera
                 console.log("VideoOutput videoOutput sourceRect = ", videoOutput.sourceRect)
                 console.log("VideoOutput videoOutput contentRect = ", videoOutput.contentRect)
                 console.log("Rotation: VideoOutput.orientation", orientation,
