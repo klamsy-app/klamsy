@@ -6,7 +6,8 @@ your way around in five minutes.
 ## Build and test
 
 ```sh
-scripts/setup-and-build.sh android   # one command: check, install, pack, build, sign the APK
+scripts/setup-and-build.sh android   # one command: check, install, pack, build Release, sign
+                                     # (--debug for a debug APK instead)
 scripts/bootstrap.sh            # checks Qt, the Android SDK and JDK; --install fetches what is missing
 scripts/build.sh desktop        # or: scripts/build.sh android
 scripts/test-all.sh             # every unit test suite

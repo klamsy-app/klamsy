@@ -4,24 +4,28 @@ One Qt 6 source tree, four apps: Android, Windows, macOS and Linux.
 
 ## Quick start
 
-One command checks the toolchain, shows what is missing and where it would go, installs it after
-you confirm, builds the model pack and then the app:
+**Most people don't build at all.** Take the ready APK from
+[Releases](../../releases) (check it is genuine: [SECURITY.md](SECURITY.md#check-that-your-copy-is-genuine)).
+A Play Market listing is planned.
+
+**Enthusiasts: three commands** (macOS, Linux):
 
 ```sh
-scripts/setup-and-build.sh desktop        # or: android (macOS, Linux)
+git clone https://github.com/klamsy-app/klamsy.git && cd klamsy
+scripts/setup-and-build.sh android --yes   # check, install, pack, build, sign — one command
+adb install -r <signed apk>                # the path the script prints at the end
 ```
 
-```powershell
-.\scripts\setup-and-build.ps1 desktop     # or: android (Windows, VS Developer PowerShell)
-```
+Windows: `.\scripts\setup-and-build.ps1 android` from a VS Developer PowerShell.
 
-For Android the script goes one step further: when `KLAMSY_KEYSTORE` (default
-`~/keys/klamsy-release.jks`) exists it zipaligns and signs the release APK,
-asking for the password, then prints the `adb install -r` command. Whole flow:
-clone → `scripts/setup-and-build.sh android` → `adb install -r <signed apk>`.
-Any JDK 17+ runs the signing tools; the build itself still wants JDK 21.
+For Android the script builds **Release** by default and, when `KLAMSY_KEYSTORE`
+(default `~/keys/klamsy-release.jks`) exists, zipaligns and signs the APK this run
+produced — the password is asked, then it prints the `adb install -r` command.
+`--debug` builds a debug APK instead (signed automatically with the debug key —
+do not install it over a release install, the certificates differ). Any JDK 17+
+runs the signing tools; the build itself wants JDK 21.
 
-The same steps one by one:
+The same steps one by one, and every detail below:
 
 ```sh
 scripts/bootstrap.sh --install    # macOS, Linux: check and fetch what is missing, model pack too
