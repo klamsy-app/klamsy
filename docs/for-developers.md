@@ -6,9 +6,9 @@ your way around in five minutes.
 ## Build and test
 
 ```sh
-# One command does it all — check, install, build the pack, build Release, sign:
-scripts/setup-and-build.sh android   # or: desktop
-adb install -r <signed apk>          # the path the script prints; --debug for a debug APK
+# Check, install, build the pack, build; without "android" it builds for this computer:
+scripts/setup-and-build.sh android
+scripts/run.sh android               # install on the connected phone; without "android", start
 ```
 
 ```sh

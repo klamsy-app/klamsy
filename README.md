@@ -13,10 +13,20 @@ or Roboflow, and hobbyists.
 ## Get it
 
 - **Android:** download the APK from [Releases](../../releases), then check it is genuine:
-  [SECURITY.md](SECURITY.md#check-that-your-copy-is-genuine). To build it yourself:
-  clone, `scripts/setup-and-build.sh android`, `adb install -r <signed apk>` — three commands,
-  see [BUILDING.md](BUILDING.md).
-- **Windows, macOS, Linux:** build it from source, see [for developers](docs/for-developers.md).
+  [SECURITY.md](SECURITY.md#check-that-your-copy-is-genuine).
+- **Windows, macOS, Linux:** build it from source.
+
+To build it yourself on macOS or Linux, for the computer you are on:
+
+```sh
+git clone https://github.com/klamsy-app/klamsy.git && cd klamsy
+scripts/setup-and-build.sh
+scripts/run.sh
+```
+
+For an Android phone add `android` to the last two lines. Your own APK does not install over the
+official one (uninstalling that erases its data). Windows has its own script; see
+[BUILDING.md](BUILDING.md).
 
 ## Start here
 

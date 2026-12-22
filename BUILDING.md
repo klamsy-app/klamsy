@@ -8,27 +8,38 @@ One Qt 6 source tree, four apps: Android, Windows, macOS and Linux.
 [Releases](../../releases) (check it is genuine: [SECURITY.md](SECURITY.md#check-that-your-copy-is-genuine)).
 A Play Market listing is planned.
 
-**Enthusiasts: three commands** (macOS, Linux):
+**Build it yourself: three lines** (macOS, Linux). This builds for the computer you are on:
 
 ```sh
 git clone https://github.com/klamsy-app/klamsy.git && cd klamsy
-scripts/setup-and-build.sh android   # check, install, pack, build, sign — one command
-adb install -r <signed apk>          # the path the script prints at the end
+scripts/setup-and-build.sh            # checks, asks before installing, builds
+scripts/run.sh                        # starts the app
 ```
 
-(`--yes` skips the install prompt — meant for CI.)
+For an Android phone connected with USB debugging on:
 
-Windows: `.\scripts\setup-and-build.ps1 android -Release` from a VS Developer
-PowerShell builds the APK but does not sign it — sign by hand afterwards,
-see [docs/android-release-apk.md](docs/android-release-apk.md).
+```sh
+git clone https://github.com/klamsy-app/klamsy.git && cd klamsy
+scripts/setup-and-build.sh android
+scripts/run.sh android                # installs the APK and opens it
+```
 
-On macOS and Linux `setup-and-build.sh android` builds **Release** by default
-and, when `KLAMSY_KEYSTORE` (default `~/keys/klamsy-release.jks`) exists,
-zipaligns and signs the APK this run produced — the password is asked, then it
-prints the `adb install -r` command. `--debug` builds a debug APK instead
-(signed automatically with the debug key — do not install it over a release
-install, the certificates differ). Any JDK 17+ runs the signing tools; the
-build itself wants JDK 21.
+Without a signing key at `~/keys/klamsy-release.jks` (`KLAMSY_KEYSTORE`) you get a debug APK.
+With one you get a release APK, and the script asks for the password to sign it.
+**Your APK does not install over the official one from Releases:** uninstall that one first,
+which erases the app's data.
+
+Windows has its own script, from a VS Developer PowerShell (sign an Android release by hand,
+see [docs/android-release-apk.md](docs/android-release-apk.md)):
+
+```powershell
+git clone https://github.com/klamsy-app/klamsy.git; cd klamsy
+.\scripts\setup-and-build.ps1 desktop
+build-desktop\bin\klamsy.exe
+```
+
+(`--yes` skips the install prompt, meant for CI. Any JDK 17+ runs the signing tools; the
+Android build itself wants JDK 21.)
 
 The same steps one by one, and every detail below:
 
@@ -158,8 +169,8 @@ apksigner sign --ks <your.keystore> <apk>
 ```
 
 `scripts/setup-and-build.sh android` does the zipalign + sign step for you when
-`KLAMSY_KEYSTORE` points at a keystore (default `~/keys/klamsy-release.jks`); without
-one it leaves the unsigned APK and prints the manual commands. The CI-built unsigned
+`KLAMSY_KEYSTORE` points at a keystore (default `~/keys/klamsy-release.jks`). With `--release`
+and no keystore it leaves the unsigned APK and prints the manual commands. The CI-built unsigned
 APK flow is in [docs/android-release-apk.md](docs/android-release-apk.md).
 
 ### Install on a phone
