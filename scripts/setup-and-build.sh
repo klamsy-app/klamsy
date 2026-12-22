@@ -174,11 +174,21 @@ EOF
 
     ks=${KLAMSY_KEYSTORE:-$HOME/keys/klamsy-release.jks}
     if [[ ! -f $ks ]]; then
+        local kt=keytool
+        [[ -n ${JAVA_HOME:-} && -x $JAVA_HOME/bin/keytool ]] && kt=$JAVA_HOME/bin/keytool
         cat <<EOF
-No signing key at $ks — APK left unsigned:
+No signing key at $ks — the APK cannot be installed on a phone as is:
   $apk
-To sign later see docs/android-release-apk.md, or set KLAMSY_KEYSTORE=/path/to.keystore
-and re-run: scripts/setup-and-build.sh android
+
+Two ways forward:
+  1) Try it with the debug key: scripts/setup-and-build.sh android --debug
+     (a debug APK, signed automatically — fine for testing)
+  2) Create your own release key and run this script again:
+     mkdir -p "$(dirname "$ks")" && $kt -genkeypair -v -keystore "$ks" -alias klamsy -keyalg RSA -keysize 2048 -validity 10000
+
+Note: an APK signed with your own or the debug key will NOT install over the
+official one from Releases — uninstall that one first (this erases the app's data).
+Manual signing later: docs/android-release-apk.md
 EOF
         return 0
     fi
