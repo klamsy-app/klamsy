@@ -408,6 +408,9 @@ private slots:
         // Android Back / outside / item must not stick the ⋮ menu / sheets closed
         add("popup-back-reopen", "PopupBackReopenScene", QSize(390, 844), 0,
             QStringLiteral("full"), true);
+        // Tapping Service / Back inside the upright ⋮ menu keeps it open
+        add("service-menu-tap", "ServiceMenuTapScene", QSize(390, 844), 0,
+            QStringLiteral("full"), true);
         // ⓘ sheet: tap beside panel / Back closes; reopen works at 0/90/270
         add("sheet-outside-close", "SheetOutsideCloseScene", QSize(390, 844), 0,
             QStringLiteral("full"), true);
@@ -678,6 +681,7 @@ private slots:
             || scene == QLatin1String("DialogPaddingScene")
             || scene == QLatin1String("ThumbnailKeepInViewScene")
             || scene == QLatin1String("PopupBackReopenScene")
+            || scene == QLatin1String("ServiceMenuTapScene")
             || scene == QLatin1String("SheetOutsideCloseScene")
             || scene == QLatin1String("WhatIsItLayoutScene")
             || scene == QLatin1String("DialogsStayPortraitScene")
@@ -690,6 +694,7 @@ private slots:
                         || scene == QLatin1String("DialogPaddingScene")
                         || scene == QLatin1String("DialogsStayPortraitScene")
                         || scene == QLatin1String("PopupBackReopenScene")
+                        || scene == QLatin1String("ServiceMenuTapScene")
                         || scene == QLatin1String("CameraMoreMenuScene")
                         || scene == QLatin1String("SheetOutsideCloseScene")
                         || scene == QLatin1String("WhatIsItLayoutScene")

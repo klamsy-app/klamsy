@@ -23,6 +23,9 @@ Controls.Menu {
     leftMargin: systemBarsInsets.left
     rightMargin: systemBarsInsets.right
     width: preferredMenuWidth
+    // No exit animation: popup() is ignored while one runs, even after visible = false, and
+    // panels and reopening call popup() straight after close(). close() emits closed at once.
+    exit: null
 
     readonly property string exportTitle: qsTr("Export annotations (YOLO + COCO)")
     function popupHost() {
@@ -122,10 +125,17 @@ Controls.Menu {
             return
         }
         // Upright Menu while the phone turns: switch to the rotated overlay.
-        const btn = anchorButton
+        openRotated(anchorButton)
+    }
+
+    // Close the upright Menu while the same session goes on: onClosed keeps panel and anchor.
+    function closeForReopen() {
+        restoringPopup = true
         if (opened)
             close()
-        openRotated(btn)
+        if (visible)
+            visible = false
+        restoringPopup = false
     }
 
     function buildEntries() {
@@ -339,8 +349,7 @@ Controls.Menu {
         overlayOpen = false
         if (opened)
             close()
-        // End any exit transition so the next openFrom is not ignored (Qt Menu
-        // skips popup() while visible is still true after opened becomes false).
+        // Also ends a menu that is still in its enter transition.
         if (visible)
             visible = false
         if (wasOverlay || panel !== "root")
@@ -349,11 +358,7 @@ Controls.Menu {
     }
 
     function openRotated(button) {
-        if (opened || visible) {
-            if (opened)
-                close()
-            visible = false
-        }
+        closeForReopen()
         overlayOpen = false
         openRotation = liveDeviceRotation
         Qt.callLater(function() {
@@ -676,8 +681,7 @@ Controls.Menu {
         if (openRotation !== 0 && !overlayOpen && !restoringPopup) {
             const btn = anchorButton
             Qt.callLater(function() {
-                if (opened)
-                    close()
+                closeForReopen()
                 layoutRotatedOverlay(btn)
                 overlayOpen = true
             })
@@ -691,7 +695,7 @@ Controls.Menu {
             return
         panel = "root"
         anchorButton = null
-        // Ensure exit transition cannot leave the Menu visible-but-not-opened.
+        // Never leave the Menu visible but not opened.
         if (visible)
             visible = false
     }
