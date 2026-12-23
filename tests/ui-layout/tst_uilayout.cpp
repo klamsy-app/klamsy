@@ -205,6 +205,14 @@ private:
             QTest::qWait(40);
             return true;
         }
+        // A finger, as on a phone: Controls take touch events directly, not the mouse.
+        if (op == QLatin1String("fingerTap")) {
+            QTest::touchEvent(window, m_touchDevice).press(0, pt);
+            QTest::qWait(20);
+            QTest::touchEvent(window, m_touchDevice).release(0, pt);
+            QTest::qWait(40);
+            return true;
+        }
         if (op == QLatin1String("press")) {
             QTest::mousePress(window, Qt::LeftButton, Qt::NoModifier, pt);
             QTest::qWait(20);
@@ -407,6 +415,12 @@ private slots:
             QStringLiteral("full"), true);
         // Android Back / outside / item must not stick the ⋮ menu / sheets closed
         add("popup-back-reopen", "PopupBackReopenScene", QSize(390, 844), 0,
+            QStringLiteral("full"), true);
+        // Tapping Service / Back inside the upright ⋮ menu keeps it open
+        add("service-menu-tap", "ServiceMenuTapScene", QSize(390, 844), 0,
+            QStringLiteral("full"), true);
+        // Empty camera chrome must not pass taps to the screen under it
+        add("camera-tap-through", "CameraTapThroughScene", QSize(390, 844), 0,
             QStringLiteral("full"), true);
         // ⓘ sheet: tap beside panel / Back closes; reopen works at 0/90/270
         add("sheet-outside-close", "SheetOutsideCloseScene", QSize(390, 844), 0,
@@ -678,6 +692,8 @@ private slots:
             || scene == QLatin1String("DialogPaddingScene")
             || scene == QLatin1String("ThumbnailKeepInViewScene")
             || scene == QLatin1String("PopupBackReopenScene")
+            || scene == QLatin1String("ServiceMenuTapScene")
+            || scene == QLatin1String("CameraTapThroughScene")
             || scene == QLatin1String("SheetOutsideCloseScene")
             || scene == QLatin1String("WhatIsItLayoutScene")
             || scene == QLatin1String("DialogsStayPortraitScene")
@@ -690,6 +706,8 @@ private slots:
                         || scene == QLatin1String("DialogPaddingScene")
                         || scene == QLatin1String("DialogsStayPortraitScene")
                         || scene == QLatin1String("PopupBackReopenScene")
+                        || scene == QLatin1String("ServiceMenuTapScene")
+                        || scene == QLatin1String("CameraTapThroughScene")
                         || scene == QLatin1String("CameraMoreMenuScene")
                         || scene == QLatin1String("SheetOutsideCloseScene")
                         || scene == QLatin1String("WhatIsItLayoutScene")
@@ -704,7 +722,8 @@ private slots:
                 if (QDateTime::currentMSecsSinceEpoch() - startMs > deadlineMs)
                     break;
                 if ((scene == QLatin1String("BoxEditTouchScene")
-                     || scene == QLatin1String("NestedBoxTapScene"))
+                     || scene == QLatin1String("NestedBoxTapScene")
+                     || scene == QLatin1String("CameraTapThroughScene"))
                     && root->property("touchPending").toBool()) {
                     const QVariantMap req = root->property("touchRequest").toMap();
                     QString touchError;

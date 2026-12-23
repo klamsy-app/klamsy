@@ -13,6 +13,11 @@ Rectangle {
     anchors.fill : parent
     // Camera and photo screens always sit on photo chrome (both themes).
     color: Theme.photoChrome
+    // The camera covers the screen behind it: take every tap its own controls leave free, so
+    // none reaches what is hidden underneath. Declared first, so every control stays above it.
+    MouseArea {
+        anchors.fill: parent
+    }
     property alias camera : captureSession.camera
     property string capturedImagePath
     property rect photoRect: Qt.rect(0, 0, 0, 0) // where the annotation screen shows the photo
@@ -78,6 +83,8 @@ Rectangle {
         const ir = insets ? insets.right : 0
         const ib = insets ? insets.bottom : 0
         const vf = viewfinderFrame
+        if (!vf) // still being created
+            return
         const key = [width, height, il, it, ir, ib, viewStart, aspect,
                      vf.x, vf.y, vf.width, vf.height].join("|")
         if (key === layoutLogKey)
@@ -712,18 +719,11 @@ Rectangle {
                             "qtDeviceDegrees", qtDeviceDegrees)
             }
 
-            // Qt 6.7 Android mirrors a front-camera frame twice: once in sensor space
-            // (QQuickVideoOutput reads the format's mirrored flag) and once on screen
-            // (QSGVideoNode reads the frame's). When the frame turns by 90 or 270 degrees
-            // (portrait), the pair adds up to a half turn, so the preview shows upside down
-            // and not mirrored. A vertical flip turns that into the usual mirrored selfie.
-            // The flip follows the camera whose frames are on screen: after a switch the last
-            // frame of the previous camera stays up until the new one delivers, so the preview
-            // is hidden and keeps its flip until a couple of new frames have arrived.
+            // No flip of our own: the front camera is drawn as the Android build's Qt (6.12)
+            // delivers it.
             readonly property bool frontCamera: camera.cameraDevice.position === CameraDevice.FrontFace
-            readonly property bool portraitScreen: Screen.orientation === Qt.PortraitOrientation
-                                                   || Screen.orientation === Qt.InvertedPortraitOrientation
-            property bool shownFront: false // set from frames, never bound to frontCamera
+            // After a camera switch the last frame of the previous one stays up until the new one
+            // delivers, so the preview is hidden until a couple of new frames have arrived.
             property int framesToWait: 0
             opacity: framesToWait > 0 ? 0 : 1
             Behavior on opacity { NumberAnimation { duration: 120 } }
@@ -737,16 +737,8 @@ Rectangle {
                     if (videoOutput.framesToWait <= 0)
                         return
                     videoOutput.framesToWait -= 1
-                    if (videoOutput.framesToWait === 0)
-                        videoOutput.shownFront = videoOutput.frontCamera
                 }
             }
-            transform: Scale {
-                origin.y: videoOutput.height / 2
-                yScale: Qt.platform.os === "android" && videoOutput.shownFront
-                        && videoOutput.portraitScreen ? -1 : 1
-            }
-
             MouseArea {
                 anchors.fill: parent;
             }
@@ -764,7 +756,6 @@ Rectangle {
                                 }
             }
             Component.onCompleted: {
-                shownFront = frontCamera
                 console.log("VideoOutput videoOutput sourceRect = ", videoOutput.sourceRect)
                 console.log("VideoOutput videoOutput contentRect = ", videoOutput.contentRect)
                 console.log("Rotation: VideoOutput.orientation", orientation,
@@ -789,7 +780,7 @@ Rectangle {
             readonly property int logIntervalMs: 1000
             interval: logIntervalMs
             repeat: true
-            running: SettingsManager.serviceMode
+            running: SettingsManager.serviceMode === true
                      && cameraUI.visible && cameraUI.state === "PhotoCapture"
             onTriggered: cameraController.logVideoSinkFrameRotation(videoOutput.videoSink)
         }
