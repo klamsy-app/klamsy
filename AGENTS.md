@@ -35,6 +35,8 @@ scripts/test-all.sh
 
 On Windows run that script from Git Bash or WSL (there is no `test-all.ps1`).
 
+**CI tests:** The `.github/workflows/build.yml` workflow includes a `test` job that runs `scripts/test-all.sh` on Linux with Qt 6.12.1 for every push to main, pull request, and manual workflow run.
+
 | Suite | Build dir | Binary |
 |---|---|---|
 | annotation-export | build-test-annotation-export | tst_annotationexport |

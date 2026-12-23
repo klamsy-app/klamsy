@@ -1,0 +1,99 @@
+# Release Checklist
+
+Use this checklist before publishing a new release (tag, APK, or any package).
+
+## Pre-release
+
+- [ ] All unit tests pass: `scripts/test-all.sh`
+- [ ] UI layout tests pass (excluding goldens that don't match on the test machine)
+- [ ] Visual suite: goldens match expected output (if changed, user decision required)
+- [ ] Desktop builds on macOS, Linux, Windows
+- [ ] Android APK builds successfully
+- [ ] Android APK includes COCO pack (if this is a COCO release)
+- [ ] No secrets or keys in the repository
+- [ ] Git status clean (no uncommitted changes)
+
+## Android Device Testing
+
+Use a real phone for these checks (emulator is not sufficient).
+
+### Camera
+
+- [ ] Front camera: portrait orientation correct (not upside down)
+- [ ] Front camera: landscape orientation correct
+- [ ] Back camera: portrait orientation correct
+- [ ] Back camera: landscape orientation correct
+- [ ] Photo capture works from both cameras
+- [ ] Saved photo orientation matches preview
+- [ ] Flash button works (on supported devices)
+
+### Menu
+
+- [ ] ⋮ menu opens in portrait (phone upright)
+- [ ] ⋮ menu opens in landscape (phone turned)
+- [ ] Service menu item opens the Service panel
+- [ ] Back button in Service panel returns to root menu
+- [ ] Sync with server item opens the Sync panel (if cloudSync enabled)
+- [ ] Quick reopen of menu works (tap ⋮ again while menu is open)
+- [ ] Turning phone with menu open keeps the panel and anchor
+- [ ] Turning back shows upright menu again
+
+### Tap-through
+
+- [ ] Tapping empty camera chrome does NOT open file picker
+- [ ] Tapping near flash button does NOT open file picker
+- [ ] Tapping top camera buttons (shutter, switch) still works
+- [ ] �apping bottom chrome buttons still works
+- [ ] Photo screen buttons still work when not in camera mode
+
+### General
+
+- [ ] App launches without crash
+- [ ] App starts in camera mode
+- [ ] Switching between cameras works
+- [ ] Taking a photo works
+- [ ] Photo annotation screen loads
+- [ ] Drawing boxes works
+- [ ] Recognition works (if pack is installed)
+- [ ] Clearing cache works (Service menu)
+- [ ] Settings menu opens
+- [ ] About screen opens
+
+## Desktop Testing
+
+- [ ] App launches on macOS
+- [ ] App launches on Linux
+- [ ] App launches on Windows
+- [ ] Photo opens from gallery
+- [ ] Recognition works
+- [ ] Export to YOLO works
+- [ ] Export to COCO works
+
+## Documentation
+
+- [ ] Version number updated in package.json / CMakeLists.txt
+- [ ] BUILDING.md reflects current Qt version
+- [ ] AGENTS.md reflects any new patterns
+- [ ] Release notes prepared (for GitHub Releases / CHANGELOG.md)
+
+## Signing and Packaging
+
+- [ ] Release APK signed with correct keystore
+- [ ] Signed APK installs over previous release without uninstall
+- [ ] Debug APK signed with debug key (for testing)
+- [ ] Desktop packages signed (macOS dmg, Windows exe)
+- [ ] Package names include version number
+
+## Final Verification
+
+- [ ] Install fresh APK on clean device (or uninstall first)
+- [ ] Run through full user flow: camera → photo → annotation → export
+- [ ] No crashes or critical bugs found
+- [ ] All checklist items complete
+
+## Post-release
+
+- [ ] Tag pushed to repository
+- [ ] GitHub Release created with notes
+- [ ] APK uploaded to distribution channel
+- [ ] Version number incremented for next release

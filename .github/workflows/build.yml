@@ -596,3 +596,41 @@ jobs:
         with:
           name: klamsy-android-apk-unsigned
           path: dist/klamsy-release-unsigned.apk
+
+  test:
+    name: Unit and UI tests
+    runs-on: ubuntu-22.04
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+
+      - name: Install build dependencies
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y build-essential cmake ninja-build libgl1-mesa-dev libxkbcommon-dev
+
+      - name: Install Qt
+        uses: jurplel/install-qt-action@b344308e4483fc892e0d27b3cd1b173ebdd95f06 # v4.5.0
+        with:
+          aqtsource: ${{ env.AQT_SOURCE }}
+          version: ${{ env.QT_VERSION }}
+          host: linux
+          target: desktop
+          arch: linux_gcc_64
+          modules: qtmultimedia
+          cache: true
+
+      - name: Install Python
+        uses: actions/setup-python@a26af69be951a213d495a4c3e4e4022e16d87065 # v5
+        with:
+          python-version: "3.12"
+
+      - name: Build COCO pack
+        run: |
+          python -m venv "${RUNNER_TEMP}/venv-coco"
+          source "${RUNNER_TEMP}/venv-coco/bin/activate"
+          python -m pip install -q --upgrade pip
+          python -m pip install -q -r packs/coco-demo/requirements.txt
+          python packs/coco-demo/make_pack.py brand/klamsy/packs --force
+
+      - name: Run tests
+        run: ./scripts/test-all.sh
