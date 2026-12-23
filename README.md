@@ -4,6 +4,8 @@ Klamsy helps you quickly recognise and label photos right on your phone, even wi
 It is for field researchers, professional labelers, people who build datasets for Hugging Face
 or Roboflow, and hobbyists.
 
+Working with an AI coding agent? Start with [AGENTS.md](AGENTS.md).
+
 ![Klamsy: photo, boxes, one fix](docs/images/demo.gif)
 
 | Take a photo | Klamsy recognizes, you can draw | You fix what it got wrong |
@@ -59,8 +61,7 @@ can add a pack for their own subject.
 ## Contributing
 
 Pick a [good first issue](docs/good-first-issues.md) and read [CONTRIBUTING.md](CONTRIBUTING.md).
-Working with an AI coding agent? Point it at [AGENTS.md](AGENTS.md). Security reports:
-[SECURITY.md](SECURITY.md).
+Security reports: [SECURITY.md](SECURITY.md).
 
 ## Licence
 
