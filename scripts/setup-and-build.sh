@@ -2,17 +2,19 @@
 # Set up everything a Klamsy build needs and build it, with one command (macOS, Linux).
 #
 # Usage:
-#   scripts/setup-and-build.sh desktop [--release] [--yes]
-#   scripts/setup-and-build.sh android [--debug] [--yes]
+#   scripts/setup-and-build.sh [desktop] [--release] [--yes]   (for this computer)
+#   scripts/setup-and-build.sh android [--release|--debug] [--yes]
+# Then: scripts/run.sh [desktop|android]
 #
 # Steps, stopping with a message at the first one that fails:
 #   1. check the toolchain (scripts/bootstrap.sh);
 #   2. show what is missing and where it would go, ask once, then install it
 #      (scripts/bootstrap.sh --install) and build the COCO demo model pack if the brand has none;
-#   3. build the app (scripts/build.sh) and print where the result is — android builds
-#      Release by default so step 4 can sign it (--debug for a debug APK instead);
-#   4. android only: zipalign + apksigner the release APK this run produced, when a
-#      keystore is available (KLAMSY_KEYSTORE, default ~/keys/klamsy-release.jks; the
+#   3. build the app (scripts/build.sh) and print where the result is. Android: with a
+#      signing key (KLAMSY_KEYSTORE, default ~/keys/klamsy-release.jks) the build is
+#      Release, without one it is Debug, signed with the debug key (--release and
+#      --debug override);
+#   4. android only: zipalign + apksigner the release APK this run produced (the
 #      password is asked interactively). No keystore, JDK or build-tools → the unsigned
 #      APK stays and the script prints how to finish by hand.
 #
@@ -36,26 +38,39 @@ while [[ $# -gt 0 ]]; do
         --release) WANT_RELEASE=1; shift ;;
         --debug) WANT_DEBUG=1; shift ;;
         --yes|-y) ASSUME_YES=1; shift ;;
-        -h|--help) sed -n '2,20p' "$0"; exit 0 ;;
+        -h|--help) sed -n '2,23p' "$0"; exit 0 ;;
         *)
             echo "unknown argument: $1" >&2
-            echo "usage: scripts/setup-and-build.sh desktop|android [--release|--debug] [--yes]" >&2
+            echo "usage: scripts/setup-and-build.sh [desktop|android] [--release|--debug] [--yes]" >&2
             exit 2
             ;;
     esac
 done
 if [[ -z $TARGET ]]; then
-    echo "usage: scripts/setup-and-build.sh desktop|android [--release|--debug] [--yes]" >&2
-    exit 2
+    if [[ $(klamsy_host_os) == windows ]]; then
+        echo "On Windows use .\\scripts\\setup-and-build.ps1 from a VS Developer PowerShell." >&2
+        exit 2
+    fi
+    TARGET=desktop
 fi
 if [[ $WANT_RELEASE -eq 1 && $WANT_DEBUG -eq 1 ]]; then
     echo "--release and --debug are mutually exclusive" >&2
     exit 2
 fi
-# Android builds Release by default: step 4 signs the release APK. --debug opts out.
-if [[ $TARGET == android && $WANT_DEBUG -eq 0 ]]; then
-    BUILD_ARGS+=(--release)
-elif [[ $WANT_RELEASE -eq 1 ]]; then
+# Android without a choice: Release when there is a key for step 4 to sign it with, else Debug.
+if [[ $TARGET == android && $WANT_DEBUG -eq 0 && $WANT_RELEASE -eq 0 ]]; then
+    keystore=${KLAMSY_KEYSTORE:-$HOME/keys/klamsy-release.jks}
+    if [[ -f $keystore ]]; then
+        echo "Signing key found: $keystore. Building a Release APK."
+        WANT_RELEASE=1
+    elif [[ -n ${KLAMSY_KEYSTORE:-} ]]; then
+        echo "KLAMSY_KEYSTORE points to a missing file: $KLAMSY_KEYSTORE" >&2
+        exit 2
+    else
+        echo "No signing key at $keystore. Building a Debug APK."
+    fi
+fi
+if [[ $WANT_RELEASE -eq 1 ]]; then
     BUILD_ARGS+=(--release)
 fi
 
@@ -140,8 +155,9 @@ sign_android_apk() {
         return 0
     fi
     if [[ $apk != */release/* ]]; then
-        echo "This run produced a non-release APK (the build signs debug APKs itself):"
-        echo "  adb install -r \"$apk\""
+        echo "Debug APK, already signed with the debug key. Install it on a phone:"
+        echo "  scripts/run.sh android"
+        echo "It does not install over the official APK from Releases."
         return 0
     fi
 
@@ -227,7 +243,7 @@ EOF
 
 Signed APK: $signed
 Install on a phone with USB debugging on:
-  adb install -r "$signed"
+  scripts/run.sh android
 EOF
 }
 
