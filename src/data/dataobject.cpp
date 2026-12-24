@@ -1677,12 +1677,20 @@ QVariantList DataController::projectClasses(const QString &packId)
                                   : QHash<int, ProjectStore::BoxCount>();
     const QVariantMap packNames = packClassNames(packId);
     const QVariantMap names = classNamesOfPack(packId);
+    // A removed pack has no names left, so what came from it is told by the project
+    QSet<int> fromPack;
+    if (projectId) {
+        for (const ProjectStore::Class &known : ProjectStore::classes(sqlManager->database(), *projectId)) {
+            if (known.verified)
+                fromPack.insert(known.id);
+        }
+    }
     QVariantList out;
     for (auto it = names.cbegin(); it != names.cend(); ++it) {
         const ProjectStore::BoxCount count = counts.value(it.key().toInt());
         out.append(QVariantMap{{"classId", it.key().toInt()},
                                {"name", it.value().toString()},
-                               {"own", !packNames.contains(it.key())},
+                               {"own", !packNames.contains(it.key()) && !fromPack.contains(it.key().toInt())},
                                {"boxes", count.boxes},
                                {"photos", count.photos}});
     }
