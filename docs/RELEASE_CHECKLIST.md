@@ -4,6 +4,8 @@ Use this checklist before publishing a new release (tag, APK, or any package).
 
 ## Pre-release
 
+- [ ] `VERSION` in `CMakeLists.txt` is higher than the last release tag
+      (`git describe --tags --abbrev=0`): [which part to raise](../CONTRIBUTING.md#version)
 - [ ] All unit tests pass: `scripts/test-all.sh`
 - [ ] UI layout tests pass (excluding goldens that don't match on the test machine)
 - [ ] Visual suite: goldens match expected output (if changed, user decision required)
@@ -71,7 +73,6 @@ Use a real phone for these checks (emulator is not sufficient).
 
 ## Documentation
 
-- [ ] Version number updated in CMakeLists.txt
 - [ ] BUILDING.md reflects current Qt version
 - [ ] AGENTS.md reflects any new patterns
 - [ ] Release notes prepared (for GitHub Releases / CHANGELOG.md)
@@ -93,7 +94,6 @@ Use a real phone for these checks (emulator is not sufficient).
 
 ## Post-release
 
-- [ ] Tag pushed to repository
+- [ ] Tag pushed to repository, and it matches `VERSION` (0.2.0 → `v0.2.0`)
 - [ ] GitHub Release created with notes
 - [ ] APK uploaded to distribution channel
-- [ ] Version number incremented for next release
