@@ -180,7 +180,7 @@ void Uploader::startBatch()
 
     if (!isDatasetRepoId(m_repoId) || m_token.isEmpty()
         || !UploadDestination::isAllowedUploadUrl(m_endpoint)) {
-        fail(QStringLiteral("enter the dataset as name/dataset and a Hugging Face token"));
+        fail(tr("enter the dataset as name/dataset and a Hugging Face token"));
         return;
     }
     for (const Pending &pending : std::as_const(m_batch)) {
@@ -245,8 +245,8 @@ void Uploader::leaveOutBoxless()
     }
     for (const Pending &pending : std::as_const(left)) {
         Result result;
-        result.message = QStringLiteral("Not sent: a photo without boxes would stop this dataset from "
-                                        "loading, because its README.md does not declare the column types.");
+        result.message = Uploader::tr("Not sent: a photo without boxes would stop this dataset from "
+                                      "loading, because its README.md does not declare the column types.");
         pending.done(result);
     }
 }
@@ -307,21 +307,21 @@ void Uploader::send(const QByteArray &verb, const QNetworkRequest &request, cons
         // The storage behind the signed addresses is not the Hub: its statuses say nothing
         // about the token or the dataset
         if (status > 0 && !isOwnOrigin(request.url())) {
-            fail(QStringLiteral("Hugging Face storage did not take a photo (%1)").arg(status));
+            fail(tr("Hugging Face storage did not take a photo (%1)").arg(status));
             return;
         }
         const bool stopRun = status == httpNotFound || status == httpTooManyRequests;
         QString message;
         if (status == UploadDestination::httpUnauthorized || status == UploadDestination::httpForbidden)
-            message = QStringLiteral("Hugging Face refused the token. It needs write access to %1.").arg(m_repoId);
+            message = tr("Hugging Face refused the token. It needs write access to %1.").arg(m_repoId);
         else if (status == httpNotFound)
-            message = QStringLiteral("Hugging Face has no dataset %1 that this token can see.").arg(m_repoId);
+            message = tr("Hugging Face has no dataset %1 that this token can see.").arg(m_repoId);
         else if (status == httpTooManyRequests)
-            message = QStringLiteral("Hugging Face asks to slow down. Try again in a few minutes.");
+            message = tr("Hugging Face asks to slow down. Try again in a few minutes.");
         else if (UploadDestination::isUploadRedirectStatus(status))
-            message = QStringLiteral("Hugging Face moved %1. Check the dataset name.").arg(m_repoId);
+            message = tr("Hugging Face moved %1. Check the dataset name.").arg(m_repoId);
         else if (status > 0)
-            message = QStringLiteral("Hugging Face answered %1 %2").arg(status).arg(server).trimmed();
+            message = tr("Hugging Face answered %1 %2").arg(status).arg(server).trimmed();
         else
             message = UploadDestination::uploadFailureComment(error, reply->errorString(), timedOut, status);
         fail(message, status, error, stopRun);
@@ -370,7 +370,7 @@ void Uploader::preupload(int firstFile)
         for (int i = firstFile; i < end; ++i) {
             const QString mode = modes.value(m_files.at(i).path);
             if (mode != QLatin1String("lfs") && mode != QLatin1String("regular")) {
-                fail(QStringLiteral("Hugging Face gave no usable way to upload %1").arg(m_files.at(i).path));
+                fail(tr("Hugging Face gave no usable way to upload %1").arg(m_files.at(i).path));
                 return;
             }
             m_files[i].lfs = mode == QLatin1String("lfs");
@@ -409,7 +409,7 @@ void Uploader::requestLfsBatch()
         for (const QJsonValue &entry : entries) {
             const QByteArray oid = entry[QLatin1String("oid")].toString().toLatin1();
             if (!contentByOid.contains(oid) || !entry[QLatin1String("error")].isUndefined()) {
-                fail(QStringLiteral("Hugging Face storage refused a photo"));
+                fail(tr("Hugging Face storage refused a photo"));
                 return;
             }
             answered.append(oid);
@@ -424,7 +424,7 @@ void Uploader::requestLfsBatch()
             const QJsonObject headers = upload[QLatin1String("header")].toObject();
             if (headers.contains(QStringLiteral("chunk_size"))
                 || !UploadDestination::isAllowedUploadUrl(item.href)) {
-                fail(QStringLiteral("Hugging Face storage asked for an upload this app cannot do"));
+                fail(tr("Hugging Face storage asked for an upload this app cannot do"));
                 return;
             }
             item.headers = headerList(headers);
@@ -433,14 +433,14 @@ void Uploader::requestLfsBatch()
                 item.verifyHref = QUrl(verify[QLatin1String("href")].toString(), QUrl::StrictMode);
                 item.verifyHeaders = headerList(verify[QLatin1String("header")].toObject());
                 if (!UploadDestination::isAllowedUploadUrl(item.verifyHref)) {
-                    fail(QStringLiteral("Hugging Face storage gave an address that is not https"));
+                    fail(tr("Hugging Face storage gave an address that is not https"));
                     return;
                 }
             }
             m_uploads.append(item);
         }
         if (answered.size() != contentByOid.size()) {
-            fail(QStringLiteral("Hugging Face storage did not answer for every photo"));
+            fail(tr("Hugging Face storage did not answer for every photo"));
             return;
         }
         putNextObject();

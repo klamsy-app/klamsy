@@ -1078,7 +1078,8 @@ QString fatalUploadMessage(FatalStopKind kind, const QString &host,
         if (!destinationName.isEmpty())
             base = QStringLiteral("%1 rejected the key — check it in Settings").arg(destinationName);
         else if (host.contains(QLatin1String("huggingface"), Qt::CaseInsensitive))
-            base = QStringLiteral("Hugging Face refused the token. It needs write access to the dataset.");
+            base = QCoreApplication::translate("HuggingFace::Uploader",
+                                               "Hugging Face refused the token. It needs write access to the dataset.");
         else if (host.contains(QLatin1String("roboflow"), Qt::CaseInsensitive))
             base = QStringLiteral("Roboflow rejected the API key — check it in Settings.");
         else if (!host.isEmpty())

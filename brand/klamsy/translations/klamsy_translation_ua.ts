@@ -2555,4 +2555,63 @@ to return click Back button</source>
         <translation>Видалити клас разом із рамками (%1)</translation>
     </message>
 </context>
+<context>
+    <name>HuggingFace::Uploader</name>
+    <message>
+        <source>Not sent: a photo without boxes would stop this dataset from loading, because its README.md does not declare the column types.</source>
+        <translation>Не надіслано: фото без рамок зламало б завантаження цього датасету, бо в його README.md не описані типи стовпців.</translation>
+    </message>
+    <message>
+        <source>enter the dataset as name/dataset and a Hugging Face token</source>
+        <translation>вкажіть датасет як імʼя/датасет і токен Hugging Face</translation>
+    </message>
+    <message>
+        <source>Hugging Face storage did not take a photo (%1)</source>
+        <translation>Сховище Hugging Face не прийняло фото (%1)</translation>
+    </message>
+    <message>
+        <source>Hugging Face refused the token. It needs write access to %1.</source>
+        <translation>Hugging Face відхилив токен. Йому потрібне право запису в %1.</translation>
+    </message>
+    <message>
+        <source>Hugging Face has no dataset %1 that this token can see.</source>
+        <translation>На Hugging Face немає датасету %1, доступного цьому токену.</translation>
+    </message>
+    <message>
+        <source>Hugging Face asks to slow down. Try again in a few minutes.</source>
+        <translation>Hugging Face просить не поспішати. Спробуйте за кілька хвилин.</translation>
+    </message>
+    <message>
+        <source>Hugging Face moved %1. Check the dataset name.</source>
+        <translation>Hugging Face перемістив %1. Перевірте назву датасету.</translation>
+    </message>
+    <message>
+        <source>Hugging Face answered %1 %2</source>
+        <translation>Відповідь Hugging Face: %1 %2</translation>
+    </message>
+    <message>
+        <source>Hugging Face gave no usable way to upload %1</source>
+        <translation>Hugging Face не дав придатного способу завантажити %1</translation>
+    </message>
+    <message>
+        <source>Hugging Face storage refused a photo</source>
+        <translation>Сховище Hugging Face відхилило фото</translation>
+    </message>
+    <message>
+        <source>Hugging Face storage asked for an upload this app cannot do</source>
+        <translation>Сховище Hugging Face просить спосіб завантаження, якого застосунок не вміє</translation>
+    </message>
+    <message>
+        <source>Hugging Face storage gave an address that is not https</source>
+        <translation>Сховище Hugging Face дало адресу не https</translation>
+    </message>
+    <message>
+        <source>Hugging Face storage did not answer for every photo</source>
+        <translation>Сховище Hugging Face відповіло не про всі фото</translation>
+    </message>
+    <message>
+        <source>Hugging Face refused the token. It needs write access to the dataset.</source>
+        <translation>Hugging Face відхилив токен. Йому потрібне право запису в цей датасет.</translation>
+    </message>
+</context>
 </TS>
