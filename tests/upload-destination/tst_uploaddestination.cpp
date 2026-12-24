@@ -34,6 +34,8 @@
 #include <QSqlQuery>
 #include <QStandardPaths>
 #include <QTcpServer>
+#include "fake_hub.h"
+#include "huggingfaceupload.h"
 #include <QTcpSocket>
 #include <QTemporaryDir>
 #include <QTemporaryFile>
@@ -2390,6 +2392,251 @@ private slots:
         QVERIFY(annoHashes.contains(QStringLiteral("h2")));
         QVERIFY(annoHashes.contains(QStringLiteral("h3")));
         QVERIFY(controller.stoppedPackIdsForTest().contains(QStringLiteral("test-pack")));
+
+        QSettings().clear();
+        QCoreApplication::setOrganizationName(org);
+        QCoreApplication::setApplicationName(app);
+    }
+
+    void huggingFaceNamesAndMetadata()
+    {
+        QVERIFY(HuggingFace::isDatasetRepoId(QStringLiteral("me/my-photos.v2")));
+        for (const char *bad : {"", "photos", "a/b/c", "me/", "/x", "me/..", "me/a..b", "me/a b", "me/a?x"})
+            QVERIFY2(!HuggingFace::isDatasetRepoId(QString::fromLatin1(bad)), bad);
+        QCOMPARE(HuggingFace::photoDir(QStringLiteral("abc123")), QStringLiteral("train/ab/abc123/"));
+        // A key that is not a plain name never reaches a path as it is
+        QVERIFY(!HuggingFace::photoDir(QStringLiteral("../../x")).contains(QStringLiteral("..")));
+
+        const QByteArray voc =
+            "<annotation><size><width>100</width><height>50</height></size>"
+            "<object><name>2</name><bndbox><xmin>10</xmin><ymin>5</ymin><xmax>130</xmax><ymax>25</ymax></bndbox></object>"
+            "<object><name>x</name><bndbox><xmin>1</xmin><ymin>1</ymin><xmax>2</xmax><ymax>2</ymax></bndbox></object>"
+            "</annotation>";
+        QString error;
+        const auto line = HuggingFace::metadataLineFromVoc(voc, {{2, QStringLiteral("cat")}},
+                                                           QStringLiteral("a.jpg"), &error);
+        QVERIFY(line);
+        QVERIFY(line->endsWith('\n'));
+        const QJsonObject object = QJsonDocument::fromJson(*line).object();
+        QCOMPARE(object.value("file_name").toString(), QStringLiteral("a.jpg"));
+        // Whole numbers keep their decimals, so every file gives the column one type
+        QVERIFY2(line->contains("\"bbox\":[[10.00,5.00,90.00,20.00]]"), line->constData());
+        const QJsonObject boxes = object.value("objects").toObject();
+        // x, y, width, height in pixels, clamped to the photo
+        QCOMPARE(boxes.value("bbox").toArray(), (QJsonArray{QJsonArray{10, 5, 90, 20}}));
+        QCOMPARE(boxes.value("categories").toArray(), QJsonArray{2});
+        QCOMPARE(boxes.value("category_names").toArray(), QJsonArray{"cat"});
+
+        const auto none = HuggingFace::metadataLineFromVoc("<annotation/>", {}, QStringLiteral("b.jpg"), &error);
+        QVERIFY(none);
+        QVERIFY(QJsonDocument::fromJson(*none).object().value("objects").toObject().value("bbox").toArray().isEmpty());
+        QVERIFY(!HuggingFace::metadataLineFromVoc("not xml", {}, QStringLiteral("c.jpg"), &error));
+    }
+
+    void huggingFacePhotosShareOneCommit()
+    {
+        FakeHub hub;
+        QNetworkAccessManager network;
+        HuggingFace::Uploader uploader(&network, hub.endpoint(), QStringLiteral("me/photos"),
+                                       QStringLiteral("hf_secret"));
+        QList<HuggingFace::Result> results;
+        const auto done = [&](const HuggingFace::Result &result) { results.append(result); };
+        uploader.add({QStringLiteral("aaa"), "jpeg-one", "{\"file_name\":\"aaa.jpg\"}\n"}, done);
+        uploader.add({QStringLiteral("bbb"), "jpeg-two", "{\"file_name\":\"bbb.jpg\"}\n"}, done);
+        QTRY_COMPARE(results.size(), 2);
+        QVERIFY2(results.at(0).ok && results.at(1).ok, qPrintable(results.at(0).message));
+
+        QCOMPARE(hub.requestsTo("/api/repos/create").size(), 1);
+        const QJsonObject create = QJsonDocument::fromJson(hub.requestsTo("/api/repos/create").first().body).object();
+        QCOMPARE(create.value("visibility").toString(), QStringLiteral("private"));
+        QCOMPARE(create.value("type").toString(), QStringLiteral("dataset"));
+        QCOMPARE(hub.requestsTo("/preupload/").size(), 1);
+        QCOMPARE(hub.requestsTo("/info/lfs/objects/batch").size(), 1);
+        QCOMPARE(hub.requestsTo("/storage/").size(), 2);
+        QCOMPARE(hub.requestsTo("/verify").size(), 2);
+        QCOMPARE(hub.requestsTo("/commit/main").size(), 1);
+        QCOMPARE(hub.requestsTo("/storage/").first().body, QByteArray("jpeg-one"));
+
+        // The token goes to the Hub and nowhere else
+        for (const FakeHub::Request &request : hub.requests) {
+            const bool storage = request.path.startsWith("/storage/");
+            QCOMPARE(request.headers.value("authorization"), storage ? QByteArray() : QByteArray("Bearer hf_secret"));
+            QVERIFY(!request.body.contains("hf_secret"));
+            QVERIFY(!request.path.contains("hf_secret"));
+        }
+
+        const QList<QByteArray> lines = hub.requestsTo("/commit/main").first().body.trimmed().split('\n');
+        QCOMPARE(lines.size(), 5); // header, two photos, two metadata files
+        QStringList keys;
+        QStringList paths;
+        for (const QByteArray &line : lines) {
+            const QJsonObject object = QJsonDocument::fromJson(line).object();
+            keys << object.value("key").toString();
+            paths << object.value("value").toObject().value("path").toString();
+        }
+        QCOMPARE(keys, QStringList({"header", "lfsFile", "file", "lfsFile", "file"}));
+        QCOMPARE(paths.at(1), QStringLiteral("train/aa/aaa/aaa.jpg"));
+        QCOMPARE(paths.at(2), QStringLiteral("train/aa/aaa/metadata.jsonl"));
+    }
+
+    void huggingFaceExistingRepoAndStoredPhoto()
+    {
+        FakeHub hub;
+        hub.createStatus = 409;
+        hub.alreadyStored = true;
+        QNetworkAccessManager network;
+        HuggingFace::Uploader uploader(&network, hub.endpoint(), QStringLiteral("me/photos"),
+                                       QStringLiteral("hf_secret"));
+        QList<HuggingFace::Result> results;
+        uploader.add({QStringLiteral("aaa"), "jpeg", "{}\n"},
+                     [&](const HuggingFace::Result &result) { results.append(result); });
+        QTRY_COMPARE(results.size(), 1);
+        QVERIFY2(results.first().ok, qPrintable(results.first().message));
+        QVERIFY(hub.requestsTo("/storage/").isEmpty());
+        QCOMPARE(hub.requestsTo("/commit/main").size(), 1);
+    }
+
+    // The dataset is asked for once, not once per commit.
+    void huggingFaceCreatesTheDatasetOnce()
+    {
+        FakeHub hub;
+        QNetworkAccessManager network;
+        HuggingFace::Uploader uploader(&network, hub.endpoint(), QStringLiteral("me/photos"),
+                                       QStringLiteral("hf_secret"));
+        QList<HuggingFace::Result> results;
+        const auto done = [&](const HuggingFace::Result &result) { results.append(result); };
+        uploader.add({QStringLiteral("aaa"), "jpeg", "{}\n"}, done);
+        QTRY_COMPARE(results.size(), 1);
+        uploader.add({QStringLiteral("bbb"), "jpeg2", "{}\n"}, done);
+        QTRY_COMPARE(results.size(), 2);
+        QVERIFY(results.at(1).ok);
+        QCOMPARE(hub.requestsTo("/api/repos/create").size(), 1);
+        QCOMPARE(hub.requestsTo("/commit/main").size(), 2);
+    }
+
+    // A storage refusal is not a refused token and leaves the run going; answers that would
+    // repeat for every photo stop it.
+    void huggingFaceWhichFailuresStopTheRun()
+    {
+        const auto upload = [](FakeHub &hub) {
+            QNetworkAccessManager network;
+            HuggingFace::Uploader uploader(&network, hub.endpoint(), QStringLiteral("me/photos"),
+                                           QStringLiteral("hf_secret"));
+            std::optional<HuggingFace::Result> result;
+            uploader.add({QStringLiteral("aaa"), "jpeg", "{}\n"},
+                         [&](const HuggingFace::Result &answer) { result = answer; });
+            [&]() { QTRY_VERIFY(result.has_value()); }();
+            return result.value_or(HuggingFace::Result{});
+        };
+        FakeHub storageRefuses;
+        storageRefuses.storageStatus = 403;
+        const HuggingFace::Result storage = upload(storageRefuses);
+        QVERIFY(!storage.ok);
+        QVERIFY(!storage.stopRun);
+        QCOMPARE(storage.httpStatus, 0);
+        QVERIFY2(storage.message.contains(QStringLiteral("storage")), qPrintable(storage.message));
+
+        for (const int status : {404, 429}) {
+            FakeHub hub;
+            hub.commitStatus = status;
+            const HuggingFace::Result result = upload(hub);
+            QVERIFY(!result.ok);
+            QVERIFY2(result.stopRun, qPrintable(result.message));
+        }
+    }
+
+    void huggingFaceFailures_data()
+    {
+        QTest::addColumn<int>("createStatus");
+        QTest::addColumn<int>("commitStatus");
+        QTest::addColumn<QString>("storage");
+        QTest::addColumn<QString>("says");
+        QTest::newRow("bad token") << 401 << 200 << QString() << QStringLiteral("refused the token");
+        QTest::newRow("server error") << 200 << 500 << QString() << QStringLiteral("500");
+        QTest::newRow("slow down") << 200 << 429 << QString() << QStringLiteral("slow down");
+        QTest::newRow("plain http storage") << 200 << 200 << QStringLiteral("http://example.com")
+                                            << QStringLiteral("cannot do");
+    }
+
+    void huggingFaceFailures()
+    {
+        QFETCH(int, createStatus);
+        QFETCH(int, commitStatus);
+        QFETCH(QString, storage);
+        QFETCH(QString, says);
+        FakeHub hub;
+        hub.createStatus = createStatus;
+        hub.commitStatus = commitStatus;
+        hub.commitError = "echo hf_secret";
+        hub.uploadHrefBase = storage;
+        QNetworkAccessManager network;
+        HuggingFace::Uploader uploader(&network, hub.endpoint(), QStringLiteral("me/photos"),
+                                       QStringLiteral("hf_secret"));
+        QList<HuggingFace::Result> results;
+        const auto done = [&](const HuggingFace::Result &result) { results.append(result); };
+        uploader.add({QStringLiteral("aaa"), "jpeg", "{}\n"}, done);
+        uploader.add({QStringLiteral("bbb"), "jpeg2", "{}\n"}, done);
+        QTRY_COMPARE(results.size(), 2);
+        for (const HuggingFace::Result &result : results) {
+            QVERIFY(!result.ok);
+            QVERIFY2(result.message.contains(says), qPrintable(result.message));
+            QVERIFY(!result.message.contains(QStringLiteral("hf_secret")));
+        }
+        if (createStatus == 401)
+            QCOMPARE(hub.requests.size(), 1);
+        if (!storage.isEmpty())
+            QVERIFY(hub.requestsTo("/commit/").isEmpty());
+    }
+
+    // Photos of one send run end up in one commit, and each gets both of its answers.
+    void huggingFaceSendRunThroughController()
+    {
+        const QString org = QCoreApplication::organizationName();
+        const QString app = QCoreApplication::applicationName();
+        QCoreApplication::setOrganizationName(QStringLiteral("KlamsyTestOrg"));
+        QCoreApplication::setApplicationName(QStringLiteral("UploadHuggingFaceRun"));
+        QSettings().clear();
+
+        FakeHub hub;
+        SqlDataManager sql(QStringLiteral(":memory:"));
+        QVERIFY(sql.initialize());
+        DataController data(&sql);
+        TestAiModelController controller(data, &sql);
+        controller.setHuggingFaceEndpoint(hub.endpoint());
+        UploadManager mgr;
+        mgr.migrateInstalledPacks({QStringLiteral("test-pack")});
+        mgr.setEditingPackId(QStringLiteral("test-pack"));
+        mgr.setDestinationId(QStringLiteral("huggingface-dataset"));
+        mgr.setHuggingFaceRepo(QStringLiteral("me/photos"));
+        mgr.setHuggingFaceToken(QStringLiteral("hf_secret"));
+        mgr.setPhotoSize(QStringLiteral("original"));
+        mgr.setHostAllowed(QStringLiteral("huggingface.co"), true);
+        controller.setUploadManager(&mgr);
+
+        QTemporaryDir dir;
+        QList<QPair<QString, QString>> photos;
+        for (const char *name : {"h1", "h2"}) {
+            const QString path = dir.filePath(QString::fromLatin1(name) + QStringLiteral(".jpg"));
+            QImage image(100, 100, QImage::Format_RGB32);
+            image.fill(name[1] == '1' ? Qt::red : Qt::blue);
+            QVERIFY(image.save(path, "JPG"));
+            photos.append({QUrl::fromLocalFile(path).toString(), QString::fromLatin1(name)});
+        }
+        int imageOk = 0;
+        int annotationOk = 0;
+        QObject::connect(&controller, &AiModelController::sendImageToSaveAnswerReady, &controller,
+                         [&](const QVariantMap &, const QString &, bool success) { imageOk += success; });
+        QObject::connect(&controller, &AiModelController::sendAnnotationToSaveAnswerReady, &controller,
+                         [&](const QVariantMap &, const QString &, bool success) { annotationOk += success; });
+
+        QVERIFY(controller.beginSendRun({}));
+        controller.driveSendPhotoListForTest(photos);
+        QTRY_COMPARE(imageOk, 2);
+        QCOMPARE(annotationOk, 2);
+        controller.endSendRun();
+        QCOMPARE(hub.requestsTo("/commit/main").size(), 1);
+        QCOMPARE(hub.requestsTo("/storage/").size(), 2);
+        QVERIFY(hub.requestsTo("/storage/").first().body.startsWith("\xff\xd8"));
 
         QSettings().clear();
         QCoreApplication::setOrganizationName(org);

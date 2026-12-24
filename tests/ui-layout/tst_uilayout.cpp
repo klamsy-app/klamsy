@@ -275,6 +275,7 @@ private slots:
             for (int tab = 0; tab < 3; ++tab)
                 add(QStringLiteral("settings-tab%1").arg(tab) + suffix, "SettingsScene", s.size, tab);
             add("pack-edit" + suffix, "PackEditScene", s.size);
+            add("settings-huggingface" + suffix, "HuggingFaceSettingsScene", s.size);
             add("class-properties" + suffix, "ClassPropsScene", s.size);
             for (int step = 0; step < 4; ++step)
                 add(QStringLiteral("wizard-step%1").arg(step) + suffix, "WizardScene", s.size, step);
@@ -741,6 +742,7 @@ private slots:
             || scene == QLatin1String("WhatIsItLayoutScene")
             || scene == QLatin1String("DialogsStayPortraitScene")
             || scene == QLatin1String("LetterIndexScene")
+            || scene == QLatin1String("HuggingFaceSettingsScene")
             || scene == QLatin1String("TurnedSheetFitScene")
             || (scene == QLatin1String("SettingsScene") && number == 0);
         if (waitReady) {

@@ -146,7 +146,7 @@ endif()
 
 # Where this brand may send annotated photos (optional; not set: everywhere). The ids are those
 # in src/upload/uploaddestination.h; "Nowhere" is always there.
-set(KLAMSY_UPLOAD_TARGETS gcp http roboflow-dataset)
+set(KLAMSY_UPLOAD_TARGETS gcp http roboflow-dataset huggingface-dataset)
 if(BRAND_UPLOAD_TARGETS STREQUAL "all")
     set(BRAND_UPLOAD_TARGETS "")
 else()

@@ -20,6 +20,16 @@ Sending *annotated* photos to a destination (the Send sheet). Separate from clou
 - Consent is per host (the checkbox names the host in ASCII); nothing is uploaded until ticked.
 - Roboflow: upload the photo (`POST /dataset/{project}/upload`, base64), read the image id, then
   post YOLO annotations (`POST /dataset/{project}/annotate/{id}` with a label map).
+- Hugging Face dataset (`huggingfaceupload.cpp`): the pack stores `name/dataset` and a token.
+  A dataset is a git repository, so it does not use `fileRequest`/`annotationRequest`: the photos
+  queued in one event-loop turn (one send batch) are uploaded to LFS storage and then committed
+  together with their boxes. Each photo has its own folder, `train/<2 chars>/<hash>/`, with a
+  `metadata.jsonl` (ImageFolder object detection, boxes `[x, y, width, height]` in pixels), so
+  sending a photo again replaces it and two runs never edit the same file. The dataset is created
+  private when missing. The token is sent only to the Hub's own address, never to the storage
+  addresses it returns, and never logged. Photo bytes go to those storage addresses (https only),
+  which can be another host than the one the consent checkbox names; the settings text says so. Test against `tests/upload-destination/fake_hub.h`,
+  not a real account.
 - GCP requests: file + annotation endpoints with the same query parameters; GCP only sends photos
   annotated with the built-in pack. HTTP and Roboflow send each photo to the destination of its
   `Annotations.PackID`. A pack without a destination shows as "not set up" on the Send sheet and

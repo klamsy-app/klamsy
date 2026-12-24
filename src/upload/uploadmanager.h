@@ -45,6 +45,8 @@ class UploadManager : public QObject
     Q_PROPERTY(QString roboflowDataset READ roboflowDataset WRITE setRoboflowDataset NOTIFY destinationChanged)
     Q_PROPERTY(QString roboflowSplit READ roboflowSplit WRITE setRoboflowSplit NOTIFY destinationChanged)
     Q_PROPERTY(QString roboflowApiKey READ roboflowApiKey WRITE setRoboflowApiKey NOTIFY destinationChanged)
+    Q_PROPERTY(QString huggingFaceRepo READ huggingFaceRepo WRITE setHuggingFaceRepo NOTIFY destinationChanged)
+    Q_PROPERTY(QString huggingFaceToken READ huggingFaceToken WRITE setHuggingFaceToken NOTIFY destinationChanged)
     Q_PROPERTY(QString photoSize READ photoSize WRITE setPhotoSize NOTIFY destinationChanged)
     Q_PROPERTY(int imageQuality READ imageQuality WRITE setImageQuality NOTIFY destinationChanged)
     // Per-pack NMS IoU (DuplicateBoxes range). Negative means unset → use the pack's
@@ -91,6 +93,11 @@ public:
     void setRoboflowSplit(const QString &split);
     QString roboflowApiKey() const;
     void setRoboflowApiKey(const QString &key);
+
+    QString huggingFaceRepo() const;
+    void setHuggingFaceRepo(const QString &repo);
+    QString huggingFaceToken() const;
+    void setHuggingFaceToken(const QString &token);
 
     QString photoSize() const;
     void setPhotoSize(const QString &size);
@@ -160,6 +167,8 @@ public:
         UploadDestination::RoboflowSettings roboflow;
         QString httpApiKey;
         QString roboflowApiKey;
+        UploadDestination::HuggingFaceSettings huggingFace;
+        QString huggingFaceToken;
         QString photoSize = QString::fromLatin1(UploadDestination::photoSizeOriginal);
         int imageQuality = 100;
         // < 0: unset — detector uses the pack's postprocess.iou (else 0.5).

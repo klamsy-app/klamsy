@@ -32,6 +32,7 @@ inline constexpr char gcpId[] = "gcp";
 inline constexpr char httpId[] = "http";
 inline constexpr char roboflowDatasetId[] = "roboflow-dataset";
 inline constexpr char roboflowHost[] = "api.roboflow.com";
+inline constexpr char huggingFaceDatasetId[] = "huggingface-dataset";
 
 // The GCP backend only collects the built-in pack's classes. HTTP and Roboflow take any pack.
 // Empty destinationId is treated as GCP-like (legacy unset).
@@ -88,6 +89,11 @@ struct RoboflowSettings {
     QString split = QStringLiteral("train"); // train | valid | test
 };
 
+// Hugging Face dataset upload (src/upload/huggingfaceupload.h)
+struct HuggingFaceSettings {
+    QString repo; // namespace/name
+};
+
 struct FileSend {
     QByteArray imageBody; // the same base64 body the app posts today
     QString fileName;
@@ -142,6 +148,8 @@ std::unique_ptr<Interface> create(const QString &id);
 std::unique_ptr<Interface> createHttp(const HttpSettings &settings, const QString &apiKey,
                                       const QString &annotationApiKey = QString());
 std::unique_ptr<Interface> createRoboflow(const RoboflowSettings &settings, const QString &apiKey);
+// Configuration only: photos go through HuggingFace::Uploader, not fileRequest.
+std::unique_ptr<Interface> createHuggingFace(const HuggingFaceSettings &settings, const QString &token);
 
 // Pure builders used by the gcp destination — unit-tested so a refactor cannot change the wire
 // format by accident (differential check vs the previous hard-coded AiModelController requests).

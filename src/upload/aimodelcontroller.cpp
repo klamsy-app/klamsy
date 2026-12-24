@@ -458,6 +458,11 @@ void AiModelController::sendImageToGoogleCloud(const QByteArray &base64EncodedIm
         return;
     }
 
+    if (plan.destinationId == QLatin1String(UploadDestination::huggingFaceDatasetId)) {
+        sendPhotoToHuggingFace(QByteArray::fromBase64(base64EncodedImage), hash, plan);
+        return;
+    }
+
     const QString fileName =
         fileNameForUpload(dataController, plan.destinationId, settings, hash, plan.resized);
     UploadDestination::FileSend send;
@@ -561,6 +566,81 @@ void AiModelController::sendAnnotationToSave(const QString &hash, bool isForce)
     });
 
     qDebug() << "reply:" << reply->error();
+}
+
+void AiModelController::sendPhotoToHuggingFace(const QByteArray &jpeg, const QString &hash,
+                                               const PhotoSendPlan &plan)
+{
+    // Batch send of photos not opened this session: boxes live in the DB, not in memory.
+    dataController.ensurePredictionsLoaded(hash);
+    dataController.setUploadEncodingForHash(hash, plan.encoding);
+
+    QDomDocument xml;
+    dataController.populateXmlDoc(xml, hash, HuggingFace::photoFileName(hash), plan.resized);
+    QMap<int, QString> labelmap;
+    const QVariantMap names = dataController.classNamesOfPack(plan.annotationPackId);
+    for (auto it = names.begin(); it != names.end(); ++it) {
+        bool ok = false;
+        const int id = it.key().toInt(&ok);
+        if (ok)
+            labelmap.insert(id, it.value().toString());
+    }
+    QString error;
+    const auto metadata = HuggingFace::metadataLineFromVoc(
+        xml.toByteArray(), labelmap, HuggingFace::photoFileName(hash), &error);
+    if (!metadata) {
+        onHuggingFacePhotoFinished({false, 0, QNetworkReply::NoError, error}, hash, plan);
+        return;
+    }
+
+    const QString key = UploadDestination::destinationIdentity(
+        plan.destinationId, plan.settings.huggingFace.repo, {}, {}, plan.settings.huggingFaceToken);
+    HuggingFace::Uploader *&uploader = m_huggingFaceUploaders[key];
+    if (!uploader) {
+        uploader = new HuggingFace::Uploader(manager, m_huggingFaceEndpoint,
+                                             plan.settings.huggingFace.repo,
+                                             plan.settings.huggingFaceToken, this);
+    }
+    emit sendImageToSave(dataController.getImageOriginalPathHash(hash), hash);
+    uploader->add({hash, jpeg, *metadata}, [this, hash, plan](const HuggingFace::Result &result) {
+        onHuggingFacePhotoFinished(result, hash, plan);
+    });
+}
+
+// The commit holds the photo and its boxes together, so one answer settles both.
+void AiModelController::onHuggingFacePhotoFinished(const HuggingFace::Result &result,
+                                                   const QString &hash, const PhotoSendPlan &plan)
+{
+    if (!result.ok && result.stopRun) {
+        noteUploadFailure(result.networkError, result.httpStatus, result.message,
+                          UploadStopReason::Configuration, plan.host, plan.uploadPackId,
+                          result.message, plan.destinationLabel);
+    } else if (!result.ok
+               && (result.httpStatus > 0 || result.networkError != QNetworkReply::NoError)) {
+        noteUploadFailure(result.networkError, result.httpStatus, result.message,
+                          stopReasonFromReply(result.networkError, result.httpStatus), plan.host,
+                          plan.uploadPackId, {}, plan.destinationLabel);
+    }
+    const QString comment = result.ok ? QStringLiteral("Image sent successfully") : result.message;
+    if (sqlManager) {
+        SendHistoryRecord record;
+        record.fileHash = hash;
+        record.sendFileDate = QDateTime::currentDateTime();
+        record.sendFileName = HuggingFace::photoFileName(hash);
+        record.sendFileStatus = result.ok ? sendStatus::succeeded : sendStatus::rescheduled;
+        record.sendFileComment = comment;
+        if (!sqlManager->updateFileSendByHash(hash, record))
+            qDebug() << "Failed to update send status for hash" << hash;
+    }
+    recordAnnotationSendStatus(hash, result.ok ? sendStatus::succeeded : sendStatus::failed,
+                               result.ok ? QStringLiteral("Annotation sent successfully") : comment);
+
+    const QVariantMap answer = result.ok
+        ? QVariantMap{{"success", true}}
+        : QVariantMap{{"status", "Error"}, {"message", result.message}};
+    emit sendImageToSaveAnswerReady(answer, hash, result.ok);
+    emit sendAnnotationToSaveAnswerReady(answer, hash, result.ok);
+    imageProcessedSignal(result.ok ? OnSendAnnoGoogleFinishSuccess : OnSendImageGoogleError, hash);
 }
 
 void AiModelController::sendAnnotationToSaveGoogle(const QString &hash, const PhotoSendPlan &plan,

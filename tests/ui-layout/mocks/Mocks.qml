@@ -146,7 +146,10 @@ Item {
                              ? ({ id: "roboflow-dataset", name: "Roboflow dataset", host: "api.roboflow.com" })
                              : destinationId === "http"
                                ? ({ id: "http", name: "Own server (HTTP)", host: "example.org" })
-                               : ({ id: "none", name: "None", host: "" })
+                               : destinationId === "huggingface-dataset"
+                                 ? ({ id: "huggingface-dataset", name: "Hugging Face dataset", host: "huggingface.co",
+                                      hosts: ["huggingface.co"] })
+                                 : ({ id: "none", name: "None", host: "" })
         property bool allowed: false
         property string httpFileUrl: editingPackId === "flow" ? "https://example.org/upload" : ""
         property string httpAnnotationUrl: ""
@@ -156,6 +159,8 @@ Item {
         property string roboflowDataset: packDatasetById[editingPackId] || ""
         property string roboflowSplit: "train"
         property string roboflowApiKey: ""
+        property string huggingFaceRepo: ""
+        property string huggingFaceToken: ""
         property string photoSize: "original"
         property double duplicateBoxesIou: -1
         readonly property double duplicateBoxesMinIou: 0.2
@@ -186,6 +191,8 @@ Item {
         signal editingPackChanged()
         signal destinationChanged()
         function isPublishableRoboflowKey(key) { return false }
+        function hostAllowed(host) { return false }
+        function setHostAllowed(host, allowed) {}
         function destinationIdForPack(id) { return packDestinationById[id] || "none" }
         function photoSizeForPack(id) { return packPhotoSizeById[id] || "original" }
         function imageQualityForPack(id) {

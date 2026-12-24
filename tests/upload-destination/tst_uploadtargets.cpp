@@ -33,7 +33,10 @@ void saveTarget(const QString &id)
     s.setValue(root + QStringLiteral("http/apiKey"), QStringLiteral("k"));
     s.setValue(root + QStringLiteral("roboflow/dataset"), QStringLiteral("garden-birds"));
     s.setValue(root + QStringLiteral("roboflow/apiKey"), QStringLiteral("k"));
+    s.setValue(root + QStringLiteral("huggingface/repo"), QStringLiteral("someone/garden-birds"));
+    s.setValue(root + QStringLiteral("huggingface/token"), QStringLiteral("k"));
     s.setValue(QStringLiteral("upload/allowed/saved.example.org"), true);
+    s.setValue(QStringLiteral("upload/allowed/huggingface.co"), true);
     s.setValue(QStringLiteral("upload/allowed/api.roboflow.com"), true);
     s.setValue(QStringLiteral("upload/allowed/cloud.example.org"), true);
 }
@@ -43,6 +46,7 @@ void addTargetRows()
     QTest::addColumn<QString>("id");
     QTest::newRow("http") << QStringLiteral("http");
     QTest::newRow("roboflow") << QStringLiteral("roboflow-dataset");
+    QTest::newRow("hugging face") << QStringLiteral("huggingface-dataset");
 }
 
 } // namespace
@@ -70,7 +74,8 @@ private slots:
         for (const QVariant &row : UploadManager().destinations())
             shown.append(row.toMap().value(QStringLiteral("id")).toString());
         const QStringList all{QStringLiteral("none"), QStringLiteral("gcp"), QStringLiteral("http"),
-                              QStringLiteral("roboflow-dataset")};
+                              QStringLiteral("roboflow-dataset"),
+                              QStringLiteral("huggingface-dataset")};
         QCOMPARE(shown, limited() ? all.first(2) : all);
     }
 
@@ -133,7 +138,13 @@ private slots:
                            : UploadDestination::CannotSendReason::Ok);
     }
 
-    void sendRunPostsOnlyToAllowedTarget_data() { addTargetRows(); }
+    // Hugging Face sends through its own uploader, not the request this test counts
+    void sendRunPostsOnlyToAllowedTarget_data()
+    {
+        QTest::addColumn<QString>("id");
+        QTest::newRow("http") << QStringLiteral("http");
+        QTest::newRow("roboflow") << QStringLiteral("roboflow-dataset");
+    }
     void sendRunPostsOnlyToAllowedTarget()
     {
         QFETCH(QString, id);

@@ -64,6 +64,8 @@ QString UploadManager::translatedName(const QString &id, const QString &fallback
         return tr("Own server (HTTP)");
     if (id == QLatin1String(UploadDestination::roboflowDatasetId))
         return tr("Roboflow dataset");
+    if (id == QLatin1String(UploadDestination::huggingFaceDatasetId))
+        return tr("Hugging Face dataset");
     return fallback;
 }
 
@@ -121,6 +123,8 @@ UploadManager::PackSettings UploadManager::loadPackSettings(const QString &packI
         settings.value(root + QStringLiteral("roboflow/split"), QStringLiteral("train")).toString());
     out.httpApiKey = settings.value(root + QStringLiteral("http/apiKey")).toString();
     out.roboflowApiKey = settings.value(root + QStringLiteral("roboflow/apiKey")).toString();
+    out.huggingFace.repo = settings.value(root + QStringLiteral("huggingface/repo")).toString();
+    out.huggingFaceToken = settings.value(root + QStringLiteral("huggingface/token")).toString();
     out.photoSize = normalizePhotoSize(
         settings.value(root + QStringLiteral("photoSize"),
                        QString::fromLatin1(UploadDestination::photoSizeOriginal))
@@ -150,6 +154,8 @@ void UploadManager::savePackSettings(const QString &packId, const PackSettings &
     store.setValue(root + QStringLiteral("roboflow/dataset"), settings.roboflow.dataset);
     store.setValue(root + QStringLiteral("roboflow/split"), settings.roboflow.split);
     store.setValue(root + QStringLiteral("roboflow/apiKey"), settings.roboflowApiKey);
+    store.setValue(root + QStringLiteral("huggingface/repo"), settings.huggingFace.repo);
+    store.setValue(root + QStringLiteral("huggingface/token"), settings.huggingFaceToken);
     store.setValue(root + QStringLiteral("photoSize"), settings.photoSize);
     store.setValue(root + QStringLiteral("imageQuality"), settings.imageQuality);
     if (DuplicateBoxes::inRange(settings.duplicateBoxesIou))
@@ -237,6 +243,8 @@ UploadManager::makeDestination(const PackSettings &settings) const
     }
     if (settings.destinationId == QLatin1String(UploadDestination::roboflowDatasetId))
         return UploadDestination::createRoboflow(settings.roboflow, settings.roboflowApiKey);
+    if (settings.destinationId == QLatin1String(UploadDestination::huggingFaceDatasetId))
+        return UploadDestination::createHuggingFace(settings.huggingFace, settings.huggingFaceToken);
     return UploadDestination::create(settings.destinationId);
 }
 
@@ -503,6 +511,26 @@ void UploadManager::setHttpApiKey(const QString &key)
     updateEditing([&](PackSettings &s) { s.httpApiKey = key.trimmed(); });
 }
 
+QString UploadManager::huggingFaceRepo() const
+{
+    return editingSettings().huggingFace.repo;
+}
+
+void UploadManager::setHuggingFaceRepo(const QString &repo)
+{
+    updateEditing([&](PackSettings &s) { s.huggingFace.repo = repo.trimmed(); });
+}
+
+QString UploadManager::huggingFaceToken() const
+{
+    return editingSettings().huggingFaceToken;
+}
+
+void UploadManager::setHuggingFaceToken(const QString &token)
+{
+    updateEditing([&](PackSettings &s) { s.huggingFaceToken = token.trimmed(); });
+}
+
 QString UploadManager::roboflowDataset() const
 {
     return editingSettings().roboflow.dataset;
@@ -587,6 +615,11 @@ QString UploadManager::labelForPackSettings(const PackSettings &settings) const
             return QStringLiteral("not set up");
         return QStringLiteral("Roboflow: %1").arg(settings.roboflow.dataset);
     }
+    if (settings.destinationId == QLatin1String(UploadDestination::huggingFaceDatasetId)) {
+        if (settings.huggingFace.repo.isEmpty())
+            return QStringLiteral("not set up");
+        return QStringLiteral("Hugging Face: %1").arg(settings.huggingFace.repo);
+    }
     if (settings.destinationId == QLatin1String(UploadDestination::httpId)) {
         const QString host = QUrl(settings.http.fileUrl).host();
         return host.isEmpty() ? QStringLiteral("not set up")
@@ -603,6 +636,10 @@ QString UploadManager::identityForPackSettings(const PackSettings &settings) con
         return UploadDestination::destinationIdentity(
             settings.destinationId, settings.roboflow.dataset, settings.roboflow.split, QString(),
             settings.roboflowApiKey);
+    }
+    if (settings.destinationId == QLatin1String(UploadDestination::huggingFaceDatasetId)) {
+        return UploadDestination::destinationIdentity(settings.destinationId, settings.huggingFace.repo,
+                                                      QString(), QString(), settings.huggingFaceToken);
     }
     if (settings.destinationId == QLatin1String(UploadDestination::httpId)) {
         return UploadDestination::destinationIdentity(
@@ -763,6 +800,10 @@ UploadManager::cannotSendReasonForSettings(const PackSettings &settings, const Q
         if (settings.destinationId == QLatin1String(UploadDestination::roboflowDatasetId)) {
             return set(UploadDestination::CannotSendReason::NotSetUp,
                        tr("Enter the Roboflow dataset name and API key in Settings."));
+        }
+        if (settings.destinationId == QLatin1String(UploadDestination::huggingFaceDatasetId)) {
+            return set(UploadDestination::CannotSendReason::NotSetUp,
+                       tr("Enter the Hugging Face dataset (as name/dataset) and token in Settings."));
         }
         return set(UploadDestination::CannotSendReason::Configuration,
                    tr("The upload destination \"%1\" is not configured on this build.")

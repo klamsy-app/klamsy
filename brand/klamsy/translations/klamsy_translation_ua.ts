@@ -1054,6 +1054,14 @@ a photo</source>
         <translation>У цьому робочому просторі немає проєкту з виявлення об’єктів</translation>
     </message>
     <message>
+        <source>Hugging Face dataset</source>
+        <translation>Датасет Hugging Face</translation>
+    </message>
+    <message>
+        <source>Enter the Hugging Face dataset (as name/dataset) and token in Settings.</source>
+        <translation>Введіть у Налаштуваннях датасет Hugging Face (як name/dataset) і токен.</translation>
+    </message>
+    <message>
         <source>Nowhere (do not upload)</source>
         <translation>Нікуди (не надсилати)</translation>
     </message>
@@ -1210,6 +1218,18 @@ to return click Back button</source>
     <message>
         <source>Tighten boxes drawn around objects</source>
         <translation>Уточнювати рамки, обведені навколо предметів</translation>
+    </message>
+    <message>
+        <source>Access token</source>
+        <translation>Токен доступу</translation>
+    </message>
+    <message>
+        <source>Dataset (name/dataset)</source>
+        <translation>Датасет (name/dataset)</translation>
+    </message>
+    <message>
+        <source>Use a token with write access from huggingface.co/settings/tokens. A new dataset is created as private. The photos go to Hugging Face’s file storage.</source>
+        <translation>Потрібен токен із правом запису з huggingface.co/settings/tokens. Новий датасет створюється приватним. Фото надходять у файлове сховище Hugging Face.</translation>
     </message>
     <message>
         <location filename="../qml/SettingsPage.qml" line="8"/>

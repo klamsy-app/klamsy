@@ -35,6 +35,15 @@ camera or time, so the zip is safe to share.
 
 ![Menu → Service, with Export annotations](images/export.png)
 
+### Send straight to Hugging Face
+
+In **Settings → Model packs**, choose **Hugging Face dataset** under the pack, type the dataset as
+`your-name/dataset-name` and paste a [token with write access](https://huggingface.co/settings/tokens).
+Tick the box that allows sending to huggingface.co, then use **Send** as usual. A dataset that does
+not exist yet is created as private. Each photo arrives with its boxes in `train/`, in the
+[ImageFolder](https://huggingface.co/docs/hub/datasets-image) layout; boxes are
+`[x, y, width, height]` in pixels. Sending a photo again replaces it.
+
 ## 5. Teach it new things
 
 A *model pack* teaches Klamsy a new subject: birds, plants, defects in a factory, anything a

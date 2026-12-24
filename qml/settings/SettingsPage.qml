@@ -633,6 +633,35 @@ Dialog {
                                 }
                             }
                         }
+                        ColumnLayout {
+                            objectName: "huggingFaceSettings"
+                            visible: uploadManager.destinationId === "huggingface-dataset"
+                            Layout.fillWidth: true
+                            spacing: 6
+                            Label { text: qsTr("Dataset (name/dataset)") }
+                            TextField {
+                                Layout.fillWidth: true
+                                Layout.preferredHeight: Theme.tapTarget
+                                text: uploadManager.huggingFaceRepo
+                                placeholderText: "my-name/my-dataset"
+                                inputMethodHints: Qt.ImhUrlCharactersOnly | Qt.ImhNoAutoUppercase | Qt.ImhNoPredictiveText
+                                onEditingFinished: uploadManager.huggingFaceRepo = text
+                            }
+                            Label { text: qsTr("Access token") }
+                            TextField {
+                                Layout.fillWidth: true
+                                Layout.preferredHeight: Theme.tapTarget
+                                echoMode: TextInput.Password
+                                text: uploadManager.huggingFaceToken
+                                inputMethodHints: Qt.ImhSensitiveData | Qt.ImhNoAutoUppercase | Qt.ImhNoPredictiveText
+                                onEditingFinished: uploadManager.huggingFaceToken = text
+                            }
+                            Label {
+                                Layout.fillWidth: true
+                                wrapMode: Text.WordWrap
+                                text: qsTr("Use a token with write access from huggingface.co/settings/tokens. A new dataset is created as private. The photos go to Hugging Face’s file storage.")
+                            }
+                        }
                         Repeater {
                             model: uploadManager.active.hosts || []
                             WrappedCheckBox {

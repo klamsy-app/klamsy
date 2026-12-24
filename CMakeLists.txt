@@ -169,6 +169,8 @@ qt_add_executable(${BRAND_TARGET_NAME}
     src/data/dataobject.cpp
     src/data/dataobject.h
     src/upload/aimodelcontroller.cpp
+    src/upload/huggingfaceupload.cpp
+    src/upload/huggingfaceupload.h
     src/upload/aimodelcontroller.h
     src/data/settingsmanager.h
     src/data/settingsmanager.cpp
@@ -381,6 +383,7 @@ endif()
         src/packs/zipextract.cpp
         src/packs/packmanager.cpp
         src/upload/uploaddestination.cpp
+        src/upload/huggingfaceupload.cpp
         src/upload/uploadmanager.cpp
         src/detection/onnxdetector.cpp
         src/data/annotationexport.cpp

@@ -1,4 +1,5 @@
 #include "uploaddestination.h"
+#include "huggingfaceupload.h"
 
 #include "brand.h"
 
@@ -175,6 +176,35 @@ public:
 private:
     RoboflowSettings m_settings;
     QString m_apiKey;
+};
+
+class HuggingFaceDestination final : public Interface {
+public:
+    HuggingFaceDestination(HuggingFaceSettings settings, QString token)
+        : m_settings(std::move(settings)), m_token(std::move(token))
+    {
+    }
+    QString id() const override { return QString::fromLatin1(huggingFaceDatasetId); }
+    QString displayName() const override { return QStringLiteral("Hugging Face dataset"); }
+    QString host() const override { return QString::fromLatin1(HuggingFace::host); }
+    bool isConfigured() const override
+    {
+        return HuggingFace::isDatasetRepoId(m_settings.repo.trimmed()) && !m_token.trimmed().isEmpty();
+    }
+    std::optional<OutgoingRequest> fileRequest(const FileSend &, QString *error) const override
+    {
+        *error = QStringLiteral("Hugging Face uploads are not single requests");
+        return std::nullopt;
+    }
+    std::optional<OutgoingRequest> annotationRequest(const AnnotationSend &, QString *error) const override
+    {
+        *error = QStringLiteral("Hugging Face uploads are not single requests");
+        return std::nullopt;
+    }
+
+private:
+    HuggingFaceSettings m_settings;
+    QString m_token;
 };
 
 QString formatYoloNumber(double value)
@@ -569,6 +599,7 @@ QStringList availableIds()
         ids.append(QString::fromLatin1(gcpId));
     ids.append(QString::fromLatin1(httpId));
     ids.append(QString::fromLatin1(roboflowDatasetId));
+    ids.append(QString::fromLatin1(huggingFaceDatasetId));
     ids.removeIf([](const QString &id) { return !isAllowedByBrand(id); });
     return ids;
 }
@@ -588,6 +619,8 @@ std::unique_ptr<Interface> create(const QString &id)
         return createHttp({}, {}, {});
     if (id == QLatin1String(roboflowDatasetId))
         return createRoboflow({}, {});
+    if (id == QLatin1String(huggingFaceDatasetId))
+        return createHuggingFace({}, {});
     return std::make_unique<NoneDestination>();
 }
 
@@ -607,6 +640,13 @@ std::unique_ptr<Interface> createRoboflow(const RoboflowSettings &settings, cons
     if (!isAllowedByBrand(QString::fromLatin1(roboflowDatasetId)))
         return std::make_unique<NoneDestination>();
     return std::make_unique<RoboflowDestination>(settings, apiKey);
+}
+
+std::unique_ptr<Interface> createHuggingFace(const HuggingFaceSettings &settings, const QString &token)
+{
+    if (!isAllowedByBrand(QString::fromLatin1(huggingFaceDatasetId)))
+        return std::make_unique<NoneDestination>();
+    return std::make_unique<HuggingFaceDestination>(settings, token);
 }
 
 bool isPublishableRoboflowKey(const QString &apiKey)
@@ -1026,6 +1066,8 @@ QString fatalUploadMessage(FatalStopKind kind, const QString &host,
     case FatalStopKind::Auth:
         if (!destinationName.isEmpty())
             base = QStringLiteral("%1 rejected the key — check it in Settings").arg(destinationName);
+        else if (host.contains(QLatin1String("huggingface"), Qt::CaseInsensitive))
+            base = QStringLiteral("Hugging Face refused the token. It needs write access to the dataset.");
         else if (host.contains(QLatin1String("roboflow"), Qt::CaseInsensitive))
             base = QStringLiteral("Roboflow rejected the API key — check it in Settings.");
         else if (!host.isEmpty())
@@ -1089,6 +1131,10 @@ QString destinationIdentity(const QString &destinationId, const QString &target,
         return QString::fromLatin1(roboflowDatasetId) + QLatin1Char('|')
                + target.trimmed().toLower() + QLatin1Char('|') + split + QLatin1Char('|')
                + apiKeyFingerprint(apiKey);
+    }
+    if (destinationId == QLatin1String(huggingFaceDatasetId)) {
+        return QString::fromLatin1(huggingFaceDatasetId) + QLatin1Char('|')
+               + target.trimmed().toLower() + QLatin1Char('|') + apiKeyFingerprint(apiKey);
     }
     if (destinationId == QLatin1String(httpId)) {
         return QString::fromLatin1(httpId) + QLatin1Char('|') + target.trimmed() + QLatin1Char('|')

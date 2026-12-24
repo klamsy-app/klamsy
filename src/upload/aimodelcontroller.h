@@ -21,6 +21,7 @@
 #include <optional>
 
 #include "dataobject.h"
+#include "huggingfaceupload.h"
 #include "sharedstructs.h"
 #include "sqldatamanager.h"
 #include "uploaddestination.h"
@@ -65,6 +66,8 @@ public:
     explicit AiModelController(DataController& dataController, QPointer<SqlDataManager> sqlManager,
                                QObject *parent = nullptr);
     void setUploadManager(UploadManager *uploadManager) { m_uploadManager = uploadManager; }
+    // Tests point Hugging Face uploads at a local server
+    void setHuggingFaceEndpoint(const QUrl &endpoint) { m_huggingFaceEndpoint = endpoint; }
     // False when the build cannot send (no cloud config). Sheet and legacy send entries refuse.
     void setSendingAllowed(bool allowed) { m_sendingAllowed = allowed; }
     void setPackManager(PackManager *packManager) { m_packManager = packManager; }
@@ -204,6 +207,12 @@ private:
     void sendImageToGoogleCloud(const QByteArray &base64EncodedImage, const QString &hash,
                                 const PhotoSendPlan &plan);
     //void sendImageToGoogleCloud(const QByteArray &base64EncodedImage, const QString& hash, const QByteArray &metadata);
+    void sendPhotoToHuggingFace(const QByteArray &jpeg, const QString &hash, const PhotoSendPlan &plan);
+    void onHuggingFacePhotoFinished(const HuggingFace::Result &result, const QString &hash,
+                                    const PhotoSendPlan &plan);
+    QUrl m_huggingFaceEndpoint{QString::fromLatin1(HuggingFace::defaultEndpoint)};
+    // One per repository and token, parented to this
+    QHash<QString, HuggingFace::Uploader *> m_huggingFaceUploaders;
     void sendAnnotationToSaveGoogle(const QString &hash, const PhotoSendPlan &plan,
                                     bool isForce = true); // TODO replace annotations for now
     void onSendImageToSaveGoogleCloudFinish(QNetworkReply *rep, const QString &hash,
