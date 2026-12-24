@@ -12,6 +12,7 @@
 #include <QUuid>
 
 #include "dataobject.h"
+#include "projectstore.h"
 #include "fileutils.h"
 #include "javanativeutils.h"
 #include "onnxdetector.h"
@@ -1575,6 +1576,38 @@ QVariantMap DataController::classNamesOfPack(const QString &packId) const
     if (packId == bundledPackId())
         names.insert(sqlManager->fetchAllObjects());
     return names;
+}
+
+QStringList DataController::classesUnknownToServer(const QString &hash)
+{
+    ensurePredictionsLoaded(hash);
+    QList<int> boxClasses;
+    const QList<QVariantMap> predictions = getImagesPredictionsByFileNameHash(hash);
+    for (const QVariantMap &prediction : predictions) {
+        bool ok = false;
+        const int number = prediction.value(QStringLiteral("class")).toString().toInt(&ok);
+        boxClasses.append(ok ? number : -1);
+    }
+
+    // The server knows the classes of the built-in pack, those it has synced included
+    QMap<int, QString> serverClasses;
+    const QVariantMap names = classNamesOfPack(bundledPackId());
+    for (auto it = names.cbegin(); it != names.cend(); ++it)
+        serverClasses.insert(it.key().toInt(), it.value().toString());
+
+    const auto [exists, fileId] = sqlManager->isFilesContainsFile(hash);
+    const auto projectClasses = ProjectStore::classesOfPhoto(sqlManager->database(), exists ? fileId : -1,
+                                                             photoPackIdByHash(hash));
+    QStringList unknown;
+    for (const int number : ProjectStore::unknownToServer(boxClasses, serverClasses, projectClasses)) {
+        QString name = QStringLiteral("#%1").arg(number);
+        for (const ProjectStore::Class &projectClass : projectClasses) {
+            if (projectClass.id == number)
+                name = projectClass.name;
+        }
+        unknown.append(name);
+    }
+    return unknown;
 }
 
 QString DataController::photoPackId(const QString &imagePath) const

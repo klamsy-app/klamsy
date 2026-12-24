@@ -175,6 +175,24 @@ public:
                             resized ? SendingType::RESIZED_IMAGE : SendingType::FULL_IMAGE);
     }
 
+    // A build without a cloud config cannot select Google Cloud, so the plan names it here
+    PhotoSendPlan gcpPlanForTest(const QString &hash)
+    {
+        PhotoSendPlan plan = buildSendPlan(hash, false);
+        plan.destinationId = QString::fromLatin1(UploadDestination::gcpId);
+        return plan;
+    }
+
+    void driveSendImageToGoogleCloudForTest(const QByteArray &body, const QString &hash)
+    {
+        sendImageToGoogleCloud(body, hash, gcpPlanForTest(hash));
+    }
+
+    void driveSendBoxesToGoogleCloudForTest(const QString &hash)
+    {
+        sendAnnotationToSaveGoogle(hash, gcpPlanForTest(hash));
+    }
+
     void driveSendAnnotationToSaveGoogleForTest(const QString &hash, bool resized = false)
     {
         sendAnnotationToSaveGoogle(hash, buildSendPlan(hash, resized));

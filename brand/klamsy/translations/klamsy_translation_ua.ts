@@ -161,6 +161,10 @@
         <translation>%1 не приймає фото з цього пакета моделі</translation>
     </message>
     <message>
+        <source>%1 does not know these classes: %2. The photo is not sent.</source>
+        <translation>%1 не знає цих класів: %2. Фото не надіслано.</translation>
+    </message>
+    <message>
         <source>Could not prepare the photo for sending</source>
         <translation>Не вдалося підготувати фото до надсилання</translation>
     </message>

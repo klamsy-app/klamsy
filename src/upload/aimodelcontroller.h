@@ -161,6 +161,8 @@ private:
     // Roboflow keep every hash. *skipped is how many were left out (0 when not filtering).
     QStringList withoutOtherPackPhotos(const QStringList &hashes, int *skipped = nullptr) const;
     bool uploadRestrictsToBundledPackForHash(const QString &hash) const;
+    // Why the destination takes neither the photo nor its boxes; empty when it takes them
+    QString refusalOfDestination(const QString &hash, const PhotoSendPlan &plan);
     QString packIdForHash(const QString &hash) const;
     // Pack whose destination settings (key, size, quality) apply for this hash in the current run.
     QString uploadPackIdForHash(const QString &hash) const;

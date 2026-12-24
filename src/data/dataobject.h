@@ -870,6 +870,8 @@ public:
         return !packId.isEmpty() && packId != bundledPackId();
     }
     QString bundledPackId() const { return packManager ? packManager->bundledId() : QString(); }
+    // The names of the photo's box classes that the cloud does not know; empty when it knows all
+    QStringList classesUnknownToServer(const QString &hash);
 
     Q_INVOKABLE void getObjectsMap() { // TODO this functionality should not be in Data controller class, create a new class that handles  such sql queries,
         // calls to API should be via aimodelcontroller ot better to create a new class, fetch settings should be via settings manager and sending signal here (in a hurry there is pretty messy and this class should be refactored)

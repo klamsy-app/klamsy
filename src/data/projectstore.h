@@ -34,6 +34,7 @@ struct Class {
     QString name;
     bool hidden = false;   // not offered for new boxes
     bool verified = false; // named by a model pack, not added by a person
+    bool deleted = false;
 };
 
 struct BoxCount {
@@ -64,6 +65,15 @@ BoxCount boxesOfClass(QSqlDatabase db, int projectId, int classId);
 // Deletes a class of a project. Its boxes get the class moveTo, or are removed when there is
 // none. The annotations that change count as updated now. All or nothing.
 bool deleteClass(QSqlDatabase db, int projectId, int classId, std::optional<int> moveTo, QString *error);
+
+// The classes of the project of a photo's annotation, deleted ones included. An annotation that
+// has no project yet belongs to the project of its pack. packId is empty for no pack.
+QList<Class> classesOfPhoto(QSqlDatabase db, int fileId, const QString &packId);
+
+// Which of a photo's class numbers the server does not know: a number it has no name for, or
+// one that a person's class uses in the project. Such a photo is not sent.
+QList<int> unknownToServer(const QList<int> &boxClasses, const QMap<int, QString> &serverClasses,
+                           const QList<Class> &projectClasses);
 
 } // namespace ProjectStore
 

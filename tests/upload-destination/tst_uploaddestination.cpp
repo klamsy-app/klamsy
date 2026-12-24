@@ -3947,6 +3947,62 @@ private slots:
         QCoreApplication::setApplicationName(app);
     }
 
+    // A class the server does not know: neither the photo nor its boxes leave, and the row says why.
+    void gcpRefusesAPhotoWithAClassTheServerDoesNotKnow()
+    {
+        const QString org = QCoreApplication::organizationName();
+        const QString app = QCoreApplication::applicationName();
+        QCoreApplication::setOrganizationName(QStringLiteral("KlamsyTestOrg"));
+        QCoreApplication::setApplicationName(QStringLiteral("UploadGcpOwnClass"));
+        QSettings().clear();
+
+        SqlDataManager sql(QStringLiteral(":memory:"));
+        QVERIFY(sql.initialize());
+        DataController data(&sql);
+        TestAiModelController controller(data, &sql);
+        UploadManager mgr;
+        mgr.migrateInstalledPacks({QStringLiteral("test-pack")});
+        mgr.setEditingPackId(QStringLiteral("test-pack"));
+        mgr.setDestinationId(QStringLiteral("gcp"));
+        controller.setUploadManager(&mgr);
+
+        const QString hash = QStringLiteral("gcpownclasshash");
+        FileRecord file;
+        file.fileName = QStringLiteral("own.jpg");
+        file.fileHash = hash;
+        file.updateDate = QDateTime(QDate(2026, 12, 24), QTime(12, 0));
+        SendHistoryRecord send;
+        send.fileID = sql.addFile(file);
+        send.fileHash = hash;
+        QVERIFY(sql.insertOrUpdateSendHistoryRecord(send));
+        data.setImagesPredictionsByFileNameHash(hash, {QVariantMap{{QStringLiteral("class"), 91}}});
+
+        QStringList reasons;
+        QObject::connect(&controller, &AiModelController::sendAnnotationToSaveAnswerReady, &controller,
+                         [&](const QVariantMap &answer, const QString &, bool ok) {
+                             if (!ok)
+                                 reasons << answer.value(QStringLiteral("message")).toString();
+                         });
+
+        QVERIFY(controller.beginSendRun({}));
+        controller.driveSendImageToGoogleCloudForTest(QByteArrayLiteral("aGk="), hash);
+        controller.driveSendBoxesToGoogleCloudForTest(hash);
+        controller.endSendRun();
+
+        QVERIFY(controller.capturedUploadRequestsForTest().isEmpty());
+        QCOMPARE(reasons.size(), 2);
+        QVERIFY2(reasons.first().contains(QStringLiteral("палета")), qPrintable(reasons.first()));
+        const auto after = sql.selectSendHistoryRecordByFileHash(hash);
+        QVERIFY(after.has_value());
+        QCOMPARE(after->sendFileStatus, sendStatus::failed);
+        QCOMPARE(after->sendAnnotationStatus, sendStatus::failed);
+        QVERIFY(after->sendAnnotationComment.contains(QStringLiteral("палета")));
+
+        QSettings().clear();
+        QCoreApplication::setOrganizationName(org);
+        QCoreApplication::setApplicationName(app);
+    }
+
     // Two packs stopped for different reasons: banner lists both lines.
     void stopReasonsShowBothPackLinesInBanner()
     {

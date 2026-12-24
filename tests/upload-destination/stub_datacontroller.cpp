@@ -111,8 +111,15 @@ QString DataController::generateFileNameWithAnnotations(const QString &originalF
 }
 QList<int> DataController::getObjectClassesFromPredictions(const QString &) { return {}; }
 QVariantMap DataController::classNamesOfPack(const QString &) const { return {}; }
-QString DataController::photoPackIdByHash(const QString &) const
+QStringList DataController::classesUnknownToServer(const QString &hash)
 {
+    return hash.contains(QStringLiteral("ownclass")) ? QStringList{QStringLiteral("палета")} : QStringList{};
+}
+QString DataController::photoPackIdByHash(const QString &hash) const
+{
+    // The photo with a class of a person is one of the built-in pack, not of another
+    if (hash.contains(QStringLiteral("ownclass")))
+        return QString();
     return QStringLiteral("test-pack");
 }
 void DataController::setUploadEncodingForHash(const QString &hash, const PhotoUploadEncoding &encoding)

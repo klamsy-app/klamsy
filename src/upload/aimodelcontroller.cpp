@@ -350,6 +350,26 @@ void AiModelController::sendImageToSaveWithAnnotations(const QByteArray &base64E
     qDebug() << "reply:" << reply->error();
 }
 
+QString AiModelController::refusalOfDestination(const QString &hash, const PhotoSendPlan &plan)
+{
+    if (!UploadDestination::restrictsUploadToBundledPack(plan.destinationId))
+        return QString();
+    const auto destination = [this] {
+        return m_uploadManager
+                   ? m_uploadManager->translatedName(QString::fromLatin1(UploadDestination::gcpId),
+                                                     QStringLiteral("GCP"))
+                   : tr("%1 cloud (GCP)").arg(QString::fromUtf8(Brand::displayName()));
+    };
+    if (dataController.annotatedWithOtherPack(hash))
+        return tr("%1 does not accept photos from this model pack").arg(destination());
+    // Sending the other boxes alone would make the photo look fully labelled
+    const QStringList unknown = dataController.classesUnknownToServer(hash);
+    if (!unknown.isEmpty())
+        return tr("%1 does not know these classes: %2. The photo is not sent.")
+            .arg(destination(), unknown.join(QStringLiteral(", ")));
+    return QString();
+}
+
 void AiModelController::sendImageToGoogleCloud(const QByteArray &base64EncodedImage,
                                                const QString &hash, const PhotoSendPlan &plan)
 {
@@ -365,16 +385,8 @@ void AiModelController::sendImageToGoogleCloud(const QByteArray &base64EncodedIm
         return;
     }
 
-    // Same gate as withoutOtherPackPhotos / annotatedWithOtherPack: bundled-only destinations
-    // (GCP) refuse non-bundled packs with a failed row instead of dropping the photo silently.
-    if (UploadDestination::restrictsUploadToBundledPack(plan.destinationId)
-        && dataController.annotatedWithOtherPack(hash)) {
-        const QString destLabel =
-            m_uploadManager
-                ? m_uploadManager->translatedName(QString::fromLatin1(UploadDestination::gcpId),
-                                                 QStringLiteral("GCP"))
-                : tr("%1 cloud (GCP)").arg(QString::fromUtf8(Brand::displayName()));
-        const QString reason = tr("%1 does not accept photos from this model pack").arg(destLabel);
+    // A refused photo gets a failed row instead of being dropped silently
+    if (const QString reason = refusalOfDestination(hash, plan); !reason.isEmpty()) {
         qDebug() << "AiModelController::sendImageToGoogleCloud:" << reason
                  << dataController.getImagePathHash(hash);
         if (sqlManager) {
@@ -382,10 +394,12 @@ void AiModelController::sendImageToGoogleCloud(const QByteArray &base64EncodedIm
             record.fileHash = hash;
             record.sendFileDate = QDateTime::currentDateTime();
             record.sendFileName = QFileInfo(dataController.getImagePathHash(hash)).fileName();
+            if (record.sendFileName.isEmpty())
+                record.sendFileName = hash;
             record.sendFileStatus = sendStatus::failed;
             record.sendFileComment = reason;
             if (!sqlManager->updateFileSendByHash(hash, record))
-                qDebug() << "Failed to record GCP pack refusal for" << hash;
+                qDebug() << "Failed to record GCP refusal for" << hash;
         }
         emit sendImageToSaveAnswerReady(QVariantMap{{"status", "Error"}, {"message", reason}}, hash,
                                         false);
@@ -561,6 +575,16 @@ void AiModelController::sendAnnotationToSaveGoogle(const QString &hash, const Ph
         && dataController.annotatedWithOtherPack(hash)) {
         qDebug() << "Annotation not sent, it was made with another model pack:" << dataController.getImagePathHash(hash);
         predictionsByHash.clear();
+    }
+
+    if (!predictionsByHash.empty()) {
+        if (const QString reason = refusalOfDestination(hash, plan); !reason.isEmpty()) {
+            qDebug() << "AiModelController::sendAnnotationToSaveGoogle:" << reason;
+            recordAnnotationSendStatus(hash, sendStatus::failed, reason);
+            emit sendAnnotationToSaveAnswerReady(QVariantMap{{"message", reason}}, hash, false);
+            imageProcessedSignal(OnSendAnnoGoogleRepNull, hash);
+            return;
+        }
     }
 
     if (predictionsByHash.empty()) {

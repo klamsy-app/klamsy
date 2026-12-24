@@ -124,6 +124,12 @@ QSet<int> classNumbers(const QByteArray &xml)
     return numbers;
 }
 
+// The name of a class known by its number only
+QString numberName(int classId)
+{
+    return QStringLiteral("#%1").arg(classId);
+}
+
 // Adds the pack classes the project does not have yet and names the ones known only by number
 bool addPackClasses(const QSqlDatabase &db, const Packs &packs, int projectId, const QString &packId,
                     QString *error)
@@ -138,7 +144,7 @@ bool addPackClasses(const QSqlDatabase &db, const Packs &packs, int projectId, c
                  {projectId, it.key(), it.value()}, error)
             || !run(db, QStringLiteral("UPDATE Classes SET Name = ?, Verified = 1 "
                                        "WHERE ProjectID = ? AND ClassID = ? AND Verified = 0 AND Name = ?"),
-                    {it.value(), projectId, it.key(), QStringLiteral("#%1").arg(it.key())}, error))
+                    {it.value(), projectId, it.key(), numberName(it.key())}, error))
             return false;
     }
     return true;
@@ -325,7 +331,7 @@ bool assignAnnotations(const QSqlDatabase &db, const Packs &packs, QString *erro
             return false;
         for (const int number : classNumbers(row.xml)) {
             if (!run(db, QStringLiteral("INSERT OR IGNORE INTO Classes (ProjectID, ClassID, Name) VALUES (?, ?, ?)"),
-                     {*projectId, number, QStringLiteral("#%1").arg(number)}, error))
+                     {*projectId, number, numberName(number)}, error))
                 return false;
         }
         if (!run(db, QStringLiteral("UPDATE Annotations SET ProjectID = ? WHERE AnnotationID = ?"),
@@ -512,9 +518,16 @@ bool renameClass(QSqlDatabase db, int projectId, int classId, const QString &nam
         *error = QStringLiteral("another class has this name");
         return false;
     }
-    return error->isEmpty()
-           && run(db, QStringLiteral("UPDATE Classes SET Name = ? WHERE ProjectID = ? AND ClassID = ?"),
-                  {tidied(name), projectId, classId}, error);
+    // A class given another name is no longer the one the pack named
+    const auto current = firstValue(db, QStringLiteral("SELECT Name FROM Classes WHERE ProjectID = ? AND ClassID = ?"),
+                                    {projectId, classId}, error);
+    if (!current || !error->isEmpty())
+        return false;
+    const QString keepVerified = sameName(current->toString(), name) ? QStringLiteral("Verified")
+                                                                     : QStringLiteral("0");
+    return run(db, QStringLiteral("UPDATE Classes SET Name = ?, Verified = %1 "
+                                  "WHERE ProjectID = ? AND ClassID = ?").arg(keepVerified),
+               {tidied(name), projectId, classId}, error);
 }
 
 BoxCount boxesOfClass(QSqlDatabase db, int projectId, int classId)
@@ -563,6 +576,42 @@ bool deleteClass(QSqlDatabase db, int projectId, int classId, std::optional<int>
         *error = db.lastError().text();
     db.rollback();
     return false;
+}
+
+QList<Class> classesOfPhoto(QSqlDatabase db, int fileId, const QString &packId)
+{
+    QList<Class> out;
+    QSqlQuery query(db);
+    query.prepare(QStringLiteral(
+        "SELECT ClassID, Name, Hidden, Verified, Deleted FROM Classes WHERE ProjectID = IFNULL("
+        "(SELECT ProjectID FROM Annotations WHERE FileID = ? AND ProjectID IS NOT NULL LIMIT 1), "
+        "(SELECT ProjectID FROM Projects WHERE OriginPackID = ?)) ORDER BY ClassID"));
+    query.addBindValue(fileId);
+    query.addBindValue(packId.isEmpty() ? noPack : packId);
+    // Fails only where the projects could not be made: then there are no classes of a person
+    if (!query.exec())
+        return out;
+    while (query.next())
+        out.append({query.value(0).toInt(), query.value(1).toString(), query.value(2).toBool(),
+                    query.value(3).toBool(), query.value(4).toBool()});
+    return out;
+}
+
+QList<int> unknownToServer(const QList<int> &boxClasses, const QMap<int, QString> &serverClasses,
+                           const QList<Class> &projectClasses)
+{
+    QSet<int> ofAPerson;
+    for (const Class &projectClass : projectClasses) {
+        // A number with no name yet is the server's own once the server names it
+        if (!projectClass.verified && projectClass.name != numberName(projectClass.id))
+            ofAPerson.insert(projectClass.id);
+    }
+    QList<int> unknown;
+    for (const int number : boxClasses) {
+        if ((!serverClasses.contains(number) || ofAPerson.contains(number)) && !unknown.contains(number))
+            unknown.append(number);
+    }
+    return unknown;
 }
 
 } // namespace ProjectStore

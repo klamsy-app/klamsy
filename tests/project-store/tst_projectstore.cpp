@@ -331,6 +331,30 @@ private slots:
         QCOMPARE(rows("SELECT AnnotationXML FROM Annotations"), before);
     }
 
+    void theServerKnowsNeitherNewNumbersNorClassesOfAPerson()
+    {
+        const QMap<int, QString> server{{0, "person"}, {17, "cat"}, {40, "sign"}};
+        const QList<ProjectStore::Class> project{{0, "person", false, true}, {17, "my cat", false, false},
+                                                 {40, "#40", false, false}, {91, "палета", false, false}};
+        QCOMPARE(ProjectStore::unknownToServer({0, 40, 0}, server, project), QList<int>());
+        QCOMPARE(ProjectStore::unknownToServer({0, 91, 17, 91, 5, -1}, server, project),
+                 QList<int>({91, 17, 5, -1}));
+    }
+
+    void theClassesOfAPhotoAreThoseOfItsProject()
+    {
+        add(1, {17}, QVariant());
+        QVERIFY2(migrate(), qPrintable(error));
+        QCOMPARE(ProjectStore::classesOfPhoto(db, 1, "other").size(), 2);
+        // A photo saved since the last start has no project yet: its pack's one
+        QCOMPARE(ProjectStore::classesOfPhoto(db, 2, bundled).size(), 2);
+        QVERIFY(ProjectStore::classesOfPhoto(db, 2, "other").isEmpty());
+        QVERIFY2(ProjectStore::renameClass(db, 1, 17, "Cat", &error), qPrintable(error));
+        QVERIFY(ProjectStore::classesOfPhoto(db, 1, bundled).last().verified);
+        QVERIFY2(ProjectStore::renameClass(db, 1, 17, "tiger", &error), qPrintable(error));
+        QVERIFY(!ProjectStore::classesOfPhoto(db, 1, bundled).last().verified);
+    }
+
 private:
     int emptyProject()
     {
