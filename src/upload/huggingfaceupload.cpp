@@ -506,8 +506,10 @@ void Uploader::commit()
 void Uploader::fail(const QString &message, int status, QNetworkReply::NetworkError error,
                     bool stopRun)
 {
-    if (status == httpNotFound)
+    if (status == httpNotFound) {
         m_repoExists = false;
+        m_hasTypedCard = false;
+    }
     finishBatch({false, status, error, message, stopRun});
 }
 
