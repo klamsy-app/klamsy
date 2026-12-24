@@ -276,7 +276,12 @@ Rectangle {
         anchors.top: parent.top
         anchors.rightMargin: size * 0.75
         anchors.topMargin: size * 0.75
+        // Only where it leaves the centre of the box free: a finger there moves the box or
+        // taps it, and on a small box the checkmark would sit under that finger
+        readonly property real centreClearance: size / 4
         visible: selComp.width > size * 3 && selComp.height > size * 3
+                 && (x - selComp.width / 2 > centreClearance
+                     || selComp.height / 2 - (y + height) > centreClearance)
         z: 10
 
         Text {

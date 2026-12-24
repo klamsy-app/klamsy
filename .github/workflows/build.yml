@@ -372,6 +372,36 @@ jobs:
           name: ${{ steps.zipmeta.outputs.artifact }}
           path: dist/${{ steps.zipmeta.outputs.zip }}
 
+  unit-tests:
+    name: Unit and UI tests
+    runs-on: ubuntu-22.04
+    # Every suite under tests/ except the golden pictures, which depend on the machine's rendering.
+    if: github.event_name != 'push'
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+
+      - name: Install build dependencies
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y \
+            build-essential cmake ninja-build libgl1-mesa-dev libxkbcommon-dev libfontconfig1 libdbus-1-3
+
+      - name: Install Qt
+        uses: jurplel/install-qt-action@b344308e4483fc892e0d27b3cd1b173ebdd95f06 # v4.5.0
+        with:
+          aqtsource: ${{ env.AQT_SOURCE }}
+          version: ${{ env.QT_VERSION }}
+          host: linux
+          target: desktop
+          arch: linux_gcc_64
+          modules: qtmultimedia
+          cache: true
+
+      - name: Run the tests
+        env:
+          QT_QPA_PLATFORM: offscreen
+        run: CMAKE_PREFIX_PATH="${QT_ROOT_DIR}" scripts/test-all.sh
+
   linux-min-qt:
     name: Linux desktop, oldest supported Qt
     runs-on: ubuntu-22.04

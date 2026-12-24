@@ -664,6 +664,27 @@ Item {
                 if (!editorOpened)
                     out.push("tap class label did not open editor")
                 editorOpened = false
+                // At no box size does the checkmark cover the centre; a large box keeps it.
+                let confirm = null
+                for (let k = 0; k < selectedRectangle.children.length; ++k) {
+                    if (selectedRectangle.children[k].objectName === "editConfirmButton")
+                        confirm = selectedRectangle.children[k]
+                }
+                if (!confirm) {
+                    out.push("editConfirmButton missing")
+                } else {
+                    for (let side = confirm.size; side <= confirm.size * 6; side += 1) {
+                        selectedRectangle.width = side
+                        selectedRectangle.height = side
+                        const centre = confirm.mapFromItem(selectedRectangle, side / 2, side / 2)
+                        if (confirm.visible && confirm.contains(centre)) {
+                            out.push("checkmark covers the centre of a box of side " + side)
+                            break
+                        }
+                    }
+                    if (!confirm.visible)
+                        out.push("checkmark missing on a large box")
+                }
                 // Tap outside → inactive (draw layer is disabled while overlay is up, so
                 // exercise the same handleTap path the draw layer uses on an empty tap).
                 const outside = imageToWindow(
