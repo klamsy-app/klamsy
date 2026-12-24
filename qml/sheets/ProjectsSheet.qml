@@ -109,14 +109,6 @@ KSheet {
         }
     }
 
-    KButton {
-        objectName: "projectsNew"
-        visible: root.step === "list"
-        Layout.fillWidth: true
-        text: qsTr("New project")
-        onClicked: root.startNew()
-    }
-
     KTextField {
         id: newName
         objectName: "newProjectName"
@@ -142,8 +134,14 @@ KSheet {
         Layout.preferredHeight: Theme.tapTarget * 2
         color: Theme.ink
         font.pixelSize: 15
+        // The style's own insets would draw the box lower than the text
+        topInset: 0
+        bottomInset: 0
         leftPadding: 14
         rightPadding: 14
+        topPadding: 12
+        bottomPadding: 12
+        verticalAlignment: TextEdit.AlignTop
         wrapMode: TextEdit.Wrap
         background: Rectangle {
             radius: Theme.radiusControl
@@ -179,30 +177,31 @@ KSheet {
         }
     }
 
-    KButton {
-        objectName: "newProjectTakePhoto"
-        visible: root.step === "new"
-        Layout.fillWidth: true
-        enabled: newName.text.trim() !== "" || newName.field.preeditText !== ""
-        text: qsTr("Create and take a photo")
-        onClicked: root.create(false)
-    }
-
-    KButton {
-        objectName: "newProjectPickPhotos"
-        visible: root.step === "new"
-        Layout.fillWidth: true
-        variant: "outline"
-        enabled: newName.text.trim() !== "" || newName.field.preeditText !== ""
-        text: qsTr("Create and choose from gallery")
-        onClicked: root.create(true)
-    }
-
-    KButton {
-        visible: root.step === "new"
-        Layout.fillWidth: true
-        variant: "outline"
-        text: qsTr("Cancel")
-        onClicked: root.showList()
-    }
+    // The buttons stay below the form, which scrolls when the phone is turned
+    footer: [
+        KButton {
+            objectName: "projectsNew"
+            visible: root.step === "list"
+            Layout.fillWidth: true
+            text: qsTr("New project")
+            onClicked: root.startNew()
+        },
+        KButton {
+            objectName: "newProjectTakePhoto"
+            visible: root.step === "new"
+            Layout.fillWidth: true
+            enabled: newName.text.trim() !== "" || newName.field.preeditText !== ""
+            text: qsTr("Create and take a photo")
+            onClicked: root.create(false)
+        },
+        KButton {
+            objectName: "newProjectPickPhotos"
+            visible: root.step === "new"
+            Layout.fillWidth: true
+            variant: "outline"
+            enabled: newName.text.trim() !== "" || newName.field.preeditText !== ""
+            text: qsTr("Create and choose from gallery")
+            onClicked: root.create(true)
+        }
+    ]
 }

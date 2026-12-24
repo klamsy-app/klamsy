@@ -71,7 +71,11 @@ Item {
                 "flow": "My flow",
                 "gcpreg": "GCP needs register"
             }
-            return { id: id, name: names[id] || id, cloud: { host: "serverless.roboflow.com" } }
+            // One pack that runs on the device, the rest on a server
+            const info = { id: id, name: names[id] || id }
+            if (id !== "coco")
+                info.cloud = { host: "serverless.roboflow.com" }
+            return info
         }
         function classNamesText(id) { return "16 = helmet\n17 = vest" }
         function setClassNames(id, text) { return "" }
@@ -244,6 +248,20 @@ Item {
         signal settingsSynced(bool success, string message, int requestId)
         signal fetchSettingsFromMainFinished(bool success, string message, int requestId)
         property var requests: [] // cloud requests made, in order
+        property int currentProject: 0
+        property string currentProjectName: ""
+        function ownProjects() {
+            return [{ projectId: 1, name: "Warehouse", classes: 3 },
+                    { projectId: 2, name: "Garden", classes: 0 }]
+        }
+        function openProject(id) {
+            const found = ownProjects().find(p => p.projectId === id)
+            currentProject = found ? id : 0
+            currentProjectName = found ? found.name : ""
+            return !!found
+        }
+        function closeProject() { currentProject = 0; currentProjectName = "" }
+        function createProject(name, classLines, modelPackId) { return name.trim() === "" ? 0 : 3 }
         function clearCache() {}
         function backupDatabase() {}
         function exportAnnotations(url) {}

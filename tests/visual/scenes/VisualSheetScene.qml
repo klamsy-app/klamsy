@@ -17,7 +17,8 @@ Item {
     readonly property string targetObjectName: {
         if (variant.indexOf("pack-picker") === 0)
             return "packPickerPanel"
-        if (variant === "photo-info" || variant === "remove-photo" || variant === "clear-annotations")
+        if (variant === "photo-info" || variant === "remove-photo" || variant === "clear-annotations"
+                || variant === "projects" || variant === "new-project")
             return "kSheetRotatedPanel"
         if (variant === "send-sheet")
             return "whatToSendLabel"
@@ -106,6 +107,11 @@ Item {
         parent: frame
         onEditClassesRequested: packEditDialog.openFor(packManager.activeId || "robo")
         onAddPackRequested: settingsDialog.open()
+    }
+
+    ProjectsSheet {
+        id: projectsSheet
+        parent: frame
     }
 
     PhotoInfoSheet {
@@ -272,6 +278,17 @@ Item {
                 folder: "/fixtures"
             })
             photoInfoSheet.openFrom(moreButton)
+            finishSoon()
+            return
+        }
+        if (variant === "projects" || variant === "new-project") {
+            projectsSheet.show()
+            if (variant === "new-project") {
+                projectsSheet.startNew()
+                // A sheet's content is not among the frame's children
+                findNamed(projectsSheet.contentItem, "newProjectName").text = "Warehouse"
+                findNamed(projectsSheet.contentItem, "newProjectClasses").text = "helmet\nvest"
+            }
             finishSoon()
             return
         }

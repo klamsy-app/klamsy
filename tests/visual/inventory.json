@@ -365,6 +365,13 @@
           "wireSend": true
         },
         {
+          "objectName": "projectsItem",
+          "opens": null,
+          "closes": [],
+          "visibleWhen": "always",
+          "tapOnly": true
+        },
+        {
           "objectName": "classesItem",
           "opens": "packEditVisualBox",
           "closes": [
@@ -542,6 +549,13 @@
           "visibleWhen": "always",
           "tapOnly": true,
           "skipMatrix": true
+        },
+        {
+          "objectName": "packPickerProjects",
+          "opens": null,
+          "closes": [],
+          "visibleWhen": "always",
+          "tapOnly": true
         }
       ]
     },
@@ -605,6 +619,71 @@
       ]
     },
     {
+      "id": "projects",
+      "scene": "VisualSheetScene",
+      "startVariant": "projects",
+      "target": "kSheetRotatedPanel",
+      "controls": [
+        {
+          "objectName": "projectsModelRow",
+          "opens": null,
+          "closes": [],
+          "visibleWhen": "always",
+          "tapOnly": true
+        },
+        {
+          "objectName": "projectsRow",
+          "opens": null,
+          "closes": [],
+          "visibleWhen": "always",
+          "tapOnly": true
+        },
+        {
+          "objectName": "projectsNew",
+          "opens": null,
+          "closes": [],
+          "visibleWhen": "always",
+          "tapOnly": true
+        }
+      ]
+    },
+    {
+      "id": "new-project",
+      "scene": "VisualSheetScene",
+      "startVariant": "new-project",
+      "target": "kSheetRotatedPanel",
+      "controls": [
+        {
+          "objectName": "newProjectName",
+          "opens": null,
+          "closes": [],
+          "visibleWhen": "always",
+          "tapOnly": true
+        },
+        {
+          "objectName": "newProjectClasses",
+          "opens": null,
+          "closes": [],
+          "visibleWhen": "always",
+          "tapOnly": true
+        },
+        {
+          "objectName": "newProjectTakePhoto",
+          "opens": null,
+          "closes": [],
+          "visibleWhen": "always",
+          "tapOnly": true
+        },
+        {
+          "objectName": "newProjectPickPhotos",
+          "opens": null,
+          "closes": [],
+          "visibleWhen": "always",
+          "tapOnly": true
+        }
+      ]
+    },
+    {
       "id": "send-sheet",
       "scene": "VisualSheetScene",
       "startVariant": "send-sheet",
@@ -649,7 +728,7 @@
           "visibleWhen": "always",
           "tapOnly": true,
           "skipMatrix": true,
-          "note": "Send footer buttons often report 0\u00d70 under software/offscreen; covered by send-sheet baselines"
+          "note": "Send footer buttons often report 0×0 under software/offscreen; covered by send-sheet baselines"
         },
         {
           "objectName": "sendButton",
@@ -658,7 +737,7 @@
           "visibleWhen": "always",
           "tapOnly": true,
           "skipMatrix": true,
-          "note": "Send footer buttons often report 0\u00d70 under software/offscreen; covered by send-sheet baselines"
+          "note": "Send footer buttons often report 0×0 under software/offscreen; covered by send-sheet baselines"
         }
       ]
     },

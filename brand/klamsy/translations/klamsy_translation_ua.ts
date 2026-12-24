@@ -2715,9 +2715,5 @@ to return click Back button</source>
         <source>Create and choose from gallery</source>
         <translation>Створити і вибрати з галереї</translation>
     </message>
-    <message>
-        <source>Cancel</source>
-        <translation>Скасувати</translation>
-    </message>
 </context>
 </TS>
