@@ -1276,8 +1276,12 @@ ApplicationWindow {
         // Explicit delete only — removes the box under edit from memory and the DB.
         if (selectedRectangle == null && currentPrediction === null)
             return
+        const before = annotations
         const result = AnnotationEdit.applyDelete(annotations, resolvedEditingIndex())
         annotations = result.annotations
+        // A box that was never saved leaves nothing to give back
+        removedBox = annotations.length < before.length
+                ? { image: String(imageUrl), before: before, after: annotations } : null
         if (annotations.length > 0)
             dataController.insertOrUpdatePrediction(imageUrl, annotations)
         else
@@ -1286,6 +1290,27 @@ ApplicationWindow {
         clearSelectionVisual()
         if (dialog.visible)
             dialog.close()
+        drawRectangles(annotations)
+    }
+
+    // The boxes as they were before the last delete, while nothing else has changed them
+    property var removedBox: null
+    readonly property bool canUndoRemove: removedBox !== null && removedBox.image === String(imageUrl)
+                                          && sameBoxes(removedBox.after, annotations)
+
+    function sameBoxes(first, second) {
+        return first.length === second.length
+                && first.every((box, i) => sameGeometry(box, second[i]) && box.class === second[i].class)
+    }
+
+    function undoRemove() {
+        if (!canUndoRemove)
+            return
+        clearSelectionVisual()
+        annotations = removedBox.before
+        removedBox = null
+        dataController.insertOrUpdatePrediction(imageUrl, annotations)
+        setPredictionsChanged(true)
         drawRectangles(annotations)
     }
 
@@ -1921,6 +1946,7 @@ ApplicationWindow {
             return
         overlay.resizableRectangleCompleted.connect(onResizableRectangleCompleted)
         overlay.confirmed.connect(onSelectionConfirmed)
+        overlay.removeRequested.connect(deleteCurrentAnnotationInDialog)
         if (overlay.boxTapped)
             overlay.boxTapped.connect(onActiveBoxTapped)
         if (overlay.classLabelTapped)
@@ -2759,6 +2785,50 @@ ApplicationWindow {
                         interval: snapPill.shownMs
                         running: snapPill.visible
                         onTriggered: mainWindow.forgetSnap()
+                    }
+                }
+
+                // A box was deleted: one tap gives it back
+                Rectangle {
+                    id: removedPill
+                    objectName: "removeUndoPill"
+                    z: 22
+                    anchors.horizontalCenter: parent.horizontalCenter
+                    anchors.top: parent.top
+                    anchors.topMargin: (mainWindow.photoLandscape ? systemBarsInsets.top : mainWindow.viewStart)
+                                       + Theme.space2
+                    visible: mainWindow.canUndoRemove && !dialog.opened
+                    width: removedRow.implicitWidth + Theme.space3 * 2
+                    height: Theme.tapTarget
+                    radius: height / 2
+                    color: Qt.alpha(Theme.photoChrome, 0.85)
+
+                    Row {
+                        id: removedRow
+                        anchors.centerIn: parent
+                        spacing: Theme.space3
+                        Text {
+                            anchors.verticalCenter: parent.verticalCenter
+                            text: qsTr("Box deleted")
+                            color: Theme.photoInk
+                            font.pixelSize: Theme.fontCaption
+                        }
+                        Text {
+                            anchors.verticalCenter: parent.verticalCenter
+                            text: qsTr("Undo")
+                            color: Theme.bracket
+                            font.pixelSize: Theme.fontBody
+                            font.weight: Font.DemiBold
+                        }
+                    }
+                    MouseArea {
+                        anchors.fill: parent
+                        onClicked: mainWindow.undoRemove()
+                    }
+                    Timer {
+                        interval: snapPill.shownMs
+                        running: removedPill.visible
+                        onTriggered: mainWindow.removedBox = null
                     }
                 }
 

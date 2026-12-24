@@ -55,6 +55,7 @@ Rectangle {
 
     signal resizableRectangleCompleted(var predictionData)
     signal confirmed() // the checkmark was tapped
+    signal removeRequested() // the cross was tapped
     signal classLabelTapped() // purple label: open "What is it?"
     // Press+release that stayed within the platform tap slop (nested cycle / no geometry write).
     // imageX/imageY are the finger point in the parent Image's local coordinates.
@@ -318,6 +319,41 @@ Rectangle {
         MouseArea {
             anchors.fill: parent
             onClicked: selComp.confirmed()
+        }
+    }
+
+    // Deletes the box. Diagonally across from the checkmark, so that one is not hit for the other
+    Rectangle {
+        id: removeButton
+        objectName: "editRemoveButton"
+        readonly property real size: confirmButton.size
+        scale: selComp.unscale
+        transformOrigin: Item.BottomLeft
+        width: confirmButton.width
+        height: width
+        radius: width / 2
+        color: Theme.background
+        border.color: Theme.danger
+        border.width: selComp.haloPx
+        anchors.left: parent.left
+        anchors.bottom: parent.bottom
+        anchors.leftMargin: size * 0.75
+        anchors.bottomMargin: size * 0.75
+        // Only with room between it and the checkmark, at least one button wide
+        visible: confirmButton.visible
+                 && (selComp.width > size * 4.5 || selComp.height > size * 4.5)
+        z: 10
+
+        Text {
+            anchors.centerIn: parent
+            text: "\u2715"
+            color: Theme.danger
+            font.bold: true
+            font.pixelSize: parent.width * 0.6
+        }
+        MouseArea {
+            anchors.fill: parent
+            onClicked: selComp.removeRequested()
         }
     }
 

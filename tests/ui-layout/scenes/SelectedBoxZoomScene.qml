@@ -92,6 +92,14 @@ Item {
         if (mark.x < boxLeft + boxSide / 2 || mark.x + mark.width > boxLeft + boxSide
                 || mark.y < boxTop || mark.y + mark.height > boxTop + boxSide / 2)
             out.push("checkmark is not in the top right corner: " + mark)
+        const cross = part("editRemoveButton")
+        if (!cross || !cross.visible)
+            out.push("the remove cross is missing on a large box")
+        else {
+            const across = onScreen(cross)
+            if (across.x + across.width > boxLeft + boxSide / 2 || across.y < boxTop + boxSide / 2)
+                out.push("remove cross is not in the bottom left corner: " + across)
+        }
         return out
     }
 

@@ -581,6 +581,10 @@
         <translation>Схоже на: %1, %2%</translation>
     </message>
     <message>
+        <source>Box deleted</source>
+        <translation>Рамку видалено</translation>
+    </message>
+    <message>
         <source>Box tightened</source>
         <translation>Рамку уточнено</translation>
     </message>
