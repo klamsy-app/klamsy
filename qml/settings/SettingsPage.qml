@@ -899,6 +899,8 @@ Dialog {
                             Layout.fillWidth: true
                             spacing: 2
                             Text {
+                                Layout.fillWidth: true
+                                wrapMode: Text.WordWrap
                                 text: qsTr("Cloud account")
                                 color: Theme.ink
                                 font.pixelSize: Theme.fontBody

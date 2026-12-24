@@ -260,6 +260,8 @@ Dialog {
                         objectName: "packEditBodyFlick"
                         Layout.fillWidth: true
                         Layout.fillHeight: true
+                        // A Flickable has no implicit height of its own
+                        Layout.preferredHeight: body.implicitHeight
                         clip: true
                         contentWidth: width
                         contentHeight: body.implicitHeight
