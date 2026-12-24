@@ -538,17 +538,25 @@ endif()
     if(_klamsy_theme_font_files)
         string(REPLACE "\n" ";" _klamsy_theme_font_list "${_klamsy_theme_font_files}")
         foreach(_klamsy_font_rel ${_klamsy_theme_font_list})
-            set(_klamsy_font_abs "${CMAKE_CURRENT_SOURCE_DIR}/${_klamsy_font_rel}")
+            # The brand's own file first: its folder may be outside the source tree.
+            set(_klamsy_font_abs "${BRAND_DIR}/${_klamsy_font_rel}")
+            if(NOT EXISTS "${_klamsy_font_abs}")
+                set(_klamsy_font_abs "${CMAKE_CURRENT_SOURCE_DIR}/${_klamsy_font_rel}")
+            endif()
             if(NOT EXISTS "${_klamsy_font_abs}")
                 message(FATAL_ERROR
                     "Brand theme font missing: ${_klamsy_font_rel} (from ${KLAMSY_THEME_JSON})")
             endif()
-            list(APPEND KLAMSY_BRAND_FONT_RESOURCES "${_klamsy_font_rel}")
+            # The alias keeps the resource path theme.json names, wherever the file is.
+            set_source_files_properties("${_klamsy_font_abs}" PROPERTIES
+                QT_RESOURCE_ALIAS "${_klamsy_font_rel}")
+            list(APPEND KLAMSY_BRAND_FONT_RESOURCES "${_klamsy_font_abs}")
             get_filename_component(_klamsy_font_dir "${_klamsy_font_abs}" DIRECTORY)
             if(EXISTS "${_klamsy_font_dir}/OFL.txt")
-                file(RELATIVE_PATH _klamsy_ofl_rel
-                    "${CMAKE_CURRENT_SOURCE_DIR}" "${_klamsy_font_dir}/OFL.txt")
-                list(APPEND KLAMSY_BRAND_FONT_RESOURCES "${_klamsy_ofl_rel}")
+                get_filename_component(_klamsy_ofl_dir "${_klamsy_font_rel}" DIRECTORY)
+                set_source_files_properties("${_klamsy_font_dir}/OFL.txt" PROPERTIES
+                    QT_RESOURCE_ALIAS "${_klamsy_ofl_dir}/OFL.txt")
+                list(APPEND KLAMSY_BRAND_FONT_RESOURCES "${_klamsy_font_dir}/OFL.txt")
             endif()
         endforeach()
     endif()
