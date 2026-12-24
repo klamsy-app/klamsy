@@ -1,5 +1,6 @@
 #include <memory>
 
+#include <QStandardPaths>
 #include <QGuiApplication>
 #include <QQmlApplicationEngine>
 #include <QtQuick/qquickitem.h>
@@ -32,6 +33,7 @@
 #include "appfeatures.h"
 #include "cloudconfig.h"
 #include "brandtheme.h"
+#include "projectstore.h"
 #include "packmanager.h"
 #include "uploadmanager.h"
 #include "cloudrecognizer.h"
@@ -199,6 +201,23 @@ int main(int argc, char *argv[])
     // The model packs and the one in use (its labels, info links and notice for QML)
     PackManager packManager;
     dataController.setPackManager(&packManager);
+    // Nothing reads the projects yet, so the app runs on when they cannot be made
+    {
+        const ProjectStore::Packs projectPacks{
+            packManager.bundledId(),
+            [&](const QString &id) { return packManager.packInfo(id).value(QStringLiteral("name")).toString(); },
+            [&](const QString &id) {
+                QMap<int, QString> names;
+                const QVariantMap byId = dataController.classNamesOfPack(id);
+                for (auto it = byId.cbegin(); it != byId.cend(); ++it)
+                    names.insert(it.key().toInt(), it.value().toString());
+                return names;
+            }};
+        QString error;
+        if (!ProjectStore::migrate(sqlManager->database(), projectPacks,
+                                   QStandardPaths::writableLocation(QStandardPaths::AppDataLocation), &error))
+            qWarning() << "Projects not created:" << error;
+    }
     engine.rootContext()->setContextProperty("packManager", &packManager);
     engine.rootContext()->setContextProperty("SettingsManager", &settingsManager);
 

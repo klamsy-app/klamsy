@@ -40,6 +40,7 @@ fi
 # suite_dir -> binary name (must match add_executable in each CMakeLists.txt)
 suites=(
     annotation-export:tst_annotationexport
+    project-store:tst_projectstore
     upload-destination:tst_uploaddestination
     cloud-wizard:tst_cloudwizard
     pack-library:tst_packlibrary

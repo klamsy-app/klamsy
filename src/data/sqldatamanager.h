@@ -25,6 +25,7 @@ public:
     explicit SqlDataManager(const QString &databaseName, QObject *parent = nullptr);
     ~SqlDataManager() override;
     bool initialize(); // Initialize the database
+    QSqlDatabase database() const { return db; }
 
     // User methods
     bool insertUser(UserRecord &userRecord);

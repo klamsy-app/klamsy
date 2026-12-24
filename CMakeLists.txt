@@ -367,6 +367,7 @@ endif()
         src/app/appfeatures.cpp
         src/app/brandtheme.cpp
         src/data/sqldatamanager.cpp
+        src/data/projectstore.cpp
         src/data/imagedata.cpp
         src/cloud/cloudapi.cpp
         src/cloud/cloudconfig.cpp
@@ -399,6 +400,7 @@ endif()
         src/data/filehandler.h
         src/app/sharedstructs.h
         src/data/sqldatamanager.h
+        src/data/projectstore.h
         src/data/imagedata.h
         src/app/version.h
         src/app/common.h
