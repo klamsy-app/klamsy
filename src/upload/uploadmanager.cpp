@@ -682,7 +682,8 @@ UploadManager::cannotSendReasonForSettings(const PackSettings &settings, const Q
         return code;
     };
     if (settings.destinationId.isEmpty()
-        || settings.destinationId == QLatin1String(UploadDestination::noneId)) {
+        || settings.destinationId == QLatin1String(UploadDestination::noneId)
+        || !UploadDestination::isAllowedByBrand(settings.destinationId)) {
         return set(UploadDestination::CannotSendReason::NotSetUp,
                    tr("Upload not set up for this pack. Choose a destination in Settings."));
     }

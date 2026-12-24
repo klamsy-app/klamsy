@@ -11,6 +11,8 @@ Sending *annotated* photos to a destination (the Send sheet). Separate from clou
   annotation URL, body `jpeg` / `base64` / `multipart`, optional API key (header + Bearer prefix by
   default); `Roboflow dataset`: project slug, one split per destination (`train`/`valid`/`test`)
   and an API key. A split per send or per photo is a later task (docs/good-first-issues.md).
+- A brand can limit the kinds with `BRAND_UPLOAD_TARGETS`. A new kind needs its id in
+  `KLAMSY_UPLOAD_TARGETS` (`cmake/Brand.cmake`) and an `isAllowedByBrand` check where it is created.
 - Each pack keeps its own Roboflow key (not shared per host). Switching a pack between HTTP and
   Roboflow never sends the other kind's key.
 - On the first launch with per-pack settings, old global upload settings (both keys) were copied

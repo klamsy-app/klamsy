@@ -1,0 +1,174 @@
+// Built twice (see CMakeLists.txt): for a brand that allows every upload target and for one with
+// BRAND_UPLOAD_TARGETS "gcp".
+#include "brand.h"
+#include "dataobject.h"
+#include "sqldatamanager.h"
+#include "test_aimodelcontroller.h"
+#include "uploaddestination.h"
+#include "uploadmanager.h"
+
+#include <QImage>
+#include <QSettings>
+#include <QStandardPaths>
+#include <QTemporaryDir>
+#include <QTest>
+
+namespace {
+
+const QString pack = QStringLiteral("test-pack");
+
+bool limited()
+{
+    return *Brand::uploadTargets() != '\0';
+}
+
+// The settings an app that allows every target leaves behind.
+void saveTarget(const QString &id)
+{
+    QSettings s;
+    const QString root = QStringLiteral("upload/pack/") + pack + QLatin1Char('/');
+    s.setValue(root + QStringLiteral("destination"), id);
+    s.setValue(root + QStringLiteral("http/fileUrl"), QStringLiteral("https://saved.example.org/photo"));
+    s.setValue(root + QStringLiteral("http/annotationUrl"), QStringLiteral("https://saved.example.org/boxes"));
+    s.setValue(root + QStringLiteral("http/apiKey"), QStringLiteral("k"));
+    s.setValue(root + QStringLiteral("roboflow/dataset"), QStringLiteral("garden-birds"));
+    s.setValue(root + QStringLiteral("roboflow/apiKey"), QStringLiteral("k"));
+    s.setValue(QStringLiteral("upload/allowed/saved.example.org"), true);
+    s.setValue(QStringLiteral("upload/allowed/api.roboflow.com"), true);
+    s.setValue(QStringLiteral("upload/allowed/cloud.example.org"), true);
+}
+
+void addTargetRows()
+{
+    QTest::addColumn<QString>("id");
+    QTest::newRow("http") << QStringLiteral("http");
+    QTest::newRow("roboflow") << QStringLiteral("roboflow-dataset");
+}
+
+} // namespace
+
+class TestUploadTargets : public QObject
+{
+    Q_OBJECT
+
+private slots:
+    void initTestCase()
+    {
+        QStandardPaths::setTestModeEnabled(true);
+        QVERIFY(m_dir.isValid());
+        QSettings::setDefaultFormat(QSettings::IniFormat);
+        QSettings::setPath(QSettings::IniFormat, QSettings::UserScope, m_dir.path());
+        QCoreApplication::setOrganizationName(QStringLiteral("KlamsyTestOrg"));
+        QCoreApplication::setApplicationName(QStringLiteral("UploadTargets"));
+    }
+
+    void init() { QSettings().clear(); }
+
+    void settingsOfferOnlyAllowedTargets()
+    {
+        QStringList shown;
+        for (const QVariant &row : UploadManager().destinations())
+            shown.append(row.toMap().value(QStringLiteral("id")).toString());
+        const QStringList all{QStringLiteral("none"), QStringLiteral("gcp"), QStringLiteral("http"),
+                              QStringLiteral("roboflow-dataset")};
+        QCOMPARE(shown, limited() ? all.first(2) : all);
+    }
+
+    void ownCloudStaysAvailable()
+    {
+        saveTarget(QStringLiteral("gcp"));
+        UploadManager mgr;
+        QVERIFY(mgr.packUploadSetUp(pack));
+        QCOMPARE(mgr.cannotSendPackStatus(pack, QStringLiteral("user")).value(QStringLiteral("code")),
+                 QStringLiteral("Ok"));
+    }
+
+    void savedTargetIsUsedOnlyWhenAllowed_data() { addTargetRows(); }
+    void savedTargetIsUsedOnlyWhenAllowed()
+    {
+        QFETCH(QString, id);
+        saveTarget(id);
+        UploadManager mgr;
+        QCOMPARE(mgr.destinationIdForPack(pack), limited() ? QStringLiteral("none") : id);
+        QCOMPARE(mgr.packUploadSetUp(pack), !limited());
+        QCOMPARE(mgr.cannotSendPackStatus(pack, QStringLiteral("user")).value(QStringLiteral("code")),
+                 limited() ? QStringLiteral("NotSetUp") : QStringLiteral("Ok"));
+
+        // Another pack's Send row must not offer it either.
+        bool offered = false;
+        for (const QVariant &row : mgr.destinationChoicesForPack(
+                 QStringLiteral("other"), 1, {pack, QStringLiteral("other")}, {}, QString()))
+            offered = offered || row.toMap().value(QStringLiteral("destinationId")) == id;
+        QCOMPARE(offered, !limited());
+
+        mgr.setDestinationIdForPack(QStringLiteral("other"), id);
+        QCOMPARE(mgr.destinationIdForPack(QStringLiteral("other")),
+                 limited() ? QStringLiteral("none") : id);
+    }
+
+    void globalTargetOfOldVersionsIsUsedOnlyWhenAllowed()
+    {
+        QSettings().setValue(QStringLiteral("upload/destination"), QStringLiteral("http"));
+        QSettings().setValue(QStringLiteral("upload/http/fileUrl"),
+                             QStringLiteral("https://saved.example.org/photo"));
+        UploadManager mgr;
+        mgr.migrateInstalledPacks({pack});
+        QCOMPARE(mgr.destinationIdForPack(pack),
+                 limited() ? QStringLiteral("none") : QStringLiteral("http"));
+    }
+
+    void settingsWithForbiddenTargetBuildNoRequest_data() { addTargetRows(); }
+    void settingsWithForbiddenTargetBuildNoRequest()
+    {
+        QFETCH(QString, id);
+        saveTarget(QStringLiteral("gcp"));
+        UploadManager mgr;
+        UploadManager::PackSettings settings = mgr.packSettingsSnapshot(pack);
+        settings.destinationId = id; // past the check made when settings are read
+        const auto destination = mgr.sharedDestinationFromSettings(settings);
+        QVERIFY(destination);
+        QCOMPARE(destination->id(), limited() ? QStringLiteral("none") : id);
+        QCOMPARE(mgr.cannotSendReasonForSettings(settings, QStringLiteral("user")),
+                 limited() ? UploadDestination::CannotSendReason::NotSetUp
+                           : UploadDestination::CannotSendReason::Ok);
+    }
+
+    void sendRunPostsOnlyToAllowedTarget_data() { addTargetRows(); }
+    void sendRunPostsOnlyToAllowedTarget()
+    {
+        QFETCH(QString, id);
+        saveTarget(id);
+        SqlDataManager sql(QStringLiteral(":memory:"));
+        QVERIFY(sql.initialize());
+        DataController data(&sql);
+        TestAiModelController controller(data, &sql);
+        UploadManager mgr;
+        mgr.setEditingPackId(pack);
+        controller.setUploadManager(&mgr);
+
+        const QString photo = m_dir.filePath(QStringLiteral("photo.jpg"));
+        QImage image(4, 3, QImage::Format_RGB32);
+        image.fill(Qt::gray);
+        QVERIFY(image.save(photo));
+        const QString hash = QStringLiteral("photohash");
+        FileRecord file;
+        file.fileName = QStringLiteral("photo.jpg");
+        file.fileHash = hash;
+        const int fileId = sql.addFile(file);
+        QVERIFY(fileId > 0);
+        SendHistoryRecord history;
+        history.fileID = fileId;
+        history.fileHash = hash;
+        QVERIFY(sql.insertSendHistoryIfAbsent(history));
+
+        controller.beginSendRun({});
+        controller.driveProcessAndSendImageForTest(QUrl::fromLocalFile(photo).toString(), hash, false);
+        QCOMPARE(controller.postedUploads.size(), limited() ? 0 : 1);
+    }
+
+private:
+    QTemporaryDir m_dir;
+};
+
+QTEST_GUILESS_MAIN(TestUploadTargets)
+#include "tst_uploadtargets.moc"

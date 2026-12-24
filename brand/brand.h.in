@@ -21,6 +21,8 @@ inline constexpr const char *organizationName() { return "@BRAND_ORGANIZATION_NA
 inline constexpr const char *javaPackage() { return "@BRAND_JAVA_PACKAGE@"; }
 inline constexpr const char *javaPackagePath() { return BRAND_JAVA_PACKAGE_PATH; }
 inline constexpr const char *profile() { return "@BRAND_PROFILE@"; }
+// Upload targets this brand allows, separated by ";". Empty: all of them.
+inline constexpr const char *uploadTargets() { return "@BRAND_UPLOAD_TARGETS@"; }
 // Empty when the brand has no ${BRAND_DIR}/qml/ResultsPanel.qml; otherwise the
 // module-relative URL Main.qml loads in a Loader.
 inline constexpr const char *resultsPanelUrl() { return "@BRAND_RESULTS_PANEL_URL@"; }

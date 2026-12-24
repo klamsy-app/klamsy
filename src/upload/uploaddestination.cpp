@@ -527,12 +527,20 @@ QStringList availableIds()
         ids.append(QString::fromLatin1(gcpId));
     ids.append(QString::fromLatin1(httpId));
     ids.append(QString::fromLatin1(roboflowDatasetId));
+    ids.removeIf([](const QString &id) { return !isAllowedByBrand(id); });
     return ids;
+}
+
+bool isAllowedByBrand(const QString &id)
+{
+    const QString targets = QString::fromLatin1(Brand::uploadTargets());
+    return targets.isEmpty() || id == QLatin1String(noneId)
+           || targets.split(QLatin1Char(';')).contains(id);
 }
 
 std::unique_ptr<Interface> create(const QString &id)
 {
-    if (id == QLatin1String(gcpId))
+    if (id == QLatin1String(gcpId) && isAllowedByBrand(id))
         return std::make_unique<GcpDestination>();
     if (id == QLatin1String(httpId))
         return createHttp({}, {}, {});
@@ -544,6 +552,8 @@ std::unique_ptr<Interface> create(const QString &id)
 std::unique_ptr<Interface> createHttp(const HttpSettings &settings, const QString &apiKey,
                                       const QString &annotationApiKey)
 {
+    if (!isAllowedByBrand(QString::fromLatin1(httpId)))
+        return std::make_unique<NoneDestination>();
     // Two-arg callers omit annotationApiKey (null): same key on both requests. An explicit empty
     // string means the annotation request carries no key header.
     const QString annotationKey = annotationApiKey.isNull() ? apiKey : annotationApiKey;
@@ -552,6 +562,8 @@ std::unique_ptr<Interface> createHttp(const HttpSettings &settings, const QStrin
 
 std::unique_ptr<Interface> createRoboflow(const RoboflowSettings &settings, const QString &apiKey)
 {
+    if (!isAllowedByBrand(QString::fromLatin1(roboflowDatasetId)))
+        return std::make_unique<NoneDestination>();
     return std::make_unique<RoboflowDestination>(settings, apiKey);
 }
 
