@@ -198,29 +198,57 @@ void Uploader::startBatch()
         createRepo();
 }
 
-// A README that is already there is the owner's and stays as it is
+// A README that is already there is the owner's and stays as it is; it is read to see whether
+// it declares the column types
 void Uploader::addCardIfMissing()
 {
-    if (m_hasCard) {
+    if (m_hasTypedCard) {
         preupload(0);
         return;
     }
-    const QUrl url = apiUrl(QStringLiteral("/datasets/%1/resolve/main/%2")
+    const QUrl url = apiUrl(QStringLiteral("/datasets/%1/raw/main/%2")
                                 .arg(m_repoId, QLatin1String(cardName)));
-    // The Hub redirects to where an existing file is served from; only 404 means absent
-    send("HEAD", apiRequest(url, {}), {},
-         [this](const QByteArray &, int status) {
+    send("GET", apiRequest(url, {}), {},
+         [this](const QByteArray &answer, int status) {
+             const QByteArray card(datasetCard);
              if (status == httpNotFound) {
-                 const QByteArray card(datasetCard);
                  m_files.append({QString::fromLatin1(cardName), card,
                                  QCryptographicHash::hash(card, QCryptographicHash::Sha256).toHex(),
                                  false});
+             } else if (answer.contains(card.mid(card.indexOf("configs:"),
+                                                 card.lastIndexOf("---") - card.indexOf("configs:")))) {
+                 m_hasTypedCard = true;
              } else {
-                 m_hasCard = true;
+                 leaveOutBoxless();
+                 if (m_batch.isEmpty()) {
+                     finishBatch({true});
+                     return;
+                 }
              }
              preupload(0);
          },
-         {301, 302, 303, 307, 308, httpNotFound});
+         {httpNotFound});
+}
+
+// Without declared column types one photo without boxes can stop the whole dataset from
+// loading, and a README that is already there is not ours to change
+void Uploader::leaveOutBoxless()
+{
+    QList<Pending> kept;
+    QList<Pending> left;
+    for (const Pending &pending : std::as_const(m_batch))
+        (pending.photo.metadataLine.contains("\"bbox\":[]") ? left : kept).append(pending);
+    m_batch = kept;
+    for (const Pending &pending : std::as_const(left)) {
+        const QString dir = photoDir(pending.photo.key);
+        m_files.removeIf([&dir](const File &file) { return file.path.startsWith(dir); });
+    }
+    for (const Pending &pending : std::as_const(left)) {
+        Result result;
+        result.message = QStringLiteral("Not sent: a photo without boxes would stop this dataset from "
+                                        "loading, because its README.md does not declare the column types.");
+        pending.done(result);
+    }
 }
 
 QUrl Uploader::apiUrl(const QString &path) const

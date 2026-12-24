@@ -29,6 +29,7 @@ public:
     QByteArray commitError;
     bool alreadyStored = false;
     bool hasCard = false;
+    QByteArray cardText;
     QString uploadHrefBase; // empty: this server as "localhost"
 
     FakeHub()
@@ -87,8 +88,9 @@ private:
         int status = 200;
         QByteArray body = "{}";
         const auto json = [](const QJsonObject &object) { return QJsonDocument(object).toJson(); };
-        if (request.path.contains("/resolve/main/README.md")) {
-            status = hasCard ? 307 : 404;
+        if (request.path.contains("/raw/main/README.md")) {
+            status = hasCard ? 200 : 404;
+            body = cardText;
         } else if (request.path == "/api/repos/create") {
             status = createStatus;
         } else if (request.path.contains("/preupload/")) {

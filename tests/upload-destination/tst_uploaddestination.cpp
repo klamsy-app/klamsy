@@ -2516,6 +2516,37 @@ private slots:
         }
     }
 
+    // A README without the column types stays, and photos without boxes are left out; with
+    // the types declared they go up.
+    void huggingFaceLeavesBoxlessPhotosOutOfAnUntypedDataset()
+    {
+        for (const bool typed : {false, true}) {
+            FakeHub hub;
+            hub.hasCard = true;
+            hub.cardText = typed ? "---\nconfigs:\n- config_name: default\n  features:\n  - name: image\n"
+                                   "    dtype: image\n  - name: objects\n    struct:\n    - name: bbox\n"
+                                   "      sequence:\n        sequence: float64\n    - name: categories\n"
+                                   "      sequence: int64\n    - name: category_names\n"
+                                   "      sequence: string\n---\nMine\n"
+                                 : "# Mine\n";
+            QNetworkAccessManager network;
+            HuggingFace::Uploader uploader(&network, hub.endpoint(), QStringLiteral("me/photos"),
+                                           QStringLiteral("hf_secret"));
+            QList<HuggingFace::Result> results;
+            const auto done = [&](const HuggingFace::Result &result) { results.append(result); };
+            uploader.add({QStringLiteral("aaa"), "jpeg", "{\"objects\":{\"bbox\":[]}}\n"}, done);
+            uploader.add({QStringLiteral("bbb"), "jpeg2", "{\"objects\":{\"bbox\":[[1,2,3,4]]}}\n"}, done);
+            QTRY_COMPARE(results.size(), 2);
+            const QByteArray commit = hub.requestsTo("/commit/main").value(0).body;
+            QVERIFY(commit.contains("bbb.jpg"));
+            QCOMPARE(commit.contains("aaa.jpg"), typed);
+            QVERIFY(!commit.contains("README.md"));
+            QCOMPARE(results.at(0).ok, typed);
+            if (!typed)
+                QVERIFY(results.at(0).message.contains(QStringLiteral("without boxes")));
+        }
+    }
+
     // The dataset is asked for once, not once per commit.
     void huggingFaceCreatesTheDatasetOnce()
     {
