@@ -40,13 +40,12 @@ Rectangle {
     readonly property bool classDashed: Theme.detectionDashed(predictionClass)
     readonly property string className: {
         const id = String(predictionClass)
-        const fromPack = pack && pack.labels && pack.labels[id] ? pack.labels[id].name : ""
-        if (fromPack)
-            return fromPack
+        // names are the project's; a pack label is found by the model's number
         const mapped = names ? names[id] : undefined
         if (mapped !== undefined && mapped !== null && mapped !== "")
             return mapped
-        return "#" + id
+        const fromPack = pack && pack.labels && pack.labels[id] ? pack.labels[id].name : ""
+        return fromPack || "#" + id
     }
     readonly property string classLabelText: {
         if (!showConfidence)

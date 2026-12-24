@@ -99,13 +99,12 @@ ColumnLayout {
 
         readonly property string className: {
             const id = lastSelectedPrediction.class
-            const fromPack = pack.labels && pack.labels[id] ? pack.labels[id].name : ""
-            if (fromPack)
-                return fromPack
+            // names are the project's; a pack label is found by the model's number
             const mapped = names[id]
             if (mapped !== undefined && mapped !== null && mapped !== "")
                 return mapped
-            return "#" + id
+            const fromPack = pack.labels && pack.labels[id] ? pack.labels[id].name : ""
+            return fromPack || "#" + id
         }
         width: text.implicitWidth + 2 * rootObject.labelPaddingPx
         height: rootObject.labelHeightPx

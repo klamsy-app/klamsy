@@ -1051,7 +1051,15 @@ ApplicationWindow {
     property string photoPackId: ""
     readonly property bool photoOfOtherPack: photoPackId !== "" && photoPackId !== packManager.activeId
     // (packManager.packs is read so that these follow a pack being added or deleted)
-    readonly property var photoPack: photoOfOtherPack ? (packManager.packs, packManager.packInfo(photoPackId)) : packManager.active
+    readonly property var photoPack: withProjectLabels(photoOfOtherPack ? (packManager.packs, packManager.packInfo(photoPackId)) : packManager.active)
+
+    // The pack's descriptions and links under the class numbers its project uses
+    function withProjectLabels(pack) {
+        const edits = classesEdits // asked again after classes are edited
+        if (!pack || !pack.labels)
+            return pack
+        return Object.assign({}, pack, { labels: dataController.projectLabels(pack.id, pack.labels) })
+    }
     property var activePackNames: ({})
 
     // Read again when the photo, the active pack or the photo's annotation changes
@@ -2629,11 +2637,9 @@ ApplicationWindow {
                             for (let i = 0; i < list.length; ++i) {
                                 const p = list[i]
                                 const classId = p.class !== undefined ? p.class : p.classId
-                                const labelInfo = (photoPack.labels && photoPack.labels[classId])
-                                                 || (packManager.active.labels && packManager.active.labels[classId])
-                                                 || {}
-                                const display = labelInfo.display || labelInfo.alias || labelInfo.original
-                                                || names[classId] || ("#" + classId)
+                                const labelInfo = (photoPack.labels && photoPack.labels[classId]) || {}
+                                const display = names[classId] || labelInfo.display || labelInfo.alias
+                                                || labelInfo.original || ("#" + classId)
                                 const infoUrl = labelInfo.infoUrl || photoPack.infoUrl
                                                || packManager.active.infoUrl || ""
                                 out.push({
