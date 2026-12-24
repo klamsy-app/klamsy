@@ -797,6 +797,26 @@ QList<QVariantMap> recognizeImage(const QImage &image, RunInfo *info)
     return detect(*loaded.model, image, iouOverride, loadMs);
 }
 
+QList<QVariantMap> recognizeDownTo(const QImage &image, float lowest)
+{
+    QMutexLocker lock(&loaded.mutex);
+    if (!ensureModelLoaded())
+        return {};
+    loaded.lastError.clear();
+    float iouOverride = -1.f;
+    {
+        QMutexLocker settingsLock(&nmsSettings.mutex);
+        iouOverride = nmsSettings.iouOverride;
+    }
+    // The mutex is held: no other run sees the lowered limit
+    float &limit = loaded.model->config.postprocess.confidence;
+    const float ofPack = limit;
+    limit = qMin(ofPack, lowest);
+    const QList<QVariantMap> objects = detect(*loaded.model, image, iouOverride, 0);
+    limit = ofPack;
+    return objects;
+}
+
 QList<QVariantMap> recognizeWith(const QString &dir, const QImage &image, QString *error)
 {
     QMutexLocker lock(&loaded.mutex);

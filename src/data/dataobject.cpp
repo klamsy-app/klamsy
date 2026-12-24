@@ -1675,7 +1675,8 @@ void DataController::findTightBox(const QString &imagePath, qreal x, qreal y, qr
                                tight->height());
         }
     });
-    watcher->setFuture(QtConcurrent::run([localPath, drawn]() -> std::optional<QRectF> {
+    const float sure = pack->detector.postprocess.confidence;
+    watcher->setFuture(QtConcurrent::run([localPath, drawn, sure]() -> std::optional<QRectF> {
         const QImage photo = UploadDestination::readImageUpright(localPath);
         const double dx = drawn.width() * TightBox::cropMargin;
         const double dy = drawn.height() * TightBox::cropMargin;
@@ -1683,14 +1684,26 @@ void DataController::findTightBox(const QString &imagePath, qreal x, qreal y, qr
         if (crop.isEmpty())
             return std::nullopt;
         QList<QRectF> found;
-        const QList<QVariantMap> objects = OnnxDetector::recognizeImage(photo.copy(crop));
+        QList<QRectF> unsure;
+        const QList<QVariantMap> objects =
+            OnnxDetector::recognizeDownTo(photo.copy(crop), TightBox::unsureConfidence);
         for (const QVariantMap &object : objects) {
             const double w = object.value(QStringLiteral("width")).toDouble();
             const double h = object.value(QStringLiteral("height")).toDouble();
-            found.append(QRectF(crop.x() + object.value(QStringLiteral("x")).toDouble() - w / 2,
-                                crop.y() + object.value(QStringLiteral("y")).toDouble() - h / 2, w, h));
+            const QRectF box(crop.x() + object.value(QStringLiteral("x")).toDouble() - w / 2,
+                             crop.y() + object.value(QStringLiteral("y")).toDouble() - h / 2, w, h);
+            unsure.append(box);
+            if (object.value(QStringLiteral("confidence")).toFloat() >= sure)
+                found.append(box);
         }
-        return TightBox::choose(drawn, found);
+        const auto tight = TightBox::choose(drawn, found, unsure);
+        if (!tight) {
+            const char *why = unsure.isEmpty()                          ? "nothing seen"
+                              : TightBox::alreadyTight(drawn, unsure) ? "already tight"
+                                                                      : "seen but dropped by the rules";
+            qInfo() << "Tight box kept as drawn:" << why << "," << unsure.size() << "objects seen";
+        }
+        return tight;
     }));
 }
 

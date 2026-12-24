@@ -72,6 +72,12 @@ private slots:
         // Neither a neighbour in the corner nor a small thing in the middle is what was meant
         QVERIFY(!TightBox::choose(wide, {aside}));
         QVERIFY(!TightBox::choose(wide, {speck}));
+
+        // Seen with less confidence: only near the middle, and only when nothing sure fits
+        const QRectF smallMiddle(34, 33, 34, 34);
+        QCOMPARE(TightBox::choose(wide, {}, {smallMiddle}), std::optional<QRectF>(smallMiddle));
+        QCOMPARE(TightBox::choose(wide, {middle}, {smallMiddle}), std::optional<QRectF>(middle));
+        QVERIFY(!TightBox::choose(wide, {}, {QRectF(10, 30, 34, 34)}));
     }
 
     void yolov8IsTheDefault()

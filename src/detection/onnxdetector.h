@@ -44,6 +44,10 @@ struct RunInfo {
 // Loads the model on first use and runs it. Thread-safe. Fills *info, if given.
 QList<QVariantMap> recognizeImage(const QImage &image, RunInfo *info = nullptr);
 
+// As recognizeImage(), also keeping objects down to `lowest` confidence where the pack's own
+// limit is higher. Thread-safe.
+QList<QVariantMap> recognizeDownTo(const QImage &image, float lowest);
+
 // Runs the pack in `dir` beside the active one, for a project with several models. The model
 // is kept loaded until setPackDir() or release(). Thread-safe. *error, if given, says why the
 // pack could not be run.
