@@ -396,13 +396,36 @@ ApplicationWindow {
 
     // A box drawn around an object is pulled in to the object the model sees there
     property bool snapBoxes: {
-        const v = sessionSettings.value("snapBoxes", true)
+        const v = sessionSettings.value("snapBoxes", false)
         return v === true || v === "true"
     }
     onSnapBoxesChanged: {
         sessionSettings.setValue("snapBoxes", snapBoxes)
         sessionSettings.sync()
     }
+    // Off until turned on; asked once, with the first drawn box, unless already set
+    property bool snapOfferDue: false
+
+    function offerSnapOnce() {
+        const saved = String(sessionSettings.value("snapBoxes", ""))
+        const offered = String(sessionSettings.value("snapOffered", ""))
+        if (saved !== "" || offered !== "")
+            return
+        sessionSettings.setValue("snapOffered", true)
+        sessionSettings.sync()
+        snapOfferDue = true
+    }
+
+    function answerSnapOffer(yes) {
+        snapOfferDue = false
+        snapBoxes = yes
+        sessionSettings.setValue("snapBoxes", yes)
+        sessionSettings.sync()
+        // The box that brought the question is still the one in hand
+        if (yes && selectedRectangle)
+            requestTightBox()
+    }
+
     property int snapRequest: 0
     property var snapDrawn: null // the person's own box, in photo pixels, as a prediction has it
     property var snapTight: null // the box it was pulled in to; set while that can be undone
@@ -2798,6 +2821,7 @@ ApplicationWindow {
                                        + Theme.space2
                     visible: !!selectedRectangle && selectedRectangle.buttonsHidden === true
                              && !dialog.visible && !removedPill.visible && !snapPill.visible
+                             && !snapOffer.visible
                     width: Math.min(smallBoxText.implicitWidth, parent.width - Theme.space4 * 4)
                            + Theme.space4 * 2
                     height: smallBoxText.height + Theme.space2 * 2
@@ -2814,6 +2838,19 @@ ApplicationWindow {
                         color: Theme.photoInk
                         font.pixelSize: Theme.fontCaption
                     }
+                }
+
+                SnapOffer {
+                    id: snapOffer
+                    z: 23
+                    anchors.horizontalCenter: parent.horizontalCenter
+                    anchors.top: parent.top
+                    anchors.topMargin: (mainWindow.photoLandscape ? systemBarsInsets.top : mainWindow.viewStart)
+                                       + Theme.space2
+                    maximumWidth: parent.width - Theme.space4 * 2
+                    visible: mainWindow.snapOfferDue && !dialog.visible && !removedPill.visible
+                    onAccepted: mainWindow.answerSnapOffer(true)
+                    onDeclined: mainWindow.answerSnapOffer(false)
                 }
 
                 // A box was deleted: one tap gives it back
@@ -3252,8 +3289,10 @@ ApplicationWindow {
                             if (!box)
                                 return
                             mainWindow.clearTapMemory()
-                            if (mainWindow.openClassDialogForDrawnBox(box.x, box.y, box.width, box.height))
+                            if (mainWindow.openClassDialogForDrawnBox(box.x, box.y, box.width, box.height)) {
+                                mainWindow.offerSnapOnce()
                                 mainWindow.requestTightBox()
+                            }
                         }
                     }
 

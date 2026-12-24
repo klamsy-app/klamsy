@@ -909,7 +909,7 @@ Dialog {
                     objectName: "snapBoxesCheck"
                     Layout.fillWidth: true
                     visible: typeof mainWindow !== "undefined" && !!mainWindow
-                    text: qsTr("Tighten boxes drawn around objects")
+                    text: qsTr("Tighten boxes and suggest the class")
                     checked: visible && mainWindow.snapBoxes
                     onToggled: mainWindow.snapBoxes = checked
                 }

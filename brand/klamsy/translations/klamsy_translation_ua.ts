@@ -1244,8 +1244,8 @@ to return click Back button</source>
         <translation>%1 (фото: %2)</translation>
     </message>
     <message>
-        <source>Tighten boxes drawn around objects</source>
-        <translation>Уточнювати рамки, обведені навколо предметів</translation>
+        <source>Tighten boxes and suggest the class</source>
+        <translation>Уточнювати рамки й пропонувати клас</translation>
     </message>
     <message>
         <source>Only around objects the model recognises.</source>
@@ -2628,6 +2628,21 @@ to return click Back button</source>
     <message>
         <source>Hugging Face refused the token. It needs write access to the dataset.</source>
         <translation>Hugging Face відхилив токен. Йому потрібне право запису в цей датасет.</translation>
+    </message>
+</context>
+<context>
+    <name>SnapOffer</name>
+    <message>
+        <source>Pull boxes in to the object and suggest its class automatically?</source>
+        <translation>Підтягувати рамки до предмета й пропонувати його клас?</translation>
+    </message>
+    <message>
+        <source>Turn on</source>
+        <translation>Увімкнути</translation>
+    </message>
+    <message>
+        <source>Not now</source>
+        <translation>Не зараз</translation>
     </message>
 </context>
 </TS>

@@ -628,6 +628,7 @@ endif()
         "qml/photo/AnnotationEditorDialog.qml"
         "qml/sheets/ActionsMenu.qml"
         "qml/photo/ResizableRectangle.qml"
+        "qml/photo/SnapOffer.qml"
         "qml/settings/OpenFileButton.qml"
         "qml/photo/lasso.js"
         "qml/camera/cameraframe.js"
