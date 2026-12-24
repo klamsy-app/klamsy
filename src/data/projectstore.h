@@ -43,6 +43,7 @@ struct Class {
     bool linked = false;    // a model has a class that stands for this one
     bool relocated = false; // the model means another class by this number, or knows this one by another
     QString addedByPack;    // the pack that brought it into a list already made; empty otherwise
+    bool kept = false;      // a person asked for it by name or moved boxes into it
 };
 
 struct BoxCount {
@@ -51,7 +52,8 @@ struct BoxCount {
 };
 
 // What a model added to a project and no person has used: classes it brought into a list already
-// made, not renamed since, without a box a person made or confirmed
+// made, not renamed or asked for by a person since, without a box a person made, confirmed or
+// moved there
 struct UnusedClasses {
     QList<int> ids;
     int boxes = 0; // the model's own boxes of those classes

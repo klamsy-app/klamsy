@@ -438,7 +438,7 @@ private slots:
         QCOMPARE(value("SELECT COUNT(*) FROM Classes").toInt(), 2);
     }
 
-    void asecondModelsClassesAreMatchedByNameAndNeverByNumber()
+    void aSecondModelsClassesAreMatchedByNameAndNeverByNumber()
     {
         QVERIFY2(migrate(), qPrintable(error));
         const auto project = ProjectStore::openProjectOfPack(db, packs(), bundled, &error);
@@ -489,6 +489,21 @@ private slots:
         QCOMPARE(modelClass(synced, *project, 0), 0);
         QCOMPARE(modelClass(synced, *project, 17), 17);
         QCOMPARE(value("SELECT COUNT(*) FROM Classes").toInt(), 2);
+    }
+
+    void aClassAPersonAskedForOrFilledIsNoLongerOnlyTheModels()
+    {
+        QVERIFY2(ProjectStore::openProjectOfPack(prepared(), packs(), bundled, &error), qPrintable(error));
+        ProjectStore::Packs grown = grownBy({{40, "kite"}, {41, "boat"}, {42, "sled"}});
+        const auto project = ProjectStore::openProjectOfPack(db, grown, bundled, &error);
+        QVERIFY2(project, qPrintable(error));
+        addXml(1, "<annotation><object><name>40</name><confidence>0.6000</confidence></object></annotation>");
+        QVERIFY2(ProjectStore::openProjectOfPack(db, grown, bundled, &error), qPrintable(error));
+        // The person asks for "boat" and moves the kites, unconfirmed as they are, to "sled"
+        QCOMPARE(ProjectStore::classNamed(db, *project, "Boat", &error).value_or(-1), 41);
+        QVERIFY2(ProjectStore::deleteClass(db, *project, 40, 42, &error), qPrintable(error));
+        QCOMPARE(ProjectStore::unusedModelClasses(db, *project).ids, QList<int>());
+        QCOMPARE(ProjectStore::boxesOfClass(db, *project, 42).boxes, 1);
     }
 
     void unusedClassesOfAModelGoInOneStepAndStayGone()

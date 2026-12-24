@@ -1,5 +1,6 @@
 #include "projectstore.h"
 #include "classname.h"
+#include "detectionmerge.h"
 
 #include <optional>
 
@@ -83,7 +84,8 @@ bool createTables(const QSqlDatabase &db, QString *error)
         QStringLiteral("CREATE TABLE IF NOT EXISTS Classes (ProjectID INTEGER NOT NULL, ClassID INTEGER NOT NULL, "
                        "Name TEXT NOT NULL, Hidden INTEGER NOT NULL DEFAULT 0, Verified INTEGER NOT NULL DEFAULT 0, "
                        "Deleted INTEGER NOT NULL DEFAULT 0, "
-                       "AddedByPack TEXT NOT NULL DEFAULT '', PRIMARY KEY (ProjectID, ClassID))"),
+                       "AddedByPack TEXT NOT NULL DEFAULT '', Kept INTEGER NOT NULL DEFAULT 0, "
+                       "PRIMARY KEY (ProjectID, ClassID))"),
         QStringLiteral("CREATE TABLE IF NOT EXISTS ProjectModels (ProjectID INTEGER NOT NULL, PackID TEXT NOT NULL, "
                        "Enabled INTEGER NOT NULL DEFAULT 1, Position INTEGER NOT NULL DEFAULT 0, "
                        "Synced INTEGER NOT NULL DEFAULT 0, PRIMARY KEY (ProjectID, PackID))"),
@@ -326,6 +328,10 @@ bool moveOrRemoveBoxes(const QSqlDatabase &db, int projectId, int classId, std::
         const QList<QDomElement> boxes = boxesWithClass(document, classId);
         if (boxes.isEmpty())
             continue;
+        if (moveTo
+            && !run(db, QStringLiteral("UPDATE Classes SET Kept = 1 WHERE ProjectID = ? AND ClassID = ?"),
+                    {projectId, *moveTo}, error))
+            return false;
         for (QDomElement box : boxes) {
             if (!moveTo) {
                 box.parentNode().removeChild(box);
@@ -483,13 +489,13 @@ const QString linkColumns = QStringLiteral(
     "AND NOT EXISTS (SELECT 1 FROM ModelClassMap m JOIN Projects p ON p.ProjectID = m.ProjectID "
     "WHERE m.ProjectID = c.ProjectID AND m.PackID = p.OriginPackID "
     "AND m.ClassID = c.ClassID AND m.ModelClass = c.ClassID), "
-    "AddedByPack");
+    "AddedByPack, Kept");
 
 Class classOfRow(const QSqlQuery &query)
 {
     return {query.value(0).toInt(), query.value(1).toString(), query.value(2).toBool(),
             query.value(3).toBool(), query.value(4).toBool(), query.value(5).toBool(),
-            query.value(6).toBool(), query.value(7).toString()};
+            query.value(6).toBool(), query.value(7).toString(), query.value(8).toBool()};
 }
 
 } // namespace
@@ -583,8 +589,8 @@ UnusedClasses unusedModelClasses(QSqlDatabase db, int projectId)
     QList<int> candidates;
     const QList<Class> known = classes(db, projectId);
     for (const Class &projectClass : known) {
-        // Renaming a class makes it the person's
-        if (projectClass.verified && !projectClass.addedByPack.isEmpty())
+        // Renaming a class makes it the person's, and so does asking for it or moving boxes there
+        if (projectClass.verified && !projectClass.addedByPack.isEmpty() && !projectClass.kept)
             candidates.append(projectClass.id);
     }
     UnusedClasses unused;
@@ -605,7 +611,7 @@ UnusedClasses unusedModelClasses(QSqlDatabase db, int projectId)
                 // A person's box is certain; so is one whose confidence was never written
                 bool ok = false;
                 const double confidence = box.firstChildElement(QStringLiteral("confidence")).text().toDouble(&ok);
-                if (ok && confidence < 1.0)
+                if (ok && confidence < DetectionMerge::personConfidence)
                     ++modelBoxes[number];
                 else
                     used.insert(number);
@@ -793,9 +799,8 @@ std::optional<int> classNamed(QSqlDatabase db, int projectId, const QString &nam
     }
     const auto found = findClass(db, projectId, name, error);
     if (found) {
-        if (found->deleted
-            && !run(db, QStringLiteral("UPDATE Classes SET Deleted = 0 WHERE ProjectID = ? AND ClassID = ?"),
-                    {projectId, found->id}, error))
+        if (!run(db, QStringLiteral("UPDATE Classes SET Deleted = 0, Kept = 1 WHERE ProjectID = ? AND ClassID = ?"),
+                 {projectId, found->id}, error))
             return std::nullopt;
         return found->id;
     }
