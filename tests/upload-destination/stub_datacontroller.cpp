@@ -115,6 +115,7 @@ QStringList DataController::classesUnknownToServer(const QString &hash)
 {
     return hash.contains(QStringLiteral("ownclass")) ? QStringList{QStringLiteral("палета")} : QStringList{};
 }
+int DataController::addClass(const QString &, const QString &) { return -1; }
 QString DataController::photoPackIdByHash(const QString &hash) const
 {
     // The photo with a class of a person is one of the built-in pack, not of another

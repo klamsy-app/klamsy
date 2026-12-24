@@ -978,7 +978,8 @@ ApplicationWindow {
     }
 
     // Class id -> name, from the pack of the photo on screen
-    property variant names: photoOfOtherPack ? (packManager.packs, dataController.classNamesForPhoto(imageUrl, photoPackId)) : activePackNames;
+    property int classesAdded: 0
+    property variant names: photoOfOtherPack ? (packManager.packs, classesAdded, dataController.classNamesForPhoto(imageUrl, photoPackId)) : activePackNames;
 
     property var loadingPopup: null
 
@@ -1217,15 +1218,27 @@ ApplicationWindow {
         clearAnnotationsSheet.openFrom(more)
     }
 
-    // In dialog after selecting an annotation
-    function saveAnnotationInDialog() {
+    // In the dialog after typing a name no class has
+    function createClassAndSave(name) {
+        const classId = dataController.addClass(imageUrl, name)
+        if (classId < 0) {
+            showMessageWithTimer(qsTr("The class was not created"))
+            return
+        }
+        classesAdded += 1
+        updateNamesMap()
+        saveAnnotationInDialog(classId)
+    }
+
+    // In dialog after selecting an annotation; newClassId is a class just created there
+    function saveAnnotationInDialog(newClassId) {
         if (!selectedRectangle && (!currentPrediction || currentPrediction.width <= 0
                                    || currentPrediction.height <= 0))
             return
         console.log("classList.currentIndex = ", dialog.classListCurrentIndex);
-        var selectedClass = dialog.classListModel.data(
+        const selectedClass = newClassId !== undefined ? newClassId : dialog.classListModel.data(
                     dialog.classListModel.index(dialog.classListCurrentIndex, 0),
-                    RoleNamesProvider.classRole);
+                    RoleNamesProvider.classRole)
         console.log("Selected class: ", selectedClass);
         if (selectedRectangle) {
             selectedRectangle.predictionClass = selectedClass
@@ -2829,6 +2842,8 @@ ApplicationWindow {
                     AnnotationEditorDialog {
                         id: dialog
                         names: mainWindow.names
+                        allowNewClass: !(mainWindow.photoPack && mainWindow.photoPack.cloud)
+                        onCreateRequested: (name) => createClassAndSave(name)
                         onDeleteRequested: deleteCurrentAnnotationInDialog()
                         onSaveRequested: saveAnnotationInDialog()
                         onSaveAndPreviousRequested: {

@@ -3,6 +3,7 @@
 #include <QDebug>
 
 #include "classlistmodel.h"
+#include "classname.h"
 
 ClassListModel::ClassListModel(QObject *parent)
     : QAbstractListModel(parent)
@@ -181,6 +182,13 @@ void ClassListModel::setNames(const QVariantMap &names) {
     } else {
         qDebug() << "Received names are identical to the current ones. No update needed.";
     }
+}
+
+bool ClassListModel::nameIn(const QVariantMap &names, const QString &name) const
+{
+    return std::any_of(names.cbegin(), names.cend(), [&name](const QVariant &other) {
+        return ClassName::same(other.toString(), name);
+    });
 }
 
 int ClassListModel::getClassForElement(const QString &element) const {

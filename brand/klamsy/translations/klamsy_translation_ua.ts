@@ -557,6 +557,10 @@
 <context>
     <name>Main</name>
     <message>
+        <source>The class was not created</source>
+        <translation>Клас не створено</translation>
+    </message>
+    <message>
         <location filename="../Main.qml" line="302"/>
         <source>No Internet Connection</source>
         <translation>Немає підключення до інтернету</translation>
@@ -2139,6 +2143,18 @@ to return click Back button</source>
     <message>
         <source>What is it?</source>
         <translation>Що це?</translation>
+    </message>
+    <message>
+        <source>Find or create a class</source>
+        <translation>Знайти або створити клас</translation>
+    </message>
+    <message>
+        <source>+ Create class “%1”</source>
+        <translation>+ Створити клас «%1»</translation>
+    </message>
+    <message>
+        <source>There are no classes yet. Type a name to create one.</source>
+        <translation>Класів ще немає. Введіть назву, щоб створити клас.</translation>
     </message>
     <message>
         <source>There are no classes to choose because no model pack is installed. Add one in Settings → Model packs.</source>

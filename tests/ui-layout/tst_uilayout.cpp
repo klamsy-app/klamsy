@@ -433,6 +433,7 @@ private slots:
         // "What is it?" list fills the sheet (≤70% screen); shots at 0/90/270
         add("what-is-it-layout", "WhatIsItLayoutScene", QSize(390, 844), 0,
             QStringLiteral("full"), true);
+        add("class-create", "ClassCreateScene", QSize(390, 844), 0, QStringLiteral("full"), true);
         // Dialogs stay rotated in the portrait window; TextField focus does not unlock
         add("dialogs-stay-portrait", "DialogsStayPortraitScene", QSize(390, 844), 0,
             QStringLiteral("full"), true);

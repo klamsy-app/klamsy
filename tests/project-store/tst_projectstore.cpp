@@ -355,6 +355,21 @@ private slots:
         QVERIFY(!ProjectStore::classesOfPhoto(db, 1, bundled).last().verified);
     }
 
+    void aClassForAPackGetsItsProjectFirst()
+    {
+        QVERIFY2(migrate(), qPrintable(error));
+        QVERIFY(ProjectStore::classesOfPack(db, bundled).isEmpty());
+        const auto added = ProjectStore::classNamedForPack(db, packs(), bundled, "  Pallet ", &error);
+        QVERIFY2(added, qPrintable(error));
+        const auto after = ProjectStore::classesOfPack(db, bundled);
+        QCOMPARE(after.size(), packs().classNames(bundled).size() + 1);
+        QCOMPARE(after.last().id, *added);
+        QCOMPARE(after.last().name, QStringLiteral("Pallet"));
+        QVERIFY(!after.last().verified);
+        QCOMPARE(ProjectStore::classNamedForPack(db, packs(), bundled, "PALLET", &error), added);
+        QVERIFY(!ProjectStore::classNamedForPack(db, packs(), bundled, "  ", &error));
+    }
+
 private:
     int emptyProject()
     {

@@ -1,4 +1,5 @@
 #include "projectstore.h"
+#include "classname.h"
 
 #include <optional>
 
@@ -148,11 +149,6 @@ bool addPackClasses(const QSqlDatabase &db, const Packs &packs, int projectId, c
             return false;
     }
     return true;
-}
-
-QString tidied(const QString &name)
-{
-    return name.normalized(QString::NormalizationForm_C).simplified();
 }
 
 struct NamedClass {
@@ -402,7 +398,7 @@ bool migrate(QSqlDatabase db, const Packs &packs, const QString &backupDir, QStr
 
 bool sameName(const QString &first, const QString &second)
 {
-    return tidied(first).toCaseFolded() == tidied(second).toCaseFolded();
+    return ClassName::same(first, second);
 }
 
 std::optional<int> createProject(QSqlDatabase db, const QString &name, std::optional<int> classesFrom,
@@ -411,7 +407,7 @@ std::optional<int> createProject(QSqlDatabase db, const QString &name, std::opti
     QString ignored;
     if (!error)
         error = &ignored;
-    if (tidied(name).isEmpty()) {
+    if (ClassName::tidied(name).isEmpty()) {
         *error = QStringLiteral("a project needs a name");
         return std::nullopt;
     }
@@ -421,7 +417,7 @@ std::optional<int> createProject(QSqlDatabase db, const QString &name, std::opti
     }
     QSqlQuery insert(db);
     insert.prepare(QStringLiteral("INSERT INTO Projects (Name, CreatedAt) VALUES (?, ?)"));
-    insert.addBindValue(tidied(name));
+    insert.addBindValue(ClassName::tidied(name));
     insert.addBindValue(QDateTime::currentDateTime().toString(Qt::ISODate));
     bool done = run(insert, error);
     const int projectId = done ? insert.lastInsertId().toInt() : 0;
@@ -465,7 +461,7 @@ std::optional<int> classNamed(QSqlDatabase db, int projectId, const QString &nam
     if (!error)
         error = &ignored;
     error->clear();
-    if (tidied(name).isEmpty()) {
+    if (ClassName::tidied(name).isEmpty()) {
         *error = QStringLiteral("a class needs a name");
         return std::nullopt;
     }
@@ -490,7 +486,7 @@ std::optional<int> classNamed(QSqlDatabase db, int projectId, const QString &nam
         *error = QStringLiteral("there is no project %1").arg(projectId);
     const bool done = next && next->isValid()
                       && run(db, QStringLiteral("INSERT INTO Classes (ProjectID, ClassID, Name) VALUES (?, ?, ?)"),
-                             {projectId, next->toInt(), tidied(name)}, error)
+                             {projectId, next->toInt(), ClassName::tidied(name)}, error)
                       && run(db, QStringLiteral("UPDATE Projects SET NextClassID = ? WHERE ProjectID = ?"),
                              {next->toInt() + 1, projectId}, error);
     if (done && db.commit())
@@ -507,7 +503,7 @@ bool renameClass(QSqlDatabase db, int projectId, int classId, const QString &nam
     if (!error)
         error = &ignored;
     error->clear();
-    if (tidied(name).isEmpty()) {
+    if (ClassName::tidied(name).isEmpty()) {
         *error = QStringLiteral("a class needs a name");
         return false;
     }
@@ -527,7 +523,7 @@ bool renameClass(QSqlDatabase db, int projectId, int classId, const QString &nam
                                                                      : QStringLiteral("0");
     return run(db, QStringLiteral("UPDATE Classes SET Name = ?, Verified = %1 "
                                   "WHERE ProjectID = ? AND ClassID = ?").arg(keepVerified),
-               {tidied(name), projectId, classId}, error);
+               {ClassName::tidied(name), projectId, classId}, error);
 }
 
 BoxCount boxesOfClass(QSqlDatabase db, int projectId, int classId)
@@ -603,7 +599,7 @@ QList<int> unknownToServer(const QList<int> &boxClasses, const QMap<int, QString
     QSet<int> ofAPerson;
     for (const Class &projectClass : projectClasses) {
         // A number with no name yet is the server's own once the server names it
-        if (!projectClass.verified && projectClass.name != numberName(projectClass.id))
+        if (!projectClass.verified && !isNumberOnly(projectClass))
             ofAPerson.insert(projectClass.id);
     }
     QList<int> unknown;
@@ -612,6 +608,49 @@ QList<int> unknownToServer(const QList<int> &boxClasses, const QMap<int, QString
             unknown.append(number);
     }
     return unknown;
+}
+
+QList<Class> classesOfPack(QSqlDatabase db, const QString &packId)
+{
+    // No annotation has this file id, so the pack decides
+    return classesOfPhoto(db, -1, packId);
+}
+
+std::optional<int> classNamedForPack(QSqlDatabase db, const Packs &packs, const QString &packId,
+                                     const QString &name, QString *error)
+{
+    QString ignored;
+    if (!error)
+        error = &ignored;
+    error->clear();
+    if (ClassName::tidied(name).isEmpty()) {
+        *error = QStringLiteral("a class needs a name");
+        return std::nullopt;
+    }
+    if (!db.transaction()) {
+        *error = db.lastError().text();
+        return std::nullopt;
+    }
+    // The pack's classes go in first, so that the new one gets a number after them
+    const auto projectId = projectOfPack(db, packs, packId.isEmpty() ? noPack : packId, error);
+    const bool done = projectId
+                      && addPackClasses(db, packs, *projectId, packId.isEmpty() ? noPack : packId, error)
+                      && run(db, QStringLiteral("UPDATE Projects SET NextClassID = MAX(NextClassID, "
+                                                "(SELECT IFNULL(MAX(ClassID) + 1, 0) FROM Classes WHERE ProjectID = ?)) "
+                                                "WHERE ProjectID = ?"),
+                             {*projectId, *projectId}, error);
+    if (!done || !db.commit()) {
+        if (done)
+            *error = db.lastError().text();
+        db.rollback();
+        return std::nullopt;
+    }
+    return classNamed(db, *projectId, name, error);
+}
+
+bool isNumberOnly(const Class &projectClass)
+{
+    return projectClass.name == numberName(projectClass.id);
 }
 
 } // namespace ProjectStore

@@ -203,19 +203,8 @@ int main(int argc, char *argv[])
     dataController.setPackManager(&packManager);
     // Nothing reads the projects yet, so the app runs on when they cannot be made
     {
-        const ProjectStore::Packs projectPacks{
-            packManager.bundledId(),
-            QString::fromUtf8(Brand::appName()),
-            [&](const QString &id) { return packManager.packInfo(id).value(QStringLiteral("name")).toString(); },
-            [&](const QString &id) {
-                QMap<int, QString> names;
-                const QVariantMap byId = dataController.classNamesOfPack(id);
-                for (auto it = byId.cbegin(); it != byId.cend(); ++it)
-                    names.insert(it.key().toInt(), it.value().toString());
-                return names;
-            }};
         QString error;
-        if (!ProjectStore::migrate(sqlManager->database(), projectPacks,
+        if (!ProjectStore::migrate(sqlManager->database(), dataController.projectPacks(),
                                    QStandardPaths::writableLocation(QStandardPaths::AppDataLocation), &error))
             qWarning() << "Projects not created:" << error;
     }

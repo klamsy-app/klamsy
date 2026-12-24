@@ -19,6 +19,9 @@ Popup {
     leftMargin: 0
     rightMargin: 0
     property var names: ({})
+    // A name that no class has can become one
+    property bool allowNewClass: false
+    signal createRequested(string name)
     signal deleteRequested()
     signal saveRequested()
     signal saveAndPreviousRequested()
@@ -44,14 +47,23 @@ Popup {
         const n = names || {}
         return Object.keys(n).length
     }
-    readonly property bool showClassSearch: !useTurnedLayout && classCount > 12
+    readonly property bool showClassSearch: !useTurnedLayout && (allowNewClass || classCount > 12)
+    // What the typed text would be as a new class; empty while it cannot be one
+    readonly property string newClassName: {
+        const typed = classSearch.displayText.replace(/\s+/g, " ").trim()
+        if (!allowNewClass || !showClassSearch || typed.length === 0
+                || classList.model.nameIn(names || {}, typed))
+            return ""
+        return typed
+    }
     readonly property var sortedClassNames: LetterIndex.sortedDisplayTexts(names)
     readonly property var letterIndexLetters: LetterIndex.letterSet(sortedClassNames)
     // Letter touch targets stay at least 40 dp (Theme has no smaller tap size).
     readonly property int letterIndexTarget: 40
     readonly property int searchFieldHeight: showClassSearch ? (Theme.tapTarget + Theme.space2) : 0
+    readonly property int createRowHeight: newClassName !== "" ? (Theme.tapTarget + Theme.space2) : 0
     readonly property int headerChromeHeight: Theme.space5 + Theme.tapTarget + searchFieldHeight
-                                              + Theme.space2
+                                              + createRowHeight + Theme.space2
     readonly property int maxSheetFraction: 70
     readonly property bool showLetterIndex: {
         if (!useTurnedLayout || classCount <= 0)
@@ -320,7 +332,8 @@ Popup {
                         // Keyboard only when the user taps the field — never on sheet open.
                         focusPolicy: Qt.ClickFocus
                         activeFocusOnTab: false
-                        placeholderText: qsTr("Find a class")
+                        placeholderText: root.allowNewClass ? qsTr("Find or create a class")
+                                                            : qsTr("Find a class")
                         color: Theme.ink
                         placeholderTextColor: Theme.ink2
                         // Android IME composition often leaves text unchanged until Done;
@@ -333,6 +346,35 @@ Popup {
                         }
                     }
 
+                    Button {
+                        objectName: "annotationEditorCreate"
+                        visible: root.newClassName !== ""
+                        Layout.fillWidth: true
+                        Layout.leftMargin: Theme.space3
+                        Layout.rightMargin: Theme.space3
+                        Layout.preferredHeight: Theme.tapTarget
+                        flat: true
+                        focusPolicy: Qt.NoFocus
+                        text: qsTr("+ Create class “%1”").arg(root.newClassName)
+                        font.pixelSize: Theme.fontBody
+                        font.weight: Font.DemiBold
+                        contentItem: Text {
+                            text: parent.text
+                            textFormat: Text.PlainText
+                            font: parent.font
+                            color: Theme.primary
+                            elide: Text.ElideRight
+                            verticalAlignment: Text.AlignVCenter
+                        }
+                        background: Rectangle {
+                            color: "transparent"
+                            border.color: Theme.primary
+                            radius: Theme.radiusSmall
+                        }
+                        leftPadding: Theme.space3
+                        onClicked: root.createRequested(root.newClassName)
+                    }
+
                     // No classes to choose: no model pack is installed (for example a build
                     // from source without one). Stays while the sheet is open.
                     Label {
@@ -341,7 +383,9 @@ Popup {
                         Layout.fillWidth: true
                         Layout.leftMargin: Theme.space3
                         Layout.rightMargin: Theme.space3
-                        text: qsTr("There are no classes to choose because no model pack is installed. Add one in Settings → Model packs.")
+                        text: root.allowNewClass
+                              ? qsTr("There are no classes yet. Type a name to create one.")
+                              : qsTr("There are no classes to choose because no model pack is installed. Add one in Settings → Model packs.")
                         wrapMode: Text.WordWrap
                         color: Theme.ink2
                         font.pixelSize: Theme.fontBody

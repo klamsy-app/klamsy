@@ -70,6 +70,16 @@ bool deleteClass(QSqlDatabase db, int projectId, int classId, std::optional<int>
 // has no project yet belongs to the project of its pack. packId is empty for no pack.
 QList<Class> classesOfPhoto(QSqlDatabase db, int fileId, const QString &packId);
 
+// The classes of the project of a pack, deleted ones included; empty when it has none
+QList<Class> classesOfPack(QSqlDatabase db, const QString &packId);
+
+// classNamed() in the project of a pack, which is created when there is none
+std::optional<int> classNamedForPack(QSqlDatabase db, const Packs &packs, const QString &packId,
+                                     const QString &name, QString *error);
+
+// A class known by its number only, "#17": no pack and no person has named it
+bool isNumberOnly(const Class &projectClass);
+
 // Which of a photo's class numbers the server does not know: a number it has no name for, or
 // one that a person's class uses in the project. Such a photo is not sent.
 QList<int> unknownToServer(const QList<int> &boxClasses, const QMap<int, QString> &serverClasses,

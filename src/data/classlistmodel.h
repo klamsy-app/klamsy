@@ -9,6 +9,8 @@ class ClassListModel : public QAbstractListModel
     Q_PROPERTY(QVariantMap names READ names WRITE setNames NOTIFY namesChanged)
 
 public:
+    // Whether one of the names is this one, letter case and spacing aside
+    Q_INVOKABLE bool nameIn(const QVariantMap &names, const QString &name) const;
     explicit ClassListModel(QObject *parent = nullptr);
 
     enum RoleNames {

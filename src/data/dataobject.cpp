@@ -12,7 +12,7 @@
 #include <QUuid>
 
 #include "dataobject.h"
-#include "projectstore.h"
+#include "classname.h"
 #include "fileutils.h"
 #include "javanativeutils.h"
 #include "onnxdetector.h"
@@ -1572,6 +1572,61 @@ QList<int> DataController::getObjectClassesFromPredictions(const QString& fileHa
 
 QVariantMap DataController::classNamesOfPack(const QString &packId) const
 {
+    QVariantMap names = packClassNames(packId);
+    // What a person did to the classes of the pack's project
+    const auto projectClasses = ProjectStore::classesOfPack(sqlManager->database(), packId);
+    for (const ProjectStore::Class &projectClass : projectClasses) {
+        const QString id = QString::number(projectClass.id);
+        if (projectClass.deleted)
+            names.remove(id);
+        else if (!ProjectStore::isNumberOnly(projectClass) && (!projectClass.verified || !names.contains(id)))
+            names.insert(id, projectClass.name);
+    }
+    return names;
+}
+
+ProjectStore::Packs DataController::projectPacks() const
+{
+    return {bundledPackId(),
+            QString::fromUtf8(Brand::appName()),
+            [this](const QString &id) {
+                return packManager ? packManager->packInfo(id).value(QStringLiteral("name")).toString()
+                                   : QString();
+            },
+            [this](const QString &id) {
+                QMap<int, QString> names;
+                const QVariantMap byId = packClassNames(id);
+                for (auto it = byId.cbegin(); it != byId.cend(); ++it)
+                    names.insert(it.key().toInt(), it.value().toString());
+                return names;
+            }};
+}
+
+int DataController::addClass(const QString &imagePath, const QString &name)
+{
+    QString packId = photoPackId(imagePath);
+    if (packId.isEmpty())
+        packId = activePackId();
+    // The class numbers of a cloud model belong to its server
+    if (packManager && packManager->packInfo(packId).contains(QStringLiteral("cloud")))
+        return -1;
+    const QVariantMap names = classNamesOfPack(packId);
+    for (auto it = names.cbegin(); it != names.cend(); ++it) {
+        if (ClassName::same(it.value().toString(), name))
+            return it.key().toInt();
+    }
+    QString error;
+    const auto classId = ProjectStore::classNamedForPack(sqlManager->database(), projectPacks(), packId,
+                                                         name, &error);
+    if (!classId) {
+        qWarning() << "Class not created:" << error;
+        return -1;
+    }
+    return *classId;
+}
+
+QVariantMap DataController::packClassNames(const QString &packId) const
+{
     QVariantMap names = packManager ? packManager->labelNames(packId) : QVariantMap();
     if (packId == bundledPackId())
         names.insert(sqlManager->fetchAllObjects());
@@ -1591,7 +1646,7 @@ QStringList DataController::classesUnknownToServer(const QString &hash)
 
     // The server knows the classes of the built-in pack, those it has synced included
     QMap<int, QString> serverClasses;
-    const QVariantMap names = classNamesOfPack(bundledPackId());
+    const QVariantMap names = packClassNames(bundledPackId());
     for (auto it = names.cbegin(); it != names.cend(); ++it)
         serverClasses.insert(it.key().toInt(), it.value().toString());
 

@@ -400,6 +400,7 @@ endif()
         src/data/filehandler.h
         src/app/sharedstructs.h
         src/data/sqldatamanager.h
+        src/data/classname.h
         src/data/projectstore.h
         src/data/imagedata.h
         src/app/version.h

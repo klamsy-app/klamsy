@@ -28,6 +28,7 @@
 #include <QtConcurrent>
 #include <QRegularExpression>
 
+#include "projectstore.h"
 #include "javanativeutils.h"
 #include "sqldatamanager.h"
 #include "imagedata.h"
@@ -855,6 +856,12 @@ public:
     // {"<class id>": name} of a pack: its labels, and for the bundled pack the synced Objects
     // table's names over them
     Q_INVOKABLE QVariantMap classNamesOfPack(const QString &packId) const;
+    // The names the pack itself brings, without what a person added, renamed or deleted
+    QVariantMap packClassNames(const QString &packId) const;
+    ProjectStore::Packs projectPacks() const;
+    // The number of the class with this name for boxes of the photo, adding the class when
+    // there is none; -1 when it could not be added
+    Q_INVOKABLE int addClass(const QString &imagePath, const QString &name);
 
     // The pack the photo's annotation was made with, or an empty string when it has none
     Q_INVOKABLE QString photoPackId(const QString &imagePath) const;
