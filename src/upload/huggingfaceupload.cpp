@@ -29,6 +29,26 @@ constexpr int coordinateDecimals = 2;
 constexpr char split[] = "train";
 constexpr char photoSuffix[] = ".jpg";
 constexpr char metadataName[] = "metadata.jsonl";
+constexpr char cardName[] = "README.md";
+// The column types of the box lists. Without them the loader types the columns from whichever
+// metadata file it reads first, and a photo without boxes then breaks the whole dataset.
+// They have to be under "configs": the loader ignores them under "dataset_info".
+constexpr char datasetCard[] = "---\n"
+                               "configs:\n"
+                               "- config_name: default\n"
+                               "  features:\n"
+                               "  - name: image\n"
+                               "    dtype: image\n"
+                               "  - name: objects\n"
+                               "    struct:\n"
+                               "    - name: bbox\n"
+                               "      sequence:\n"
+                               "        sequence: float64\n"
+                               "    - name: categories\n"
+                               "      sequence: int64\n"
+                               "    - name: category_names\n"
+                               "      sequence: string\n"
+                               "---\n";
 constexpr char jsonType[] = "application/json";
 constexpr char lfsJsonType[] = "application/vnd.git-lfs+json";
 constexpr char ndjsonType[] = "application/x-ndjson";
@@ -173,9 +193,34 @@ void Uploader::startBatch()
         m_files.append(file(dir + QLatin1String(metadataName), pending.photo.metadataLine));
     }
     if (m_repoExists)
-        preupload(0);
+        addCardIfMissing();
     else
         createRepo();
+}
+
+// A README that is already there is the owner's and stays as it is
+void Uploader::addCardIfMissing()
+{
+    if (m_hasCard) {
+        preupload(0);
+        return;
+    }
+    const QUrl url = apiUrl(QStringLiteral("/datasets/%1/resolve/main/%2")
+                                .arg(m_repoId, QLatin1String(cardName)));
+    // The Hub redirects to where an existing file is served from; only 404 means absent
+    send("HEAD", apiRequest(url, {}), {},
+         [this](const QByteArray &, int status) {
+             if (status == httpNotFound) {
+                 const QByteArray card(datasetCard);
+                 m_files.append({QString::fromLatin1(cardName), card,
+                                 QCryptographicHash::hash(card, QCryptographicHash::Sha256).toHex(),
+                                 false});
+             } else {
+                 m_hasCard = true;
+             }
+             preupload(0);
+         },
+         {301, 302, 303, 307, 308, httpNotFound});
 }
 
 QUrl Uploader::apiUrl(const QString &path) const
@@ -267,7 +312,7 @@ void Uploader::createRepo()
     send("POST", apiRequest(apiUrl(QStringLiteral("/api/repos/create")), jsonType), compactJson(body),
          [this](const QByteArray &, int) {
              m_repoExists = true;
-             preupload(0);
+             addCardIfMissing();
          },
          {UploadDestination::httpForbidden, UploadDestination::httpConflict});
 }

@@ -79,6 +79,7 @@ private:
 
     void startBatch();
     void createRepo();
+    void addCardIfMissing();
     void preupload(int firstFile);
     void requestLfsBatch();
     void putNextObject();
@@ -114,6 +115,7 @@ private:
     bool m_scheduled = false;
     bool m_running = false;
     bool m_repoExists = false;
+    bool m_hasCard = false; // asked until the dataset has one
 };
 
 }

@@ -2436,6 +2436,7 @@ private slots:
     void huggingFacePhotosShareOneCommit()
     {
         FakeHub hub;
+        hub.hasCard = true;
         QNetworkAccessManager network;
         HuggingFace::Uploader uploader(&network, hub.endpoint(), QStringLiteral("me/photos"),
                                        QStringLiteral("hf_secret"));
@@ -2494,6 +2495,25 @@ private slots:
         QVERIFY2(results.first().ok, qPrintable(results.first().message));
         QVERIFY(hub.requestsTo("/storage/").isEmpty());
         QCOMPARE(hub.requestsTo("/commit/main").size(), 1);
+    }
+
+    // A new dataset gets a card declaring the column types; an existing README stays.
+    void huggingFaceWritesTheCardOnlyWhenAbsent()
+    {
+        for (const bool hasCard : {false, true}) {
+            FakeHub hub;
+            hub.hasCard = hasCard;
+            QNetworkAccessManager network;
+            HuggingFace::Uploader uploader(&network, hub.endpoint(), QStringLiteral("me/photos"),
+                                           QStringLiteral("hf_secret"));
+            std::optional<HuggingFace::Result> result;
+            uploader.add({QStringLiteral("aaa"), "jpeg", "{}\n"},
+                         [&](const HuggingFace::Result &answer) { result = answer; });
+            QTRY_VERIFY(result.has_value());
+            QVERIFY2(result->ok, qPrintable(result->message));
+            const QByteArray commit = hub.requestsTo("/commit/main").value(0).body;
+            QCOMPARE(commit.contains("README.md"), !hasCard);
+        }
     }
 
     // The dataset is asked for once, not once per commit.

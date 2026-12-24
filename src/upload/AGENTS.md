@@ -36,3 +36,6 @@ Sending *annotated* photos to a destination (the Send sheet). Separate from clou
   is never dropped silently.
 - The Duplicate boxes overlap stored here overrides the pack's `postprocess.iou` for on-device
   recognition (`OnnxDetector::setNmsIouOverride`, set from `main.cpp`).
+- Hugging Face: the first commit adds a `README.md` declaring the box column types when the
+  dataset has none. An existing README is never changed, so such a dataset with photos without
+  boxes may not load.
