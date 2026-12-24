@@ -4,6 +4,17 @@
 #include <QObject>
 #include <QString>
 
+// What the brand gives besides its profile: whether packs may recognise on a server, and which
+// services of its cloud have an address in cloud-config.json.
+struct BrandServices
+{
+    bool cloudPacks = true;
+    bool backup = true;
+    bool classList = true;
+    bool userSettings = true;
+    bool log = true;
+};
+
 // Feature flags for the resolved brand profile. QML binds these and never compares
 // profile name strings. cloudSync is true only when the profile allows sync and a
 // cloud config is bundled.
@@ -16,6 +27,11 @@ class AppFeatures : public QObject
     Q_PROPERTY(bool logging READ logging CONSTANT)
     Q_PROPERTY(bool localExport READ localExport CONSTANT)
     Q_PROPERTY(bool cloudSync READ cloudSync CONSTANT)
+    Q_PROPERTY(bool cloudPackAdding READ cloudPackAdding CONSTANT)
+    Q_PROPERTY(bool backupUpload READ backupUpload CONSTANT)
+    Q_PROPERTY(bool classListSync READ classListSync CONSTANT)
+    Q_PROPERTY(bool settingsSync READ settingsSync CONSTANT)
+    Q_PROPERTY(bool logUpload READ logUpload CONSTANT)
 
 public:
     struct Features {
@@ -30,7 +46,7 @@ public:
     static Features forProfile(const QString &profile);
 
     explicit AppFeatures(const QString &profile, bool cloudConfigured,
-                         QObject *parent = nullptr);
+                         QObject *parent = nullptr, const BrandServices &services = {});
 
     bool packEditing() const { return m_packEditing; }
     bool packAdding() const { return m_packAdding; }
@@ -38,6 +54,11 @@ public:
     bool logging() const { return m_logging; }
     bool localExport() const { return m_localExport; }
     bool cloudSync() const { return m_cloudSync; }
+    bool cloudPackAdding() const { return m_packAdding && m_services.cloudPacks; }
+    bool backupUpload() const { return m_cloudSync && m_services.backup; }
+    bool classListSync() const { return m_cloudSync && m_services.classList; }
+    bool settingsSync() const { return m_cloudSync && m_services.userSettings; }
+    bool logUpload() const { return m_cloudSync && m_logging && m_services.log; }
 
 private:
     bool m_packEditing = false;
@@ -46,6 +67,7 @@ private:
     bool m_logging = false;
     bool m_localExport = false;
     bool m_cloudSync = false;
+    BrandServices m_services;
 };
 
 #endif

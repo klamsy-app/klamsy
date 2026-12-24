@@ -30,6 +30,8 @@ Rows: `profile-full`, `profile-simple`, `profile-simple-nocloud` (cloud off). Th
   Log, and Export annotations — Service submenu when `serviceMenu`, else a top-level export item
   when `localExport`);
 - no submenu is already `opened` when the actions menu opens;
+- "Sync with server" lists only the services of the brand's cloud (`profile-full-classes-only`,
+  `profile-full-no-services`);
 - no two adjacent separators;
 - Settings: Model packs tab for Edit/Delete (`packEditing`, user-installed rows) and Add pack
   buttons (`packAdding`); Display Options tab for Enable Logging (`logging`).

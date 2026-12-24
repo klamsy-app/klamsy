@@ -166,7 +166,7 @@ Controls.Menu {
             raw.push({ kind: "service" })
         else if (AppFeatures.localExport)
             raw.push({ kind: "export" })
-        if (AppFeatures.cloudSync)
+        if (buildSyncEntries().length > 1) // more than the back row
             raw.push({ kind: "sync" })
         raw.push({ kind: "sep" })
         raw.push({ kind: "about" })
@@ -184,13 +184,14 @@ Controls.Menu {
     }
 
     function buildSyncEntries() {
-        const raw = [
-            { kind: "back" },
-            { kind: "sendBackup" },
-            { kind: "syncData" },
-            { kind: "syncSettings" }
-        ]
-        if (AppFeatures.logging)
+        const raw = [{ kind: "back" }]
+        if (AppFeatures.backupUpload)
+            raw.push({ kind: "sendBackup" })
+        if (AppFeatures.classListSync)
+            raw.push({ kind: "syncData" })
+        if (AppFeatures.settingsSync)
+            raw.push({ kind: "syncSettings" })
+        if (AppFeatures.logUpload)
             raw.push({ kind: "sendLog" })
         return raw
     }

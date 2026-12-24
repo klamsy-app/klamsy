@@ -240,12 +240,19 @@ Item {
         signal uploadLogFinished(bool success, string message)
         signal backupDatabaseSucceeded(string name)
         signal backupDatabaseFailed(string text)
+        signal userCreationFinished(bool success, string message, string referral, int requestId)
+        signal settingsSynced(bool success, string message, int requestId)
+        signal fetchSettingsFromMainFinished(bool success, string message, int requestId)
+        property var requests: [] // cloud requests made, in order
         function clearCache() {}
         function backupDatabase() {}
         function exportAnnotations(url) {}
         function sendDatabaseBackup() {}
-        function fetchObjectsInfo() {}
-        function fetchUserSettings(user, fromMain, requestId) {}
+        function fetchObjectsInfo() { requests = requests.concat("classList") }
+        function fetchUserSettings(user, fromMain, requestId) {
+            requests = requests.concat("userSettings")
+            fetchSettingsFromMainFinished(true, "", requestId)
+        }
         function registerUser(email, invite, login, requestId) {}
         function uploadLog(user) {}
     }

@@ -25,8 +25,9 @@ AppFeatures::Features AppFeatures::forProfile(const QString &profile)
     return features;
 }
 
-AppFeatures::AppFeatures(const QString &profile, bool cloudConfigured, QObject *parent)
-    : QObject(parent)
+AppFeatures::AppFeatures(const QString &profile, bool cloudConfigured, QObject *parent,
+                         const BrandServices &services)
+    : QObject(parent), m_services(services)
 {
     const Features features = forProfile(profile);
     m_packEditing = features.packEditing;

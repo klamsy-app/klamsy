@@ -13,15 +13,10 @@ option(KLAMSY_BUILTIN_PACK "Bundle the brand's packs/ as the built-in model pack
 
 # App version for the splash and About sheet (QML via context properties). The build id, date
 # and time come from cmake/BuildStamp.cmake, which runs at every build (see the app target).
-set(APP_VERSION "${PROJECT_VERSION}")
-# Android and macOS order builds by an integer: major * 10000 + minor * 100 + patch.
-set(versionPartLimit 100)
-if(PROJECT_VERSION_MINOR GREATER_EQUAL versionPartLimit
-        OR PROJECT_VERSION_PATCH GREATER_EQUAL versionPartLimit)
-    message(FATAL_ERROR "Minor and patch in VERSION ${PROJECT_VERSION} must be below ${versionPartLimit}")
-endif()
-math(EXPR APP_VERSION_CODE
-    "(${PROJECT_VERSION_MAJOR} * ${versionPartLimit} + ${PROJECT_VERSION_MINOR}) * ${versionPartLimit} + ${PROJECT_VERSION_PATCH}")
+# A brand with its own release numbers sets BRAND_VERSION in brand.cmake.
+include(cmake/AppVersion.cmake)
+klamsy_app_version(APP_VERSION APP_VERSION_CODE)
+set(APP_VERSION "${APP_VERSION}" CACHE INTERNAL "App version people see")
 set(APP_VERSION_CODE "${APP_VERSION_CODE}" CACHE INTERNAL "Integer build order of the app version")
 find_package(Git QUIET)
 # Matches LICENSE at the repo root (Apache License 2.0).

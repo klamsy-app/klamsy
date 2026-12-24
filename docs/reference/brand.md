@@ -26,7 +26,7 @@ Pass `-DBRAND_DIR=brand/example-cats` for the sample brand. Loading and validati
 | `lupdate_marker.cpp` | Required. Tracked `QT_TRANSLATE_NOOP("Brand", "<app name>")` so lupdate keeps the Brand entry without recording build-tree paths. |
 | `res/mipmap-*/ic_launcher.png` | Required for Android. Launcher icons (mdpi…xxxhdpi); missing icons fail configure. |
 | `packs/` | Optional. Built-in model pack (`manifest.json` + ONNX + labels). Copied to `assets/pack/` in the Android package and next to the desktop binary. A brand without `packs/manifest.json` ships no pack. |
-| `cloud-config.json` | Optional. Bundled as `:/config/cloud-config.json`. Without it the app builds offline (no cloud endpoints). |
+| `cloud-config.json` | Optional. Bundled as `:/config/cloud-config.json`. Without it the app builds offline (no cloud endpoints). "Sync with server" shows only what has an address: `database` (Send backup), `objectsList` (Sync Data), `userSettings` (Sync Settings), `uploadLog` (Send Log). |
 | `translations/*.ts` | Optional. Every `.ts` under this folder is picked up at configure. |
 | `qml/*.qml` | Optional. Extra QML files merged into the app module (e.g. `ResultsPanel.qml` for a brand results panel). |
 
@@ -74,7 +74,9 @@ Edit `brand.cmake` in your brand dir (or start from `brand/example-cats/brand.cm
 | `BRAND_TARGET_NAME` | CMake/`project()` name and desktop executable name; must match `android.app.lib_name`. |
 | `BRAND_TRANSLATIONS_BASENAME` | `.ts` / `.qm` basename loaded at runtime. |
 | `BRAND_TRANSLATIONS_TS` | Optional path to a `.ts` file relative to the source tree (in addition to `translations/*.ts` under the brand). If set, the file must exist or configure fails. |
-| `BRAND_UPLOAD_TARGETS` | Optional list of the places annotated photos may be sent to: `gcp` (the brand's own cloud from `cloud-config.json`), `http` (the user's server), `roboflow-dataset`, `huggingface-dataset`. Not set: all of them. A target left out is not shown, and the app refuses to send to it even when an earlier version saved it. Recognition on a cloud pack, and the database backup to the brand's cloud, are separate and not limited by this. |
+| `BRAND_UPLOAD_TARGETS` | Optional list of the places annotated photos may be sent to: `gcp` (the brand's own cloud from `cloud-config.json`), `http` (the user's server), `roboflow-dataset`, `huggingface-dataset`. Not set: all of them. A target left out is not shown, and the app refuses to send to it even when an earlier version saved it. Recognition on a cloud pack (`BRAND_CLOUD_PACKS`) and the database backup to the brand's cloud (its address in `cloud-config.json`) are separate and not limited by this. |
+| `BRAND_CLOUD_PACKS` | Optional, `ON` (default) or `OFF`. `OFF`: the app recognises only on the device. "Add a cloud pack" is not shown, a pack that needs a server is refused, and one installed earlier is not listed. |
+| `BRAND_VERSION` | Optional. The version of your app, `major.minor.patch` (minor and patch below 100). Not set: the version of Klamsy. Android installs an update only when its build number, `major * 10000 + minor * 100 + patch`, is not lower than the installed one, so never lower it. |
 | `BRAND_DEFAULT_PROFILE` | Required in `brand.cmake`: `full` or `simple`. `full` shows every menu; `simple` keeps camera + result + send (pack editing for user-installed packs, local YOLO+COCO export) and turns off pack adding, Service, and logging. Override at configure with `-DBRAND_PROFILE_OVERRIDE=simple` (or `full`). The cache variable `BRAND_PROFILE_OVERRIDE` defaults to empty (= brand default); pass `-DBRAND_PROFILE_OVERRIDE=` to reset after an override. A legacy `BRAND_PROFILE` cache entry or `-DBRAND_PROFILE=` is migrated into `BRAND_PROFILE_OVERRIDE` (with a WARNING) when the override is empty, then removed. |
 
 Re-run cmake after changing these: it regenerates `brand.h` and

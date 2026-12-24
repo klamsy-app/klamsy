@@ -403,7 +403,7 @@ Dialog {
                         objectName: "addCloudPackButton"
                         variant: "outline"
                         text: qsTr("Add a cloud pack")
-                        visible: AppFeatures.packAdding
+                        visible: AppFeatures.cloudPackAdding
                         enabled: !packManager.importing
                         onClicked: cloudWizard.open()
                     }

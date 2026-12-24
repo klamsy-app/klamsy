@@ -263,10 +263,12 @@ private slots:
         QTest::addColumn<int>("number"); // the page of the scene, when it has several
         QTest::addColumn<QString>("profile"); // brandProfile for ProfileGuardScene; empty = full
         QTest::addColumn<bool>("cloud"); // AppFeatures cloudSync gate (bundled cloud-config)
+        QTest::addColumn<QString>("services"); // "all", "classes" (only the class list), "none"
 
         const auto add = [](const QString &name, const QString &scene, QSize size, int number = 0,
-                            const QString &profile = QString(), bool cloud = true) {
-            QTest::newRow(qPrintable(name)) << scene << size << number << profile << cloud;
+                            const QString &profile = QString(), bool cloud = true,
+                            const QString &services = QStringLiteral("all")) {
+            QTest::newRow(qPrintable(name)) << scene << size << number << profile << cloud << services;
         };
         const struct { const char *label; QSize size; } sizes[] = {
             {"portrait", portrait}, {"landscape", landscape}, {"small", small}};
@@ -291,6 +293,14 @@ private slots:
         // Simple without cloud: Sync / Send images gone; no cloud-only entries left
         add("profile-simple-nocloud", "ProfileGuardScene", portrait, 0, QStringLiteral("simple"),
             false);
+        // A brand without cloud packs and with only some addresses in its cloud-config
+        add("profile-full-classes-only", "ProfileGuardScene", portrait, 0, QStringLiteral("full"),
+            true, QStringLiteral("classes"));
+        add("profile-full-no-services", "ProfileGuardScene", portrait, 0, QStringLiteral("full"),
+            true, QStringLiteral("none"));
+        for (const char *services : {"all", "classes", "none"})
+            add(QStringLiteral("registration-") + QLatin1String(services), "RegistrationScene",
+                portrait, 0, QStringLiteral("full"), true, QLatin1String(services));
         // Without cloud config the Model packs tab shows no upload destination (nothing can send)
         add("settings-tab0-nocloud", "SettingsScene", portrait, 0, QStringLiteral("full"), false);
         // Send images is a MenuItem that opens the sheet; AppFeatures.cloudSync false removes it
@@ -565,7 +575,13 @@ private slots:
         context->setContextProperty("registrationDialog", QVariant::fromValue<QObject *>(nullptr));
         // Feature table for the row's profile + cloud (QML binds AppFeatures, not profile strings).
         const QString resolvedProfile = profile.isEmpty() ? QStringLiteral("full") : profile;
-        auto *features = new AppFeatures(resolvedProfile, cloud, &view);
+        QFETCH(QString, services);
+        const bool allServices = services == QLatin1String("all");
+        BrandServices brandServices;
+        brandServices.cloudPacks = brandServices.backup = brandServices.userSettings
+            = brandServices.log = allServices;
+        brandServices.classList = services != QLatin1String("none");
+        auto *features = new AppFeatures(resolvedProfile, cloud, &view, brandServices);
         context->setContextProperty("AppFeatures", features);
         context->setContextProperty(QStringLiteral("brandAppName"), QStringLiteral("Klamsy"));
         context->setContextProperty(QStringLiteral("brandResultsPanelUrl"), QString());
