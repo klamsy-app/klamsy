@@ -185,16 +185,24 @@ KSheet {
             }
             KButton {
                 objectName: "projectClassesRename"
+                MarkIcon {
+                    anchors.centerIn: parent
+                    mark: "pencil"
+                    color: Theme.ink
+                }
                 variant: "icon"
-                text: "✎"
                 Accessible.name: qsTr("Rename class")
                 implicitWidth: Theme.tapTarget
                 onClicked: root.startRename(classRow.modelData)
             }
             KButton {
                 objectName: "projectClassesDelete"
+                MarkIcon {
+                    anchors.centerIn: parent
+                    mark: "cross"
+                    color: Theme.ink
+                }
                 variant: "icon"
-                text: "✕"
                 Accessible.name: qsTr("Delete class")
                 implicitWidth: Theme.tapTarget
                 onClicked: root.startDelete(classRow.modelData)

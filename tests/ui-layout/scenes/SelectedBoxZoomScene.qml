@@ -127,7 +127,9 @@ Item {
             { what: "side knob", x: right, y: boxTop + boxSide / 2, color: Theme.background },
             { what: "side knob outline", x: right + ring, y: boxTop + boxSide / 2, color: line },
             { what: "label", x: label.x + 4, y: label.y + label.height / 2, color: line },
-            { what: "checkmark", x: checkmark.x + 4, y: checkmark.y + checkmark.height / 2, color: Theme.primary }
+            // Above the drawn tick, inside the button
+            { what: "checkmark", x: checkmark.x + checkmark.width / 2, y: checkmark.y + checkmark.height / 5,
+              color: Theme.primary }
         ]
     }
 }

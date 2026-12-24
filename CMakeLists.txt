@@ -583,6 +583,7 @@ endif()
         "qml/components/KButton.qml"
         "qml/components/KChip.qml"
         "qml/components/KListRow.qml"
+        "qml/components/MarkIcon.qml"
         "qml/components/KProgress.qml"
         "qml/components/KRadio.qml"
         "qml/components/KSegmented.qml"

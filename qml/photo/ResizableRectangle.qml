@@ -1,5 +1,6 @@
 import "../.."
 import ".."
+import "../components"
 import QtQuick
 import "boxGesture.js" as BoxGesture
 
@@ -311,12 +312,9 @@ Rectangle {
                      || selComp.height / 2 - farEdge > centreClearance)
         z: 10
 
-        Text {
-            anchors.centerIn: parent
-            text: "\u2713"
+        MarkIcon {
+            anchors.fill: parent
             color: Theme.inkOnPrimary
-            font.bold: true
-            font.pixelSize: parent.width * 0.7
         }
         MouseArea {
             anchors.fill: parent
@@ -346,12 +344,10 @@ Rectangle {
                  && (selComp.width > size * 4.5 || selComp.height > size * 4.5)
         z: 10
 
-        Text {
-            anchors.centerIn: parent
-            text: "\u2715"
+        MarkIcon {
+            anchors.fill: parent
+            mark: "cross"
             color: Theme.danger
-            font.bold: true
-            font.pixelSize: parent.width * 0.6
         }
         MouseArea {
             anchors.fill: parent

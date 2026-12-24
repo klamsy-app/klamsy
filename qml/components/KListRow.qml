@@ -52,12 +52,11 @@ AbstractButton {
             font.pixelSize: 13
         }
 
-        Text {
+        MarkIcon {
             visible: control.marked
-            text: "✓"
             color: Theme.primary
-            font.pixelSize: 18
-            font.weight: Font.Bold
+            Layout.preferredWidth: 18
+            Layout.preferredHeight: 18
         }
     }
 

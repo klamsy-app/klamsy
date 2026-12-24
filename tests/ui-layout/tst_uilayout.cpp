@@ -2,6 +2,9 @@
 #include <QDateTime>
 #include <QPalette>
 #include <QDir>
+#include <QDirIterator>
+#include <QRawFont>
+#include <QRegularExpression>
 #include <QFile>
 #include <QGuiApplication>
 #include <QImage>
@@ -256,6 +259,49 @@ private:
     }
 
 private slots:
+    // A character the bundled font lacks is left to the device's fonts, and on some phones
+    // that is an empty box: draw such a mark as a shape instead
+    void qmlTextHasGlyphs()
+    {
+        const QDir root(QStringLiteral(APP_DIR));
+        const QRawFont font(root.filePath(QStringLiteral("resources/fonts/nunito/Nunito-Variable.ttf")), 16);
+        QVERIFY(font.isValid());
+        QStringList files{root.filePath(QStringLiteral("Main.qml"))};
+        QDirIterator it(root.filePath(QStringLiteral("qml")), {QStringLiteral("*.qml")}, QDir::Files,
+                        QDirIterator::Subdirectories);
+        while (it.hasNext())
+            files.append(it.next());
+        const QRegularExpression literal(QString::fromLatin1("\"((?:[^\"\\\\]|\\\\.)*)\""));
+        const QRegularExpression escape(QString::fromLatin1("\\\\u([0-9a-fA-F]{4})"));
+        QVERIFY(literal.isValid() && escape.isValid());
+        QStringList missing;
+        for (const QString &path : std::as_const(files)) {
+            QFile file(path);
+            QVERIFY(file.open(QIODevice::ReadOnly));
+            int number = 0;
+            while (!file.atEnd()) {
+                const QString line = QString::fromUtf8(file.readLine());
+                ++number;
+                if (line.trimmed().startsWith(QLatin1String("//")))
+                    continue;
+                for (auto found = literal.globalMatch(line); found.hasNext();) {
+                    QString text = found.next().captured(1);
+                    for (auto code = escape.match(text); code.hasMatch(); code = escape.match(text))
+                        text.replace(code.capturedStart(), code.capturedLength(),
+                                     QChar(code.captured(1).toUShort(nullptr, 16)));
+                    for (const uint character : text.toUcs4()) {
+                        if (character > 0x7f && !font.supportsCharacter(character))
+                            missing.append(QStringLiteral("%1:%2 U+%3")
+                                               .arg(root.relativeFilePath(path))
+                                               .arg(number)
+                                               .arg(character, 4, 16, QLatin1Char('0')));
+                    }
+                }
+            }
+        }
+        QVERIFY2(missing.isEmpty(), qPrintable(missing.join(QStringLiteral(", "))));
+    }
+
     void pages_data()
     {
         QTest::addColumn<QString>("scene");

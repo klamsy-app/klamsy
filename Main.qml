@@ -13,6 +13,7 @@ import Qt.labs.folderlistmodel 2.5
 import QtCore
 
 import AppTypes 1.0
+import "qml/components"
 import "qml/photo/lasso.js" as Lasso
 import "qml/camera/cameraframe.js" as CameraFrame
 import "qml/photo/annotationEdit.js" as AnnotationEdit
@@ -3855,13 +3856,10 @@ ApplicationWindow {
                                     color: ticked ? Theme.bracket : Qt.alpha(Theme.photoChrome, 0.6)
                                     border.color: Theme.photoInk
                                     border.width: 1
-                                    Text {
-                                        anchors.centerIn: parent
+                                    MarkIcon {
+                                        anchors.fill: parent
                                         visible: parent.ticked
-                                        text: "\u2713"
                                         color: Theme.detectionLabelInk
-                                        font.pixelSize: Theme.fontCaption
-                                        font.bold: true
                                     }
                                 }
                             }
@@ -4624,7 +4622,13 @@ ApplicationWindow {
                         id: capture
                         height: 45
                         width: height
-                        text: "📷"
+                        // The shutter
+                        contentItem: Rectangle {
+                            radius: width / 2
+                            color: "transparent"
+                            border.color: "black"
+                            border.width: 3
+                        }
                         anchors.bottom: parent.bottom
                         anchors.bottomMargin: parent.height * 0.05
                         anchors.horizontalCenter: parent.horizontalCenter
