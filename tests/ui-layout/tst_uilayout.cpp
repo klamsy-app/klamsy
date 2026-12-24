@@ -1,4 +1,6 @@
+#include <QPalette>
 #include <QDateTime>
+#include <QPalette>
 #include <QDir>
 #include <QFile>
 #include <QGuiApplication>
@@ -441,6 +443,41 @@ private slots:
 #ifdef BRAND_UI_LAYOUT_SCENES
         add("brand-results-panel", "ResultsPanelScene", QSize(390, 844), 0, QStringLiteral("full"), true);
 #endif
+    }
+
+    // Markdown and rich text links take the theme's colour, not the platform's blue.
+    void linksTakeTheThemeColour()
+    {
+        QQuickView view;
+        BrandTheme brandTheme;
+        QQmlComponent component(view.engine());
+        component.setData("import QtQuick\nRectangle { width: 300; height: 120; color: 'white'\n"
+                          "Column {\n"
+                          "Text { textFormat: Text.MarkdownText; font.pixelSize: 40; text: '[WWWW](http://x)' }\n"
+                          "Text { textFormat: Text.RichText; font.pixelSize: 40; text: '<a href=\"x\">WWWW</a>' }\n"
+                          "} }", QUrl());
+        const QPalette before = QGuiApplication::palette();
+        brandTheme.setLinkColor(Qt::red);
+        auto *root = qobject_cast<QQuickItem *>(component.create());
+        QVERIFY2(root, qPrintable(component.errorString()));
+        view.setContent(QUrl(), &component, root);
+        view.resize(300, 120);
+        view.show();
+        QVERIFY(QTest::qWaitForWindowExposed(&view));
+        const QImage picture = view.grabWindow();
+        QGuiApplication::setPalette(before);
+        const auto has = [&](int top, int bottom) {
+            for (int y = top; y < bottom; ++y) {
+                for (int x = 0; x < picture.width(); ++x) {
+                    const QColor pixel = picture.pixelColor(x, y);
+                    if (pixel.red() > 200 && pixel.green() < 60 && pixel.blue() < 60)
+                        return true;
+                }
+            }
+            return false;
+        };
+        QVERIFY(has(0, picture.height() / 2));
+        QVERIFY(has(picture.height() / 2, picture.height()));
     }
 
     void pages()

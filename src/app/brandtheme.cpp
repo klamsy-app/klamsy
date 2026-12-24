@@ -1,5 +1,7 @@
 #include "brandtheme.h"
 
+#include <QGuiApplication>
+#include <QPalette>
 #include <QFile>
 #include <QJsonArray>
 #include <QJsonDocument>
@@ -193,6 +195,14 @@ bool BrandTheme::loadFromResource()
         return false;
     }
     return true;
+}
+
+void BrandTheme::setLinkColor(const QColor &color)
+{
+    QPalette palette = QGuiApplication::palette();
+    palette.setColor(QPalette::Link, color);
+    palette.setColor(QPalette::LinkVisited, color);
+    QGuiApplication::setPalette(palette);
 }
 
 QColor BrandTheme::lightColor(const QString &name) const

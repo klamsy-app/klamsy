@@ -40,6 +40,8 @@ QtObject {
     readonly property color ink: dark ? BrandTheme.darkColor("ink") : BrandTheme.lightColor("ink")
     readonly property color ink2: dark ? BrandTheme.darkColor("ink2") : BrandTheme.lightColor("ink2")
     readonly property color primary: dark ? BrandTheme.darkColor("primary") : BrandTheme.lightColor("primary")
+    onPrimaryChanged: BrandTheme.setLinkColor(primary)
+    Component.onCompleted: BrandTheme.setLinkColor(primary)
     readonly property color inkOnPrimary: dark ? BrandTheme.darkColor("onPrimary") : BrandTheme.lightColor("onPrimary")
     readonly property color bracket: dark ? BrandTheme.darkColor("bracket") : BrandTheme.lightColor("bracket")
     readonly property color danger: dark ? BrandTheme.darkColor("danger") : BrandTheme.lightColor("danger")
