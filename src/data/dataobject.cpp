@@ -1701,8 +1701,13 @@ void DataController::findTightBox(const QString &imagePath, qreal x, qreal y, qr
         qInfo() << "Tight box:" << (watcher->result().tight ? "found" : "kept as drawn") << "after"
                 << started.elapsed() << "ms";
         const Seen seen = watcher->result();
-        if (seen.classId >= 0)
-            emit boxClassSeen(request, seen.classId, seen.confidence);
+        if (seen.classId >= 0) {
+            // The model's number, which the project may know under another
+            const auto classId = ProjectStore::projectClassOfModel(sqlManager->database(), activePackId(),
+                                                                   seen.classId, sqlManager->project());
+            if (classId)
+                emit boxClassSeen(request, *classId, seen.confidence);
+        }
         if (const auto tight = seen.tight) {
             emit tightBoxFound(request, tight->center().x(), tight->center().y(), tight->width(),
                                tight->height());
@@ -1917,11 +1922,18 @@ bool DataController::openProject(int projectId)
 {
     const auto db = sqlManager->database();
     const auto known = ProjectStore::projects(db);
-    const bool exists = std::any_of(known.cbegin(), known.cend(), [projectId](const ProjectStore::Project &project) {
+    const auto found = std::find_if(known.cbegin(), known.cend(), [projectId](const ProjectStore::Project &project) {
         return project.id == projectId;
     });
-    if (!exists)
+    if (found == known.cend())
         return false;
+    // A pack's own project is the one the app is in while that pack is in use
+    if (!found->originPackId.isNull()) {
+        if (activePackId() != found->originPackId && (!packManager || !packManager->activate(found->originPackId)))
+            return false;
+        closeProject();
+        return true;
+    }
     // The pack in use becomes one of the project's models; a project without any keeps it
     const QStringList models = ProjectStore::modelsOfProject(db, projectId);
     if (packManager && !models.isEmpty() && !models.contains(activePackId())) {
@@ -1950,10 +1962,13 @@ void DataController::leaveForeignProject()
 {
     // Choosing a pack the open project does not use goes to that pack's own project
     const std::optional<int> chosen = sqlManager->project();
-    if (!chosen)
+    // The same pack applied again, after a change to the packs, is no choice
+    if (!chosen || activePackId() == packOfProject)
         return;
     const QStringList models = ProjectStore::modelsOfProject(sqlManager->database(), *chosen);
-    if (!models.contains(activePackId()))
+    if (models.contains(activePackId()))
+        packOfProject = activePackId();
+    else
         closeProject();
 }
 
@@ -1963,6 +1978,7 @@ void DataController::setCurrentProject(std::optional<int> projectId)
         QSettings().setValue(currentProjectKey, *projectId);
     else
         QSettings().remove(currentProjectKey);
+    packOfProject = activePackId();
     if (sqlManager->project() == projectId)
         return;
     sqlManager->setProject(projectId);

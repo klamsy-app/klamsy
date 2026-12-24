@@ -115,7 +115,12 @@ public slots:
 
 private:
     std::optional<int> m_project;
+    // The rows of the chosen project; without one, those of no project a person made: its boxes
+    // and history are reached only while it is open
     QString projectCondition() const;
+    QString outsidePersonsProjects(const QString &column) const;
+    QString sendRowsCondition() const;
+    QString sendTable() const;
     void joinProject(int annotationId);
     bool sendHistoryHasProjects() const;
     // The project whose send history of a photo is meant: the chosen one, else that of the

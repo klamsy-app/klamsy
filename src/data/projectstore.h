@@ -72,6 +72,11 @@ QHash<int, int> modelClassesOfPack(QSqlDatabase db, const QString &packId, std::
 // The packs a pack's project uses beside it, in the order they were added
 QStringList extraModelsOfPack(QSqlDatabase db, const QString &packId, std::optional<int> chosen = {});
 
+// The project's class for a class a pack's model reports, as linked so far; none when the
+// project has no class for it. Changes nothing
+std::optional<int> projectClassOfModel(QSqlDatabase db, const QString &packId, int modelClass,
+                                       std::optional<int> chosen = {});
+
 // The packs a project recognises with, in the order they were added
 QStringList modelsOfProject(QSqlDatabase db, int projectId);
 

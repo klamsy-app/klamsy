@@ -499,14 +499,28 @@ bool SqlDataManager::annotationExistsByFileId(const int fileId) {
 QString SqlDataManager::projectCondition() const
 {
     // A number of our own, safe in the statement
-    return m_project ? QStringLiteral(" AND ProjectID = %1").arg(*m_project) : QString();
+    return m_project ? QStringLiteral(" AND ProjectID = %1").arg(*m_project)
+                     : outsidePersonsProjects(QStringLiteral("ProjectID"));
 }
 
-// A new annotation belongs to the current project, else to the project of its model pack. With
-// neither, the next start gives it one.
+QString SqlDataManager::outsidePersonsProjects(const QString &column) const
+{
+    // Before the database has projects there is nothing to leave out
+    if (!db.record(QStringLiteral("Annotations")).contains(QStringLiteral("ProjectID")))
+        return QString();
+    return QStringLiteral(" AND IFNULL(%1, 0) NOT IN (SELECT ProjectID FROM Projects WHERE OriginPackID IS NULL)")
+        .arg(column);
+}
+
+QString SqlDataManager::sendTable() const
+{
+    return db.tables().contains(QStringLiteral("ProjectSendHistory")) ? QStringLiteral("ProjectSendHistory")
+                                                                     : QStringLiteral("SendHistory");
+}
+
 bool SqlDataManager::sendHistoryHasProjects() const
 {
-    return db.record(QStringLiteral("SendHistory")).contains(QStringLiteral("ProjectID"));
+    return sendTable() != QLatin1String("SendHistory");
 }
 
 std::optional<int> SqlDataManager::sendProject(const QString &fileHash)
@@ -517,27 +531,37 @@ std::optional<int> SqlDataManager::sendProject(const QString &fileHash)
     QSqlQuery query(db);
     if (!m_project) {
         query.prepare(QStringLiteral("SELECT MIN(Annotations.ProjectID) FROM Annotations "
-                                     "JOIN Files ON Files.FileID = Annotations.FileID WHERE Files.FileHash = ?"));
+                                     "JOIN Files ON Files.FileID = Annotations.FileID WHERE Files.FileHash = ?")
+                      + outsidePersonsProjects(QStringLiteral("Annotations.ProjectID")));
         query.addBindValue(fileHash);
         if (query.exec() && query.next())
             project = query.value(0).toInt();
         // Its boxes may all be deleted: what was sent of it is still that project's
         if (project == 0) {
-            query.prepare(QStringLiteral("SELECT MIN(ProjectID) FROM SendHistory WHERE FileHash = ? AND ProjectID <> 0"));
+            query.prepare(QStringLiteral("SELECT MIN(ProjectID) FROM ProjectSendHistory "
+                                         "WHERE FileHash = ? AND ProjectID <> 0")
+                          + outsidePersonsProjects(QStringLiteral("ProjectID")));
             query.addBindValue(fileHash);
             if (query.exec() && query.next())
                 project = query.value(0).toInt();
         }
-    }
-    if (project != 0) {
-        query.prepare(QStringLiteral("UPDATE OR IGNORE SendHistory SET ProjectID = ? "
-                                     "WHERE FileHash = ? AND ProjectID = 0"));
-        query.addBindValue(project);
-        query.addBindValue(fileHash);
-        if (!query.exec())
-            qWarning() << "Send history not moved into the project:" << query.lastError().text();
+        // The history the photo had before it had a project becomes that project's
+        if (project != 0) {
+            query.prepare(QStringLiteral("UPDATE OR IGNORE ProjectSendHistory SET ProjectID = ? "
+                                         "WHERE FileHash = ? AND ProjectID = 0"));
+            query.addBindValue(project);
+            query.addBindValue(fileHash);
+            if (!query.exec())
+                qWarning() << "Send history not moved into the project:" << query.lastError().text();
+        }
     }
     return project;
+}
+
+QString SqlDataManager::sendRowsCondition() const
+{
+    return m_project ? QStringLiteral("AND SendHistory.ProjectID = %1").arg(*m_project)
+                     : outsidePersonsProjects(QStringLiteral("SendHistory.ProjectID"));
 }
 
 QString SqlDataManager::sendProjectCondition(const QString &fileHash)
@@ -546,6 +570,8 @@ QString SqlDataManager::sendProjectCondition(const QString &fileHash)
     return project ? QStringLiteral(" AND ProjectID = %1").arg(*project) : QString();
 }
 
+// A new annotation belongs to the current project, else to the project of its model pack. With
+// neither, the next start gives it one.
 void SqlDataManager::joinProject(int annotationId)
 {
     if (!db.record(QStringLiteral("Annotations")).contains(QStringLiteral("ProjectID")))
@@ -573,14 +599,18 @@ void SqlDataManager::joinProject(int annotationId)
         return;
     const QString hash = query.value(0).toString();
     const int project = query.value(1).toInt();
-    // Sent already for another project: in this one the photo starts unsent
-    query.prepare(QStringLiteral("UPDATE OR IGNORE SendHistory SET ProjectID = ? WHERE FileHash = ? AND ProjectID = 0"));
-    query.addBindValue(project);
-    query.addBindValue(hash);
-    if (!query.exec())
-        qWarning() << "Send history not moved into the project:" << query.lastError().text();
-    query.prepare(QStringLiteral("INSERT OR IGNORE INTO SendHistory (FileID, FileHash, SendFileName, ProjectID) "
-                                 "SELECT FileID, FileHash, SendFileName, ? FROM SendHistory WHERE FileHash = ? LIMIT 1"));
+    // A project a person opened starts its own history; the pack's own takes what was there
+    if (!m_project) {
+        query.prepare(QStringLiteral("UPDATE OR IGNORE ProjectSendHistory SET ProjectID = ? "
+                                     "WHERE FileHash = ? AND ProjectID = 0"));
+        query.addBindValue(project);
+        query.addBindValue(hash);
+        if (!query.exec())
+            qWarning() << "Send history not moved into the project:" << query.lastError().text();
+    }
+    query.prepare(QStringLiteral("INSERT OR IGNORE INTO ProjectSendHistory (FileID, FileHash, SendFileName, ProjectID) "
+                                 "SELECT FileID, FileHash, SendFileName, ? FROM ProjectSendHistory "
+                                 "WHERE FileHash = ? LIMIT 1"));
     query.addBindValue(project);
     query.addBindValue(hash);
     if (!query.exec())
@@ -964,8 +994,10 @@ QList<QByteArray> SqlDataManager::fetchAnnotationXmlOfPack(const QString &packId
         return annotations;
     }
     const QString sql = annotationsHavePackId
-        ? QStringLiteral("SELECT AnnotationXML, PackID FROM Annotations ORDER BY UpdateDate, AnnotationID")
-        : QStringLiteral("SELECT AnnotationXML, NULL FROM Annotations ORDER BY UpdateDate, AnnotationID");
+        ? QStringLiteral("SELECT AnnotationXML, PackID FROM Annotations WHERE 1%1 ORDER BY UpdateDate, AnnotationID")
+              .arg(projectCondition())
+        : QStringLiteral("SELECT AnnotationXML, NULL FROM Annotations WHERE 1%1 ORDER BY UpdateDate, AnnotationID")
+              .arg(projectCondition());
     if (!query.exec(sql)) {
         qDebug() << "fetchAnnotationXmlOfPack SQL error:" << query.lastError().text();
         return annotations;
@@ -1017,7 +1049,7 @@ std::optional<SendHistoryRecord> SqlDataManager::fillSendHistoryRecordFromQuery(
 std::optional<SendHistoryRecord> SqlDataManager::selectSendHistoryRecordByFileHash(const QString& fileHash) {
     QSqlQuery query(db);
     query.prepare("SELECT SendID, FileID, FileHash, SendFileName, SendFileDate, SendFileStatus, SendFileComment, SendAnnotationDate, SendAnnotationStatus, SendAnnotationComment "
-                  "FROM SendHistory WHERE FileHash = :FileHash" + sendProjectCondition(fileHash));
+                  "FROM " + sendTable() + " WHERE FileHash = :FileHash" + sendProjectCondition(fileHash));
     query.bindValue(":FileHash", fileHash);
 
     if (!query.exec()) {
@@ -1038,7 +1070,7 @@ bool SqlDataManager::insertSendHistoryIfAbsent(const SendHistoryRecord& record) 
     const QString into = project ? QStringLiteral(", ProjectID") : QString();
     const QString value = project ? QStringLiteral(", %1").arg(*project) : QString();
     const QString key = project ? QStringLiteral("FileHash, ProjectID") : QStringLiteral("FileHash");
-    query.prepare("INSERT INTO SendHistory (FileID, FileHash, SendFileName, SendFileDate, SendFileStatus, SendFileComment, SendAnnotationDate, SendAnnotationStatus, SendAnnotationComment" + into + ") "
+    query.prepare("INSERT INTO " + sendTable() + " (FileID, FileHash, SendFileName, SendFileDate, SendFileStatus, SendFileComment, SendAnnotationDate, SendAnnotationStatus, SendAnnotationComment" + into + ") "
                   "VALUES (:FileID, :FileHash, :SendFileName, :SendFileDate, :SendFileStatus, :SendFileComment, :SendAnnotationDate, :SendAnnotationStatus, :SendAnnotationComment" + value + ") "
                   "ON CONFLICT(" + key + ") DO NOTHING");
     query.bindValue(":FileID", record.fileID);
@@ -1065,7 +1097,7 @@ bool SqlDataManager::insertOrUpdateSendHistoryRecord(const SendHistoryRecord& re
     const QString into = project ? QStringLiteral(", ProjectID") : QString();
     const QString value = project ? QStringLiteral(", %1").arg(*project) : QString();
     const QString key = project ? QStringLiteral("FileHash, ProjectID") : QStringLiteral("FileHash");
-    query.prepare("INSERT INTO SendHistory (FileID, FileHash, SendFileName, SendFileDate, SendFileStatus, SendFileComment, SendAnnotationDate, SendAnnotationStatus, SendAnnotationComment" + into + ") "
+    query.prepare("INSERT INTO " + sendTable() + " (FileID, FileHash, SendFileName, SendFileDate, SendFileStatus, SendFileComment, SendAnnotationDate, SendAnnotationStatus, SendAnnotationComment" + into + ") "
                   "VALUES (:FileID, :FileHash, :SendFileName, :SendFileDate, :SendFileStatus, :SendFileComment, :SendAnnotationDate, :SendAnnotationStatus, :SendAnnotationComment" + value + ") "
                   "ON CONFLICT(" + key + ") DO UPDATE SET "
                   "SendFileName = excluded.SendFileName, "
@@ -1101,7 +1133,7 @@ bool SqlDataManager::updateFileSendByHash(const QString& fileHash, const SendHis
 
     qDebug() << "Updating SendHistory, record: " << record.toString();
     QSqlQuery query(db);
-    query.prepare("UPDATE SendHistory SET SendFileName = :SendFileName, SendFileDate = :SendFileDate, SendFileStatus = :SendFileStatus, SendFileComment = :SendFileComment "
+    query.prepare("UPDATE " + sendTable() + " SET SendFileName = :SendFileName, SendFileDate = :SendFileDate, SendFileStatus = :SendFileStatus, SendFileComment = :SendFileComment "
                   "WHERE FileHash = :FileHash" + sendProjectCondition(fileHash));
     query.bindValue(":FileHash", fileHash);
     query.bindValue(":SendFileName", record.sendFileName);
@@ -1131,7 +1163,7 @@ bool SqlDataManager::updateAnnotationSendByHash(const QString& fileHash, const S
     }
 
     QSqlQuery query(db);
-    query.prepare("UPDATE SendHistory SET SendAnnotationDate = :SendAnnotationDate, SendAnnotationStatus = :SendAnnotationStatus, SendAnnotationComment = :SendAnnotationComment "
+    query.prepare("UPDATE " + sendTable() + " SET SendAnnotationDate = :SendAnnotationDate, SendAnnotationStatus = :SendAnnotationStatus, SendAnnotationComment = :SendAnnotationComment "
                   "WHERE FileHash = :FileHash" + sendProjectCondition(fileHash));
     query.bindValue(":FileHash", fileHash);
     query.bindValue(":SendAnnotationDate", record.sendAnnotationDate);
@@ -1152,11 +1184,11 @@ bool SqlDataManager::updateAnnotationSendByHash(const QString& fileHash, const S
 std::vector<std::pair<QString, QString>> SqlDataManager::selectUnsentFiles(int limit) {
     QSqlQuery query(db);
     QString queryString = "SELECT Files.FileName, SendHistory.FileHash "
-                          "FROM SendHistory "
+                          "FROM " + sendTable() + " AS SendHistory "
                           "JOIN Files ON SendHistory.FileID = Files.FileID "
                           "WHERE SendHistory.SendFileDate IS NULL ";
-    if (m_project && sendHistoryHasProjects())
-        queryString += QStringLiteral("AND SendHistory.ProjectID = %1 ").arg(*m_project);
+    if (sendHistoryHasProjects())
+        queryString += sendRowsCondition() + QLatin1Char(' ');
 
     if (limit > 0) {
         queryString += "LIMIT " + QString::number(limit);
@@ -1278,10 +1310,10 @@ QList<QPair<QString, QString>> SqlDataManager::selectUnsentFullImages(const QStr
     QString queryString = QStringLiteral(R"(
         SELECT Files.FileName, Files.FileHash
         FROM Files
-        INNER JOIN SendHistory ON Files.FileID = SendHistory.FileID
+        INNER JOIN %7 AS SendHistory ON Files.FileID = SendHistory.FileID
         LEFT JOIN (
             SELECT FileID, MAX(UpdateDate) AS BoxesUpdateDate
-            FROM Annotations %5
+            FROM Annotations WHERE 1 %5
             GROUP BY FileID
         ) Boxes ON Boxes.FileID = Files.FileID
         WHERE (
@@ -1309,13 +1341,11 @@ QList<QPair<QString, QString>> SqlDataManager::selectUnsentFullImages(const QStr
     queryString = queryString.arg(filterPack ? QStringLiteral(R"(
         AND NOT EXISTS (SELECT 1 FROM Annotations
                         WHERE Annotations.FileID = Files.FileID
-                        AND COALESCE(Annotations.PackID, :bundled) <> :bundled) -- annotated with another model pack
-        )") : QString());
+                        AND COALESCE(Annotations.PackID, :bundled) <> :bundled%1) -- annotated with another model pack
+        )").arg(projectCondition()) : QString());
 
-    const bool inProject = m_project && sendHistoryHasProjects();
-    queryString = queryString
-                      .arg(inProject ? QStringLiteral("WHERE ProjectID = %1").arg(*m_project) : QString(),
-                           inProject ? QStringLiteral("AND SendHistory.ProjectID = %1").arg(*m_project) : QString());
+    queryString = queryString.arg(projectCondition(), sendHistoryHasProjects() ? sendRowsCondition() : QString(),
+                                  sendTable());
 
     query.prepare(queryString);
     query.bindValue(":limit", limit);
@@ -1344,8 +1374,8 @@ QList<QPair<QString, QString>> SqlDataManager::selectAnnotatedImages()
     QList<QPair<QString, QString>> images;
     QSqlQuery query(db);
     if (!query.exec(QStringLiteral("SELECT FileName, FileHash FROM Files WHERE EXISTS "
-                                   "(SELECT 1 FROM Annotations WHERE Annotations.FileID = Files.FileID) "
-                                   "ORDER BY FileID"))) {
+                                   "(SELECT 1 FROM Annotations WHERE Annotations.FileID = Files.FileID%1) "
+                                   "ORDER BY FileID").arg(projectCondition()))) {
         qDebug() << "selectAnnotatedImages SQL error:" << query.lastError().text();
         return images;
     }
@@ -1369,10 +1399,10 @@ UploadDestination::SendBreakdownCounts SqlDataManager::selectUnsentSendBreakdown
             SendHistory.SendAnnotationDate,
             Boxes.BoxesUpdateDate
         FROM Files
-        INNER JOIN SendHistory ON Files.FileID = SendHistory.FileID
+        INNER JOIN %7 AS SendHistory ON Files.FileID = SendHistory.FileID
         LEFT JOIN (
             SELECT FileID, MAX(UpdateDate) AS BoxesUpdateDate
-            FROM Annotations %5
+            FROM Annotations WHERE 1 %5
             GROUP BY FileID
         ) Boxes ON Boxes.FileID = Files.FileID
         WHERE (
@@ -1399,13 +1429,11 @@ UploadDestination::SendBreakdownCounts SqlDataManager::selectUnsentSendBreakdown
     queryString = queryString.arg(filterPack ? QStringLiteral(R"(
         AND NOT EXISTS (SELECT 1 FROM Annotations
                         WHERE Annotations.FileID = Files.FileID
-                        AND COALESCE(Annotations.PackID, :bundled) <> :bundled)
-        )") : QString());
+                        AND COALESCE(Annotations.PackID, :bundled) <> :bundled%1)
+        )").arg(projectCondition()) : QString());
 
-    const bool inProject = m_project && sendHistoryHasProjects();
-    queryString = queryString
-                      .arg(inProject ? QStringLiteral("WHERE ProjectID = %1").arg(*m_project) : QString(),
-                           inProject ? QStringLiteral("AND SendHistory.ProjectID = %1").arg(*m_project) : QString());
+    queryString = queryString.arg(projectCondition(), sendHistoryHasProjects() ? sendRowsCondition() : QString(),
+                                  sendTable());
 
     query.prepare(queryString);
     query.bindValue(":limit", limit);

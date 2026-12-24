@@ -1134,6 +1134,7 @@ private:
     void setCurrentProject(std::optional<int> projectId);
     void leaveForeignProject();
     bool isProjectOfPack(int projectId, const QString &packId) const;
+    QString packOfProject; // the pack in use when the open project was last seen with it
     // Boxes held in memory are read again from the database, which a class change rewrote
     void reloadPredictions();
     // What a model found, with the class numbers of the pack's project and without the classes

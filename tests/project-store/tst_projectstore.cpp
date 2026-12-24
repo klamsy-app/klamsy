@@ -258,11 +258,18 @@ private slots:
         exec("INSERT INTO SendHistory (FileID, FileHash, SendFileName, SendFileStatus) VALUES "
              "(1, 'boxed', 'a.jpg', 1), (2, 'bare', 'b.jpg', 2)");
         QVERIFY2(migrate(), qPrintable(error));
-        QCOMPARE(rows("SELECT FileHash, SendFileName, SendFileStatus, ProjectID FROM SendHistory ORDER BY FileHash"),
-                 QStringList({"bare|b.jpg|2|0", "boxed|a.jpg|1|1"}));
-        // The same photo can have a history in another project
-        exec("INSERT INTO SendHistory (FileID, FileHash, ProjectID) VALUES (1, 'boxed', 2)");
+        const QString kept = "SELECT FileHash, SendFileName, SendFileStatus, ProjectID FROM ProjectSendHistory "
+                             "ORDER BY FileHash, ProjectID";
+        QCOMPARE(rows(kept), QStringList({"bare|b.jpg|2|0", "boxed|a.jpg|1|1"}));
+        // What an older app does with its table still works
+        exec("INSERT INTO SendHistory (FileID, FileHash, SendFileName) VALUES (1, 'boxed', 'a.jpg') "
+             "ON CONFLICT(FileHash) DO NOTHING");
+        exec("INSERT INTO SendHistory (FileID, FileHash, SendFileName) VALUES (3, 'since', 'c.jpg') "
+             "ON CONFLICT(FileHash) DO NOTHING");
+        // The same photo can have a history in another project; a photo new to the table is taken over
+        exec("INSERT INTO ProjectSendHistory (FileID, FileHash, ProjectID) VALUES (1, 'boxed', 2)");
         QVERIFY2(migrate(), qPrintable(error));
+        QCOMPARE(value("SELECT COUNT(*) FROM ProjectSendHistory").toInt(), 4);
         QCOMPARE(value("SELECT COUNT(*) FROM SendHistory").toInt(), 3);
     }
 
@@ -294,6 +301,9 @@ private slots:
         const auto classId = ProjectStore::classOfModel(db, *own, ore, 0, names, names, &error);
         QVERIFY2(classId, qPrintable(error));
         QCOMPARE(*classId, 1);
+        QCOMPARE(ProjectStore::projectClassOfModel(db, ore, 0, own), classId);
+        // The bundled model's person is class 0 there, which here is another thing
+        QVERIFY(!ProjectStore::projectClassOfModel(db, bundled, 0, own));
         QCOMPARE(ProjectStore::modelClassesOfPack(db, ore, own).value(1, -2), 0);
 
         // Without it the pack works as before

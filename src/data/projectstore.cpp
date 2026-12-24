@@ -11,7 +11,6 @@
 #include <QSet>
 #include <QSqlError>
 #include <QSqlQuery>
-#include <QSqlRecord>
 #include <QVariant>
 
 namespace ProjectStore {
@@ -505,17 +504,19 @@ Class classOfRow(const QSqlQuery &query)
 
 namespace {
 
-// What was sent of a photo is kept per project: each has its own boxes to send. Rows made so
-// far get the project of the photo's annotation, 0 for a photo without one
+// What was sent of a photo is kept per project: each has its own boxes to send. The rows are in
+// a table of their own, so that an older app keeps working with SendHistory. A photo the new
+// table does not know, among them one an older app recorded since, is copied with the project of
+// its annotation, 0 without one
 bool sendHistoryPerProject(const QSqlDatabase &db, QString *error)
 {
-    if (!db.tables().contains(QStringLiteral("SendHistory"))
-        || db.record(QStringLiteral("SendHistory")).contains(QStringLiteral("ProjectID")))
+    if (!db.tables().contains(QStringLiteral("SendHistory")))
         return true;
-    const QString columns = QStringLiteral("SendID, FileID, FileHash, SendFileName, SendFileDate, SendFileStatus, "
+    const QString columns = QStringLiteral("FileID, FileHash, SendFileName, SendFileDate, SendFileStatus, "
                                            "SendFileComment, SendAnnotationDate, SendAnnotationStatus, "
                                            "SendAnnotationComment");
-    return run(db, QStringLiteral("CREATE TABLE SendHistoryPerProject (SendID INTEGER PRIMARY KEY AUTOINCREMENT, "
+    return run(db, QStringLiteral("CREATE TABLE IF NOT EXISTS ProjectSendHistory ("
+                                  "SendID INTEGER PRIMARY KEY AUTOINCREMENT, "
                                   "FileID INTEGER NOT NULL, FileHash TEXT NOT NULL, SendFileName TEXT, "
                                   "SendFileDate DATETIME, SendFileStatus INTEGER, SendFileComment TEXT, "
                                   "SendAnnotationDate DATETIME, SendAnnotationStatus INTEGER, "
@@ -525,14 +526,12 @@ bool sendHistoryPerProject(const QSqlDatabase &db, QString *error)
                                   "FOREIGN KEY (SendFileStatus) REFERENCES SendStatus(StatusID), "
                                   "FOREIGN KEY (SendAnnotationStatus) REFERENCES SendStatus(StatusID))"),
                {}, error)
-           && run(db, QStringLiteral("INSERT OR IGNORE INTO SendHistoryPerProject (%1, ProjectID) SELECT %1, "
+           && run(db, QStringLiteral("INSERT OR IGNORE INTO ProjectSendHistory (%1, ProjectID) SELECT %1, "
                                      "IFNULL((SELECT MIN(ProjectID) FROM Annotations "
-                                     "WHERE Annotations.FileID = SendHistory.FileID), 0) FROM SendHistory")
+                                     "WHERE Annotations.FileID = SendHistory.FileID), 0) FROM SendHistory "
+                                     "WHERE FileHash NOT IN (SELECT FileHash FROM ProjectSendHistory)")
                           .arg(columns),
-                  {}, error)
-           && run(db, QStringLiteral("DROP TABLE SendHistory"), {}, error)
-           && run(db, QStringLiteral("ALTER TABLE SendHistoryPerProject RENAME TO SendHistory"), {}, error)
-           && run(db, QStringLiteral("CREATE INDEX IF NOT EXISTS idx_file_hash ON SendHistory(FileHash)"), {}, error);
+                  {}, error);
 }
 
 } // namespace
@@ -775,6 +774,28 @@ QStringList extraModelsOfPack(QSqlDatabase db, const QString &packId, std::optio
     while (query.next())
         packs.append(query.value(0).toString());
     return packs;
+}
+
+std::optional<int> projectClassOfModel(QSqlDatabase db, const QString &packId, int modelClass,
+                                       std::optional<int> chosen)
+{
+    // Holds the classes whose number is not their model class
+    const QHash<int, int> differing = modelClassesOfPack(db, packId, chosen);
+    for (auto it = differing.cbegin(); it != differing.cend(); ++it) {
+        if (it.value() == modelClass)
+            return it.key();
+    }
+    if (differing.contains(modelClass))
+        return std::nullopt;
+    if (chosen) {
+        const auto known = classesOfPack(db, packId, chosen);
+        const bool there = std::any_of(known.cbegin(), known.cend(), [modelClass](const Class &projectClass) {
+            return projectClass.id == modelClass && !projectClass.deleted;
+        });
+        if (!there)
+            return std::nullopt;
+    }
+    return modelClass;
 }
 
 QStringList modelsOfProject(QSqlDatabase db, int projectId)

@@ -2130,14 +2130,29 @@ private slots:
         QVERIFY(without.exec(QStringLiteral("SELECT COUNT(*) FROM Annotations WHERE ProjectID IS NULL")));
         QVERIFY(without.next());
         QCOMPARE(without.value(0).toInt(), 0);
-        // With its boxes deleted and no project chosen, the photo keeps its history
+        // Outside them, what is done with the photo's boxes leaves theirs alone
+        sql.setProject(std::nullopt);
+        QCOMPARE(left(data, hash), 0);
+        QVERIFY(data.saveAnnotationToDatabase(box(90), QStringLiteral("shared.xml"), hash));
+        QCOMPARE(left(data, hash), 90);
+        // The export outside them has this photo once, and the other one
+        int others = -1;
+        QCOMPARE(sql.fetchAnnotationXmlOfPack(QString(), QString(), &others).size(), 2);
+        sql.setProject(first);
+        QCOMPARE(left(data, hash), 30);
+        sql.setProject(second);
+        QCOMPARE(left(data, hash), 50);
         sql.setProject(std::nullopt);
         QVERIFY(data.deleteAnnotationsByHash(hash));
+        sql.setProject(second);
+        QCOMPARE(left(data, hash), 50);
+        // With its boxes deleted and no project chosen, the photo keeps its history
+        sql.setProject(std::nullopt);
         SendHistoryRecord again;
         again.fileID = 1;
         again.fileHash = hash;
         QSqlQuery count(sql.database());
-        const QString rowsOfPhoto = QStringLiteral("SELECT COUNT(*) FROM SendHistory WHERE FileHash = 'sharedphoto'");
+        const QString rowsOfPhoto = QStringLiteral("SELECT COUNT(*) FROM ProjectSendHistory WHERE FileHash = 'sharedphoto'");
         QVERIFY(count.exec(rowsOfPhoto) && count.next());
         const int before = count.value(0).toInt();
         QVERIFY(sql.insertSendHistoryIfAbsent(again));
@@ -2158,7 +2173,6 @@ private slots:
         QVERIFY(data.saveAnnotationToDatabase(box(70), QStringLiteral("shared.xml"), hash));
         QCOMPARE(left(data, hash), 70);
         // It is exported whole, whatever pack is asked for
-        int others = -1;
         QCOMPARE(sql.fetchAnnotationXmlOfPack(QStringLiteral("unrelated"), {}, &others).size(), 1);
         QCOMPARE(others, 0);
         sql.setProject(second);
