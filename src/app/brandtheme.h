@@ -45,6 +45,9 @@ public:
     Q_INVOKABLE QColor detectionColorAt(int index) const;
     Q_INVOKABLE int detectionColorCount() const { return m_detectionColors.size(); }
 
+    // Markdown and rich text ignore Text.linkColor and take the application palette's link
+    Q_INVOKABLE void setLinkColor(const QColor &color);
+
     QVariantList detectionColorsVariant() const;
 
 private:
