@@ -1,5 +1,6 @@
 #include "detectorconfig.h"
 #include "detectionselect.h"
+#include "tightbox.h"
 
 #include <QJsonDocument>
 #include <QJsonObject>
@@ -30,6 +31,18 @@ class TestDetectorConfig : public QObject
     Q_OBJECT
 
 private slots:
+    void theObjectInsideADrawnBoxIsChosen()
+    {
+        const QRectF drawn(100, 100, 200, 200);
+        const QRectF object(120, 130, 150, 140);
+        const QRectF part(150, 150, 40, 40);     // too small to be what was drawn around
+        const QRectF neighbour(250, 100, 200, 200); // mostly outside
+        QCOMPARE(TightBox::choose(drawn, {part, neighbour, object}), std::optional<QRectF>(object));
+        QVERIFY(!TightBox::choose(drawn, {part, neighbour}));
+        QVERIFY(!TightBox::choose(drawn, {drawn.adjusted(1, 0, 0, 0)}));
+        QVERIFY(!TightBox::choose(drawn, {}));
+    }
+
     void yolov8IsTheDefault()
     {
         QString error;

@@ -569,6 +569,14 @@
 <context>
     <name>Main</name>
     <message>
+        <source>Box tightened</source>
+        <translation>Рамку уточнено</translation>
+    </message>
+    <message>
+        <source>Undo</source>
+        <translation>Відмінити</translation>
+    </message>
+    <message>
         <source>The class was not created</source>
         <translation>Клас не створено</translation>
     </message>
@@ -1159,6 +1167,10 @@ to return click Back button</source>
 </context>
 <context>
     <name>SettingsPage</name>
+    <message>
+        <source>Tighten boxes drawn around objects</source>
+        <translation>Уточнювати рамки, обведені навколо предметів</translation>
+    </message>
     <message>
         <location filename="../qml/SettingsPage.qml" line="8"/>
         <source>Settings</source>

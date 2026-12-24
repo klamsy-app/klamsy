@@ -174,6 +174,7 @@ ApplicationWindow {
 
     // New imageUrl (strip switch, capture, open): always open fitted — never keep prior pan/zoom.
     onImageUrlChanged: {
+        forgetSnap()
         refreshPhotoPack()
         resetPhotoZoomPan()
     }
@@ -391,6 +392,80 @@ ApplicationWindow {
     onShowConfidenceChanged: {
         sessionSettings.setValue("showConfidence", showConfidence)
         sessionSettings.sync()
+    }
+
+    // A box drawn around an object is pulled in to the object the model sees there
+    property bool snapBoxes: {
+        const v = sessionSettings.value("snapBoxes", true)
+        return v === true || v === "true"
+    }
+    onSnapBoxesChanged: {
+        sessionSettings.setValue("snapBoxes", snapBoxes)
+        sessionSettings.sync()
+    }
+    property int snapRequest: 0
+    property var snapDrawn: null // the person's own box, in photo pixels, as a prediction has it
+    property var snapTight: null // the box it was pulled in to; set while that can be undone
+
+    function forgetSnap() {
+        snapRequest += 1
+        snapDrawn = null
+        snapTight = null
+    }
+
+    function requestTightBox() {
+        forgetSnap()
+        if (!snapBoxes || !currentPrediction)
+            return
+        snapDrawn = { x: currentPrediction.x, y: currentPrediction.y,
+                      width: currentPrediction.width, height: currentPrediction.height }
+        dataController.findTightBox(imageUrl, snapDrawn.x, snapDrawn.y, snapDrawn.width,
+                                    snapDrawn.height, snapRequest)
+    }
+
+    function applyTightBox(request, x, y, width, height) {
+        if (request !== snapRequest || !snapDrawn)
+            return
+        const tight = { x: x, y: y, width: width, height: height }
+        if (setBoxGeometry(snapDrawn, tight))
+            snapTight = tight
+    }
+
+    function undoSnap() {
+        if (snapDrawn && snapTight)
+            setBoxGeometry(snapTight, snapDrawn)
+        forgetSnap()
+    }
+
+    // Moves the box that is exactly at from; a box since moved or resized by hand is not
+    function setBoxGeometry(from, to) {
+        const at = box => Math.abs(box.x - from.x) < 0.5 && Math.abs(box.y - from.y) < 0.5
+                          && Math.abs(box.width - from.width) < 0.5
+                          && Math.abs(box.height - from.height) < 0.5
+        if (selectedRectangle) {
+            // Only the new box still waiting for its class; never one being edited
+            if (selectedRectangle.classChosen || editingAnnotationIndex >= 0
+                    || !currentPrediction || !at(currentPrediction))
+                return false
+            currentPrediction = Object.assign({}, currentPrediction, to)
+            selectedRectangle.x = (to.x - to.width / 2) * widthScaleFactor
+                    + (mainImage.width - scaledImageWidth) / 2
+            selectedRectangle.y = (to.y - to.height / 2) * heightScaleFactor
+                    + (mainImage.height - scaledImageHeight) / 2
+            selectedRectangle.width = to.width * widthScaleFactor
+            selectedRectangle.height = to.height * heightScaleFactor
+            return true
+        }
+        const index = annotations.findIndex(at)
+        if (index < 0)
+            return false
+        const moved = annotations.slice()
+        moved[index] = Object.assign({}, moved[index], to)
+        annotations = moved
+        dataController.insertOrUpdatePrediction(imageUrl, annotations)
+        setPredictionsChanged(true)
+        drawRectangles(annotations)
+        return true
     }
 
     // Confirmed boxes on the open photo (title + photo-info sheet share this).
@@ -1869,6 +1944,10 @@ ApplicationWindow {
                                activePackNames = objectsMap;
                            }
 
+        function onTightBoxFound(request, x, y, width, height) {
+            applyTightBox(request, x, y, width, height)
+        }
+
         function onRecognitionUnavailable(message) {
             showMessageWithTimer(qsTr("Recognition is off: %1").arg(message), 16)
             // No boxes will come for this capture: end it and unlock the controls.
@@ -2607,6 +2686,50 @@ ApplicationWindow {
                     }
                 }
 
+                // The box was pulled in to the object: one tap gives the person's own back
+                Rectangle {
+                    id: snapPill
+                    objectName: "snapUndoPill"
+                    z: 22
+                    anchors.horizontalCenter: parent.horizontalCenter
+                    anchors.bottom: parent.bottom
+                    anchors.bottomMargin: 12
+                    visible: mainWindow.snapTight !== null && !dialog.opened
+                    width: snapRow.implicitWidth + Theme.space3 * 2
+                    height: Theme.tapTarget
+                    radius: height / 2
+                    color: Qt.alpha(Theme.photoChrome, 0.85)
+                    readonly property int shownMs: 8000
+
+                    Row {
+                        id: snapRow
+                        anchors.centerIn: parent
+                        spacing: Theme.space3
+                        Text {
+                            anchors.verticalCenter: parent.verticalCenter
+                            text: qsTr("Box tightened")
+                            color: Theme.photoInk
+                            font.pixelSize: Theme.fontCaption
+                        }
+                        Text {
+                            anchors.verticalCenter: parent.verticalCenter
+                            text: qsTr("Undo")
+                            color: Theme.bracket
+                            font.pixelSize: Theme.fontBody
+                            font.weight: Font.DemiBold
+                        }
+                    }
+                    MouseArea {
+                        anchors.fill: parent
+                        onClicked: mainWindow.undoSnap()
+                    }
+                    Timer {
+                        interval: snapPill.shownMs
+                        running: snapPill.visible
+                        onTriggered: mainWindow.forgetSnap()
+                    }
+                }
+
                 // Pack notice: compact pill. Portrait: above the thumbnail/icon stack.
                 // Landscape: bottom of the photo frame, centred on the frame (clear of the
                 // status bar across the top).
@@ -2998,7 +3121,8 @@ ApplicationWindow {
                             if (!box)
                                 return
                             mainWindow.clearTapMemory()
-                            mainWindow.openClassDialogForDrawnBox(box.x, box.y, box.width, box.height)
+                            if (mainWindow.openClassDialogForDrawnBox(box.x, box.y, box.width, box.height))
+                                mainWindow.requestTightBox()
                         }
                     }
 

@@ -18,6 +18,7 @@
 #include "onnxdetector.h"
 #include "cloudrecognizer.h"
 #include "annotationexport.h"
+#include "tightbox.h"
 #include "uploaddestination.h"
 #include "brand.h"
 
@@ -1601,6 +1602,42 @@ ProjectStore::Packs DataController::projectPacks() const
                     names.insert(it.key().toInt(), it.value().toString());
                 return names;
             }};
+}
+
+void DataController::findTightBox(const QString &imagePath, qreal x, qreal y, qreal width, qreal height,
+                                  int request)
+{
+    // A cloud model would get the photo again: only a model on the device looks
+    const std::optional<ModelPack> pack = packManager ? packManager->pack(activePackId()) : std::nullopt;
+    if (!pack || pack->cloud || width <= 0 || height <= 0)
+        return;
+    const QRectF drawn(x - width / 2, y - height / 2, width, height);
+    const QString localPath = QQmlFile::urlToLocalFileOrQrc(imagePath);
+    auto *watcher = new QFutureWatcher<std::optional<QRectF>>(this);
+    connect(watcher, &QFutureWatcher<std::optional<QRectF>>::finished, this, [this, watcher, request]() {
+        watcher->deleteLater();
+        if (const auto tight = watcher->result()) {
+            emit tightBoxFound(request, tight->center().x(), tight->center().y(), tight->width(),
+                               tight->height());
+        }
+    });
+    watcher->setFuture(QtConcurrent::run([localPath, drawn]() -> std::optional<QRectF> {
+        const QImage photo = UploadDestination::readImageUpright(localPath);
+        const double dx = drawn.width() * TightBox::cropMargin;
+        const double dy = drawn.height() * TightBox::cropMargin;
+        const QRect crop = drawn.adjusted(-dx, -dy, dx, dy).toAlignedRect().intersected(photo.rect());
+        if (crop.isEmpty())
+            return std::nullopt;
+        QList<QRectF> found;
+        const QList<QVariantMap> objects = OnnxDetector::recognizeImage(photo.copy(crop));
+        for (const QVariantMap &object : objects) {
+            const double w = object.value(QStringLiteral("width")).toDouble();
+            const double h = object.value(QStringLiteral("height")).toDouble();
+            found.append(QRectF(crop.x() + object.value(QStringLiteral("x")).toDouble() - w / 2,
+                                crop.y() + object.value(QStringLiteral("y")).toDouble() - h / 2, w, h));
+        }
+        return TightBox::choose(drawn, found);
+    }));
 }
 
 int DataController::addClass(const QString &imagePath, const QString &name)
