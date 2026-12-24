@@ -1846,6 +1846,9 @@ QList<QVariantMap> DataController::inProjectClasses(const QString &packId,
     out.removeIf([&deleted](const QVariantMap &prediction) {
         return deleted.contains(prediction.value(QStringLiteral("class")).toInt());
     });
+    // The project may have just gained a class: the boxes about to be drawn need its name
+    if (packId == activePackId())
+        emit objectsMapReady(classNamesOfPack(packId));
     return out;
 }
 
