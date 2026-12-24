@@ -273,7 +273,9 @@ if [[ $DO_INSTALL -eq 1 && $(klamsy_host_os) == linux ]] && command -v apt-get >
     command -v ninja >/dev/null 2>&1 || apt_missing+=(ninja-build)
     command -v git >/dev/null 2>&1 || apt_missing+=(git)
     command -v python3 >/dev/null 2>&1 || apt_missing+=(python3)
-    python3 -m venv --help >/dev/null 2>&1 || apt_missing+=(python3-venv)
+    # Debian and Ubuntu ship the venv module without ensurepip, so `python3 -m venv --help` works
+    # but creating a venv fails until python3-venv is installed.
+    python3 -c 'import ensurepip' >/dev/null 2>&1 || apt_missing+=(python3-venv)
     python3 -m pip --version >/dev/null 2>&1 || apt_missing+=(python3-pip)
     [[ -f /usr/include/GL/gl.h ]] || apt_missing+=(libgl1-mesa-dev)
     [[ -f /usr/include/xkbcommon/xkbcommon.h ]] || apt_missing+=(libxkbcommon-dev)
