@@ -81,7 +81,7 @@ Item {
         const out = []
 
         expectMenuHas(actionsMenu, qsTr("Service"), AppFeatures.serviceMenu, out)
-        expectMenuHas(actionsMenu, qsTr("Send images"), AppFeatures.cloudSync, out)
+        expectMenuHas(actionsMenu, qsTr("Send images"), AppFeatures.sending, out)
 
         let sendEntry = null
         for (let i = 0; i < actionsMenu.count; ++i) {

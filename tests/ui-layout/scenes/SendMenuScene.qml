@@ -2,7 +2,7 @@ import QtQuick
 import QtQuick.Controls
 import "../../../qml"
 
-// Send images must be a plain MenuItem that opens SendSheet; when AppFeatures.cloudSync is false
+// Send images must be a plain MenuItem that opens SendSheet; when AppFeatures.sending is false
 // the entry is removed (same gate as ActionsMenu Component.onCompleted).
 Item {
     id: frame
@@ -37,7 +37,7 @@ Item {
 
     function problems() {
         const out = []
-        const wantSend = AppFeatures.cloudSync === true
+        const wantSend = AppFeatures.sending === true
         const entry = findSendEntry(actionsMenu)
         const texts = menuEntryTexts(actionsMenu)
 
@@ -60,7 +60,7 @@ Item {
                     sheet.close()
             }
         } else if (entry) {
-            out.push("menu still shows 'Send images' when AppFeatures.cloudSync is false")
+            out.push("menu still shows 'Send images' when AppFeatures.sending is false")
         }
 
         return out

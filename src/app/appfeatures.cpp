@@ -36,4 +36,5 @@ AppFeatures::AppFeatures(const QString &profile, bool cloudConfigured, QObject *
     m_logging = features.logging;
     m_localExport = features.localExport;
     m_cloudSync = features.cloudSync && cloudConfigured;
+    m_sending = features.cloudSync && (cloudConfigured || m_services.ownTargets);
 }

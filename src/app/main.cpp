@@ -155,6 +155,7 @@ int main(int argc, char *argv[])
     };
     BrandServices services;
     services.cloudPacks = Brand::cloudPacks();
+    services.ownTargets = UploadDestination::hasOwnKeyTarget();
     services.backup = hasEndpoint("database");
     services.classList = hasEndpoint("objectsList");
     services.userSettings = hasEndpoint("userSettings");
@@ -165,7 +166,7 @@ int main(int argc, char *argv[])
 
     DataController dataController(sqlManager); // settings not ready now, will be ready after loadSettings()
     AiModelController controller(dataController, sqlManager);
-    controller.setSendingAllowed(appFeatures->cloudSync());
+    controller.setSendingAllowed(appFeatures->sending());
     PermissionsManager permissionsManager;
     SystemBarsInsets systemBarsInsets;
     DeviceOrientation deviceOrientation;

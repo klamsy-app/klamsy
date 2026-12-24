@@ -604,6 +604,14 @@ QStringList availableIds()
     return ids;
 }
 
+bool hasOwnKeyTarget()
+{
+    const QStringList ids = availableIds();
+    return std::any_of(ids.cbegin(), ids.cend(), [](const QString &id) {
+        return id != QLatin1String(noneId) && id != QLatin1String(gcpId);
+    });
+}
+
 bool isAllowedByBrand(const QString &id)
 {
     const QString targets = QString::fromLatin1(Brand::uploadTargets());

@@ -155,7 +155,7 @@ Controls.Menu {
             raw.push({ kind: "photoPack" })
             raw.push({ kind: "sep" })
         }
-        if (AppFeatures.cloudSync)
+        if (AppFeatures.sending)
             raw.push({ kind: "send" })
         raw.push({ kind: "classes" })
         raw.push({ kind: "settings" })
@@ -1212,7 +1212,7 @@ Controls.Menu {
     function openSendSheet() {
         // The results panel calls this directly. Menu entries are already hidden
         // when the app cannot send; this is the same gate for every other caller.
-        if (typeof AppFeatures === "undefined" || !AppFeatures || !AppFeatures.cloudSync)
+        if (typeof AppFeatures === "undefined" || !AppFeatures || !AppFeatures.sending)
             return
         const component = Qt.createComponent("SendSheet.qml")
         if (component.status !== Component.Ready) {

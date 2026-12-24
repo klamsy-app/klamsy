@@ -79,6 +79,15 @@ private slots:
         QCOMPARE(shown, limited() ? all.first(2) : all);
     }
 
+    // Roboflow and Hugging Face need no cloud config, only a brand that allows them
+    void ownKeyTargetsNeedNoCloud()
+    {
+        const QStringList ids = UploadDestination::availableIds();
+        QCOMPARE(ids.contains(QStringLiteral("roboflow-dataset")), !limited());
+        QCOMPARE(ids.contains(QStringLiteral("huggingface-dataset")), !limited());
+        QCOMPARE(UploadDestination::hasOwnKeyTarget(), !limited());
+    }
+
     void ownCloudStaysAvailable()
     {
         saveTarget(QStringLiteral("gcp"));

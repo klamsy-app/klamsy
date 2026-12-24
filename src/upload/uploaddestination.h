@@ -143,6 +143,8 @@ QStringList availableIds();
 // False for a target left out of the brand's BRAND_UPLOAD_TARGETS. The create functions return the
 // "none" destination for it, which builds no request.
 bool isAllowedByBrand(const QString &id);
+// Whether the brand leaves a target that runs on the person's own key, without our cloud
+bool hasOwnKeyTarget();
 std::unique_ptr<Interface> create(const QString &id);
 // annotationApiKey is sent only on the annotation request (empty: no key header there).
 std::unique_ptr<Interface> createHttp(const HttpSettings &settings, const QString &apiKey,

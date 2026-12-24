@@ -758,12 +758,12 @@ Item {
                 Layout.fillWidth: true
                 Layout.alignment: Qt.AlignHCenter
                 // Accurate for the build and the active pack: a cloud pack sends photos for
-                // recognition; without a way to send (AppFeatures.cloudSync) nothing else leaves.
+                // recognition; without a way to send (AppFeatures.sending) nothing else leaves.
                 text: {
                     const active = (typeof packManager !== "undefined" && packManager) ? packManager.active : null
                     if (active && active.cloud && active.cloud.host)
                         return qsTr("This pack recognises online · photos go to %1").arg(active.cloud.host)
-                    if (typeof AppFeatures !== "undefined" && AppFeatures && AppFeatures.cloudSync)
+                    if (typeof AppFeatures !== "undefined" && AppFeatures && AppFeatures.sending)
                         return qsTr("Works offline · nothing leaves this device until you send")
                     return qsTr("Works offline · your photos stay on this device")
                 }

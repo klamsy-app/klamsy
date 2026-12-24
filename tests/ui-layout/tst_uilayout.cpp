@@ -301,11 +301,17 @@ private slots:
         for (const char *services : {"all", "classes", "none"})
             add(QStringLiteral("registration-") + QLatin1String(services), "RegistrationScene",
                 portrait, 0, QStringLiteral("full"), true, QLatin1String(services));
-        // Without cloud config the Model packs tab shows no upload destination (nothing can send)
+        // The public build has no cloud config: own targets stay, our account does not
         add("settings-tab0-nocloud", "SettingsScene", portrait, 0, QStringLiteral("full"), false);
-        // Send images is a MenuItem that opens the sheet; AppFeatures.cloudSync false removes it
+        add("settings-tab2-nocloud", "SettingsScene", portrait, 2, QStringLiteral("full"), false);
+        // Only our cloud as a target and no cloud config: nothing can send
+        add("settings-tab0-nothing-to-send", "SettingsScene", portrait, 0, QStringLiteral("full"),
+            false, QStringLiteral("cloud-targets"));
+        // Send images is a MenuItem that opens the sheet; AppFeatures.sending false removes it
         add("send-menu-cloud", "SendMenuScene", portrait, 0, QStringLiteral("full"), true);
         add("send-menu-nocloud", "SendMenuScene", portrait, 0, QStringLiteral("full"), false);
+        add("send-menu-nothing-to-send", "SendMenuScene", portrait, 0, QStringLiteral("full"),
+            false, QStringLiteral("cloud-targets"));
         // Pack rows + radios fit 360 dp; 3+ rows, mode toggle, active pack checked
         add("send-sheet-small", "SendSheetScene", small, 0, QStringLiteral("full"), true);
         // Close and reopen: every pack row still present and the list still scrolls
@@ -581,6 +587,11 @@ private slots:
         brandServices.cloudPacks = brandServices.backup = brandServices.userSettings
             = brandServices.log = allServices;
         brandServices.classList = services != QLatin1String("none");
+        // A brand whose only upload target is our cloud
+        brandServices.ownTargets = services != QLatin1String("cloud-targets");
+        if (services == QLatin1String("cloud-targets"))
+            brandServices.cloudPacks = brandServices.backup = brandServices.userSettings
+                = brandServices.log = true;
         auto *features = new AppFeatures(resolvedProfile, cloud, &view, brandServices);
         context->setContextProperty("AppFeatures", features);
         context->setContextProperty(QStringLiteral("brandAppName"), QStringLiteral("Klamsy"));

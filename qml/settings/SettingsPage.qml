@@ -433,11 +433,11 @@ Dialog {
                     spacing: 6
 
                     // Where this pack's annotated photos are sent. Shown only where the app can
-                    // send (AppFeatures.cloudSync), the same rule as "Send images" in the menu.
+                    // send (AppFeatures.sending), the same rule as "Send images" in the menu.
                     ColumnLayout {
                         id: packUploadSettings
                         objectName: "packUploadSettings"
-                        visible: AppFeatures.cloudSync
+                        visible: AppFeatures.sending
                         Layout.fillWidth: true
                         spacing: 6
 

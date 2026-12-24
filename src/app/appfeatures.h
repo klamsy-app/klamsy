@@ -13,11 +13,13 @@ struct BrandServices
     bool classList = true;
     bool userSettings = true;
     bool log = true;
+    bool ownTargets = true; // an upload target that needs no cloud of ours
 };
 
 // Feature flags for the resolved brand profile. QML binds these and never compares
-// profile name strings. cloudSync is true only when the profile allows sync and a
-// cloud config is bundled.
+// profile name strings. cloudSync is our own cloud: true only when the profile allows it
+// and a cloud config is bundled. sending is any upload, and also holds without a cloud
+// config when the brand allows a target that runs on the person's own key.
 class AppFeatures : public QObject
 {
     Q_OBJECT
@@ -27,6 +29,7 @@ class AppFeatures : public QObject
     Q_PROPERTY(bool logging READ logging CONSTANT)
     Q_PROPERTY(bool localExport READ localExport CONSTANT)
     Q_PROPERTY(bool cloudSync READ cloudSync CONSTANT)
+    Q_PROPERTY(bool sending READ sending CONSTANT)
     Q_PROPERTY(bool cloudPackAdding READ cloudPackAdding CONSTANT)
     Q_PROPERTY(bool backupUpload READ backupUpload CONSTANT)
     Q_PROPERTY(bool classListSync READ classListSync CONSTANT)
@@ -54,6 +57,7 @@ public:
     bool logging() const { return m_logging; }
     bool localExport() const { return m_localExport; }
     bool cloudSync() const { return m_cloudSync; }
+    bool sending() const { return m_sending; }
     bool cloudPackAdding() const { return m_packAdding && m_services.cloudPacks; }
     bool backupUpload() const { return m_cloudSync && m_services.backup; }
     bool classListSync() const { return m_cloudSync && m_services.classList; }
@@ -67,6 +71,7 @@ private:
     bool m_logging = false;
     bool m_localExport = false;
     bool m_cloudSync = false;
+    bool m_sending = false;
     BrandServices m_services;
 };
 

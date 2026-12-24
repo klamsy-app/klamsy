@@ -140,6 +140,12 @@ private slots:
         QVERIFY(withCloud.cloudSync());
         AppFeatures noCloud(QStringLiteral("simple"), false);
         QVERIFY(!noCloud.cloudSync());
+        // Without a cloud config the person's own targets still work
+        QVERIFY(noCloud.sending());
+        BrandServices onlyOurs;
+        onlyOurs.ownTargets = false;
+        AppFeatures nothingToSendTo(QStringLiteral("simple"), false, nullptr, onlyOurs);
+        QVERIFY(!nothingToSendTo.sending());
     }
 
     void servicesFollowBrand()

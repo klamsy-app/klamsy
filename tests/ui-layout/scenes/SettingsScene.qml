@@ -76,8 +76,14 @@ Item {
             if (account.length === 0)
                 out.push("settingsAccountRow missing on User Info tab")
         }
+        if (tab === 2 && !AppFeatures.cloudSync) {
+            const account = []
+            findNamed(dlg, "settingsAccountRow", account)
+            if (account.some(row => row.visible))
+                out.push("settingsAccountRow shown without our cloud")
+        }
         // Original sends raw bytes — quality controls stay hidden until a resize size is chosen.
-        if (tab === 0 && AppFeatures.cloudSync) {
+        if (tab === 0 && AppFeatures.sending) {
             const qualitySliders = []
             findNamed(dlg, "imageQualitySlider", qualitySliders)
             if (qualitySliders.length === 0)
@@ -94,7 +100,7 @@ Item {
         return out
     }
 
-    // Without a way to send (no cloud config), no upload settings show on the Model packs tab.
+    // Without a way to send, no upload settings show on the Model packs tab.
     function assertUploadHidden(out) {
         const titles = []
         findNamed(dlg, "packDestinationTitle", titles)
@@ -150,7 +156,7 @@ Item {
         running: frame.tab === 0
         onTriggered: {
             const out = collectedProblems
-            if (!AppFeatures.cloudSync) {
+            if (!AppFeatures.sending) {
                 assertUploadHidden(out)
                 collectedProblems = out
                 frame.ready = true
