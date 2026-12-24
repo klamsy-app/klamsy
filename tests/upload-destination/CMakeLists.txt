@@ -34,6 +34,7 @@ add_executable(tst_uploaddestination
     "${APP_DIR}/src/upload/huggingfaceupload.h"
     "${APP_DIR}/src/cloud/cloudconfig.cpp"
     "${APP_DIR}/src/data/sqldatamanager.cpp"
+    "${APP_DIR}/src/data/projectstore.cpp"
     "${APP_DIR}/src/upload/aimodelcontroller.cpp"
     "${APP_DIR}/src/upload/uploadmanager.cpp"
     "${APP_DIR}/src/upload/aimodelcontroller.h"

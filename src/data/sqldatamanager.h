@@ -20,6 +20,10 @@ class SqlDataManager : public QObject
 {
     Q_OBJECT
 public:
+    // The project whose boxes are read and written. Unset: a photo's only annotation, and a
+    // new one joins the project of its model pack.
+    void setProject(std::optional<int> projectId) { m_project = projectId; }
+    std::optional<int> project() const { return m_project; }
     explicit SqlDataManager(QObject *parent = nullptr);
     // Open this SQLite path (e.g. ":memory:" for tests) instead of the brand database file.
     explicit SqlDataManager(const QString &databaseName, QObject *parent = nullptr);
@@ -110,8 +114,12 @@ public slots:
         bool onlyBundledPack = true);
 
 private:
+    std::optional<int> m_project;
+    QString projectCondition() const;
+    void joinProject(int annotationId);
     bool hasColumn(const QString &table, const QString &column);
     static bool annotationsHavePackId; // set by initialize(); the column is added there
+
     QSqlDatabase db;
     QSqlError error;
 };

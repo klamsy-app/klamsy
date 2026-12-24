@@ -2052,6 +2052,69 @@ private slots:
 
     // Skipped/failed annotation paths must write SendAnnotationStatus so selectUnsentSendBreakdown
     // does not keep the photo in "boxes not sent" forever.
+    void aPhotoHasItsOwnBoxesInEachProject()
+    {
+        QTemporaryDir dir;
+        const QString database = dir.filePath(QStringLiteral("projects.db"));
+        const QString hash = QStringLiteral("sharedphoto");
+        const auto box = [](int x) {
+            QDomDocument doc;
+            doc.setContent(QStringLiteral("<annotation><object><name>0</name><bndbox><xmin>%1</xmin>"
+                                          "</bndbox></object></annotation>").arg(x));
+            return doc;
+        };
+        const auto left = [](DataController &data, const QString &photo) {
+            return data.getXmlDocByHash(photo).elementsByTagName(QStringLiteral("xmin")).at(0)
+                .toElement().text().toInt();
+        };
+        int first = 0;
+        int second = 0;
+        {
+            SqlDataManager sql(database);
+            QVERIFY(sql.initialize());
+            DataController data(&sql);
+            QString error;
+            ProjectStore::Packs packs;
+            packs.title = [](const QString &id) { return id; };
+            packs.classNames = [](const QString &) { return QMap<int, QString>(); };
+            QVERIFY2(ProjectStore::migrate(sql.database(), packs, dir.path(), &error),
+                     qPrintable(error));
+            first = ProjectStore::createProject(sql.database(), QStringLiteral("one"), std::nullopt, &error)
+                        .value_or(0);
+            second = ProjectStore::createProject(sql.database(), QStringLiteral("two"), std::nullopt, &error)
+                         .value_or(0);
+            QVERIFY(first > 0 && second > 0);
+            FileRecord file;
+            file.fileName = QStringLiteral("shared.jpg");
+            file.fileHash = hash;
+            QVERIFY(sql.addFile(file) > 0);
+
+            sql.setProject(first);
+            QVERIFY(data.saveAnnotationToDatabase(box(10), QStringLiteral("shared.xml"), hash));
+            sql.setProject(second);
+            QVERIFY(data.getXmlDocByHash(hash).documentElement().isNull());
+            QVERIFY(data.saveAnnotationToDatabase(box(50), QStringLiteral("shared.xml"), hash));
+            sql.setProject(first);
+            QCOMPARE(left(data, hash), 10);
+            QVERIFY(data.saveAnnotationToDatabase(box(30), QStringLiteral("shared.xml"), hash));
+        }
+        SqlDataManager sql(database);
+        QVERIFY(sql.initialize());
+        DataController data(&sql);
+        sql.setProject(second);
+        QCOMPARE(left(data, hash), 50);
+        // Removing the boxes of one project, as Undo and Clear do, leaves the other's
+        QVERIFY(data.deleteAnnotationsByHash(hash));
+        QVERIFY(data.getXmlDocByHash(hash).documentElement().isNull());
+        sql.setProject(first);
+        QCOMPARE(left(data, hash), 30);
+
+        QSqlQuery query(sql.database());
+        QVERIFY(query.exec(QStringLiteral("SELECT COUNT(*) FROM Annotations WHERE ProjectID IS NULL")));
+        QVERIFY(query.next());
+        QCOMPARE(query.value(0).toInt(), 0);
+    }
+
     void annotationSkipAndFailureRecordStatus()
     {
         const QString org = QCoreApplication::organizationName();

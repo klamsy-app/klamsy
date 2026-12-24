@@ -1,4 +1,5 @@
 #include "sqldatamanager.h"
+#include <QSqlRecord>
 #include "qsqlquery.h"
 #include "version.h"
 #include <QDateTime>
@@ -475,7 +476,7 @@ std::pair<bool, int> SqlDataManager::isFilesContainsFile(const QString& fileHash
 
 bool SqlDataManager::annotationExistsByFileId(const int fileId) {
     QSqlQuery query(db);
-    query.prepare("SELECT COUNT(*) FROM Annotations WHERE fileId = ?");
+    query.prepare("SELECT COUNT(*) FROM Annotations WHERE fileId = ?" + projectCondition());
     query.addBindValue(fileId);
 
     if (!query.exec()) {
@@ -495,6 +496,32 @@ bool SqlDataManager::annotationExistsByFileId(const int fileId) {
 
 // Annotation methods
 
+QString SqlDataManager::projectCondition() const
+{
+    // A number of our own, safe in the statement
+    return m_project ? QStringLiteral(" AND ProjectID = %1").arg(*m_project) : QString();
+}
+
+// A new annotation belongs to the current project, else to the project of its model pack. With
+// neither, the next start gives it one.
+void SqlDataManager::joinProject(int annotationId)
+{
+    if (!db.record(QStringLiteral("Annotations")).contains(QStringLiteral("ProjectID")))
+        return;
+    QSqlQuery query(db);
+    query.prepare(QStringLiteral("UPDATE Annotations SET ProjectID = IFNULL(?, (SELECT ProjectID FROM Projects "
+                                 "WHERE OriginPackID = IFNULL(Annotations.PackID, ''))) WHERE AnnotationID = ?"));
+    query.addBindValue(m_project ? QVariant(*m_project) : QVariant());
+    query.addBindValue(annotationId);
+    if (!query.exec())
+        qWarning() << "Annotation left without a project:" << query.lastError().text();
+    query.prepare(QStringLiteral("INSERT OR IGNORE INTO ProjectPhotos (ProjectID, FileID) SELECT ProjectID, "
+                                 "FileID FROM Annotations WHERE AnnotationID = ? AND ProjectID IS NOT NULL"));
+    query.addBindValue(annotationId);
+    if (!query.exec())
+        qWarning() << "Photo not added to the project:" << query.lastError().text();
+}
+
 bool SqlDataManager::addAnnotation(const AnnotationRecord &annotationRecord)
 {
     QSqlQuery query(db);
@@ -513,6 +540,7 @@ bool SqlDataManager::addAnnotation(const AnnotationRecord &annotationRecord)
         qDebug() << "SQL Error:" << query.lastError().text();
         return false;
     }
+    joinProject(query.lastInsertId().toInt());
     return true;
 }
 
@@ -545,7 +573,7 @@ bool SqlDataManager::deleteAnnotation(const QString &annotationID)
 
 bool SqlDataManager::deleteAnnotationsByFileId(const QString &fileId) {
     QSqlQuery query(db);
-    query.prepare("DELETE FROM Annotations WHERE FileID = ?");
+    query.prepare("DELETE FROM Annotations WHERE FileID = ?" + projectCondition());
     query.addBindValue(fileId);
 
     if (!query.exec()) {
@@ -592,7 +620,8 @@ bool SqlDataManager::insertIntoAnnotationsHistory(const AnnotationsHistoryRecord
 
 AnnotationRecord SqlDataManager::getAnnotationByHash(const QString &hash) {
     QSqlQuery query(db);
-    query.prepare("SELECT * FROM Annotations WHERE FileID = (SELECT FileID FROM Files WHERE FileHash = ?)");
+    query.prepare("SELECT * FROM Annotations WHERE FileID = (SELECT FileID FROM Files WHERE FileHash = ?)"
+                  + projectCondition());
     query.addBindValue(hash);
 
     AnnotationRecord annotationRecord;
@@ -615,7 +644,7 @@ AnnotationRecord SqlDataManager::getAnnotationByHash(const QString &hash) {
 
 bool SqlDataManager::updateAnnotationByFileId(const AnnotationRecord &annotationRecord) {
     QSqlQuery query(db);
-    query.prepare("UPDATE Annotations SET AnnotationName = ?, AnnotationXML = ?, UpdateDate = ? WHERE fileId = ? and UserID = ?");
+    query.prepare("UPDATE Annotations SET AnnotationName = ?, AnnotationXML = ?, UpdateDate = ? WHERE fileId = ? and UserID = ?" + projectCondition());
     query.addBindValue(annotationRecord.annotationName);
     query.addBindValue(annotationRecord.annotationXML);
     query.addBindValue(annotationRecord.updateDate.toString(Qt::ISODate));
@@ -631,8 +660,9 @@ bool SqlDataManager::updateAnnotationByFileId(const AnnotationRecord &annotation
 std::optional<QString> SqlDataManager::annotationPackId(int fileId, const QString &bundledPackId)
 {
     QSqlQuery query(db);
-    query.prepare(annotationsHavePackId ? "SELECT PackID FROM Annotations WHERE FileID = ?"
-                                          : "SELECT NULL FROM Annotations WHERE FileID = ?");
+    query.prepare((annotationsHavePackId ? QStringLiteral("SELECT PackID FROM Annotations WHERE FileID = ?")
+                                         : QStringLiteral("SELECT NULL FROM Annotations WHERE FileID = ?"))
+                  + projectCondition());
     query.addBindValue(fileId);
     if (!query.exec() || !query.next())
         return std::nullopt;
@@ -658,7 +688,7 @@ QByteArray SqlDataManager::getPredictionsByFileId(int fileId)
     QByteArray annotationXMLByteArray;
 
     QSqlQuery query(db);
-    query.prepare("SELECT AnnotationXML FROM Annotations WHERE FileID = ?"); // Adjust the WHERE clause to search by the hash or fileID
+    query.prepare("SELECT AnnotationXML FROM Annotations WHERE FileID = ?" + projectCondition());
     query.addBindValue(fileId); // Or the FileID corresponding to this hash
 
     if (!query.exec()) {
