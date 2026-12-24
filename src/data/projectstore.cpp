@@ -735,7 +735,7 @@ bool setExtraModel(QSqlDatabase db, int projectId, const QString &packId, bool u
 }
 
 std::optional<int> createProject(QSqlDatabase db, const QString &name, std::optional<int> classesFrom,
-                                 QString *error)
+                                 QString *error, const QStringList &classNames)
 {
     QString ignored;
     if (!error)
@@ -765,12 +765,40 @@ std::optional<int> createProject(QSqlDatabase db, const QString &name, std::opti
                                          "WHERE ProjectID = ?"),
                       {projectId, projectId}, error);
     }
+    for (const QString &typed : classNames) {
+        if (!done)
+            break;
+        if (ClassName::tidied(typed).isEmpty())
+            continue;
+        error->clear();
+        if (findClass(db, projectId, typed, error))
+            continue;
+        const auto next = error->isEmpty() ? freeNumber(db, projectId, error) : std::nullopt;
+        done = next
+               && run(db, QStringLiteral("INSERT INTO Classes (ProjectID, ClassID, Name) VALUES (?, ?, ?)"),
+                      {projectId, *next, ClassName::tidied(typed)}, error)
+               && run(db, QStringLiteral("UPDATE Projects SET NextClassID = ? WHERE ProjectID = ?"),
+                      {*next + 1, projectId}, error);
+    }
     if (done && db.commit())
         return projectId;
     if (done)
         *error = db.lastError().text();
     db.rollback();
     return std::nullopt;
+}
+
+QList<Project> projects(QSqlDatabase db)
+{
+    QList<Project> out;
+    QSqlQuery query(db);
+    if (!query.exec(QStringLiteral("SELECT ProjectID, Name, OriginPackID FROM Projects ORDER BY ProjectID")))
+        return out;
+    while (query.next()) {
+        out.append({query.value(0).toInt(), query.value(1).toString(),
+                    query.value(2).isNull() ? QString() : query.value(2).toString()});
+    }
+    return out;
 }
 
 QList<Class> classes(QSqlDatabase db, int projectId)

@@ -107,6 +107,27 @@ private slots:
                  QStringList({"0|1", "17|1", "40|0"}));
     }
 
+    void aNewProjectTakesTheTypedClasses()
+    {
+        QVERIFY2(migrate(), qPrintable(error));
+        const int before = ProjectStore::projects(db).size();
+        const auto made = ProjectStore::createProject(db, "Склад", std::nullopt, &error,
+                                                      {"  Палета ", "", "каска", "палета"});
+        QVERIFY2(made, qPrintable(error));
+        const auto classes = ProjectStore::classes(db, *made);
+        QCOMPARE(classes.size(), 2);
+        QCOMPARE(classes.at(0).name, QStringLiteral("Палета"));
+        QCOMPARE(classes.at(1).name, QStringLiteral("каска"));
+        QVERIFY(!classes.at(0).verified);
+        QCOMPARE(ProjectStore::classNamed(db, *made, "жилет", &error), std::optional<int>(classes.at(1).id + 1));
+
+        const auto all = ProjectStore::projects(db);
+        QCOMPARE(all.size(), before + 1);
+        QCOMPARE(all.last().name, QStringLiteral("Склад"));
+        QVERIFY(all.last().originPackId.isNull());
+        QVERIFY(ProjectStore::modelClassesOfPack(db, QString()).isEmpty());
+    }
+
     void photoWithoutBoxesAndUnreadableXmlStillBelongToAProject()
     {
         add(1, {}, QVariant());

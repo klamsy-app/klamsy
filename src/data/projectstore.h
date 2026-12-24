@@ -93,9 +93,19 @@ QList<int> numbersOnlyOfModel(QSqlDatabase db, const QString &packId);
 QMap<int, QString> shownNames(const QMap<int, QString> &packNames, const QList<Class> &projectClasses,
                               const QList<int> &modelOnly);
 
-// A new project without models, its classes copied from another project when one is given
+// A new project without models. Its classes are those copied from another project, then the
+// typed ones; an empty line or a name it already has adds none. All or nothing.
 std::optional<int> createProject(QSqlDatabase db, const QString &name, std::optional<int> classesFrom,
-                                 QString *error);
+                                 QString *error, const QStringList &classNames = {});
+
+struct Project {
+    int id = 0;
+    QString name;
+    QString originPackId; // null for a project a person made
+};
+
+// Every project, the oldest first
+QList<Project> projects(QSqlDatabase db);
 
 // The classes of a project that have not been deleted, by number
 QList<Class> classes(QSqlDatabase db, int projectId);
