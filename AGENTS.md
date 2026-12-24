@@ -38,6 +38,7 @@ On Windows run that script from Git Bash or WSL (there is no `test-all.ps1`).
 | Suite | Build dir | Binary |
 |---|---|---|
 | annotation-export | build-test-annotation-export | tst_annotationexport |
+| project-store | build-test-project-store | tst_projectstore |
 | upload-destination | build-test-upload-destination | tst_uploaddestination |
 | cloud-wizard | build-test-cloud-wizard | tst_cloudwizard |
 | pack-library | build-test-pack-library | tst_packlibrary |

@@ -21,6 +21,7 @@ QByteArray boxes(const QList<int> &classNumbers)
 ProjectStore::Packs packs()
 {
     return {bundled,
+            QStringLiteral("Klamsy"),
             [](const QString &id) { return id == bundled ? QStringLiteral("Everyday objects") : QString(); },
             [](const QString &id) {
                 if (id == bundled)
@@ -114,17 +115,58 @@ private slots:
         QCOMPARE(value("SELECT COUNT(*) FROM Annotations WHERE ProjectID IS NULL").toInt(), 0);
     }
 
-    void annotationsOfAMissingBuiltInPackWait()
+    void withoutABuiltInPackUnmarkedBoxesGetTheirOwnProject()
     {
         add(1, {17}, QVariant());
-        add(2, {0}, QStringLiteral("ore"));
+        add(2, {4}, QVariant());
         ProjectStore::Packs without = packs();
         without.bundledId.clear();
         QVERIFY2(ProjectStore::migrate(db, without, dir->filePath("backup"), &error), qPrintable(error));
-        QCOMPARE(rows("SELECT OriginPackID FROM Projects"), QStringList({"ore"}));
-        QCOMPARE(value("SELECT AnnotationID FROM Annotations WHERE ProjectID IS NULL").toInt(), 1);
+        QCOMPARE(rows("SELECT Name, OriginPackID FROM Projects"), QStringList({"Klamsy|"}));
+        QCOMPARE(value("SELECT COUNT(*) FROM ProjectModels").toInt(), 0);
+        QCOMPARE(value("SELECT COUNT(*) FROM Annotations WHERE ProjectID = 1").toInt(), 2);
+
+        // The build gains the built-in pack: the same project is its project
         QVERIFY2(migrate(), qPrintable(error));
-        QCOMPARE(value("SELECT COUNT(*) FROM Annotations WHERE ProjectID IS NULL").toInt(), 0);
+        QCOMPARE(rows("SELECT ProjectID, Name, OriginPackID FROM Projects"),
+                 QStringList({"1|Everyday objects|coco"}));
+        QCOMPARE(rows("SELECT ClassID, Name FROM Classes ORDER BY ClassID"),
+                 QStringList({"0|person", "4|#4", "17|cat"}));
+        QCOMPARE(value("SELECT PackID FROM ProjectModels").toString(), bundled);
+    }
+
+    void namesThePackGainsLaterReachTheProject()
+    {
+        add(1, {5, 7}, QStringLiteral("later"));
+        QVERIFY2(migrate(), qPrintable(error));
+        exec("UPDATE Classes SET Name = 'mine' WHERE ClassID = 7");
+        ProjectStore::Packs grown = packs();
+        grown.classNames = [](const QString &) {
+            return QMap<int, QString>{{5, QStringLiteral("stone")}, {7, QStringLiteral("sand")},
+                                      {12, QStringLiteral("clay")}, {13, QString()}};
+        };
+        QVERIFY2(ProjectStore::migrate(db, grown, dir->filePath("backup"), &error), qPrintable(error));
+        // A name a person gave is kept, and an empty one adds nothing
+        QCOMPARE(rows("SELECT ClassID, Name, Verified FROM Classes ORDER BY ClassID"),
+                 QStringList({"5|stone|1", "7|mine|0", "12|clay|1"}));
+        QCOMPARE(value("SELECT NextClassID FROM Projects").toInt(), 13);
+    }
+
+    void annotationWithoutAFileAddsNoPhoto()
+    {
+        add(-1, {17}, QVariant());
+        QVERIFY2(migrate(), qPrintable(error));
+        QCOMPARE(value("SELECT COUNT(*) FROM ProjectPhotos").toInt(), 0);
+        QCOMPARE(value("SELECT ProjectID FROM Annotations").toInt(), 1);
+    }
+
+    void repeatedFailuresKeepOneBackup()
+    {
+        add(1, {17}, QVariant());
+        exec("CREATE TRIGGER stop BEFORE UPDATE ON Annotations BEGIN SELECT RAISE(ABORT, 'stopped'); END");
+        QVERIFY(!migrate());
+        QVERIFY(!migrate());
+        QCOMPARE(backups().size(), 1);
     }
 
     void secondStartChangesNothing()

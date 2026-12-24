@@ -205,6 +205,7 @@ int main(int argc, char *argv[])
     {
         const ProjectStore::Packs projectPacks{
             packManager.bundledId(),
+            QString::fromUtf8(Brand::appName()),
             [&](const QString &id) { return packManager.packInfo(id).value(QStringLiteral("name")).toString(); },
             [&](const QString &id) {
                 QMap<int, QString> names;
