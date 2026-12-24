@@ -2130,7 +2130,23 @@ private slots:
         QVERIFY(without.exec(QStringLiteral("SELECT COUNT(*) FROM Annotations WHERE ProjectID IS NULL")));
         QVERIFY(without.next());
         QCOMPARE(without.value(0).toInt(), 0);
+        // With its boxes deleted and no project chosen, the photo keeps its history
+        sql.setProject(std::nullopt);
+        QVERIFY(data.deleteAnnotationsByHash(hash));
+        SendHistoryRecord again;
+        again.fileID = 1;
+        again.fileHash = hash;
+        QSqlQuery count(sql.database());
+        const QString rowsOfPhoto = QStringLiteral("SELECT COUNT(*) FROM SendHistory WHERE FileHash = 'sharedphoto'");
+        QVERIFY(count.exec(rowsOfPhoto) && count.next());
+        const int before = count.value(0).toInt();
+        QVERIFY(sql.insertSendHistoryIfAbsent(again));
+        QVERIFY(count.exec(rowsOfPhoto) && count.next());
+        QCOMPARE(count.value(0).toInt(), before);
+        sql.setProject(first);
+        QVERIFY(data.saveAnnotationToDatabase(box(30), QStringLiteral("shared.xml"), hash));
         sql.setProject(second);
+        QVERIFY(data.saveAnnotationToDatabase(box(50), QStringLiteral("shared.xml"), hash));
 
         // Removing the boxes of one project, as Undo and Clear do, leaves the other's
         QVERIFY(data.deleteAnnotationsByHash(hash));

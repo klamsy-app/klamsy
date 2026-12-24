@@ -521,6 +521,13 @@ std::optional<int> SqlDataManager::sendProject(const QString &fileHash)
         query.addBindValue(fileHash);
         if (query.exec() && query.next())
             project = query.value(0).toInt();
+        // Its boxes may all be deleted: what was sent of it is still that project's
+        if (project == 0) {
+            query.prepare(QStringLiteral("SELECT MIN(ProjectID) FROM SendHistory WHERE FileHash = ? AND ProjectID <> 0"));
+            query.addBindValue(fileHash);
+            if (query.exec() && query.next())
+                project = query.value(0).toInt();
+        }
     }
     if (project != 0) {
         query.prepare(QStringLiteral("UPDATE OR IGNORE SendHistory SET ProjectID = ? "
