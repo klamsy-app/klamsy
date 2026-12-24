@@ -438,6 +438,21 @@ private slots:
         QCOMPARE(value("SELECT COUNT(*) FROM Classes").toInt(), 2);
     }
 
+    void aClassTheModelRenamesKeepsItsOldBoxesName()
+    {
+        add(1, {17}, QVariant());
+        QVERIFY2(ProjectStore::openProjectOfPack(prepared(), packs(), bundled, &error), qPrintable(error));
+        ProjectStore::Packs renamed = packs();
+        renamed.classNames = [](const QString &) { return QMap<int, QString>{{0, "person"}, {17, "tiger"}}; };
+        const auto project = ProjectStore::openProjectOfPack(db, renamed, bundled, &error);
+        QVERIFY2(project, qPrintable(error));
+        QCOMPARE(modelClass(renamed, *project, 17), 18);
+        const auto names = ProjectStore::shownNames(renamed.classNames(bundled),
+                                                    ProjectStore::classesOfPack(db, bundled),
+                                                    ProjectStore::numbersOnlyOfModel(db, bundled));
+        QCOMPARE(names, (QMap<int, QString>{{0, "person"}, {17, "cat"}, {18, "tiger"}}));
+    }
+
     void namesFromTheServerMoveNoClass()
     {
         QVERIFY2(ProjectStore::openProjectOfPack(prepared(), packs(), bundled, &error), qPrintable(error));

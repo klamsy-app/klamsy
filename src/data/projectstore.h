@@ -40,7 +40,7 @@ struct Class {
     bool verified = false; // named by a model pack, not added by a person
     bool deleted = false;
     bool linked = false;    // a model has a class that stands for this one
-    bool relocated = false; // no model knows this class by the number it has here
+    bool relocated = false; // the model means another class by this number, or knows this one by another
     QString addedByPack;    // the pack that brought it into a list already made; empty otherwise
 };
 

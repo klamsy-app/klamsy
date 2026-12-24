@@ -461,13 +461,14 @@ bool refreshClasses(const QSqlDatabase &db, const Packs &packs, QString *error)
     return true;
 }
 
-// Columns after Deleted: whether a model class stands for the class, and whether none does by
-// its own number
+// Columns after Deleted: whether a model class stands for the class, and whether the model's
+// class of the same number is another one
 const QString linkColumns = QStringLiteral(
     "EXISTS (SELECT 1 FROM ModelClassMap m WHERE m.ProjectID = c.ProjectID AND m.ClassID = c.ClassID), "
-    "EXISTS (SELECT 1 FROM ModelClassMap m WHERE m.ProjectID = c.ProjectID AND m.ClassID = c.ClassID "
-    "AND m.ModelClass <> c.ClassID) AND NOT EXISTS (SELECT 1 FROM ModelClassMap m WHERE "
-    "m.ProjectID = c.ProjectID AND m.ClassID = c.ClassID AND m.ModelClass = c.ClassID), "
+    "EXISTS (SELECT 1 FROM ModelClassMap m WHERE m.ProjectID = c.ProjectID "
+    "AND (m.ClassID = c.ClassID) <> (m.ModelClass = c.ClassID)) "
+    "AND NOT EXISTS (SELECT 1 FROM ModelClassMap m WHERE m.ProjectID = c.ProjectID "
+    "AND m.ClassID = c.ClassID AND m.ModelClass = c.ClassID), "
     "AddedByPack");
 
 Class classOfRow(const QSqlQuery &query)
