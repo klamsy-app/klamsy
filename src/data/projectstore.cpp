@@ -81,6 +81,7 @@ bool createTables(const QSqlDatabase &db, QString *error)
                        "CreatedAt DATETIME)"),
         QStringLiteral("CREATE TABLE IF NOT EXISTS Classes (ProjectID INTEGER NOT NULL, ClassID INTEGER NOT NULL, "
                        "Name TEXT NOT NULL, Hidden INTEGER NOT NULL DEFAULT 0, Verified INTEGER NOT NULL DEFAULT 0, "
+                       "Deleted INTEGER NOT NULL DEFAULT 0, "
                        "PRIMARY KEY (ProjectID, ClassID))"),
         QStringLiteral("CREATE TABLE IF NOT EXISTS ProjectModels (ProjectID INTEGER NOT NULL, PackID TEXT NOT NULL, "
                        "Enabled INTEGER NOT NULL DEFAULT 1, Position INTEGER NOT NULL DEFAULT 0, "
@@ -138,6 +139,105 @@ bool addPackClasses(const QSqlDatabase &db, const Packs &packs, int projectId, c
             || !run(db, QStringLiteral("UPDATE Classes SET Name = ?, Verified = 1 "
                                        "WHERE ProjectID = ? AND ClassID = ? AND Verified = 0 AND Name = ?"),
                     {it.value(), projectId, it.key(), QStringLiteral("#%1").arg(it.key())}, error))
+            return false;
+    }
+    return true;
+}
+
+QString tidied(const QString &name)
+{
+    return name.normalized(QString::NormalizationForm_C).simplified();
+}
+
+struct NamedClass {
+    int id;
+    bool deleted;
+};
+
+// A class of the project with this name, preferring one that has not been deleted
+std::optional<NamedClass> findClass(const QSqlDatabase &db, int projectId, const QString &name, QString *error)
+{
+    // Compared here: SQLite folds the case of ASCII letters only
+    QSqlQuery query(db);
+    query.prepare(QStringLiteral("SELECT ClassID, Name, Deleted FROM Classes WHERE ProjectID = ? "
+                                 "ORDER BY Deleted, ClassID"));
+    query.addBindValue(projectId);
+    if (!run(query, error))
+        return std::nullopt;
+    while (query.next()) {
+        if (sameName(query.value(1).toString(), name))
+            return NamedClass{query.value(0).toInt(), query.value(2).toBool()};
+    }
+    return std::nullopt;
+}
+
+bool hasClass(const QSqlDatabase &db, int projectId, int classId, QString *error)
+{
+    const auto found = firstValue(db, QStringLiteral("SELECT ClassID FROM Classes WHERE ProjectID = ? "
+                                                     "AND ClassID = ? AND Deleted = 0"),
+                                  {projectId, classId}, error);
+    if (found && !found->isValid())
+        *error = QStringLiteral("the project has no class %1").arg(classId);
+    return found && found->isValid();
+}
+
+struct StoredAnnotation {
+    int annotationId;
+    int fileId;
+    QByteArray xml;
+};
+
+std::optional<QList<StoredAnnotation>> annotationsOf(const QSqlDatabase &db, int projectId, QString *error)
+{
+    QSqlQuery query(db);
+    query.prepare(QStringLiteral("SELECT AnnotationID, FileID, AnnotationXML FROM Annotations WHERE ProjectID = ?"));
+    query.addBindValue(projectId);
+    if (!run(query, error))
+        return std::nullopt;
+    QList<StoredAnnotation> out;
+    while (query.next())
+        out.append({query.value(0).toInt(), query.value(1).toInt(), query.value(2).toByteArray()});
+    return out;
+}
+
+QList<QDomElement> boxesWithClass(const QDomDocument &document, int classId)
+{
+    QList<QDomElement> boxes;
+    const QDomNodeList objects = document.elementsByTagName(QStringLiteral("object"));
+    for (int i = 0; i < objects.size(); ++i) {
+        const QDomElement object = objects.at(i).toElement();
+        bool ok = false;
+        if (object.firstChildElement(QStringLiteral("name")).text().toInt(&ok) == classId && ok)
+            boxes.append(object);
+    }
+    return boxes;
+}
+
+bool moveOrRemoveBoxes(const QSqlDatabase &db, int projectId, int classId, std::optional<int> moveTo,
+                       QString *error)
+{
+    const auto annotations = annotationsOf(db, projectId, error);
+    if (!annotations)
+        return false;
+    for (const StoredAnnotation &annotation : *annotations) {
+        QDomDocument document;
+        if (!document.setContent(annotation.xml))
+            continue;
+        const QList<QDomElement> boxes = boxesWithClass(document, classId);
+        if (boxes.isEmpty())
+            continue;
+        for (QDomElement box : boxes) {
+            if (!moveTo) {
+                box.parentNode().removeChild(box);
+                continue;
+            }
+            QDomElement name = box.firstChildElement(QStringLiteral("name"));
+            name.firstChild().setNodeValue(QString::number(*moveTo));
+        }
+        if (!run(db, QStringLiteral("UPDATE Annotations SET AnnotationXML = ?, UpdateDate = ? "
+                                    "WHERE AnnotationID = ?"),
+                 {document.toString(), QDateTime::currentDateTime().toString(Qt::ISODate),
+                  annotation.annotationId}, error))
             return false;
     }
     return true;
@@ -286,6 +386,177 @@ bool migrate(QSqlDatabase db, const Packs &packs, const QString &backupDir, QStr
     const bool done = createTables(db, error) && adoptBuiltInPack(db, packs, error)
                       && assignAnnotations(db, packs, error) && refreshClasses(db, packs, error)
                       && run(db, QStringLiteral("PRAGMA user_version = %1").arg(schemaVersion), {}, error);
+    if (done && db.commit())
+        return true;
+    if (done)
+        *error = db.lastError().text();
+    db.rollback();
+    return false;
+}
+
+bool sameName(const QString &first, const QString &second)
+{
+    return tidied(first).toCaseFolded() == tidied(second).toCaseFolded();
+}
+
+std::optional<int> createProject(QSqlDatabase db, const QString &name, std::optional<int> classesFrom,
+                                 QString *error)
+{
+    QString ignored;
+    if (!error)
+        error = &ignored;
+    if (tidied(name).isEmpty()) {
+        *error = QStringLiteral("a project needs a name");
+        return std::nullopt;
+    }
+    if (!db.transaction()) {
+        *error = db.lastError().text();
+        return std::nullopt;
+    }
+    QSqlQuery insert(db);
+    insert.prepare(QStringLiteral("INSERT INTO Projects (Name, CreatedAt) VALUES (?, ?)"));
+    insert.addBindValue(tidied(name));
+    insert.addBindValue(QDateTime::currentDateTime().toString(Qt::ISODate));
+    bool done = run(insert, error);
+    const int projectId = done ? insert.lastInsertId().toInt() : 0;
+    insert.finish();
+    if (done && classesFrom) {
+        done = run(db, QStringLiteral("INSERT INTO Classes (ProjectID, ClassID, Name, Hidden, Verified) "
+                                      "SELECT ?, ClassID, Name, Hidden, Verified FROM Classes "
+                                      "WHERE ProjectID = ? AND Deleted = 0"),
+                   {projectId, *classesFrom}, error)
+               && run(db, QStringLiteral("UPDATE Projects SET NextClassID = "
+                                         "(SELECT IFNULL(MAX(ClassID) + 1, 0) FROM Classes WHERE ProjectID = ?) "
+                                         "WHERE ProjectID = ?"),
+                      {projectId, projectId}, error);
+    }
+    if (done && db.commit())
+        return projectId;
+    if (done)
+        *error = db.lastError().text();
+    db.rollback();
+    return std::nullopt;
+}
+
+QList<Class> classes(QSqlDatabase db, int projectId)
+{
+    QList<Class> out;
+    QSqlQuery query(db);
+    query.prepare(QStringLiteral("SELECT ClassID, Name, Hidden, Verified FROM Classes "
+                                 "WHERE ProjectID = ? AND Deleted = 0 ORDER BY ClassID"));
+    query.addBindValue(projectId);
+    if (!query.exec())
+        return out;
+    while (query.next())
+        out.append({query.value(0).toInt(), query.value(1).toString(), query.value(2).toBool(),
+                    query.value(3).toBool()});
+    return out;
+}
+
+std::optional<int> classNamed(QSqlDatabase db, int projectId, const QString &name, QString *error)
+{
+    QString ignored;
+    if (!error)
+        error = &ignored;
+    error->clear();
+    if (tidied(name).isEmpty()) {
+        *error = QStringLiteral("a class needs a name");
+        return std::nullopt;
+    }
+    const auto found = findClass(db, projectId, name, error);
+    if (found) {
+        if (found->deleted
+            && !run(db, QStringLiteral("UPDATE Classes SET Deleted = 0 WHERE ProjectID = ? AND ClassID = ?"),
+                    {projectId, found->id}, error))
+            return std::nullopt;
+        return found->id;
+    }
+    if (!error->isEmpty())
+        return std::nullopt;
+
+    if (!db.transaction()) {
+        *error = db.lastError().text();
+        return std::nullopt;
+    }
+    const auto next = firstValue(db, QStringLiteral("SELECT NextClassID FROM Projects WHERE ProjectID = ?"),
+                                 {projectId}, error);
+    if (next && !next->isValid())
+        *error = QStringLiteral("there is no project %1").arg(projectId);
+    const bool done = next && next->isValid()
+                      && run(db, QStringLiteral("INSERT INTO Classes (ProjectID, ClassID, Name) VALUES (?, ?, ?)"),
+                             {projectId, next->toInt(), tidied(name)}, error)
+                      && run(db, QStringLiteral("UPDATE Projects SET NextClassID = ? WHERE ProjectID = ?"),
+                             {next->toInt() + 1, projectId}, error);
+    if (done && db.commit())
+        return next->toInt();
+    if (done)
+        *error = db.lastError().text();
+    db.rollback();
+    return std::nullopt;
+}
+
+bool renameClass(QSqlDatabase db, int projectId, int classId, const QString &name, QString *error)
+{
+    QString ignored;
+    if (!error)
+        error = &ignored;
+    error->clear();
+    if (tidied(name).isEmpty()) {
+        *error = QStringLiteral("a class needs a name");
+        return false;
+    }
+    if (!hasClass(db, projectId, classId, error))
+        return false;
+    const auto other = findClass(db, projectId, name, error);
+    if (other && !other->deleted && other->id != classId) {
+        *error = QStringLiteral("another class has this name");
+        return false;
+    }
+    return error->isEmpty()
+           && run(db, QStringLiteral("UPDATE Classes SET Name = ? WHERE ProjectID = ? AND ClassID = ?"),
+                  {tidied(name), projectId, classId}, error);
+}
+
+BoxCount boxesOfClass(QSqlDatabase db, int projectId, int classId)
+{
+    BoxCount count;
+    QString ignored;
+    const auto annotations = annotationsOf(db, projectId, &ignored);
+    if (!annotations)
+        return count;
+    QSet<int> photos;
+    for (const StoredAnnotation &annotation : *annotations) {
+        QDomDocument document;
+        if (!document.setContent(annotation.xml))
+            continue;
+        const int boxes = int(boxesWithClass(document, classId).size());
+        if (boxes == 0)
+            continue;
+        count.boxes += boxes;
+        photos.insert(annotation.fileId);
+    }
+    count.photos = int(photos.size());
+    return count;
+}
+
+bool deleteClass(QSqlDatabase db, int projectId, int classId, std::optional<int> moveTo, QString *error)
+{
+    QString ignored;
+    if (!error)
+        error = &ignored;
+    if (moveTo && *moveTo == classId) {
+        *error = QStringLiteral("boxes cannot move to the class being deleted");
+        return false;
+    }
+    if (!hasClass(db, projectId, classId, error) || (moveTo && !hasClass(db, projectId, *moveTo, error)))
+        return false;
+    if (!db.transaction()) {
+        *error = db.lastError().text();
+        return false;
+    }
+    const bool done = moveOrRemoveBoxes(db, projectId, classId, moveTo, error)
+                      && run(db, QStringLiteral("UPDATE Classes SET Deleted = 1 WHERE ProjectID = ? AND ClassID = ?"),
+                             {projectId, classId}, error);
     if (done && db.commit())
         return true;
     if (done)

@@ -45,7 +45,7 @@ private slots:
         db.setDatabaseName(dir->filePath(QStringLiteral("app.db")));
         QVERIFY(db.open());
         exec("CREATE TABLE Annotations (AnnotationID INTEGER PRIMARY KEY AUTOINCREMENT, UserID INTEGER, "
-             "FileID INTEGER, AnnotationXML TEXT, PackID TEXT)");
+             "FileID INTEGER, AnnotationXML TEXT, PackID TEXT, UpdateDate DATETIME)");
         exec("PRAGMA journal_mode = DELETE");
     }
 
@@ -245,7 +245,100 @@ private slots:
         QVERIFY(backups().isEmpty());
     }
 
+    void aNewProjectStartsEmptyOrTakesClassesFromAnother()
+    {
+        add(1, {17}, QVariant());
+        QVERIFY2(migrate(), qPrintable(error));
+        const auto empty = ProjectStore::createProject(db, "  Склад ", std::nullopt, &error);
+        QVERIFY2(empty, qPrintable(error));
+        QVERIFY(ProjectStore::classes(db, *empty).isEmpty());
+        QCOMPARE(value("SELECT Name FROM Projects WHERE ProjectID = 2").toString(), QStringLiteral("Склад"));
+
+        const auto copy = ProjectStore::createProject(db, "Copy", 1, &error);
+        QVERIFY2(copy, qPrintable(error));
+        QCOMPARE(ProjectStore::classes(db, *copy).size(), 2);
+        QCOMPARE(ProjectStore::classNamed(db, *copy, "dog", &error), std::optional<int>(18));
+        QVERIFY(!ProjectStore::createProject(db, "  ", std::nullopt, &error));
+    }
+
+    void namesDifferingInCaseOrSpacingAreOneClass()
+    {
+        const int project = emptyProject();
+        QCOMPARE(ProjectStore::classNamed(db, project, "Каска", &error), std::optional<int>(0));
+        QCOMPARE(ProjectStore::classNamed(db, project, "  каска ", &error), std::optional<int>(0));
+        QCOMPARE(ProjectStore::classNamed(db, project, "Hard  hat", &error), std::optional<int>(1));
+        QCOMPARE(ProjectStore::classNamed(db, project, "hard hat", &error), std::optional<int>(1));
+        // A letter written as one code point or as two is the same letter
+        QCOMPARE(ProjectStore::classNamed(db, project, QStringLiteral("\u0439од"), &error), std::optional<int>(2));
+        QCOMPARE(ProjectStore::classNamed(db, project, QStringLiteral("\u0438\u0306од"), &error),
+                 std::optional<int>(2));
+        QVERIFY(!ProjectStore::classNamed(db, project, "   ", &error));
+        QVERIFY(!ProjectStore::classNamed(db, 999, "x", &error));
+        const auto classes = ProjectStore::classes(db, project);
+        QCOMPARE(classes.size(), 3);
+        QCOMPARE(classes.first().name, QStringLiteral("Каска"));
+        QVERIFY(!classes.first().verified);
+    }
+
+    void renamingKeepsTheNumberAndRefusesATakenName()
+    {
+        const int project = emptyProject();
+        ProjectStore::classNamed(db, project, "cup", &error);
+        ProjectStore::classNamed(db, project, "grass", &error);
+        QVERIFY2(ProjectStore::renameClass(db, project, 0, "Cup", &error), qPrintable(error));
+        QVERIFY(!ProjectStore::renameClass(db, project, 0, " GRASS", &error));
+        QVERIFY(!ProjectStore::renameClass(db, project, 7, "x", &error));
+        QCOMPARE(ProjectStore::classes(db, project).first().name, QStringLiteral("Cup"));
+    }
+
+    void deletingAClassMovesItsBoxes()
+    {
+        add(1, {0, 17, 17}, QVariant());
+        add(2, {0}, QVariant());
+        QVERIFY2(migrate(), qPrintable(error));
+        const auto count = ProjectStore::boxesOfClass(db, 1, 17);
+        QCOMPARE(count.boxes, 2);
+        QCOMPARE(count.photos, 1);
+        QVERIFY2(ProjectStore::deleteClass(db, 1, 17, 0, &error), qPrintable(error));
+        QCOMPARE(ProjectStore::boxesOfClass(db, 1, 0).boxes, 4);
+        QCOMPARE(ProjectStore::boxesOfClass(db, 1, 17).boxes, 0);
+        QCOMPARE(rows("SELECT AnnotationID FROM Annotations WHERE UpdateDate IS NOT NULL"), QStringList({"1"}));
+    }
+
+    void aDeletedClassStaysDeletedUntilItIsNamedAgain()
+    {
+        add(1, {0, 17}, QVariant());
+        QVERIFY2(migrate(), qPrintable(error));
+        QVERIFY2(ProjectStore::deleteClass(db, 1, 17, std::nullopt, &error), qPrintable(error));
+        QCOMPARE(ProjectStore::boxesOfClass(db, 1, 17).boxes, 0);
+        QCOMPARE(ProjectStore::boxesOfClass(db, 1, 0).boxes, 1);
+        // The pack still names it, and a later start does not bring it back
+        QVERIFY2(migrate(), qPrintable(error));
+        QCOMPARE(ProjectStore::classes(db, 1).size(), 1);
+        QCOMPARE(ProjectStore::classNamed(db, 1, "Cat", &error), std::optional<int>(17));
+        QCOMPARE(ProjectStore::classes(db, 1).size(), 2);
+    }
+
+    void deletingOntoAMissingClassChangesNothing()
+    {
+        add(1, {0, 17}, QVariant());
+        QVERIFY2(migrate(), qPrintable(error));
+        const QStringList before = rows("SELECT AnnotationXML FROM Annotations");
+        QVERIFY(!ProjectStore::deleteClass(db, 1, 17, 17, &error));
+        QVERIFY(!ProjectStore::deleteClass(db, 1, 17, 55, &error));
+        exec("CREATE TRIGGER stop BEFORE UPDATE ON Classes BEGIN SELECT RAISE(ABORT, 'stopped'); END");
+        QVERIFY(!ProjectStore::deleteClass(db, 1, 17, 0, &error));
+        QCOMPARE(rows("SELECT AnnotationXML FROM Annotations"), before);
+    }
+
 private:
+    int emptyProject()
+    {
+        if (!migrate())
+            return -1;
+        return ProjectStore::createProject(db, "p", std::nullopt, &error).value_or(-1);
+    }
+
     bool migrate() { return ProjectStore::migrate(db, packs(), dir->filePath("backup"), &error); }
 
     void exec(const QString &sql)

@@ -2,7 +2,9 @@
 #define PROJECTSTORE_H
 
 #include <functional>
+#include <optional>
 
+#include <QList>
 #include <QMap>
 #include <QSqlDatabase>
 #include <QString>
@@ -26,6 +28,42 @@ struct Packs {
 // anything changes. All or nothing: on failure the database is left as it was, false is
 // returned and *error says why. Running it again changes nothing.
 bool migrate(QSqlDatabase db, const Packs &packs, const QString &backupDir, QString *error);
+
+struct Class {
+    int id = 0;
+    QString name;
+    bool hidden = false;   // not offered for new boxes
+    bool verified = false; // named by a model pack, not added by a person
+};
+
+struct BoxCount {
+    int boxes = 0;
+    int photos = 0;
+};
+
+// A new project without models, its classes copied from another project when one is given
+std::optional<int> createProject(QSqlDatabase db, const QString &name, std::optional<int> classesFrom,
+                                 QString *error);
+
+// The classes of a project that have not been deleted, by number
+QList<Class> classes(QSqlDatabase db, int projectId);
+
+// Two names are the same class when they differ only in letter case or spacing
+bool sameName(const QString &first, const QString &second);
+
+// The number of the project's class with this name, adding the class when there is none. A
+// deleted class of that name comes back under its old number. The one way to give a box a class
+// by name, whether it was typed or said.
+std::optional<int> classNamed(QSqlDatabase db, int projectId, const QString &name, QString *error);
+
+// False when the name is empty or another class of the project has it
+bool renameClass(QSqlDatabase db, int projectId, int classId, const QString &name, QString *error);
+
+BoxCount boxesOfClass(QSqlDatabase db, int projectId, int classId);
+
+// Deletes a class of a project. Its boxes get the class moveTo, or are removed when there is
+// none. The annotations that change count as updated now. All or nothing.
+bool deleteClass(QSqlDatabase db, int projectId, int classId, std::optional<int> moveTo, QString *error);
 
 } // namespace ProjectStore
 
