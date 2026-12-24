@@ -438,6 +438,31 @@ private slots:
         QCOMPARE(value("SELECT COUNT(*) FROM Classes").toInt(), 2);
     }
 
+    void asecondModelsClassesAreMatchedByNameAndNeverByNumber()
+    {
+        QVERIFY2(migrate(), qPrintable(error));
+        const auto project = ProjectStore::openProjectOfPack(db, packs(), bundled, &error);
+        QVERIFY2(project, qPrintable(error));
+        QCOMPARE(ProjectStore::extraModelsOfPack(db, bundled), QStringList());
+        QVERIFY2(ProjectStore::setExtraModel(db, *project, "other", true, &error), qPrintable(error));
+        QCOMPARE(ProjectStore::extraModelsOfPack(db, bundled), QStringList{"other"});
+
+        // Its class 0 is another thing than the project's class 0, its class 5 is the project's cat
+        const QMap<int, QString> others{{0, "forklift"}, {5, "Cat"}};
+        const auto classOf = [&](int number) {
+            return ProjectStore::classOfModel(db, *project, "other", number, others, others, &error).value_or(-1);
+        };
+        QCOMPARE(classOf(5), 17);
+        QCOMPARE(classOf(0), 18);
+        QCOMPARE(classOf(0), 18);
+        QCOMPARE(value("SELECT AddedByPack FROM Classes WHERE ClassID = 18").toString(), QStringLiteral("other"));
+        // Nothing of it touches the classes of the project's own model
+        QCOMPARE(modelClass(packs(), *project, 0), 0);
+
+        QVERIFY2(ProjectStore::setExtraModel(db, *project, "other", false, &error), qPrintable(error));
+        QCOMPARE(ProjectStore::extraModelsOfPack(db, bundled), QStringList());
+    }
+
     void aClassTheModelRenamesKeepsItsOldBoxesName()
     {
         add(1, {17}, QVariant());

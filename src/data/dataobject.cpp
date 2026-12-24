@@ -13,6 +13,7 @@
 
 #include "dataobject.h"
 #include "classname.h"
+#include "detectionmerge.h"
 #include "fileutils.h"
 #include "javanativeutils.h"
 #include "onnxdetector.h"
@@ -534,6 +535,14 @@ void DataController::populateXmlDoc(QDomDocument &xmlDoc, const QString &hash, c
         confidence.appendChild(xmlDoc.createTextNode(QString::number(prediction["confidence"].toDouble(), 'f', confidenceDecimals)));
         object.appendChild(confidence);
 
+        // The model that found the box; a box a person drew or changed has none
+        const QString source = prediction.value(DetectionMerge::sourceKey).toString();
+        if (!source.isEmpty()) {
+            QDomElement found = xmlDoc.createElement(DetectionMerge::sourceKey);
+            found.appendChild(xmlDoc.createTextNode(source));
+            object.appendChild(found);
+        }
+
         // Create the bndbox element and append it to the object
         QDomElement bndbox = xmlDoc.createElement("bndbox");
         object.appendChild(bndbox);
@@ -1033,6 +1042,8 @@ void DataController::recognizeInBackground(const QString &imagePath, const QStri
         OnnxDetector::RunInfo info;
         QHash<int, QString> classNames; // cloud packs: names the server gave
         bool dropped = false;           // cloud packs: withdrawn before it was sent
+        QList<std::pair<QString, QList<QVariantMap>>> others {}; // pack id and boxes of the other models
+        QStringList failed {};          // why other models did not run
     };
     // A photo given without pixels is decoded upright on the worker, so the screen never waits
     const QString localPath = QQmlFile::urlToLocalFileOrQrc(imagePath);
@@ -1062,7 +1073,13 @@ void DataController::recognizeInBackground(const QString &imagePath, const QStri
         }
         if (packManager && !result.classNames.isEmpty())
             packManager->rememberClassNames(packId, result.classNames);
-        const QList<QVariantMap> predictions = inProjectClasses(packId, result.predictions);
+        QList<QVariantMap> predictions = inProjectClasses(packId, packId, result.predictions);
+        for (const auto &[otherId, boxes] : result.others)
+            predictions += inProjectClasses(packId, otherId, boxes);
+        if (!result.others.isEmpty())
+            predictions = DetectionMerge::merged(withPersonsBoxes(fileHash, predictions));
+        for (const QString &reason : result.failed)
+            emit otherModelFailed(reason);
         if (result.predictions.empty()) {
             if (cloud && result.info.error.isEmpty())
                 cloudFoundNothing.insert(cloudKey);
@@ -1111,7 +1128,16 @@ void DataController::recognizeInBackground(const QString &imagePath, const QStri
             return result;
         }));
     } else {
-        watcher->setFuture(QtConcurrent::run([uprightImage, unreadable, generation]() {
+        // The other models of the project: {pack id, folder, name}. A cloud pack is left out, as
+        // a photo goes only to the server of the pack in use
+        QList<std::array<QString, 3>> others;
+        const QStringList ids = ProjectStore::extraModelsOfPack(sqlManager->database(), packId);
+        for (const QString &id : ids) {
+            const std::optional<ModelPack> other = packManager ? packManager->pack(id) : std::nullopt;
+            if (other && !other->cloud)
+                others.append({id, other->dir, other->name.isEmpty() ? id : other->name});
+        }
+        watcher->setFuture(QtConcurrent::run([uprightImage, unreadable, generation, others]() {
             Result result;
             const QImage photo = uprightImage();
             if (photo.isNull()) {
@@ -1119,6 +1145,14 @@ void DataController::recognizeInBackground(const QString &imagePath, const QStri
                 return result;
             }
             result.predictions = OnnxDetector::recognizeImage(photo, &result.info);
+            for (const auto &[id, dir, name] : others) {
+                QString error;
+                const QList<QVariantMap> boxes = OnnxDetector::recognizeWith(dir, photo, &error);
+                if (error.isEmpty())
+                    result.others.append({id, boxes});
+                else
+                    result.failed.append(QStringLiteral("%1: %2").arg(name, error));
+            }
             return result;
         }));
     }
@@ -1805,7 +1839,7 @@ void DataController::reloadPredictions()
     emit imagesPredictionsChanged();
 }
 
-QList<QVariantMap> DataController::inProjectClasses(const QString &packId,
+QList<QVariantMap> DataController::inProjectClasses(const QString &packId, const QString &modelPackId,
                                                     const QList<QVariantMap> &predictions)
 {
     if (predictions.isEmpty())
@@ -1819,14 +1853,14 @@ QList<QVariantMap> DataController::inProjectClasses(const QString &packId,
         qWarning() << "No project for the pack:" << error;
         return predictions;
     }
-    const QMap<int, QString> names = packs.classNames(packId);
-    const QMap<int, QString> modelNames = packs.modelNames(packId);
+    const QMap<int, QString> names = packs.classNames(modelPackId);
+    const QMap<int, QString> modelNames = packs.modelNames(modelPackId);
     QList<QVariantMap> out;
     for (QVariantMap prediction : predictions) {
         bool ok = false;
         const QVariant reported = prediction.value(QStringLiteral("class"));
         const int modelClass = reported.toString().toInt(&ok);
-        const auto classId = ok ? ProjectStore::classOfModel(db, *projectId, packId, modelClass,
+        const auto classId = ok ? ProjectStore::classOfModel(db, *projectId, modelPackId, modelClass,
                                                              modelNames, names, &error)
                                 : std::nullopt;
         if (classId && *classId != modelClass) {
@@ -1834,6 +1868,7 @@ QList<QVariantMap> DataController::inProjectClasses(const QString &packId,
             number.convert(reported.metaType());
             prediction.insert(QStringLiteral("class"), number);
         }
+        prediction.insert(DetectionMerge::sourceKey, modelPackId);
         out.append(prediction);
     }
     // Boxes of classes deleted in the project are not wanted
@@ -1850,6 +1885,47 @@ QList<QVariantMap> DataController::inProjectClasses(const QString &packId,
     if (packId == activePackId())
         emit objectsMapReady(classNamesOfPack(packId));
     return out;
+}
+
+QList<QVariantMap> DataController::withPersonsBoxes(const QString &fileHash,
+                                                    QList<QVariantMap> predictions) const
+{
+    // A box a person drew is certain and names no model, so it wins over what a model finds
+    const QList<QVariantMap> stored = getImagesPredictionsByFileNameHash(fileHash);
+    for (const QVariantMap &box : stored) {
+        if (!box.contains(DetectionMerge::sourceKey) && box.value(QStringLiteral("confidence")).toDouble() >= 1.0)
+            predictions.append(box);
+    }
+    return predictions;
+}
+
+QVariantList DataController::projectModels(const QString &packId)
+{
+    QVariantList out;
+    if (!packManager)
+        return out;
+    const QStringList used = ProjectStore::extraModelsOfPack(sqlManager->database(), packId);
+    const QVariantList installed = packManager->packs();
+    for (const QVariant &entry : installed) {
+        const QString id = entry.toMap().value(QStringLiteral("id")).toString();
+        const std::optional<ModelPack> pack = packManager->pack(id);
+        if (id == packId || !pack || pack->cloud)
+            continue;
+        out.append(QVariantMap{{"packId", id}, {"name", pack->name.isEmpty() ? id : pack->name},
+                               {"used", used.contains(id)}});
+    }
+    return out;
+}
+
+bool DataController::setProjectModel(const QString &packId, const QString &modelPackId, bool used)
+{
+    QString error;
+    const auto db = sqlManager->database();
+    const auto projectId = ProjectStore::openProjectOfPack(db, projectPacks(), packId, &error);
+    if (projectId && ProjectStore::setExtraModel(db, *projectId, modelPackId, used, &error))
+        return true;
+    qWarning() << "Models of the project not changed:" << error;
+    return false;
 }
 
 QVariantMap DataController::packClassNames(const QString &packId) const

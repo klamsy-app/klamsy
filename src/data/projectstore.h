@@ -9,6 +9,7 @@
 #include <QMap>
 #include <QSqlDatabase>
 #include <QString>
+#include <QStringList>
 
 // Projects in the annotation database. A project has its own list of classes, so a box's class
 // number means the same whichever models the project uses.
@@ -64,9 +65,18 @@ bool deleteUnusedModelClasses(QSqlDatabase db, int projectId, QString *error);
 // no model's
 QHash<int, int> modelClassesOfPack(QSqlDatabase db, const QString &packId);
 
+// The packs a pack's project uses beside it, in the order they were added
+QStringList extraModelsOfPack(QSqlDatabase db, const QString &packId);
+
+// Adds a pack to a project's models or takes it out. Its links stay, so that adding it again
+// brings the same classes back.
+bool setExtraModel(QSqlDatabase db, int projectId, const QString &packId, bool used, QString *error);
+
 // The project's class for a class a model reports. A project numbers its classes itself and
 // links each model class to one of them: the link holds while the model keeps the name, else the
 // name decides. A class of another name keeps its number and the model class gets a new one.
+// Only the pack the project was made from may number a class after its own; a class another
+// pack brings gets the next free number.
 std::optional<int> classOfModel(QSqlDatabase db, int projectId, const QString &packId, int modelClass,
                                 const QMap<int, QString> &modelNames,
                                 const QMap<int, QString> &displayNames, QString *error,

@@ -699,6 +699,9 @@ public:
             bool confidenceOk = false;
             const double confidence = confidenceElem.text().toDouble(&confidenceOk);
             prediction["confidence"] = confidenceOk ? confidence : 1.0;
+            const QString source = objectElem.firstChildElement("source").text();
+            if (!source.isEmpty())
+                prediction["source"] = source;
 
             predictions.append(prediction);
         }
@@ -875,6 +878,9 @@ public:
     Q_INVOKABLE bool deleteUnusedModelClasses(const QString &packId);
     // A pack's labels under the class numbers its project uses
     Q_INVOKABLE QVariantMap projectLabels(const QString &packId, const QVariantMap &labels) const;
+    // The on-device packs a pack's project can also use: {packId, name, used}
+    Q_INVOKABLE QVariantList projectModels(const QString &packId);
+    Q_INVOKABLE bool setProjectModel(const QString &packId, const QString &modelPackId, bool used);
     // Why the class was not renamed; empty when it was
     Q_INVOKABLE QString renameProjectClass(const QString &packId, int classId, const QString &name);
     // Removes a class of a pack's project. Its boxes get the class moveTo, or are removed with
@@ -1000,6 +1006,8 @@ signals:
     void objectsSyncedSuccessfully();
     void objectsMapReady(const QVariantMap& objectsMap);
     void tightBoxFound(int request, qreal x, qreal y, qreal width, qreal height);
+    // Another model of the project did not run; the boxes of the rest are shown
+    void otherModelFailed(const QString &reason);
     void settingsSynced(bool success, QString message, int requestId);
     void fetchSettingsFromMainFinished(bool success, QString message, int requestId);
     void settingsFetched(const QJsonObject& newSettingsJson, bool overrideAll); // To SettingsManager
@@ -1102,7 +1110,10 @@ private:
     void reloadPredictions();
     // What a model found, with the class numbers of the pack's project and without the classes
     // deleted there
-    QList<QVariantMap> inProjectClasses(const QString &packId, const QList<QVariantMap> &predictions);
+    QList<QVariantMap> inProjectClasses(const QString &packId, const QString &modelPackId,
+                                        const QList<QVariantMap> &predictions);
+    // The predictions and the boxes a person already drew on the photo
+    QList<QVariantMap> withPersonsBoxes(const QString &fileHash, QList<QVariantMap> predictions) const;
 
     struct FileIdentityCacheEntry {
         qint64 mtimeMs = 0;

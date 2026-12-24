@@ -119,6 +119,8 @@ void DataController::findTightBox(const QString &, qreal, qreal, qreal, qreal, i
 QVariantMap DataController::unusedModelClasses(const QString &) { return {}; }
 bool DataController::deleteUnusedModelClasses(const QString &) { return false; }
 QVariantMap DataController::projectLabels(const QString &, const QVariantMap &labels) const { return labels; }
+QVariantList DataController::projectModels(const QString &) { return {}; }
+bool DataController::setProjectModel(const QString &, const QString &, bool) { return false; }
 int DataController::addClass(const QString &, const QString &) { return -1; }
 int DataController::addClassToPack(const QString &, const QString &) { return -1; }
 QVariantList DataController::projectClasses(const QString &) { return {}; }
