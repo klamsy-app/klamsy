@@ -437,11 +437,18 @@ ApplicationWindow {
         forgetSnap()
     }
 
+    // How far, in photo pixels, two boxes may differ and still be the same box
+    readonly property real sameBoxTolerance: 0.5
+
+    function sameGeometry(a, b) {
+        return Math.abs(a.x - b.x) < sameBoxTolerance && Math.abs(a.y - b.y) < sameBoxTolerance
+                && Math.abs(a.width - b.width) < sameBoxTolerance
+                && Math.abs(a.height - b.height) < sameBoxTolerance
+    }
+
     // Moves the box that is exactly at from; a box since moved or resized by hand is not
     function setBoxGeometry(from, to) {
-        const at = box => Math.abs(box.x - from.x) < 0.5 && Math.abs(box.y - from.y) < 0.5
-                          && Math.abs(box.width - from.width) < 0.5
-                          && Math.abs(box.height - from.height) < 0.5
+        const at = box => sameGeometry(box, from)
         if (selectedRectangle) {
             // Only the new box still waiting for its class; never one being edited
             if (selectedRectangle.classChosen || editingAnnotationIndex >= 0
@@ -2696,7 +2703,9 @@ ApplicationWindow {
                     // Below the title bar, clear of the buttons and messages at the bottom
                     anchors.topMargin: (mainWindow.photoLandscape ? systemBarsInsets.top : mainWindow.viewStart)
                                        + Theme.space2
+                    // Gone with its box: cancelled, deleted or since moved by hand
                     visible: mainWindow.snapTight !== null && !dialog.opened
+                             && mainWindow.annotations.some(box => mainWindow.sameGeometry(box, mainWindow.snapTight))
                     width: snapRow.implicitWidth + Theme.space3 * 2
                     height: Theme.tapTarget
                     radius: height / 2
