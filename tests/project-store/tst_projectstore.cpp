@@ -98,6 +98,14 @@ private slots:
         QCOMPARE(value("SELECT NextClassID FROM Projects").toInt(), 8);
     }
 
+    void onlyClassesThePackNamesAreVerified()
+    {
+        add(1, {17, 40}, QVariant());
+        QVERIFY2(migrate(), qPrintable(error));
+        QCOMPARE(rows("SELECT ClassID, Verified FROM Classes ORDER BY ClassID"),
+                 QStringList({"0|1", "17|1", "40|0"}));
+    }
+
     void photoWithoutBoxesAndUnreadableXmlStillBelongToAProject()
     {
         add(1, {}, QVariant());

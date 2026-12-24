@@ -65,7 +65,8 @@ bool createTables(const QSqlDatabase &db, QString *error)
                        "Name TEXT NOT NULL, OriginPackID TEXT UNIQUE, NextClassID INTEGER NOT NULL DEFAULT 0, "
                        "CreatedAt DATETIME)"),
         QStringLiteral("CREATE TABLE IF NOT EXISTS Classes (ProjectID INTEGER NOT NULL, ClassID INTEGER NOT NULL, "
-                       "Name TEXT NOT NULL, Hidden INTEGER NOT NULL DEFAULT 0, PRIMARY KEY (ProjectID, ClassID))"),
+                       "Name TEXT NOT NULL, Hidden INTEGER NOT NULL DEFAULT 0, Verified INTEGER NOT NULL DEFAULT 0, "
+                       "PRIMARY KEY (ProjectID, ClassID))"),
         QStringLiteral("CREATE TABLE IF NOT EXISTS ProjectModels (ProjectID INTEGER NOT NULL, PackID TEXT NOT NULL, "
                        "Enabled INTEGER NOT NULL DEFAULT 1, Position INTEGER NOT NULL DEFAULT 0, "
                        "PRIMARY KEY (ProjectID, PackID))"),
@@ -128,9 +129,10 @@ std::optional<int> projectOfPack(const QSqlDatabase &db, const Packs &packs, con
         return std::nullopt;
     const int projectId = insert.lastInsertId().toInt();
 
+    // The pack's classes are verified ones; a class added by a person is not
     const QMap<int, QString> names = packs.classNames(packId);
     for (auto it = names.cbegin(); it != names.cend(); ++it) {
-        if (!run(db, QStringLiteral("INSERT INTO Classes (ProjectID, ClassID, Name) VALUES (?, ?, ?)"),
+        if (!run(db, QStringLiteral("INSERT INTO Classes (ProjectID, ClassID, Name, Verified) VALUES (?, ?, ?, 1)"),
                  {projectId, it.key(), it.value()}, error))
             return std::nullopt;
     }
