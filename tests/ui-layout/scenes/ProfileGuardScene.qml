@@ -105,7 +105,7 @@ Item {
         }
 
         const syncTitle = qsTr("Sync with server")
-        if (AppFeatures.cloudSync) {
+        if (AppFeatures.classListSync) {
             // Sync opens in-place (Back row), not as a cascading submenu.
             if (findSubMenu(actionsMenu, syncTitle))
                 out.push("Sync with server must not cascade as a nested Menu")
@@ -114,7 +114,9 @@ Item {
                 out.push("showPanel(sync) did not switch panel")
             // Wait for reopen; panel model is rebuilt synchronously.
             expectMenuHas(actionsMenu, syncTitle, true, out) // Back row title
-            expectMenuHas(actionsMenu, qsTr("Send Log"), AppFeatures.logging, out)
+            expectMenuHas(actionsMenu, qsTr("Send backup"), AppFeatures.backupUpload, out)
+            expectMenuHas(actionsMenu, qsTr("Sync Settings"), AppFeatures.settingsSync, out)
+            expectMenuHas(actionsMenu, qsTr("Send Log"), AppFeatures.logUpload, out)
             actionsMenu.showPanel("root")
         } else {
             expectMenuHas(actionsMenu, syncTitle, false, out)
@@ -153,7 +155,7 @@ Item {
         expectVisible("packEditButton", AppFeatures.packEditing, out)
         expectVisible("packDeleteButton", AppFeatures.packEditing, out)
         expectVisible("addZipPackButton", AppFeatures.packAdding, out)
-        expectVisible("addCloudPackButton", AppFeatures.packAdding, out)
+        expectVisible("addCloudPackButton", AppFeatures.cloudPackAdding, out)
 
         // Enable Logging is on Display Options (tab 1)
         settingsDialog.currentTab = 1

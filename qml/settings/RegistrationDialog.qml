@@ -172,6 +172,10 @@ Popup {
             SettingsManager.setUserReferralCodeHash(referralCode)
             SettingsManager.setUserName(dialog.normalizedEmail)
             SettingsManager.saveSettings()
+            if (!AppFeatures.settingsSync) {
+                dialog.finishSettingsFetch(true, "", requestId)
+                return
+            }
             // fromMain=true → overrideAll=false: keep local settings; apply only server override flags.
             dataController.fetchUserSettings(dialog.normalizedEmail, true /*fromMain*/,
                                              dialog._pendingToken)
@@ -200,7 +204,8 @@ Popup {
         dialog.close()
         if (token === dialog._pendingToken) {
             dialog.registered()
-            dataController.fetchObjectsInfo()
+            if (AppFeatures.classListSync)
+                dataController.fetchObjectsInfo()
         }
     }
 }

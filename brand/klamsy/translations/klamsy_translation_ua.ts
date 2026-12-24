@@ -955,6 +955,10 @@ a photo</source>
         <translation>Не вдалося видалити пакет: %1</translation>
     </message>
     <message>
+        <source>This app recognises only on the device</source>
+        <translation>Цей застосунок розпізнає лише на пристрої</translation>
+    </message>
+    <message>
         <source>Agree to send photos to the server first</source>
         <translation>Спершу погодьтеся надсилати фото на сервер</translation>
     </message>

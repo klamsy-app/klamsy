@@ -1,5 +1,6 @@
 #include "packmanager.h"
 
+#include "brand.h"
 #include "cloudwizard.h"
 #include "detectorconfig.h"
 #include "onnxdetector.h"
@@ -273,6 +274,10 @@ void PackManager::testCloudPack(const QVariantMap &answers, const QString &photo
 {
     if (m_testing) {
         emit cloudTestFinished(false, tr("A photo is already being tried"));
+        return;
+    }
+    if (!Brand::cloudPacks()) {
+        emit cloudTestFinished(false, tr("This app recognises only on the device"));
         return;
     }
     QString error;

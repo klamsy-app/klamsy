@@ -1,5 +1,7 @@
 #include "modelpack.h"
 
+#include "brand.h"
+
 #include <QCoreApplication>
 #include <QFile>
 #include <QJsonDocument>
@@ -101,6 +103,10 @@ std::optional<ModelPack> ModelPack::load(const QString &dir, QString *error)
     if (!cloud.isUndefined()) {
         if (!cloud.isObject() || json.contains(QStringLiteral("model"))) {
             *error = QStringLiteral("\"cloud\" must be an object, and a pack has either \"model\" or \"cloud\"");
+            return std::nullopt;
+        }
+        if (!Brand::cloudPacks()) {
+            *error = QStringLiteral("this app recognises only on the device, and the pack needs a server");
             return std::nullopt;
         }
         pack.cloud = CloudModel::fromManifest(cloud.toObject(), error);

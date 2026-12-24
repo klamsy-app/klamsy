@@ -16,6 +16,12 @@ get_filename_component(APP_DIR "${APP_DIR}" ABSOLUTE)
 set(KLAMSY_SOURCE_ROOT "${APP_DIR}")
 include("${APP_DIR}/cmake/SourceDirs.cmake")
 
+# brand.h: these suites use cloud packs, whatever the brand.
+set(BRAND_SOURCE_ROOT "${APP_DIR}")
+include("${APP_DIR}/cmake/Brand.cmake")
+set(BRAND_CLOUD_PACKS_VALUE true)
+configure_file("${APP_DIR}/brand/brand.h.in" "${CMAKE_CURRENT_BINARY_DIR}/brand/brand.h" @ONLY)
+
 set(MINIZ_DIR "${APP_DIR}/third_party/miniz")
 include("${APP_DIR}/cmake/Miniz.cmake")
 
@@ -27,7 +33,8 @@ add_executable(tst_packlibrary
     "${APP_DIR}/src/detection/detectorconfig.cpp"
     "${APP_DIR}/src/cloud/cloudmodel.cpp"
 )
-target_include_directories(tst_packlibrary PRIVATE "${APP_DIR}" ${KLAMSY_SOURCE_DIRS})
+target_include_directories(tst_packlibrary PRIVATE
+    "${APP_DIR}" ${KLAMSY_SOURCE_DIRS} "${CMAKE_CURRENT_BINARY_DIR}/brand")
 target_compile_definitions(tst_packlibrary PRIVATE
     PACK_FIXTURE_BUILTIN="${APP_DIR}/android/assets/pack"
     PACK_FIXTURE_COCO_DEMO="${APP_DIR}/packs/coco-demo"

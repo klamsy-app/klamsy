@@ -1,5 +1,7 @@
 #include "cloudrecognizer.h"
 
+#include "brand.h"
+
 #include <QBuffer>
 #include <QCoreApplication>
 #include <QDateTime>
@@ -108,7 +110,7 @@ Result recognize(const QImage &image, const ModelPack &pack, const QString &apiK
                  const std::function<bool()> &stillWanted)
 {
     Result result;
-    if (!pack.cloud) {
+    if (!pack.cloud || !Brand::cloudPacks()) {
         result.error = tr("not a cloud pack");
         return result;
     }

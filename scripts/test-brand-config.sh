@@ -1155,6 +1155,36 @@ EOF
 }
 assert_ok "upload targets are checked" assert_upload_targets
 
+# BRAND_CLOUD_PACKS: optional, ON or OFF; the value goes to brand.h.
+assert_cloud_packs() {
+    local src=$TMP/cloudpacks-src
+    mkdir -p "$src"
+    printf '%s\n' 'cmake_minimum_required(VERSION 3.18)' 'project(cloudpacks_probe LANGUAGES NONE)' \
+        "set(BRAND_SOURCE_ROOT \"$ROOT\")" "include(\"$ROOT/cmake/Brand.cmake\")" \
+        "configure_file(\"$ROOT/brand/brand.h.in\" brand.h @ONLY)" >"$src/CMakeLists.txt"
+    local name line expected
+    while IFS='|' read -r name line expected; do
+        mkdir -p "$TMP/cloudpacks-$name"
+        { cat "$ROOT/brand/example-cats/brand.cmake"; echo "$line"; } >"$TMP/cloudpacks-$name/brand.cmake"
+        local got=refused
+        if cmake -S "$src" -B "$TMP/cloudpacks-$name/b" -DBRAND_DIR="$TMP/cloudpacks-$name" >/dev/null 2>&1; then
+            got=$(sed -n 's/.*cloudPacks() { return \(.*\); }/\1/p' "$TMP/cloudpacks-$name/b/brand.h")
+        fi
+        if [[ $got != "$expected" ]]; then
+            echo "$name: got '$got', expected '$expected'"
+            return 1
+        fi
+    done <<'EOF'
+unset||true
+on|set(BRAND_CLOUD_PACKS ON)|true
+off|set(BRAND_CLOUD_PACKS OFF)|false
+no-value|set(BRAND_CLOUD_PACKS)|refused
+unset-variable|set(BRAND_CLOUD_PACKS ${MISSPELLED})|refused
+other|set(BRAND_CLOUD_PACKS no)|refused
+EOF
+}
+assert_ok "cloud packs can be turned off" assert_cloud_packs
+
 assert_brand_version() {
     local src=$TMP/version-src
     mkdir -p "$src"

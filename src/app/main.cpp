@@ -148,8 +148,17 @@ int main(int argc, char *argv[])
 
     // Feature flags for the resolved brand profile (QML binds these, not profile name strings).
     // CloudConfig gates cloudSync; logging stays off when the table disables it (simple).
+    const auto hasEndpoint = [](const char *name) {
+        return !CloudConfig::endpoint(QString::fromLatin1(name)).isEmpty();
+    };
+    BrandServices services;
+    services.cloudPacks = Brand::cloudPacks();
+    services.backup = hasEndpoint("database");
+    services.classList = hasEndpoint("objectsList");
+    services.userSettings = hasEndpoint("userSettings");
+    services.log = hasEndpoint("uploadLog");
     auto *appFeatures = new AppFeatures(QString::fromUtf8(Brand::profile()),
-                                        CloudConfig::isConfigured(), &app);
+                                        CloudConfig::isConfigured(), &app, services);
     settingsManager.setLoggingFeatureEnabled(appFeatures->logging());
 
     DataController dataController(sqlManager); // settings not ready now, will be ready after loadSettings()

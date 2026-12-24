@@ -142,6 +142,28 @@ private slots:
         QVERIFY(!noCloud.cloudSync());
     }
 
+    void servicesFollowBrand()
+    {
+        const QString full = QStringLiteral("full");
+        AppFeatures all(full, true);
+        QVERIFY(all.cloudPackAdding() && all.backupUpload() && all.classListSync()
+                && all.settingsSync() && all.logUpload());
+
+        BrandServices services;
+        services.cloudPacks = services.backup = services.userSettings = services.log = false;
+        AppFeatures limited(full, true, nullptr, services);
+        QVERIFY(!limited.cloudPackAdding() && !limited.backupUpload() && !limited.settingsSync()
+                && !limited.logUpload());
+        QVERIFY(limited.packAdding() && limited.classListSync() && limited.cloudSync());
+
+        AppFeatures noCloud(full, false);
+        QVERIFY(noCloud.cloudPackAdding());
+        QVERIFY(!noCloud.backupUpload() && !noCloud.classListSync() && !noCloud.settingsSync()
+                && !noCloud.logUpload());
+        AppFeatures simple(QStringLiteral("simple"), true);
+        QVERIFY(!simple.cloudPackAdding() && !simple.logUpload() && simple.backupUpload());
+    }
+
     void loggingForcedOffWhenFeatureDisabled()
     {
         const QString logPath = QStringLiteral("log.txt");
