@@ -421,9 +421,6 @@ ApplicationWindow {
         snapBoxes = yes
         sessionSettings.setValue("snapBoxes", yes)
         sessionSettings.sync()
-        // The box that brought the question is still the one in hand
-        if (yes && selectedRectangle)
-            requestTightBox()
     }
 
     property int snapRequest: 0
@@ -1300,11 +1297,12 @@ ApplicationWindow {
         if (selectedRectangle == null && currentPrediction === null)
             return
         const before = annotations
+        const pack = photoPackId // forgotten with the last box
         const result = AnnotationEdit.applyDelete(annotations, resolvedEditingIndex())
         annotations = result.annotations
         // A box that was never saved leaves nothing to give back
         removedBox = annotations.length < before.length
-                ? { image: String(imageUrl), before: before, after: annotations } : null
+                ? { image: String(imageUrl), pack: pack, before: before, after: annotations } : null
         if (annotations.length > 0)
             dataController.insertOrUpdatePrediction(imageUrl, annotations)
         else
@@ -1329,7 +1327,8 @@ ApplicationWindow {
     function undoRemove() {
         if (!canUndoRemove)
             return
-        clearSelectionVisual()
+        if (removedBox.after.length === 0)
+            dataController.keepPackOfNextSave(imageUrl, removedBox.pack)
         annotations = removedBox.before
         removedBox = null
         dataController.insertOrUpdatePrediction(imageUrl, annotations)
@@ -2011,9 +2010,14 @@ ApplicationWindow {
                            }
 
         function onBoxClassSeen(request, classId, confidence) {
-            // Only for the box whose picker is still open, and only for a class that can be chosen
+            // Only for the new box it was asked for, while its picker is open, and only for a
+            // class that can be chosen. Another pack's photo numbers its classes differently
             const name = mainWindow.names[String(classId)]
-            if (request === snapRequest && dialog.visible && name !== undefined) {
+            const sameNewBox = !!selectedRectangle && !selectedRectangle.classChosen
+                    && editingAnnotationIndex < 0 && !!currentPrediction && !!snapDrawn
+                    && sameGeometry(currentPrediction, snapDrawn)
+            if (request === snapRequest && dialog.visible && sameNewBox && !photoOfOtherPack
+                    && name !== undefined) {
                 dialog.guessedClassId = classId
                 dialog.guessText = qsTr("Looks like: %1, %2%").arg(name).arg(Math.round(confidence * 100))
             }
@@ -2862,7 +2866,8 @@ ApplicationWindow {
                     anchors.top: parent.top
                     anchors.topMargin: (mainWindow.photoLandscape ? systemBarsInsets.top : mainWindow.viewStart)
                                        + Theme.space2
-                    visible: mainWindow.canUndoRemove && !dialog.opened
+                    // Not over a box under edit: giving one back would drop that edit
+                    visible: mainWindow.canUndoRemove && !dialog.opened && !selectedRectangle
                     width: removedRow.implicitWidth + Theme.space3 * 2
                     height: Theme.tapTarget
                     radius: height / 2

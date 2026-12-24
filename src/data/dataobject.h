@@ -324,6 +324,13 @@ public:
 
     // keepPack: the annotation is deleted to be saved again (an edit), so the saved one keeps the
     // pack it was made with. Otherwise the next annotation of the photo is the active pack's.
+    // For a deleted annotation that is given back: the next save of the photo is this pack's
+    Q_INVOKABLE void keepPackOfNextSave(const QString &imagePath, const QString &packId)
+    {
+        if (!packId.isEmpty())
+            editPackOfPhoto.insert(getImageHashByPath(imagePath), packId);
+    }
+
     Q_INVOKABLE void deletePrediction(const QString& imagePath, bool keepPack = false)
     {
         QString hash = getImageHashByPath(imagePath);
