@@ -1957,6 +1957,8 @@ ApplicationWindow {
                                console.log("Objects map received:", JSON.stringify(objectsMap));
                                // Example: Update a property or model
                                activePackNames = objectsMap;
+                               // A model may have just added or moved a class: labels and counts follow
+                               classesEdits += 1
                            }
 
         function onTightBoxFound(request, x, y, width, height) {

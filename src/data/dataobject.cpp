@@ -1076,8 +1076,10 @@ void DataController::recognizeInBackground(const QString &imagePath, const QStri
         QList<QVariantMap> predictions = inProjectClasses(packId, packId, result.predictions);
         for (const auto &[otherId, boxes] : result.others)
             predictions += inProjectClasses(packId, otherId, boxes);
-        if (!result.others.isEmpty())
-            predictions = DetectionMerge::merged(withPersonsBoxes(fileHash, predictions));
+        // Boxes drawn while the models ran stay
+        const QList<QVariantMap> drawn = personsBoxes(fileHash);
+        if (!result.others.isEmpty() || !drawn.isEmpty())
+            predictions = DetectionMerge::merged(predictions + drawn);
         for (const QString &reason : result.failed)
             emit otherModelFailed(reason);
         if (result.predictions.empty()) {
@@ -1086,7 +1088,7 @@ void DataController::recognizeInBackground(const QString &imagePath, const QStri
             qDebug() << "Inference didn't return any result" << result.info.error;
             if (!result.info.error.isEmpty()) {
                 // No Annotations row on a failed run, so the next open of this photo detects again.
-                setImagesPredictionsByFileNameHash(fileHash, {});
+                setImagesPredictionsByFileNameHash(fileHash, drawn);
                 failRecognition(imagePath, result.info.error);
                 finishRecognition(imagePath);
                 return;
@@ -1138,6 +1140,10 @@ void DataController::recognizeInBackground(const QString &imagePath, const QStri
                 others.append({id, other->dir, other->name.isEmpty() ? id : other->name});
         }
         watcher->setFuture(QtConcurrent::run([uprightImage, unreadable, generation, others]() {
+            QStringList otherDirs;
+            for (const auto &other : others)
+                otherDirs.append(other[1]);
+            OnnxDetector::keepOnly(otherDirs); // frees the models switched off since the last run
             Result result;
             const QImage photo = uprightImage();
             if (photo.isNull()) {
@@ -1887,16 +1893,15 @@ QList<QVariantMap> DataController::inProjectClasses(const QString &packId, const
     return out;
 }
 
-QList<QVariantMap> DataController::withPersonsBoxes(const QString &fileHash,
-                                                    QList<QVariantMap> predictions) const
+QList<QVariantMap> DataController::personsBoxes(const QString &fileHash) const
 {
     // A box a person drew is certain and names no model, so it wins over what a model finds
-    const QList<QVariantMap> stored = getImagesPredictionsByFileNameHash(fileHash);
-    for (const QVariantMap &box : stored) {
-        if (!box.contains(DetectionMerge::sourceKey) && box.value(QStringLiteral("confidence")).toDouble() >= 1.0)
-            predictions.append(box);
-    }
-    return predictions;
+    QList<QVariantMap> boxes = getImagesPredictionsByFileNameHash(fileHash);
+    boxes.removeIf([](const QVariantMap &box) {
+        return box.contains(DetectionMerge::sourceKey)
+               || box.value(QStringLiteral("confidence")).toDouble() < DetectionMerge::personConfidence;
+    });
+    return boxes;
 }
 
 QVariantList DataController::projectModels(const QString &packId)

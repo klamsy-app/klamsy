@@ -14,6 +14,9 @@ namespace DetectionMerge {
 // Two models' boxes of one class that overlap this much are the same object
 inline constexpr double sameObjectOverlap = 0.5; // intersection over union
 
+// What a box a person drew, changed or confirmed is saved with; a model's box has less
+inline constexpr double personConfidence = 1.0;
+
 inline const QString sourceKey = QStringLiteral("source"); // the pack that found a box
 
 inline QRectF boxOf(const QVariantMap &prediction)

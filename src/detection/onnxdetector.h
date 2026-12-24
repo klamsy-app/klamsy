@@ -3,6 +3,7 @@
 
 #include <QImage>
 #include <QList>
+#include <QStringList>
 #include <QVariantMap>
 
 // On-device object detection through the ONNX Runtime C++ API, configured by the model pack
@@ -47,6 +48,9 @@ QList<QVariantMap> recognizeImage(const QImage &image, RunInfo *info = nullptr);
 // is kept loaded until setPackDir() or release(). Thread-safe. *error, if given, says why the
 // pack could not be run.
 QList<QVariantMap> recognizeWith(const QString &dir, const QImage &image, QString *error = nullptr);
+
+// Frees the models recognizeWith() loaded from folders not in `dirs`. Thread-safe.
+void keepOnly(const QStringList &dirs);
 
 }
 

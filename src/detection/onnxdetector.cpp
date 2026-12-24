@@ -754,6 +754,13 @@ void release()
     loaded.others.clear();
 }
 
+void keepOnly(const QStringList &dirs)
+{
+    QMutexLocker lock(&loaded.mutex);
+    for (auto it = loaded.others.begin(); it != loaded.others.end();)
+        it = dirs.contains(it->first) ? std::next(it) : loaded.others.erase(it);
+}
+
 quint64 packGeneration()
 {
     QMutexLocker lock(&selected.mutex);

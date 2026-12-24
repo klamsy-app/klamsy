@@ -28,6 +28,7 @@
 #include <QtConcurrent>
 #include <QRegularExpression>
 
+#include "detectionmerge.h"
 #include "projectstore.h"
 #include "javanativeutils.h"
 #include "sqldatamanager.h"
@@ -699,9 +700,9 @@ public:
             bool confidenceOk = false;
             const double confidence = confidenceElem.text().toDouble(&confidenceOk);
             prediction["confidence"] = confidenceOk ? confidence : 1.0;
-            const QString source = objectElem.firstChildElement("source").text();
+            const QString source = objectElem.firstChildElement(DetectionMerge::sourceKey).text();
             if (!source.isEmpty())
-                prediction["source"] = source;
+                prediction[DetectionMerge::sourceKey] = source;
 
             predictions.append(prediction);
         }
@@ -1112,8 +1113,8 @@ private:
     // deleted there
     QList<QVariantMap> inProjectClasses(const QString &packId, const QString &modelPackId,
                                         const QList<QVariantMap> &predictions);
-    // The predictions and the boxes a person already drew on the photo
-    QList<QVariantMap> withPersonsBoxes(const QString &fileHash, QList<QVariantMap> predictions) const;
+    // The boxes a person already drew on the photo
+    QList<QVariantMap> personsBoxes(const QString &fileHash) const;
 
     struct FileIdentityCacheEntry {
         qint64 mtimeMs = 0;
