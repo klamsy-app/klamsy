@@ -163,12 +163,20 @@ private slots:
         edit(10);
         QCOMPARE(shown(), 10);
 
-        QString error;
-        const auto one = ProjectStore::createProject(m_app->sql.database(), QStringLiteral("one"), std::nullopt,
-                                                     &error, {QStringLiteral("bolt")});
-        const auto two = ProjectStore::createProject(m_app->sql.database(), QStringLiteral("two"), std::nullopt,
-                                                     &error, {QStringLiteral("nut")});
-        QVERIFY2(one && two, qPrintable(error));
+        const std::optional<int> one = m_app->data.createProject(QStringLiteral("one"), QStringLiteral("bolt"), {});
+        const std::optional<int> two = m_app->data.createProject(QStringLiteral("two"),
+                                                                 QStringLiteral("nut\n\n washer \nNut"), {});
+        QVERIFY(*one > 0 && *two > 0);
+        QCOMPARE(m_app->data.createProject(QStringLiteral("  "), QString(), {}), 0);
+        QCOMPARE(m_app->data.currentProject(), *two);
+        QCOMPARE(m_app->data.currentProjectName(), QStringLiteral("two"));
+        const QVariantList own = m_app->data.ownProjects();
+        QCOMPARE(own.size(), 2);
+        QCOMPARE(own.at(1).toMap().value(QStringLiteral("classes")).toInt(), 2);
+        // A cloud model is in use, and the classes of one's own project can still grow
+        QVERIFY(m_app->data.addClassToPack(m_firstPack, QStringLiteral("spring")) >= 0);
+        m_app->data.closeProject();
+        QCOMPARE(m_app->data.addClassToPack(m_firstPack, QStringLiteral("spring")), -1);
 
         // Switch: an open photo shows the boxes of the project it is now in
         QVERIFY(m_app->data.openProject(*one));

@@ -1,5 +1,6 @@
 singleton Theme 1.0 style/Theme.qml
 ActionsMenu 1.0 sheets/ActionsMenu.qml
+ProjectsSheet 1.0 sheets/ProjectsSheet.qml
 AnnotationEditorDialog 1.0 photo/AnnotationEditorDialog.qml
 CameraButton 1.0 camera/CameraButton.qml
 CameraListButton 1.0 camera/CameraListButton.qml

@@ -1770,8 +1770,9 @@ int DataController::addClass(const QString &imagePath, const QString &name)
 
 int DataController::addClassToPack(const QString &packId, const QString &name)
 {
-    // The class numbers of a cloud model belong to its server
-    if (packManager && packManager->packInfo(packId).contains(QStringLiteral("cloud")))
+    // The class numbers of a cloud model belong to its server; a person's project has its own
+    if (!sqlManager->project() && packManager
+        && packManager->packInfo(packId).contains(QStringLiteral("cloud")))
         return -1;
     const QVariantMap names = classNamesOfPack(packId);
     for (auto it = names.cbegin(); it != names.cend(); ++it) {
@@ -1916,6 +1917,49 @@ bool DataController::isProjectOfPack(int projectId, const QString &packId) const
 int DataController::currentProject() const
 {
     return sqlManager->project().value_or(0);
+}
+
+QString DataController::currentProjectName() const
+{
+    const int current = currentProject();
+    const auto known = ProjectStore::projects(sqlManager->database());
+    for (const ProjectStore::Project &project : known) {
+        if (project.id == current)
+            return project.name;
+    }
+    return QString();
+}
+
+QVariantList DataController::ownProjects() const
+{
+    QVariantList out;
+    const auto db = sqlManager->database();
+    const auto known = ProjectStore::projects(db);
+    for (const ProjectStore::Project &project : known) {
+        if (!project.originPackId.isNull())
+            continue;
+        out.append(QVariantMap{{"projectId", project.id},
+                               {"name", project.name},
+                               {"classes", int(ProjectStore::classes(db, project.id).size())}});
+    }
+    return out;
+}
+
+int DataController::createProject(const QString &name, const QString &classLines, const QString &modelPackId)
+{
+    QString error;
+    const auto db = sqlManager->database();
+    const auto projectId = ProjectStore::createProject(db, name, std::nullopt, &error,
+                                                       classLines.split(QLatin1Char('\n')));
+    if (!projectId) {
+        qWarning() << "Project not created:" << error;
+        return 0;
+    }
+    // The project stands without its model; one can be added to it later
+    if (!modelPackId.isEmpty() && !ProjectStore::setExtraModel(db, *projectId, modelPackId, true, &error))
+        qWarning() << "Model not added to the project:" << error;
+    openProject(*projectId);
+    return *projectId;
 }
 
 bool DataController::openProject(int projectId)

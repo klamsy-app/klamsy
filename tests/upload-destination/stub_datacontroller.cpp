@@ -322,3 +322,18 @@ int DataController::currentProject() const
 {
     return 0;
 }
+
+QString DataController::currentProjectName() const
+{
+    return {};
+}
+
+QVariantList DataController::ownProjects() const
+{
+    return {};
+}
+
+int DataController::createProject(const QString &, const QString &, const QString &)
+{
+    return 0;
+}

@@ -876,6 +876,14 @@ public:
     // The project a person opened, 0 while each pack works in its own
     Q_PROPERTY(int currentProject READ currentProject NOTIFY currentProjectChanged)
     int currentProject() const;
+    // Empty while no project a person made is open
+    Q_PROPERTY(QString currentProjectName READ currentProjectName NOTIFY currentProjectChanged)
+    QString currentProjectName() const;
+    // The projects a person made, the oldest first: projectId, name, classes (their count)
+    Q_INVOKABLE QVariantList ownProjects() const;
+    // Makes a project and opens it. classLines has one class per line; modelPackId may be empty.
+    // The new project's number, or 0 with nothing made
+    Q_INVOKABLE int createProject(const QString &name, const QString &classLines, const QString &modelPackId);
     Q_INVOKABLE bool openProject(int projectId);
     Q_INVOKABLE void closeProject();
     // Opens the project that was open when the app was closed

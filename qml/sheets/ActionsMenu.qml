@@ -78,6 +78,7 @@ Controls.Menu {
     readonly property bool menuOpen: opened || overlayOpen
 
     signal classesRequested()
+    signal projectsRequested()
     signal photoHeaderPackTapped(var anchor)
     // Service → Clear Cache: the host asks before anything is removed.
     signal clearCacheRequested(var anchor)
@@ -157,6 +158,7 @@ Controls.Menu {
         }
         if (AppFeatures.sending)
             raw.push({ kind: "send" })
+        raw.push({ kind: "projects" })
         raw.push({ kind: "classes" })
         raw.push({ kind: "settings" })
         raw.push({ kind: "sep" })
@@ -480,6 +482,10 @@ Controls.Menu {
             dismiss()
             openSendSheet()
             break
+        case "projects":
+            dismiss()
+            projectsRequested()
+            break
         case "classes":
             dismiss()
             classesRequested()
@@ -536,6 +542,12 @@ Controls.Menu {
         }
     }
 
+    function projectsTitle() {
+        const dc = (typeof dataController !== "undefined") ? dataController : null
+        const name = dc && dc.currentProjectName ? dc.currentProjectName : ""
+        return name !== "" ? qsTr("Project: %1").arg(name) : qsTr("Projects")
+    }
+
     // Counts what the Classes entry opens: the classes of the open photo's pack, else of the
     // one in use, those a person added included
     function classesTitle() {
@@ -566,6 +578,8 @@ Controls.Menu {
             return exportTitle
         case "send":
             return qsTr("Send images")
+        case "projects":
+            return projectsTitle()
         case "classes":
             return classesTitle()
         case "settings":
@@ -609,6 +623,8 @@ Controls.Menu {
             return "qrc:/icons/material/file_export.svg"
         case "send":
             return "qrc:/icons/material/send.svg"
+        case "projects":
+            return "qrc:/icons/material/folder.svg"
         case "classes":
             return "qrc:/icons/material/label.svg"
         case "settings":
@@ -649,6 +665,8 @@ Controls.Menu {
             return "exportAnnotationsItem"
         case "send":
             return "sendImagesItem"
+        case "projects":
+            return "projectsItem"
         case "classes":
             return "classesItem"
         case "settings":
@@ -682,7 +700,8 @@ Controls.Menu {
             return false
         if (kind === "classes") {
             const pm = (typeof packManager !== "undefined") ? packManager : null
-            return !!(pm && pm.activeId)
+            const dc = (typeof dataController !== "undefined") ? dataController : null
+            return !!(pm && pm.activeId) || !!(dc && dc.currentProject > 0)
         }
         return true
     }
@@ -955,10 +974,26 @@ Controls.Menu {
                 }
             }
             DelegateChoice {
+                roleValue: "projects"
+                MenuItem {
+                    objectName: "projectsItem"
+                    text: actionsMenu.projectsTitle()
+                    width: actionsMenu.width
+                    icon.source: "qrc:/icons/material/folder.svg"
+                    icon.color: enabled ? Theme.ink : Theme.ink2
+                    icon.width: 28
+                    icon.height: 28
+                    onTriggered: {
+                        actionsMenu.dismiss()
+                        actionsMenu.projectsRequested()
+                    }
+                }
+            }
+            DelegateChoice {
                 roleValue: "classes"
                 MenuItem {
                     objectName: "classesItem"
-                    enabled: !!packManager.activeId
+                    enabled: actionsMenu.entryEnabled("classes")
                     text: actionsMenu.classesTitle()
                     width: actionsMenu.width
                     icon.source: "qrc:/icons/material/label.svg"

@@ -4,6 +4,14 @@
 <context>
     <name>ActionsMenu</name>
     <message>
+        <source>Project: %1</source>
+        <translation>Проєкт: %1</translation>
+    </message>
+    <message>
+        <source>Projects</source>
+        <translation>Проєкти</translation>
+    </message>
+    <message>
         <location filename="../qml/ActionsMenu.qml" line="10"/>
         <source>Clear current annotations</source>
         <translation>Очистити розмітку</translation>
@@ -2338,6 +2346,14 @@ to return click Back button</source>
 <context>
     <name>PackPickerSheet</name>
     <message>
+        <source>Project: %1</source>
+        <translation>Проєкт: %1</translation>
+    </message>
+    <message>
+        <source>Projects</source>
+        <translation>Проєкти</translation>
+    </message>
+    <message>
         <source>Model packs</source>
         <translation>Пакети моделей</translation>
     </message>
@@ -2643,6 +2659,65 @@ to return click Back button</source>
     <message>
         <source>Not now</source>
         <translation>Не зараз</translation>
+    </message>
+</context>
+<context>
+    <name>ProjectsSheet</name>
+    <message>
+        <source>New project</source>
+        <translation>Новий проєкт</translation>
+    </message>
+    <message>
+        <source>Projects</source>
+        <translation>Проєкти</translation>
+    </message>
+    <message>
+        <source>The project was not opened</source>
+        <translation>Проєкт не відкрився</translation>
+    </message>
+    <message>
+        <source>The project was not created</source>
+        <translation>Проєкт не створено</translation>
+    </message>
+    <message>
+        <source>Without a model</source>
+        <translation>Без моделі</translation>
+    </message>
+    <message>
+        <source>With the model</source>
+        <translation>З моделлю</translation>
+    </message>
+    <message>
+        <source>Classes: %1</source>
+        <translation>Класів: %1</translation>
+    </message>
+    <message>
+        <source>Name</source>
+        <translation>Назва</translation>
+    </message>
+    <message>
+        <source>Classes, one per line (can be added later)</source>
+        <translation>Класи, по одному в рядку (можна додати пізніше)</translation>
+    </message>
+    <message>
+        <source>Model (optional)</source>
+        <translation>Модель (необов’язково)</translation>
+    </message>
+    <message>
+        <source>No model</source>
+        <translation>Без моделі</translation>
+    </message>
+    <message>
+        <source>Create and take a photo</source>
+        <translation>Створити і зняти фото</translation>
+    </message>
+    <message>
+        <source>Create and choose from gallery</source>
+        <translation>Створити і вибрати з галереї</translation>
+    </message>
+    <message>
+        <source>Cancel</source>
+        <translation>Скасувати</translation>
     </message>
 </context>
 </TS>

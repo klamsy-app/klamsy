@@ -46,6 +46,7 @@ set(VISUAL_RESOURCES
     "${APP_DIR}/resources/icons/material/hand_checked.svg"
     "${APP_DIR}/resources/icons/material/info.svg"
     "${APP_DIR}/resources/icons/material/ink_eraser.svg"
+    "${APP_DIR}/resources/icons/material/folder.svg"
     "${APP_DIR}/resources/icons/material/label.svg"
     "${APP_DIR}/resources/icons/material/left.svg"
     "${APP_DIR}/resources/icons/material/light.svg"

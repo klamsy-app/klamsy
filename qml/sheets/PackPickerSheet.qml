@@ -38,6 +38,10 @@ Item {
 
     signal addPackRequested()
     signal editClassesRequested()
+    signal projectsRequested()
+    // While a project of one's own is open no pack row is the current work
+    readonly property int openProject: (typeof dataController !== "undefined" && dataController)
+                                       ? (dataController.currentProject || 0) : 0
 
     readonly property int liveDeviceRotation: {
         if (typeof deviceOrientation === "undefined" || !deviceOrientation)
@@ -281,14 +285,45 @@ Item {
                     anchors.bottomMargin: sheet.panelBottomPad
                     spacing: 0
 
-                    Text {
+                    // The projects sit in the title line, so that the list keeps its height when turned
+                    RowLayout {
                         width: parent.width
                         height: sheet.titleLineHeight
-                        text: sheet.title
-                        color: Theme.ink
-                        font.pixelSize: Theme.fontTitle
-                        font.weight: Font.ExtraBold
-                        elide: Text.ElideRight
+                        spacing: Theme.space2
+
+                        Text {
+                            Layout.fillWidth: true
+                            text: sheet.title
+                            color: Theme.ink
+                            font.pixelSize: Theme.fontTitle
+                            font.weight: Font.ExtraBold
+                            elide: Text.ElideRight
+                        }
+
+                        AbstractButton {
+                            id: projectsButton
+                            objectName: "packPickerProjects"
+                            Layout.fillHeight: true
+                            Layout.maximumWidth: parent.width / 2
+                            Accessible.name: projectsText.text
+                            onClicked: {
+                                sheet.close()
+                                sheet.projectsRequested()
+                            }
+                            contentItem: Text {
+                                id: projectsText
+                                text: sheet.openProject > 0
+                                      ? qsTr("Project: %1").arg(dataController.currentProjectName)
+                                      : qsTr("Projects")
+                                textFormat: Text.PlainText
+                                color: Theme.primary
+                                font.pixelSize: Theme.fontBody
+                                font.weight: Font.Bold
+                                horizontalAlignment: Text.AlignRight
+                                verticalAlignment: Text.AlignVCenter
+                                elide: Text.ElideRight
+                            }
+                        }
                     }
 
                     Flickable {
@@ -322,8 +357,12 @@ Item {
                                         return n === 1 ? qsTr("1 class")
                                                        : qsTr("%1 classes").arg(n)
                                     }
-                                    marked: packManager && modelData.id === packManager.activeId
+                                    marked: sheet.openProject === 0 && packManager
+                                            && modelData.id === packManager.activeId
                                     onClicked: {
+                                        // Choosing a model leaves one's own project for the model's work
+                                        if (sheet.openProject > 0)
+                                            dataController.closeProject()
                                         if (packManager && modelData.id !== packManager.activeId)
                                             packManager.activate(modelData.id)
                                         sheet.close()

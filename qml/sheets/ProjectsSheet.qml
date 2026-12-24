@@ -1,0 +1,208 @@
+import "../.."
+import ".."
+import "../components"
+import QtQuick
+import QtQuick.Controls
+import QtQuick.Layouts
+
+// The projects: switch between them or make a new one. The first row is the work kept with the
+// model in use; a project of one's own has its own classes and boxes.
+KSheet {
+    id: root
+    objectName: "projectsSheet"
+
+    property string step: "list" // list | new
+    property var projects: []
+    property string modelPackId: "" // of the project being made; empty for none
+    property string message: ""
+    readonly property real listShare: 0.4
+    // Packs a project of one's own can recognise with: those that run on the device
+    readonly property var localPacks: {
+        const packs = packManager && packManager.packs ? packManager.packs : []
+        return packs.filter(pack => !packManager.packInfo(pack.id).cloud)
+    }
+
+    signal takePhotoRequested()
+    signal pickPhotosRequested()
+
+    title: step === "new" ? qsTr("New project") : qsTr("Projects")
+
+    function show() {
+        showList()
+        open()
+    }
+
+    function showList() {
+        step = "list"
+        message = ""
+        projects = dataController.ownProjects()
+    }
+
+    function startNew() {
+        newName.text = ""
+        classLines.text = ""
+        modelPackId = ""
+        message = ""
+        step = "new"
+    }
+
+    function choose(projectId) {
+        if (projectId === 0) {
+            dataController.closeProject()
+        } else if (!dataController.openProject(projectId)) {
+            message = qsTr("The project was not opened")
+            return
+        }
+        close()
+    }
+
+    // Makes the project, then asks for its first photo the chosen way
+    function create(fromGallery) {
+        Qt.inputMethod.commit()
+        if (dataController.createProject(newName.text, classLines.text, modelPackId) <= 0) {
+            message = qsTr("The project was not created")
+            return
+        }
+        close()
+        if (fromGallery)
+            pickPhotosRequested()
+        else
+            takePhotoRequested()
+    }
+
+    Text {
+        visible: root.message !== ""
+        Layout.fillWidth: true
+        text: root.message
+        wrapMode: Text.WordWrap
+        color: Theme.danger
+        font.pixelSize: Theme.fontBody
+    }
+
+    KListRow {
+        objectName: "projectsModelRow"
+        visible: root.step === "list"
+        Layout.fillWidth: true
+        text: (packManager && (packManager.active.name || packManager.activeId))
+              || qsTr("Without a model")
+        note: qsTr("With the model")
+        marked: dataController.currentProject === 0
+        onClicked: root.choose(0)
+    }
+
+    ListView {
+        objectName: "projectsList"
+        visible: root.step === "list" && root.projects.length > 0
+        Layout.fillWidth: true
+        Layout.preferredHeight: Math.min(contentHeight, root.height * root.listShare)
+        clip: true
+        boundsBehavior: Flickable.StopAtBounds
+        model: root.projects
+        delegate: KListRow {
+            required property var modelData
+            objectName: "projectsRow"
+            width: ListView.view.width
+            text: modelData.name
+            note: qsTr("Classes: %1").arg(modelData.classes)
+            marked: dataController.currentProject === modelData.projectId
+            onClicked: root.choose(modelData.projectId)
+        }
+    }
+
+    KButton {
+        objectName: "projectsNew"
+        visible: root.step === "list"
+        Layout.fillWidth: true
+        text: qsTr("New project")
+        onClicked: root.startNew()
+    }
+
+    KTextField {
+        id: newName
+        objectName: "newProjectName"
+        visible: root.step === "new"
+        label: qsTr("Name")
+    }
+
+    Text {
+        visible: root.step === "new"
+        Layout.fillWidth: true
+        text: qsTr("Classes, one per line (can be added later)")
+        wrapMode: Text.WordWrap
+        color: Theme.ink2
+        font.pixelSize: 13
+        font.weight: Font.Bold
+    }
+
+    TextArea {
+        id: classLines
+        objectName: "newProjectClasses"
+        visible: root.step === "new"
+        Layout.fillWidth: true
+        Layout.preferredHeight: Theme.tapTarget * 2
+        color: Theme.ink
+        font.pixelSize: 15
+        leftPadding: 14
+        rightPadding: 14
+        wrapMode: TextEdit.Wrap
+        background: Rectangle {
+            radius: Theme.radiusControl
+            color: Theme.background
+            border.width: classLines.activeFocus ? 2 : 1.5
+            border.color: classLines.activeFocus ? Theme.primary : Theme.outline
+        }
+    }
+
+    Text {
+        visible: root.step === "new" && root.localPacks.length > 0
+        Layout.fillWidth: true
+        text: qsTr("Model (optional)")
+        color: Theme.ink2
+        font.pixelSize: 13
+        font.weight: Font.Bold
+    }
+
+    ListView {
+        objectName: "newProjectModels"
+        visible: root.step === "new" && root.localPacks.length > 0
+        Layout.fillWidth: true
+        Layout.preferredHeight: Math.min(contentHeight, root.height * root.listShare / 2)
+        clip: true
+        boundsBehavior: Flickable.StopAtBounds
+        model: [{ id: "", name: qsTr("No model") }].concat(root.localPacks)
+        delegate: KListRow {
+            required property var modelData
+            width: ListView.view.width
+            text: modelData.name
+            marked: root.modelPackId === modelData.id
+            onClicked: root.modelPackId = modelData.id
+        }
+    }
+
+    KButton {
+        objectName: "newProjectTakePhoto"
+        visible: root.step === "new"
+        Layout.fillWidth: true
+        enabled: newName.text.trim() !== "" || newName.field.preeditText !== ""
+        text: qsTr("Create and take a photo")
+        onClicked: root.create(false)
+    }
+
+    KButton {
+        objectName: "newProjectPickPhotos"
+        visible: root.step === "new"
+        Layout.fillWidth: true
+        variant: "outline"
+        enabled: newName.text.trim() !== "" || newName.field.preeditText !== ""
+        text: qsTr("Create and choose from gallery")
+        onClicked: root.create(true)
+    }
+
+    KButton {
+        visible: root.step === "new"
+        Layout.fillWidth: true
+        variant: "outline"
+        text: qsTr("Cancel")
+        onClicked: root.showList()
+    }
+}

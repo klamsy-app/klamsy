@@ -512,12 +512,13 @@ ApplicationWindow {
             return qsTr("Found 1 thing")
         return qsTr("Found %1 things").arg(photoBoxCount)
     }
+    // What the header line names: the open project of one's own, else the model in use
+    readonly property string workTitle: dataController.currentProjectName
+                                        || packManager.active.name || packManager.activeId || ""
     readonly property string photoPackSubtitleText: {
-        if (photoFindingActive) {
-            const pack = packManager.active.name || packManager.activeId || ""
-            return pack
-        }
-        const pack = packManager.active.name || packManager.activeId || ""
+        if (photoFindingActive)
+            return workTitle
+        const pack = workTitle
         const n = imageListView.model.count
         if (n < 1)
             return pack
@@ -1356,6 +1357,28 @@ ApplicationWindow {
         clearAnnotationsSheet.openFrom(more)
     }
 
+    // An edit in progress is finished in the project it was started in
+    function showProjects() {
+        endSelectionEdit()
+        projectsSheet.show()
+    }
+
+    function openCamera() {
+        endSelectionEdit()
+        clearCaptureHandoffFlags()
+        cameraScreen.visible = true
+        cameraScreen.state = "PhotoCapture"
+    }
+
+    function openGallery() {
+        endSelectionEdit({ redraw: false })
+        cleanModel = true
+        fileDialog.openFromPhotoCapture()
+        mainImage.removeRectangles()
+        showMessage(qsTr("Processing image(s)"))
+        startProcessing()
+    }
+
     // Names, and boxes moved or removed, after the classes of the project were edited
     function refreshClasses() {
         classesEdits += 1
@@ -2001,6 +2024,13 @@ ApplicationWindow {
     Connections {
         target: dataController
 
+        // Another project has its own boxes: nothing that was to be undone or edited is left
+        function onCurrentProjectChanged() {
+            removedBox = null
+            refreshPhotoPack()
+            refreshClasses()
+        }
+
         function onObjectsMapReady(objectsMap) {
                                // Use the objectsMap directly or populate a model
                                console.log("Objects map received:", JSON.stringify(objectsMap));
@@ -2292,13 +2322,15 @@ ApplicationWindow {
                     photoHeaderTitle: mainWindow.photoFoundTitleText
                     photoHeaderSubtitle: {
                         if (context === "camera")
-                            return packManager.active.name || packManager.activeId || ""
+                            return mainWindow.workTitle
                         return mainWindow.photoPackSubtitleText
                     }
+                    onProjectsRequested: mainWindow.showProjects()
                     onClassesRequested: {
                         const packId = mainWindow.photoPackId || packManager.activeId
-                        // A cloud model's classes are its server's: only their names and links
-                        if (packId && packManager.packInfo(packId).cloud)
+                        // A cloud model's classes are its server's: only their names and links.
+                        // A project of one's own has its own classes whatever the model
+                        if (dataController.currentProject === 0 && packId && packManager.packInfo(packId).cloud)
                             annotatePackEdit.openFor(packId)
                         else
                             projectClassesSheet.show(packId)
@@ -2528,7 +2560,7 @@ ApplicationWindow {
                                 wrapMode: Text.WordWrap
                                 maximumLineCount: 2
                                 elide: Text.ElideRight
-                                text: packManager.active.name || packManager.activeId || ""
+                                text: mainWindow.workTitle
                                 color: Theme.photoInk2
                                 font.pixelSize: Theme.fontCaption
                                 font.weight: Font.Bold
@@ -2724,6 +2756,13 @@ ApplicationWindow {
                         item.fixBox.connect(function () { frame.state = "Move" })
                         item.send.connect(function () { actionsMenu.openSendSheet() })
                     }
+                }
+
+                ProjectsSheet {
+                    id: projectsSheet
+                    parent: Overlay.overlay
+                    onTakePhotoRequested: mainWindow.openCamera()
+                    onPickPhotosRequested: mainWindow.openGallery()
                 }
 
                 ProjectClassesSheet {
@@ -4656,6 +4695,7 @@ ApplicationWindow {
     PackPickerSheet {
         id: packPicker
         parent: Overlay.overlay
+        onProjectsRequested: mainWindow.showProjects()
         onEditClassesRequested: {
             if (packManager.activeId)
                 annotatePackEdit.openFor(packManager.activeId)
@@ -4895,6 +4935,11 @@ ApplicationWindow {
         if (licensesSheet.opened) {
             close.accepted = false
             licensesSheet.close()
+            return
+        }
+        if (projectsSheet.opened) {
+            close.accepted = false
+            projectsSheet.close()
             return
         }
         if (projectClassesSheet.opened) {
