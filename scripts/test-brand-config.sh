@@ -93,6 +93,38 @@ assert_no_pack() {
     return 0
 }
 
+# --- Theme fonts of a brand kept outside the source tree ---
+assert_brand_fonts_outside_tree() {
+    if [[ ! -x $QT_PREFIX/bin/qmake ]]; then
+        echo "SKIP: no Qt at $QT_PREFIX"
+        if [[ -n ${CI:-}${GITHUB_ACTIONS:-}${GITLAB_CI:-} ]]; then
+            return 1
+        fi
+        return 2
+    fi
+
+    local brand=$TMP/outside-brand b=$TMP/build-fonts log=$TMP/fonts-log.txt
+    cp -R "$ROOT/brand/example-cats" "$brand"
+    mkdir -p "$brand/own-fonts"
+    cp "$ROOT/resources/fonts/nunito/Nunito-Variable.ttf" "$brand/own-fonts/Own.ttf"
+    printf '{"font":{"family":"Nunito","files":["own-fonts/Own.ttf"]}}\n' >"$brand/theme.json"
+
+    local cmake_onnx_args=()
+    if [[ -n $ONNXRUNTIME_ROOT && -f $ONNXRUNTIME_ROOT/include/onnxruntime_cxx_api.h ]]; then
+        cmake_onnx_args=(-DONNXRUNTIME_ROOT="$ONNXRUNTIME_ROOT")
+    fi
+    if ! cmake -S "$ROOT" -B "$b" -DBRAND_DIR="$brand" -DCMAKE_PREFIX_PATH="$QT_PREFIX" \
+            ${cmake_onnx_args[@]+"${cmake_onnx_args[@]}"} >"$log" 2>&1; then
+        tail -30 "$log"
+        return 1
+    fi
+    if ! grep -rq 'alias="own-fonts/Own.ttf"' "$b" --include='*.qrc'; then
+        echo "own-fonts/Own.ttf is not in the resources under that name"
+        return 1
+    fi
+    return 0
+}
+
 # --- 2. Brand without cloud-config.json bundles no cloud endpoints ---
 assert_no_cloud_fallback() {
     # Must not fall back to in-tree config/cloud-config.json
@@ -846,6 +878,7 @@ assert_jni_paths_from_brand_define() {
 }
 
 assert_ok "brand without packs ships no pack" assert_no_pack
+assert_ok "theme fonts resolve from a BRAND_DIR outside the tree" assert_brand_fonts_outside_tree
 assert_ok "brand without cloud-config bundles no cloud endpoints" assert_no_cloud_fallback
 assert_ok "relative BRAND_DIR resolves against source dir" assert_relative_brand_dir
 assert_ok "switching brand in existing build dir fails" assert_brand_switch_refused
