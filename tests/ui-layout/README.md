@@ -12,7 +12,9 @@ guard rows (`ProfileGuardScene`) and send-menu rows.
   not a list (QML array / string list);
 - a QML logic warning was emitted for the scene (`TypeError`, `Error:`, `Unable to assign`,
   `width of null`) — collected from `QQmlEngine::warnings` and the message handler;
-- the scene’s `problems()` list is non-empty.
+- the scene’s `problems()` list is non-empty;
+- the scene has a `pixelChecks()` function and a point of the window does not have the colour it
+  lists (`{ what, x, y, color }`), as in `SelectedBoxZoomScene`.
 
 Geometry scenes use `Checks.js`: a dialog stays inside the window and is centred; every button is
 inside its dialog, not wider than its scrolling area, and reachable by scrolling. The checks are

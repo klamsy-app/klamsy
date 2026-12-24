@@ -329,6 +329,9 @@ private slots:
         add("box-edit-touch", "BoxEditTouchScene", portrait, 0, QStringLiteral("full"), true);
         // Nested A/B under medium/big: finger stack + tap-slop (r0/90/270)
         add("nested-box-tap", "NestedBoxTapScene", portrait, 0, QStringLiteral("full"), true);
+        // The selected box keeps its look at every zoom of the photo; the scene lists the zooms
+        for (int step = 0; step < 4; ++step)
+            add(QStringLiteral("selected-box-zoom%1").arg(step), "SelectedBoxZoomScene", portrait, step);
         // cameraframe.js: Full / 1:1 / 4:3 / 16:9 portrait + landscape + clamp
         // + frameRectForImage for all four image×screen orientations
         add("camera-frame", "CameraFrameScene", portrait, 0, QStringLiteral("full"), true);
@@ -538,6 +541,8 @@ private slots:
         if (scene == "SettingsScene")
             initial.insert("tab", number);
         if (scene == "WizardScene")
+            initial.insert("step", number);
+        if (scene == "SelectedBoxZoomScene")
             initial.insert("step", number);
         if (scene == "AllPopupsRotateScene") {
             const QByteArray shotDir = qgetenv("ALL_POPUPS_SHOT_DIR");
@@ -751,12 +756,46 @@ private slots:
         for (const QString &w : engineWarnings)
             problems.append(QStringLiteral("QML warning: ") + w);
 
+        if (root->metaObject()->indexOfMethod("pixelChecks()") >= 0) {
+            QVariant checks;
+            QVERIFY2(QMetaObject::invokeMethod(root, "pixelChecks", Q_RETURN_ARG(QVariant, checks)),
+                     "pixelChecks() could not be invoked");
+            problems.append(pixelProblems(view.grabWindow(), checks));
+        }
+
         QVERIFY2(problems.isEmpty(), qPrintable(QStringLiteral("\n  ") + problems.join(QStringLiteral("\n  "))));
 
         comparePicture(QString::fromLatin1(QTest::currentDataTag()), view.grabWindow());
     }
 
 private:
+    // Each check is { what, x, y, color }: the colour the scene expects at a point of the window.
+    static QStringList pixelProblems(const QImage &picture, const QVariant &checks)
+    {
+        const QVariantList list = checks.metaType() == QMetaType::fromType<QJSValue>()
+                                      ? checks.value<QJSValue>().toVariant().toList()
+                                      : checks.toList();
+        if (list.isEmpty())
+            return {QStringLiteral("pixelChecks() returned no checks")};
+        QStringList out;
+        for (const QVariant &entry : list) {
+            const QVariantMap check = entry.toMap();
+            const QPointF point = QPointF(check.value(QStringLiteral("x")).toDouble(),
+                                          check.value(QStringLiteral("y")).toDouble())
+                                  * picture.devicePixelRatio();
+            const QColor expected = check.value(QStringLiteral("color")).value<QColor>();
+            const QColor actual = picture.pixelColor(int(point.x()), int(point.y()));
+            if (!expected.isValid() || qAbs(actual.red() - expected.red()) > channelTolerance
+                || qAbs(actual.green() - expected.green()) > channelTolerance
+                || qAbs(actual.blue() - expected.blue()) > channelTolerance) {
+                out.append(QStringLiteral("%1: %2 instead of %3")
+                               .arg(check.value(QStringLiteral("what")).toString(), actual.name(),
+                                    expected.name()));
+            }
+        }
+        return out;
+    }
+
     static void comparePicture(const QString &name, const QImage &actual)
     {
         const QByteArray mode = qgetenv("UI_LAYOUT_GOLDEN");

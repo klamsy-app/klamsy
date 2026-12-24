@@ -24,6 +24,14 @@ Rectangle {
     property bool showConfidence: true
     // Drawn handle size (dp); touch area is handleTouchSize
     property real rulersSize: 22
+    readonly property int boxBorderPx: 3
+    readonly property int haloPx: 1
+    readonly property int labelPaddingPx: 8
+    readonly property int labelHeightPx: 22
+    // Screen pixels to the photo's local units. The outline, knobs, label and checkmark are laid
+    // out in screen pixels and scaled by this: border widths and font sizes are rounded to whole
+    // units, so dividing them by the zoom loses the line and misplaces the text.
+    readonly property real unscale: 1 / Math.max(0.001, mainImageScale)
     property real handleTouchSize: BoxGesture.defaultHandleTouchDp
     readonly property real handleTouchLocal: handleTouchSize / Math.max(0.001, mainImageScale)
     readonly property real minBoxLocal: Math.max(
@@ -55,8 +63,6 @@ Rectangle {
 
     opacity: 1.0
     color: "transparent"
-    border.color: classColor
-    border.width: 3 / mainImageScale
     // Above photoDrawingArea / photoSelectedArea so knobs and move receive the touch.
     z: 60
 
@@ -96,6 +102,17 @@ Rectangle {
         resizableRectangleCompleted(currentPrediction)
     }
 
+    // Outline, laid out in screen pixels like the parts below
+    Rectangle {
+        scale: selComp.unscale
+        transformOrigin: Item.TopLeft
+        width: selComp.width / selComp.unscale
+        height: selComp.height / selComp.unscale
+        color: "transparent"
+        border.color: selComp.classColor
+        border.width: selComp.boxBorderPx
+    }
+
     // Class label: opens "What is it?" for this box while handles are shown.
     // Offset clears hitHandle's topLeft zone (half of handleTouchLocal above the corner)
     // so the label MouseArea does not cover the top-left knob.
@@ -105,11 +122,13 @@ Rectangle {
         anchors.left: parent.left
         anchors.bottom: parent.top
         anchors.bottomMargin: selComp.handleTouchLocal / 2
-        width: editClassLabelText.implicitWidth + 16 / mainImageScale
-        height: 22 / mainImageScale
+        scale: selComp.unscale
+        transformOrigin: Item.BottomLeft
+        width: editClassLabelText.implicitWidth + 2 * selComp.labelPaddingPx
+        height: selComp.labelHeightPx
         color: selComp.classColor
-        radius: Theme.radiusSmall / mainImageScale
-        border.width: 1 / mainImageScale
+        radius: Theme.radiusSmall
+        border.width: selComp.haloPx
         border.color: Theme.detectionHalo
         // Above the move/resize gesture surface so a tap opens "What is it?".
         z: 10
@@ -119,7 +138,7 @@ Rectangle {
             anchors.centerIn: parent
             text: selComp.classLabelText
             color: Theme.detectionLabelInk
-            font.pixelSize: Theme.fontCaption / mainImageScale
+            font.pixelSize: Theme.fontCaption
             font.weight: Font.Bold
         }
         MouseArea {
@@ -144,12 +163,14 @@ Rectangle {
         ]
         delegate: Rectangle {
             required property var modelData
-            width: rulersSize / mainImageScale
-            height: rulersSize / mainImageScale
-            radius: rulersSize / mainImageScale
+            // Scaled around its centre, which x and y keep on the box edge
+            scale: selComp.unscale
+            width: selComp.rulersSize
+            height: width
+            radius: width / 2
             color: Theme.background
             border.color: selComp.classColor
-            border.width: 3 / mainImageScale
+            border.width: selComp.boxBorderPx
             x: modelData.hx * selComp.width - width / 2
             y: modelData.hy * selComp.height - height / 2
             z: 1
@@ -265,13 +286,16 @@ Rectangle {
     Rectangle {
         id: confirmButton
         objectName: "editConfirmButton"
-        readonly property real size: rulersSize / mainImageScale * 1.2
-        width: size
-        height: size
-        radius: size / 2
+        // Side in the photo's local units, as the box sees it
+        readonly property real size: width * scale
+        scale: selComp.unscale
+        transformOrigin: Item.TopRight
+        width: selComp.rulersSize * 1.2
+        height: width
+        radius: width / 2
         color: Theme.primary
         border.color: Theme.bracket
-        border.width: 1 / mainImageScale
+        border.width: selComp.haloPx
         anchors.right: parent.right
         anchors.top: parent.top
         anchors.rightMargin: size * 0.75
@@ -279,9 +303,10 @@ Rectangle {
         // Only where it leaves the centre of the box free: a finger there moves the box or
         // taps it, and on a small box the checkmark would sit under that finger
         readonly property real centreClearance: size / 4
+        readonly property real farEdge: anchors.topMargin + size // from the box's top and right
         visible: selComp.width > size * 3 && selComp.height > size * 3
-                 && (x - selComp.width / 2 > centreClearance
-                     || selComp.height / 2 - (y + height) > centreClearance)
+                 && (selComp.width / 2 - farEdge > centreClearance
+                     || selComp.height / 2 - farEdge > centreClearance)
         z: 10
 
         Text {
@@ -289,7 +314,7 @@ Rectangle {
             text: "\u2713"
             color: Theme.inkOnPrimary
             font.bold: true
-            font.pixelSize: parent.size * 0.7
+            font.pixelSize: parent.width * 0.7
         }
         MouseArea {
             anchors.fill: parent
