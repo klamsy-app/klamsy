@@ -332,8 +332,9 @@ Rectangle {
         width: confirmButton.width
         height: width
         radius: width / 2
-        color: Theme.background
-        border.color: Theme.danger
+        // Filled, so it reads on a dark photo and in both themes; the light rim parts it from a red box
+        color: Theme.danger
+        border.color: Theme.inkOnDanger
         border.width: selComp.haloPx
         anchors.left: parent.left
         anchors.bottom: parent.bottom
@@ -347,7 +348,7 @@ Rectangle {
         MarkIcon {
             anchors.fill: parent
             mark: "cross"
-            color: Theme.danger
+            color: Theme.inkOnDanger
         }
         MouseArea {
             anchors.fill: parent
