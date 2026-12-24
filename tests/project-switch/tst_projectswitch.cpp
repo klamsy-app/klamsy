@@ -1,0 +1,256 @@
+#include "dataobject.h"
+#include "packmanager.h"
+#include "projectstore.h"
+#include "sqldatamanager.h"
+
+#include <QDir>
+#include <QSettings>
+#include <QSignalSpy>
+#include <QSqlQuery>
+#include <QStandardPaths>
+#include <QTemporaryDir>
+#include <QTest>
+
+#include <memory>
+
+namespace {
+
+constexpr int photoWidth = 640;
+constexpr int photoHeight = 480;
+const QString photoHash = QStringLiteral("switchedphoto");
+
+// One box, told apart from the others by where it is
+QVariantList box(int left)
+{
+    return {QVariantMap{{QStringLiteral("x"), left + 20}, {QStringLiteral("y"), 60},
+                        {QStringLiteral("width"), 40}, {QStringLiteral("height"), 40},
+                        {QStringLiteral("confidence"), 1.0}, {QStringLiteral("class"), QStringLiteral("0")}}};
+}
+
+// The app as far as boxes and projects go: started again, it reads the same database and settings
+struct App
+{
+    PackManager packs;
+    SqlDataManager sql;
+    DataController data;
+
+    explicit App(const QString &databasePath)
+        : sql(databasePath)
+        , data(&sql)
+    {
+        data.setPackManager(&packs);
+    }
+
+    bool start(const QString &backupDir, const QString &photo)
+    {
+        QString error;
+        if (!sql.initialize() || !ProjectStore::migrate(sql.database(), data.projectPacks(), backupDir, &error)) {
+            qWarning() << error;
+            return false;
+        }
+        data.restoreProject();
+        return data.addOpenedImage(photo, photoWidth, photoHeight, photoHash).has_value();
+    }
+};
+
+} // namespace
+
+class TestProjectSwitch : public QObject
+{
+    Q_OBJECT
+
+public:
+    static void initMain()
+    {
+        QStandardPaths::setTestModeEnabled(true);
+        QSettings::setDefaultFormat(QSettings::IniFormat);
+        const QString root = settingsDir().path();
+        QSettings::setPath(QSettings::IniFormat, QSettings::UserScope, root);
+        QSettings::setPath(QSettings::IniFormat, QSettings::SystemScope, root);
+    }
+
+private:
+    static QTemporaryDir &settingsDir()
+    {
+        static QTemporaryDir dir;
+        return dir;
+    }
+
+    QTemporaryDir m_dir;
+    std::unique_ptr<App> m_app;
+    QString m_photo;
+    QString m_firstPack;
+    QString m_secondPack;
+
+    QString databasePath() const { return m_dir.filePath(QStringLiteral("boxes.db")); }
+
+    // The stored boxes of the photo, by project: what no step may change for a project that
+    // is not open
+    QMap<int, QString> stored() const
+    {
+        QMap<int, QString> boxes;
+        QSqlQuery query(m_app->sql.database());
+        if (!query.exec(QStringLiteral("SELECT ProjectID, AnnotationXML FROM Annotations ORDER BY AnnotationID")))
+            qFatal("annotations cannot be read");
+        while (query.next())
+            boxes[query.value(0).toInt()] += query.value(1).toString();
+        return boxes;
+    }
+
+    static QMap<int, QString> without(QMap<int, QString> boxes, int project)
+    {
+        boxes.remove(project);
+        return boxes;
+    }
+
+    // The left edge of the box on screen, or -1 without one
+    int shown() const
+    {
+        const QList<QVariantMap> boxes = m_app->data.getImagesPredictionsByFileName(m_photo);
+        if (boxes.size() != 1)
+            return -1;
+        return boxes.first().value(QStringLiteral("x")).toInt() - boxes.first().value(QStringLiteral("width")).toInt() / 2;
+    }
+
+    void edit(int left) { m_app->data.insertOrUpdatePrediction(m_photo, box(left)); }
+
+    QString addPack(const QString &name)
+    {
+        const QStringList before = m_app->packs.packIds();
+        const QVariantMap answers{{QStringLiteral("service"), QStringLiteral("roboflow")},
+                                  {QStringLiteral("name"), name},
+                                  {QStringLiteral("model"), name + QStringLiteral("/1")},
+                                  {QStringLiteral("apiKey"), QStringLiteral("test-key")},
+                                  {QStringLiteral("allowed"), true}};
+        const QString problem = m_app->packs.createCloudPack(answers);
+        if (!problem.isEmpty()) {
+            qWarning() << problem;
+            return {};
+        }
+        const QStringList after = m_app->packs.packIds();
+        for (const QString &id : after) {
+            if (!before.contains(id))
+                return id;
+        }
+        return {};
+    }
+
+private slots:
+    void initTestCase()
+    {
+        QCoreApplication::setOrganizationName(QStringLiteral("KlamsyTestOrg"));
+        QCoreApplication::setApplicationName(QStringLiteral("tst_projectswitch"));
+        QSettings().clear();
+        QDir(PackManager::installDir()).removeRecursively();
+        QDir().mkpath(PackManager::installDir());
+
+        QImage image(photoWidth, photoHeight, QImage::Format_RGB32);
+        image.fill(Qt::gray);
+        m_photo = m_dir.filePath(QStringLiteral("photo.png"));
+        QVERIFY(image.save(m_photo));
+    }
+
+    void eachProjectKeepsItsOwnBoxes()
+    {
+        m_app = std::make_unique<App>(databasePath());
+        m_firstPack = addPack(QStringLiteral("first"));
+        m_secondPack = addPack(QStringLiteral("second"));
+        QVERIFY(!m_firstPack.isEmpty() && !m_secondPack.isEmpty());
+        QVERIFY(m_app->packs.activate(m_firstPack));
+        QVERIFY(m_app->start(m_dir.path(), m_photo));
+
+        // Boxes outside any project of a person: the pack's own
+        edit(10);
+        QCOMPARE(shown(), 10);
+
+        QString error;
+        const auto one = ProjectStore::createProject(m_app->sql.database(), QStringLiteral("one"), std::nullopt,
+                                                     &error, {QStringLiteral("bolt")});
+        const auto two = ProjectStore::createProject(m_app->sql.database(), QStringLiteral("two"), std::nullopt,
+                                                     &error, {QStringLiteral("nut")});
+        QVERIFY2(one && two, qPrintable(error));
+
+        // Switch: an open photo shows the boxes of the project it is now in
+        QVERIFY(m_app->data.openProject(*one));
+        QCOMPARE(shown(), -1);
+        auto before = stored();
+        edit(100);
+        QCOMPARE(without(stored(), *one), before);
+        QVERIFY(m_app->data.openProject(*two));
+        QCOMPARE(shown(), -1);
+        before = stored();
+        edit(200);
+        QCOMPARE(without(stored(), *two), before);
+        QCOMPARE(stored().size(), 3);
+
+        // Edit
+        QVERIFY(m_app->data.openProject(*one));
+        QCOMPARE(shown(), 100);
+        before = stored();
+        edit(120);
+        QCOMPARE(shown(), 120);
+        QCOMPARE(without(stored(), *one), without(before, *one));
+        QVERIFY(stored().value(*one) != before.value(*one));
+
+        // Delete, as Clear does
+        before = stored();
+        m_app->data.deletePrediction(m_photo);
+        QCOMPARE(shown(), -1);
+        QCOMPARE(stored(), without(before, *one));
+
+        // Undo: the boxes come back, with the pack they had
+        m_app->data.keepPackOfNextSave(m_photo, m_firstPack);
+        edit(120);
+        QCOMPARE(shown(), 120);
+        QCOMPARE(without(stored(), *one), without(before, *one));
+
+        // An edit saved as delete and save, then switched away from before anything else
+        m_app->data.deletePrediction(m_photo, true);
+        edit(140);
+        QVERIFY(m_app->data.openProject(*two));
+        QCOMPARE(shown(), 200);
+        QCOMPARE(without(stored(), *one), without(before, *one));
+
+        // Leave the project
+        before = stored();
+        m_app->data.closeProject();
+        QCOMPARE(m_app->data.currentProject(), 0);
+        QCOMPARE(shown(), 10);
+        edit(30);
+        QCOMPARE(stored().value(*one), before.value(*one));
+        QCOMPARE(stored().value(*two), before.value(*two));
+        before = stored();
+        m_app->data.deletePrediction(m_photo);
+        QCOMPARE(stored().value(*one), before.value(*one));
+        QCOMPARE(stored().value(*two), before.value(*two));
+        QCOMPARE(stored().size(), 2);
+        edit(30);
+
+        // Restart: the open project is open again, with its boxes
+        QVERIFY(m_app->data.openProject(*two));
+        before = stored();
+        m_app.reset();
+        m_app = std::make_unique<App>(databasePath());
+        QVERIFY(m_app->start(m_dir.path(), m_photo));
+        QCOMPARE(m_app->data.currentProject(), *two);
+        m_app->data.ensurePredictionsLoaded(photoHash);
+        QCOMPARE(shown(), 200);
+        QCOMPARE(stored(), before);
+        edit(220);
+        QCOMPARE(without(stored(), *two), without(before, *two));
+
+        // Another pack is a way out of the project
+        before = stored();
+        QSignalSpy left(&m_app->data, &DataController::currentProjectChanged);
+        QVERIFY(m_app->packs.activate(m_secondPack));
+        QCOMPARE(left.size(), 1);
+        QCOMPARE(m_app->data.currentProject(), 0);
+        QCOMPARE(stored(), before);
+        edit(300);
+        QCOMPARE(stored().value(*one), before.value(*one));
+        QCOMPARE(stored().value(*two), before.value(*two));
+    }
+};
+
+QTEST_GUILESS_MAIN(TestProjectSwitch)
+#include "tst_projectswitch.moc"
