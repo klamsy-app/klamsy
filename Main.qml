@@ -2692,8 +2692,10 @@ ApplicationWindow {
                     objectName: "snapUndoPill"
                     z: 22
                     anchors.horizontalCenter: parent.horizontalCenter
-                    anchors.bottom: parent.bottom
-                    anchors.bottomMargin: 12
+                    anchors.top: parent.top
+                    // Below the title bar, clear of the buttons and messages at the bottom
+                    anchors.topMargin: (mainWindow.photoLandscape ? systemBarsInsets.top : mainWindow.viewStart)
+                                       + Theme.space2
                     visible: mainWindow.snapTight !== null && !dialog.opened
                     width: snapRow.implicitWidth + Theme.space3 * 2
                     height: Theme.tapTarget
