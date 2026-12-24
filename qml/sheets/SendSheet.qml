@@ -86,12 +86,13 @@ Dialog {
         }
     }
 
-    property string mode: "newChanged" // newChanged | openNow
+    property string mode: "newChanged" // newChanged | openNow | allAnnotated
     property var packRows: []
     property var breakdown: ({ neverSent: 0, failedEarlier: 0, boxesNotSent: 0, boxesChanged: 0 })
     // Mode radio counts — filled in refresh(); avoid re-calling sendSheetPackRows from bindings.
     property int newChangedCount: 0
     property int openNowCount: 0
+    property int annotatedCount: 0
     // Ticked pack ids — a real property so Send.enabled re-evaluates (itemAtIndex does not notify).
     property var checkedIds: []
     // Annotation pack id → { ownerPackId, photoSize, imageQuality } frozen from the combo
@@ -401,6 +402,7 @@ Dialog {
         }
         packRows = rows
         const modeCount = photoCountFromRows(rows)
+        annotatedCount = ctrl.annotatedPhotoCount ? ctrl.annotatedPhotoCount() : 0
         // Count-only for the other mode's radio — does not build destination choices.
         if (mode === "newChanged") {
             newChangedCount = modeCount
@@ -408,7 +410,9 @@ Dialog {
                     ? ctrl.sendSheetPhotoCount("openNow")
                     : countForMode("openNow")
         } else {
-            openNowCount = modeCount
+            openNowCount = mode === "openNow" ? modeCount
+                    : ctrl.sendSheetPhotoCount ? ctrl.sendSheetPhotoCount("openNow")
+                                               : countForMode("openNow")
             newChangedCount = ctrl.sendSheetPhotoCount
                     ? ctrl.sendSheetPhotoCount("newChanged")
                     : countForMode("newChanged")
@@ -599,6 +603,26 @@ Dialog {
                 anchors.leftMargin: openNowRadio.indicator.x + openNowRadio.indicator.width + sheet.labelGap
                 anchors.verticalCenter: parent.verticalCenter
                 text: openNowRadio.text
+                wrapMode: Text.WordWrap
+                elide: Text.ElideRight
+                maximumLineCount: 2
+            }
+        }
+        RadioButton {
+            id: allAnnotatedRadio
+            objectName: "allAnnotatedRadio"
+            Layout.fillWidth: true
+            visible: annotatedCount > 0
+            text: qsTr("All photos with boxes, sent before too (%1)").arg(annotatedCount)
+            checked: mode === "allAnnotated"
+            ButtonGroup.group: modeGroup
+            onClicked: { mode = "allAnnotated"; refresh() }
+            contentItem: Label {
+                anchors.left: parent.left
+                anchors.right: parent.right
+                anchors.leftMargin: allAnnotatedRadio.indicator.x + allAnnotatedRadio.indicator.width + sheet.labelGap
+                anchors.verticalCenter: parent.verticalCenter
+                text: allAnnotatedRadio.text
                 wrapMode: Text.WordWrap
                 elide: Text.ElideRight
                 maximumLineCount: 2

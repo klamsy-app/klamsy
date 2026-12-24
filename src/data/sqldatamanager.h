@@ -102,6 +102,8 @@ public slots:
     QList<QPair<QString, QString> > selectUnsentFullImages(const QString &bundledPackId,
                                                            const int limit = maxPhotosPerSync,
                                                            bool onlyBundledPack = true);
+    // Every photo that has at least one box, sent before or not: the whole dataset
+    QList<QPair<QString, QString>> selectAnnotatedImages();
     // Same selection as selectUnsentFullImages, counted by reason for the send-sheet breakdown.
     UploadDestination::SendBreakdownCounts selectUnsentSendBreakdown(
         const QString &bundledPackId, const int limit = maxPhotosPerSync,

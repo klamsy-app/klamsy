@@ -1217,6 +1217,21 @@ QList<QPair<QString, QString>> SqlDataManager::selectUnsentFullImages(const QStr
     return unsentImages;
 }
 
+QList<QPair<QString, QString>> SqlDataManager::selectAnnotatedImages()
+{
+    QList<QPair<QString, QString>> images;
+    QSqlQuery query(db);
+    if (!query.exec(QStringLiteral("SELECT FileName, FileHash FROM Files WHERE EXISTS "
+                                   "(SELECT 1 FROM Annotations WHERE Annotations.FileID = Files.FileID) "
+                                   "ORDER BY FileID"))) {
+        qDebug() << "selectAnnotatedImages SQL error:" << query.lastError().text();
+        return images;
+    }
+    while (query.next())
+        images.append(qMakePair(query.value(0).toString(), query.value(1).toString()));
+    return images;
+}
+
 UploadDestination::SendBreakdownCounts SqlDataManager::selectUnsentSendBreakdown(
     const QString &bundledPackId, const int limit, bool onlyBundledPack)
 {

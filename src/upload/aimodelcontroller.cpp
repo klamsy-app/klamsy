@@ -1655,6 +1655,14 @@ QVariantList AiModelController::sendSheetPhotos(const QString &mode) const
         }
         return photos;
     }
+    if (mode == QLatin1String("allAnnotated")) {
+        for (const auto &image : sqlManager->selectAnnotatedImages()) {
+            photos.append(QVariantMap{{QStringLiteral("fileName"), image.first},
+                                      {QStringLiteral("fileHash"), image.second},
+                                      {QStringLiteral("packId"), packIdForHash(image.second)}});
+        }
+        return photos;
+    }
     // Default: new and changed (status-based DB queue). Do not filter to the bundled pack —
     // the sheet routes per pack and shows "not set up" instead of dropping silently.
     const auto unsent = sqlManager->selectUnsentFullImages(dataController.bundledPackId(),
@@ -1667,8 +1675,15 @@ QVariantList AiModelController::sendSheetPhotos(const QString &mode) const
     return photos;
 }
 
+int AiModelController::annotatedPhotoCount() const
+{
+    return sqlManager ? sqlManager->selectAnnotatedImages().size() : 0;
+}
+
 int AiModelController::sendSheetPhotoCount(const QString &mode) const
 {
+    if (mode == QLatin1String("allAnnotated"))
+        return annotatedPhotoCount();
     if (mode == QLatin1String("openNow"))
         return dataController.getOpenedImagesNameHashes().size();
     // newChanged: same row set as sendSheetPhotos (selectUnsentFullImages), not a separate count.

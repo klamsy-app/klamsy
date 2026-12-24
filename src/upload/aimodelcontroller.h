@@ -131,7 +131,9 @@ public slots:
     void sendUpdatedFullImages(const bool resized);
     void sendUpdatedFullImagesDeferWrapper(bool resized);
 
-    // Send sheet: mode "newChanged" (DB queue) or "openNow" (opened photos). Pack rows for the
+    // Photos with at least one box; the sheet offers to send all of them ("allAnnotated")
+    Q_INVOKABLE int annotatedPhotoCount() const;
+    // Send sheet: mode "newChanged" (DB queue), "openNow" (opened photos) or "allAnnotated". Pack rows for the
     // sheet; startSendFromSheet sends checked packs that have a set-up destination (own or
     // per-send override) and stops on fatal errors for the chosen destination.
     // Virtual so tests can count calls without a production counter.

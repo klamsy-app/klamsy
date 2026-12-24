@@ -1864,6 +1864,10 @@ to return click Back button</source>
 <context>
     <name>SendSheet</name>
     <message>
+        <source>All photos with boxes, sent before too (%1)</source>
+        <translation>Усі фото з рамками, і вже надіслані (%1)</translation>
+    </message>
+    <message>
         <location filename="../qml/SendSheet.qml" line="10"/>
         <location filename="../qml/SendSheet.qml" line="504"/>
         <source>Send</source>

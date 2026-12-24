@@ -2642,6 +2642,17 @@ private slots:
         QVERIFY(hashes.contains(QStringLiteral("edit1")));
         QVERIFY(!hashes.contains(QStringLiteral("empty1")));
 
+        // The whole dataset: every photo with a box, however its last send went
+        QStringList annotated;
+        for (const auto &row : sql.selectAnnotatedImages())
+            annotated.append(row.second);
+        QCOMPARE(annotated, QStringList({QStringLiteral("opened1"), QStringLiteral("fail1"),
+                                         QStringLiteral("edit1")}));
+        DataController data(&sql);
+        TestAiModelController controller(data, &sql);
+        QCOMPARE(controller.annotatedPhotoCount(), 3);
+        QCOMPARE(controller.sendSheetPhotos(QStringLiteral("allAnnotated")).size(), 3);
+
         // Breakdown from the same SQL selection (reasons match C7/C10 classes)
         insertPhoto(QStringLiteral("new1"), QStringLiteral("new.jpg"), tSend, -1, -1, {}, {}, {},
                     false);
