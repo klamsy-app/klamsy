@@ -15,8 +15,10 @@ KSheet {
     property var classes: []
     // The class being renamed or deleted; none while the list is shown
     property var chosen: null
-    property string step: "list" // list | rename | delete
+    property string step: "list" // list | rename | delete | unused
     property string message: ""
+    // Classes a model added that no person used, with the boxes only the model made for them
+    property var unused: ({ classes: 0, boxes: 0 })
     readonly property var otherClasses: chosen ? classes.filter(c => c.classId !== chosen.classId) : []
     readonly property real listShare: 0.5
 
@@ -25,6 +27,7 @@ KSheet {
 
     title: step === "rename" ? qsTr("Rename class")
            : step === "delete" ? qsTr("Delete “%1”?").arg(chosen ? chosen.name : "")
+           : step === "unused" ? qsTr("Delete unused model classes?")
                                : qsTr("Classes")
 
     function show(pack) {
@@ -39,6 +42,7 @@ KSheet {
         message = ""
         newName.text = ""
         classes = dataController.projectClasses(packId)
+        unused = dataController.unusedModelClasses(packId)
     }
 
     function add() {
@@ -78,6 +82,15 @@ KSheet {
     // moveTo is negative to delete the boxes with their class
     function remove(moveTo) {
         if (!dataController.deleteProjectClass(packId, chosen.classId, moveTo)) {
+            message = qsTr("The class was not deleted")
+            return
+        }
+        classesEdited()
+        showList()
+    }
+
+    function removeUnused() {
+        if (!dataController.deleteUnusedModelClasses(packId)) {
             message = qsTr("The class was not deleted")
             return
         }
@@ -151,6 +164,8 @@ KSheet {
                 Text {
                     Layout.fillWidth: true
                     text: (classRow.modelData.own ? qsTr("Added by you") + " · " : "")
+                          + (classRow.modelData.fromModel
+                             ? qsTr("Added by %1").arg(classRow.modelData.fromModel) + " · " : "")
                           + qsTr("Boxes: %1").arg(classRow.modelData.boxes)
                     elide: Text.ElideRight
                     color: Theme.ink2
@@ -174,6 +189,37 @@ KSheet {
                 onClicked: root.startDelete(classRow.modelData)
             }
         }
+    }
+
+    KButton {
+        objectName: "projectClassesUnused"
+        visible: root.step === "list" && root.unused.classes > 0
+        Layout.fillWidth: true
+        variant: "outline"
+        text: qsTr("Delete unused model classes (%1)").arg(root.unused.classes)
+        onClicked: {
+            root.message = ""
+            root.step = "unused"
+        }
+    }
+
+    Text {
+        visible: root.step === "unused"
+        Layout.fillWidth: true
+        text: qsTr("These were added by a model and you have confirmed no box of theirs. Classes: %1. Boxes the model made for them, deleted too: %2.")
+              .arg(root.unused.classes).arg(root.unused.boxes)
+        wrapMode: Text.WordWrap
+        color: Theme.ink2
+        font.pixelSize: Theme.fontBody
+    }
+
+    KButton {
+        objectName: "projectClassesUnusedConfirm"
+        visible: root.step === "unused"
+        Layout.fillWidth: true
+        danger: true
+        text: qsTr("Delete them")
+        onClicked: root.removeUnused()
     }
 
     KTextField {

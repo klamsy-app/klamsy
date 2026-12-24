@@ -2363,6 +2363,26 @@ to return click Back button</source>
 <context>
     <name>ProjectClassesSheet</name>
     <message>
+        <source>Delete unused model classes?</source>
+        <translation>Видалити невикористані класи моделі?</translation>
+    </message>
+    <message>
+        <source>Added by %1</source>
+        <translation>Додала модель %1</translation>
+    </message>
+    <message>
+        <source>Delete unused model classes (%1)</source>
+        <translation>Видалити невикористані класи моделі (%1)</translation>
+    </message>
+    <message>
+        <source>These were added by a model and you have confirmed no box of theirs. Classes: %1. Boxes the model made for them, deleted too: %2.</source>
+        <translation>Ці класи додала модель, і ви не підтвердили жодної їхньої рамки. Класів: %1. Рамок, які зробила для них модель і які теж зникнуть: %2.</translation>
+    </message>
+    <message>
+        <source>Delete them</source>
+        <translation>Видалити їх</translation>
+    </message>
+    <message>
         <source>Rename class</source>
         <translation>Перейменувати клас</translation>
     </message>
