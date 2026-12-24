@@ -1736,7 +1736,7 @@ QVariantList AiModelController::sendSheetPhotos(const QString &mode) const
         return photos;
     }
     if (mode == QLatin1String("allAnnotated")) {
-        for (const auto &image : sqlManager->selectAnnotatedImages()) {
+        for (const auto &image : readableAnnotatedImages()) {
             photos.append(QVariantMap{{QStringLiteral("fileName"), image.first},
                                       {QStringLiteral("fileHash"), image.second},
                                       {QStringLiteral("packId"), packIdForHash(image.second)}});
@@ -1757,7 +1757,20 @@ QVariantList AiModelController::sendSheetPhotos(const QString &mode) const
 
 int AiModelController::annotatedPhotoCount() const
 {
-    return sqlManager ? sqlManager->selectAnnotatedImages().size() : 0;
+    return readableAnnotatedImages().size();
+}
+
+// A photo whose file is gone cannot be sent again; trying would only mark it failed
+QList<QPair<QString, QString>> AiModelController::readableAnnotatedImages() const
+{
+    QList<QPair<QString, QString>> images;
+    if (!sqlManager)
+        return images;
+    for (const auto &image : sqlManager->selectAnnotatedImages()) {
+        if (QFile::exists(QQmlFile::urlToLocalFileOrQrc(image.first)))
+            images.append(image);
+    }
+    return images;
 }
 
 int AiModelController::sendSheetPhotoCount(const QString &mode) const
@@ -1866,9 +1879,16 @@ void AiModelController::startSendFromSheet(const QString &mode, const QStringLis
     endSendRun();
 }
 
+int AiModelController::batchSizeFor(const QString &hash) const
+{
+    const bool huggingFace = m_uploadManager
+        && m_uploadManager->destinationIdForPack(uploadPackIdForHash(hash))
+               == QLatin1String(UploadDestination::huggingFaceDatasetId);
+    return huggingFace ? huggingFaceBatchSize : sendBatchSize;
+}
+
 void AiModelController::sendPhotoList(const QList<QPair<QString, QString>> &images)
 {
-    const int batchSize = sendBatchSize;
     // User-opened photos must survive the run (consent failure or success); only clear batch loads.
     const QStringList keepOpened = dataController.getOpenedImagesNameHashes();
 
@@ -1906,9 +1926,11 @@ void AiModelController::sendPhotoList(const QList<QPair<QString, QString>> &imag
         dataController.clearOpenedExcept(keepOpened);
     };
 
-    for (int i = 0; i < images.size(); i += batchSize) {
+    for (int i = 0; i < images.size();) {
+        const int batchSize = batchSizeFor(images.at(i).second);
         const int nextBatchEnd = qMin(i + batchSize, images.size());
         batchProcess(images.mid(i, nextBatchEnd - i));
+        i = nextBatchEnd;
     }
 }
 

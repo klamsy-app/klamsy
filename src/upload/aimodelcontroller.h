@@ -207,6 +207,9 @@ private:
     void sendImageToGoogleCloud(const QByteArray &base64EncodedImage, const QString &hash,
                                 const PhotoSendPlan &plan);
     //void sendImageToGoogleCloud(const QByteArray &base64EncodedImage, const QString& hash, const QByteArray &metadata);
+    QList<QPair<QString, QString>> readableAnnotatedImages() const;
+    // Photos sent side by side; for Hugging Face also the photos of one commit
+    int batchSizeFor(const QString &hash) const;
     void sendPhotoToHuggingFace(const QByteArray &jpeg, const QString &hash, const PhotoSendPlan &plan);
     void onHuggingFacePhotoFinished(const HuggingFace::Result &result, const QString &hash,
                                     const PhotoSendPlan &plan);

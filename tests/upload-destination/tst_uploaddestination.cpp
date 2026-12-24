@@ -2946,8 +2946,21 @@ private slots:
             annotated.append(row.second);
         QCOMPARE(annotated, QStringList({QStringLiteral("opened1"), QStringLiteral("fail1"),
                                          QStringLiteral("edit1")}));
+        // Only photos whose file is still there are offered
+        QTemporaryDir photos;
+        QVERIFY(photos.isValid());
         DataController data(&sql);
         TestAiModelController controller(data, &sql);
+        QCOMPARE(controller.annotatedPhotoCount(), 0);
+        for (const char *hash : {"opened1", "fail1", "edit1"}) {
+            QFile photo(photos.filePath(QString::fromLatin1(hash)));
+            QVERIFY(photo.open(QIODevice::WriteOnly));
+            QSqlQuery rename(sql.database());
+            rename.prepare(QStringLiteral("UPDATE Files SET FileName = ? WHERE FileHash = ?"));
+            rename.addBindValue(QUrl::fromLocalFile(photo.fileName()).toString());
+            rename.addBindValue(QString::fromLatin1(hash));
+            QVERIFY(rename.exec());
+        }
         QCOMPARE(controller.annotatedPhotoCount(), 3);
         QCOMPARE(controller.sendSheetPhotos(QStringLiteral("allAnnotated")).size(), 3);
 
