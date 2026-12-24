@@ -4242,7 +4242,15 @@ ApplicationWindow {
                 photoFeatureButton.enabled = true;
 
                 updateFileStatusByHash(hash, false /*photoAnswer*/, success);
-                if (success) {
+                if (success && map && map.alreadyThere) {
+                    const rows = sendingFilesPopup.listViewModel
+                    for (let i = 0; i < rows.count; ++i) {
+                        if (rows.get(i).hash === hash)
+                            rows.setProperty(i, "fileName",
+                                             qsTr("%1: already there").arg(rows.get(i).fileName))
+                    }
+                    showMessageWithTimer(qsTr("Already there: Roboflow kept its boxes"))
+                } else if (success) {
                     showMessageWithTimer(qsTr("Successfully uploaded"))
                 } else {
                     const err = map && map.message ? map.message : ""

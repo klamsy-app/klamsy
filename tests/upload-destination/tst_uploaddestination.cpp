@@ -3955,6 +3955,29 @@ private slots:
                 sawOriginalKey = true;
         }
         QVERIFY2(sawOriginalKey, "annotation Authorization must use the snapshotted Roboflow key");
+        // Boxes already at Roboflow are never replaced without being asked to
+        QVERIFY2(!url.contains(QStringLiteral("overwrite")), qPrintable(url));
+
+        SendHistoryRecord history;
+        history.fileHash = QStringLiteral("planrfhash");
+        QVERIFY(sql.insertOrUpdateSendHistoryRecord(history));
+        const auto answer = [&](int status, const QByteArray &reply) {
+            controller.driveAnnotationUploadReplyForTest(
+                QStringLiteral("planrfhash"), false,
+                status == 200 ? QNetworkReply::NoError : QNetworkReply::ContentConflictError, status,
+                reply);
+            return sql.selectSendHistoryRecordByFileHash(QStringLiteral("planrfhash"));
+        };
+        const auto kept = answer(409, QByteArrayLiteral(
+            "{\"error\":{\"message\":\"This image was already annotated.\"}}"));
+        QVERIFY(kept.has_value());
+        QCOMPARE(kept->sendAnnotationStatus, sendStatus::succeeded);
+        QVERIFY2(kept->sendAnnotationComment.startsWith(QStringLiteral("Already there")),
+                 qPrintable(kept->sendAnnotationComment));
+        // Any other conflict is not known to mean the boxes are there
+        const auto other = answer(409, QByteArrayLiteral("{\"error\":{\"message\":\"busy\"}}"));
+        QVERIFY(other.has_value());
+        QCOMPARE(other->sendAnnotationStatus, sendStatus::failed);
 
         controller.endSendRun();
         QSettings().clear();

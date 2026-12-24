@@ -744,7 +744,8 @@ void AiModelController::sendAnnotationToSaveGoogle(const QString &hash, const Ph
     send.annotationFileName = annotationFilename;
     send.userName = settings.userName;
     send.resized = useResized;
-    send.overwrite = isForce;
+    // Boxes already in a Roboflow project may have been corrected there: never replace them
+    send.overwrite = isForce && destId != QLatin1String(UploadDestination::roboflowDatasetId);
     send.imageWidth = plan.encoding.imageWidth;
     send.imageHeight = plan.encoding.imageHeight;
     send.remoteImageId = imageId;
@@ -1114,8 +1115,11 @@ void AiModelController::onSendAnnotationToGoogleSave(QNetworkReply *rep, const Q
     if (genericReply) {
         const int status = rep->attribute(QNetworkRequest::HttpStatusCodeAttribute).toInt();
         const auto networkErrorCode = rep->error();
-        const bool ok = networkErrorCode == QNetworkReply::NoError && status >= httpSuccessMin
-                        && status < httpSuccessMaxExclusive;
+        const bool alreadyThere = destId == QLatin1String(UploadDestination::roboflowDatasetId)
+                                  && UploadDestination::isRoboflowAlreadyAnnotated(status, rep->readAll());
+        const bool ok = alreadyThere
+                        || (networkErrorCode == QNetworkReply::NoError && status >= httpSuccessMin
+                            && status < httpSuccessMaxExclusive);
         const QString networkError = rep->errorString();
         const bool transferTimedOut = UploadDestination::isUploadTransferTimeout(rep);
         rep->deleteLater();
@@ -1130,7 +1134,8 @@ void AiModelController::onSendAnnotationToGoogleSave(QNetworkReply *rep, const Q
             fileNameForUpload(dataController, destId, settings, hash, useResized);
         record.sendAnnotationStatus = ok ? sendStatus::succeeded : sendStatus::failed;
         record.sendAnnotationComment =
-            ok ? QStringLiteral("Annotation sent successfully")
+            alreadyThere ? tr("Already there: Roboflow kept its boxes")
+            : ok ? QStringLiteral("Annotation sent successfully")
                : (isPackSendStopped(uploadPackId)
                       ? m_sendRunStopMessages.value(uploadPackId, networkError)
                       : UploadDestination::uploadFailureComment(networkErrorCode, networkError,
@@ -1139,7 +1144,9 @@ void AiModelController::onSendAnnotationToGoogleSave(QNetworkReply *rep, const Q
             qDebug() << "Failed to update annotation send status for upload" << hash;
         const QString message = record.sendAnnotationComment;
         emit sendAnnotationToSaveAnswerReady(
-            ok ? QVariantMap{{"success", true}} : QVariantMap{{"message", message}}, hash, ok);
+            ok ? QVariantMap{{"success", true}, {"alreadyThere", alreadyThere}}
+               : QVariantMap{{"message", message}},
+            hash, ok);
         imageProcessedSignal(ok ? OnSendAnnoGoogleFinishSuccess : OnSendAnnoGoogleRepNull, hash);
         return;
     }

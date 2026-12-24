@@ -233,6 +233,9 @@ void configureUploadNetworkRequest(QNetworkRequest *request);
 bool isRetryableUploadNetworkError(QNetworkReply::NetworkError error, const QString &errorString,
                                    bool transferTimedOut = false);
 bool isUploadTransferTimeout(const QNetworkReply *reply);
+// Roboflow refused boxes because the photo has some. The answer is not in their REST
+// documentation; this is what their own Python SDK looks for.
+bool isRoboflowAlreadyAnnotated(int httpStatus, const QByteArray &body);
 // True for 3xx: ManualRedirectPolicy leaves the redirect reply unfollowed.
 bool isUploadRedirectStatus(int httpStatus);
 // Per-photo send-history comment for a failed upload reply (timeout / redirect → fixed string).

@@ -654,6 +654,17 @@ bool isPublishableRoboflowKey(const QString &apiKey)
     return apiKey.trimmed().startsWith(QLatin1String("rf_"));
 }
 
+bool isRoboflowAlreadyAnnotated(int httpStatus, const QByteArray &body)
+{
+    if (httpStatus != httpConflict)
+        return false;
+    const QJsonValue error = QJsonDocument::fromJson(body).object().value(QStringLiteral("error"));
+    const QString message = error.isObject()
+                                ? error.toObject().value(QStringLiteral("message")).toString()
+                                : error.toString();
+    return message.contains(QStringLiteral("already annotated"));
+}
+
 QString nextSendRowStatus(const QString &current, bool photoAnswer, bool success)
 {
     if (current == QLatin1String(rowFail))

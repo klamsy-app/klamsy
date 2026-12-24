@@ -180,6 +180,10 @@
         <source>Could not prepare the resized photo</source>
         <translation>Не вдалося підготувати зменшене фото</translation>
     </message>
+    <message>
+        <source>Already there: Roboflow kept its boxes</source>
+        <translation>Уже є: Roboflow залишив свої рамки</translation>
+    </message>
 </context>
 <context>
     <name>CloudModel</name>
@@ -945,6 +949,14 @@ a photo</source>
     <message>
         <source>Removes only the thumbnails %1 made. Your photos, boxes and the gallery stay. Thumbnails are made again when photos open.</source>
         <translation>Видаляє лише мініатюри, які створив %1. Ваші фото, рамки й галерея залишаються. Мініатюри створяться знову, коли ви відкриєте фото.</translation>
+    </message>
+    <message>
+        <source>%1: already there</source>
+        <translation>%1: уже є</translation>
+    </message>
+    <message>
+        <source>Already there: Roboflow kept its boxes</source>
+        <translation>Уже є: Roboflow залишив свої рамки</translation>
     </message>
 </context>
 <context>
