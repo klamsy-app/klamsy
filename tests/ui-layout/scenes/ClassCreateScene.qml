@@ -10,6 +10,7 @@ Item {
     property bool ready: false
     property var collectedProblems: []
     property string created: ""
+    property int chosen: -1
 
     AnnotationEditorDialog {
         id: editor
@@ -17,6 +18,7 @@ Item {
         names: ({ 1: "cat", 2: "traffic light" })
         allowNewClass: true
         onCreateRequested: (name) => frame.created = name
+        onGuessChosen: (classId) => frame.chosen = classId
     }
 
     function findNamed(item, name) {
@@ -76,6 +78,21 @@ Item {
         create.clicked()
         if (frame.created !== "crane")
             out.push("class-create: asked to create '" + frame.created + "' after turning")
+
+        const guess = findNamed(editor.contentItem, "annotationEditorGuess")
+        if (!guess || guess.visible) {
+            out.push("class-guess: offered before the model saw anything")
+            return
+        }
+        editor.guessedClassId = 2
+        editor.guessText = "Looks like: traffic light, 78%"
+        if (!guess.visible)
+            out.push("class-guess: not offered")
+        if (frame.chosen !== -1)
+            out.push("class-guess: chosen without a tap")
+        guess.clicked()
+        if (frame.chosen !== 2)
+            out.push("class-guess: tap chose " + frame.chosen)
     }
 
     Timer {

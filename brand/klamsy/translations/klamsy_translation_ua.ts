@@ -577,6 +577,10 @@
         <translation>Модель не запустилась: %1</translation>
     </message>
     <message>
+        <source>Looks like: %1, %2%</source>
+        <translation>Схоже на: %1, %2%</translation>
+    </message>
+    <message>
         <source>Box tightened</source>
         <translation>Рамку уточнено</translation>
     </message>

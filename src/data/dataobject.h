@@ -1007,6 +1007,8 @@ signals:
     void objectsSyncedSuccessfully();
     void objectsMapReady(const QVariantMap& objectsMap);
     void tightBoxFound(int request, qreal x, qreal y, qreal width, qreal height);
+    // The class of the object the box is around, only when the model is sure of it
+    void boxClassSeen(int request, int classId, qreal confidence);
     // Another model of the project did not run; the boxes of the rest are shown
     void otherModelFailed(const QString &reason);
     void settingsSynced(bool success, QString message, int requestId);

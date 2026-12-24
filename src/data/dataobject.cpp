@@ -1662,29 +1662,39 @@ void DataController::findTightBox(const QString &imagePath, qreal x, qreal y, qr
         return;
     const QRectF drawn(x - width / 2, y - height / 2, width, height);
     const QString localPath = QQmlFile::urlToLocalFileOrQrc(imagePath);
-    auto *watcher = new QFutureWatcher<std::optional<QRectF>>(this);
+    struct Seen {
+        std::optional<QRectF> tight;
+        int classId = -1;
+        double confidence = 0;
+    };
+    auto *watcher = new QFutureWatcher<Seen>(this);
     QElapsedTimer started;
     started.start();
-    connect(watcher, &QFutureWatcher<std::optional<QRectF>>::finished, this,
+    connect(watcher, &QFutureWatcher<Seen>::finished, this,
             [this, watcher, request, started]() {
         watcher->deleteLater();
-        qInfo() << "Tight box:" << (watcher->result() ? "found" : "kept as drawn") << "after"
+        qInfo() << "Tight box:" << (watcher->result().tight ? "found" : "kept as drawn") << "after"
                 << started.elapsed() << "ms";
-        if (const auto tight = watcher->result()) {
+        const Seen seen = watcher->result();
+        if (seen.classId >= 0)
+            emit boxClassSeen(request, seen.classId, seen.confidence);
+        if (const auto tight = seen.tight) {
             emit tightBoxFound(request, tight->center().x(), tight->center().y(), tight->width(),
                                tight->height());
         }
     });
     const float sure = pack->detector.postprocess.confidence;
-    watcher->setFuture(QtConcurrent::run([localPath, drawn, sure]() -> std::optional<QRectF> {
+    watcher->setFuture(QtConcurrent::run([localPath, drawn, sure]() -> Seen {
         const QImage photo = UploadDestination::readImageUpright(localPath);
         const double dx = drawn.width() * TightBox::cropMargin;
         const double dy = drawn.height() * TightBox::cropMargin;
         const QRect crop = drawn.adjusted(-dx, -dy, dx, dy).toAlignedRect().intersected(photo.rect());
         if (crop.isEmpty())
-            return std::nullopt;
+            return {};
         QList<QRectF> found;
         QList<QRectF> unsure;
+        QList<int> classes;        // of found, in its order
+        QList<double> confidences; // the same
         const QList<QVariantMap> objects =
             OnnxDetector::recognizeDownTo(photo.copy(crop), TightBox::unsureConfidence);
         for (const QVariantMap &object : objects) {
@@ -1694,7 +1704,11 @@ void DataController::findTightBox(const QString &imagePath, qreal x, qreal y, qr
                              crop.y() + object.value(QStringLiteral("y")).toDouble() - h / 2, w, h);
             unsure.append(box);
             if (object.value(QStringLiteral("confidence")).toFloat() >= sure)
+            {
                 found.append(box);
+                classes.append(object.value(QStringLiteral("class")).toInt());
+                confidences.append(object.value(QStringLiteral("confidence")).toDouble());
+            }
         }
         const auto tight = TightBox::choose(drawn, found, unsure);
         if (!tight) {
@@ -1703,7 +1717,18 @@ void DataController::findTightBox(const QString &imagePath, qreal x, qreal y, qr
                                                                       : "seen but dropped by the rules";
             qInfo() << "Tight box kept as drawn:" << why << "," << unsure.size() << "objects seen";
         }
-        return tight;
+        Seen seen{tight};
+        const QRectF around = tight.value_or(drawn);
+        double nearest = TightBox::sameOverlap;
+        for (qsizetype i = 0; i < found.size(); ++i) {
+            const double overlap = TightBox::overlapOf(around, found.at(i));
+            if (overlap >= nearest) {
+                nearest = overlap;
+                seen.classId = classes.at(i);
+                seen.confidence = confidences.at(i);
+            }
+        }
+        return seen;
     }));
 }
 

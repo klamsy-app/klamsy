@@ -1961,6 +1961,15 @@ ApplicationWindow {
                                classesEdits += 1
                            }
 
+        function onBoxClassSeen(request, classId, confidence) {
+            // Only for the box whose picker is still open, and only for a class that can be chosen
+            const name = mainWindow.names[String(classId)]
+            if (request === snapRequest && dialog.visible && name !== undefined) {
+                dialog.guessedClassId = classId
+                dialog.guessText = qsTr("Looks like: %1, %2%").arg(name).arg(Math.round(confidence * 100))
+            }
+        }
+
         function onTightBoxFound(request, x, y, width, height) {
             applyTightBox(request, x, y, width, height)
         }
@@ -3012,6 +3021,7 @@ ApplicationWindow {
                         names: mainWindow.names
                         allowNewClass: !(mainWindow.photoPack && mainWindow.photoPack.cloud)
                         onCreateRequested: (name) => createClassAndSave(name)
+                        onGuessChosen: (classId) => saveAnnotationInDialog(classId)
                         onDeleteRequested: deleteCurrentAnnotationInDialog()
                         onSaveRequested: saveAnnotationInDialog()
                         onSaveAndPreviousRequested: {

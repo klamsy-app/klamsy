@@ -22,6 +22,10 @@ Popup {
     // A name that no class has can become one
     property bool allowNewClass: false
     signal createRequested(string name)
+    // What the model takes the new box for; offered first, never chosen by itself
+    property int guessedClassId: -1
+    property string guessText: ""
+    signal guessChosen(int classId)
     signal deleteRequested()
     signal saveRequested()
     signal saveAndPreviousRequested()
@@ -68,7 +72,8 @@ Popup {
     readonly property int createRowHeight: (offerNewClass || newClassName !== "")
                                            ? (Theme.tapTarget + Theme.space2) : 0
     readonly property int headerChromeHeight: Theme.space5 + Theme.tapTarget + searchFieldHeight
-                                              + createRowHeight + Theme.space2
+                                              + createRowHeight + guessRowHeight + Theme.space2
+    readonly property int guessRowHeight: guessText !== "" ? (Theme.tapTarget + Theme.space2) : 0
     readonly property int maxSheetFraction: 70
     readonly property bool showLetterIndex: {
         if (!useTurnedLayout || classCount <= 0)
@@ -184,6 +189,7 @@ Popup {
     }
 
     onAboutToShow: {
+        guessText = ""
         typingNewClass = false
         openRotation = liveDeviceRotation
         highlightedLetter = ""
@@ -358,6 +364,36 @@ Popup {
                             if (displayText === text)
                                 classList.filterText = text
                         }
+                    }
+
+                    Button {
+                        id: guessButton
+                        objectName: "annotationEditorGuess"
+                        visible: root.guessText !== ""
+                        Layout.fillWidth: true
+                        Layout.leftMargin: Theme.space3
+                        Layout.rightMargin: Theme.space3
+                        Layout.preferredHeight: Theme.tapTarget
+                        flat: true
+                        focusPolicy: Qt.NoFocus
+                        text: root.guessText
+                        font.pixelSize: Theme.fontBody
+                        font.weight: Font.DemiBold
+                        contentItem: Text {
+                            text: guessButton.text
+                            textFormat: Text.PlainText
+                            font: guessButton.font
+                            color: Theme.primary
+                            elide: Text.ElideRight
+                            verticalAlignment: Text.AlignVCenter
+                        }
+                        background: Rectangle {
+                            color: "transparent"
+                            border.color: Theme.primary
+                            radius: Theme.radiusSmall
+                        }
+                        leftPadding: Theme.space3
+                        onClicked: root.guessChosen(root.guessedClassId)
                     }
 
                     Button {
