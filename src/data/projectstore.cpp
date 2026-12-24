@@ -354,6 +354,8 @@ bool moveOrRemoveBoxes(const QSqlDatabase &db, int projectId, int classId, std::
 std::optional<int> projectOfPack(const QSqlDatabase &db, const Packs &packs, const QString &packId,
                                  QString *error)
 {
+    if (packs.chosen)
+        return packs.chosen;
     const auto existing = firstValue(db, QStringLiteral("SELECT ProjectID FROM Projects WHERE OriginPackID = ?"),
                                      {packId}, error);
     if (!existing)
@@ -535,8 +537,11 @@ bool sendHistoryPerProject(const QSqlDatabase &db, QString *error)
 
 } // namespace
 
-bool migrate(QSqlDatabase db, const Packs &packs, const QString &backupDir, QString *error)
+bool migrate(QSqlDatabase db, const Packs &given, const QString &backupDir, QString *error)
 {
+    // Every annotation goes to the project of its own pack, whatever project is open
+    Packs packs = given;
+    packs.chosen.reset();
     QString ignored;
     if (!error)
         error = &ignored;
@@ -689,16 +694,30 @@ bool deleteUnusedModelClasses(QSqlDatabase db, int projectId, QString *error)
     return false;
 }
 
-QHash<int, int> modelClassesOfPack(QSqlDatabase db, const QString &packId)
+// The condition on Projects p for the project a pack works in; a number of our own is safe in it
+static QString projectOfPackCondition(std::optional<int> chosen)
+{
+    return chosen ? QStringLiteral("p.ProjectID = %1").arg(*chosen) : QStringLiteral("p.OriginPackID = :pack");
+}
+
+static bool execForPack(QSqlQuery &query, const QString &sql, const QString &packId)
+{
+    if (!query.prepare(sql))
+        return false;
+    // Each place a statement names the pack
+    query.bindValue(QStringLiteral(":pack"), packId);
+    return query.exec();
+}
+
+QHash<int, int> modelClassesOfPack(QSqlDatabase db, const QString &packId, std::optional<int> chosen)
 {
     QHash<int, int> models;
     QSqlQuery query(db);
-    query.prepare(QStringLiteral(
+    const QString sql = QStringLiteral(
         "SELECT c.ClassID, (SELECT m.ModelClass FROM ModelClassMap m WHERE m.ProjectID = c.ProjectID "
-        "AND m.PackID = p.OriginPackID AND m.ClassID = c.ClassID ORDER BY m.ModelClass <> c.ClassID LIMIT 1) "
-        "FROM Classes c JOIN Projects p ON p.ProjectID = c.ProjectID WHERE p.OriginPackID = ?"));
-    query.addBindValue(packId);
-    if (!query.exec())
+        "AND m.PackID = :pack AND m.ClassID = c.ClassID ORDER BY m.ModelClass <> c.ClassID LIMIT 1) "
+        "FROM Classes c JOIN Projects p ON p.ProjectID = c.ProjectID WHERE %1").arg(projectOfPackCondition(chosen));
+    if (!execForPack(query, sql, packId))
         return models;
     while (query.next()) {
         const int classId = query.value(0).toInt();
@@ -709,16 +728,16 @@ QHash<int, int> modelClassesOfPack(QSqlDatabase db, const QString &packId)
     return models;
 }
 
-QList<int> numbersOnlyOfModel(QSqlDatabase db, const QString &packId)
+QList<int> numbersOnlyOfModel(QSqlDatabase db, const QString &packId, std::optional<int> chosen)
 {
     QList<int> numbers;
     QSqlQuery query(db);
-    query.prepare(QStringLiteral(
+    const QString sql = QStringLiteral(
         "SELECT m.ModelClass FROM ModelClassMap m JOIN Projects p ON p.ProjectID = m.ProjectID "
-        "WHERE p.OriginPackID = ? AND m.PackID = p.OriginPackID AND m.ClassID <> m.ModelClass AND NOT EXISTS "
-        "(SELECT 1 FROM Classes c WHERE c.ProjectID = m.ProjectID AND c.ClassID = m.ModelClass)"));
-    query.addBindValue(packId);
-    if (!query.exec())
+        "WHERE %1 AND m.PackID = :pack AND m.ClassID <> m.ModelClass AND NOT EXISTS "
+        "(SELECT 1 FROM Classes c WHERE c.ProjectID = m.ProjectID AND c.ClassID = m.ModelClass)")
+                            .arg(projectOfPackCondition(chosen));
+    if (!execForPack(query, sql, packId))
         return numbers;
     while (query.next())
         numbers.append(query.value(0).toInt());
@@ -742,15 +761,29 @@ QMap<int, QString> shownNames(const QMap<int, QString> &packNames, const QList<C
     return names;
 }
 
-QStringList extraModelsOfPack(QSqlDatabase db, const QString &packId)
+QStringList extraModelsOfPack(QSqlDatabase db, const QString &packId, std::optional<int> chosen)
 {
     QStringList packs;
     QSqlQuery query(db);
-    query.prepare(QStringLiteral(
+    const QString sql = QStringLiteral(
         "SELECT m.PackID FROM ProjectModels m JOIN Projects p ON p.ProjectID = m.ProjectID "
-        "WHERE p.OriginPackID = ? AND m.PackID <> p.OriginPackID AND m.Enabled = 1 ORDER BY m.Position, m.PackID"));
-    query.addBindValue(packId);
+        "WHERE %1 AND m.PackID <> :pack AND m.Enabled = 1 ORDER BY m.Position, m.PackID")
+                            .arg(projectOfPackCondition(chosen));
     // Fails only where the projects could not be made: then there is no other model
+    if (!execForPack(query, sql, packId))
+        return packs;
+    while (query.next())
+        packs.append(query.value(0).toString());
+    return packs;
+}
+
+QStringList modelsOfProject(QSqlDatabase db, int projectId)
+{
+    QStringList packs;
+    QSqlQuery query(db);
+    query.prepare(QStringLiteral("SELECT PackID FROM ProjectModels WHERE ProjectID = ? AND Enabled = 1 "
+                                 "ORDER BY Position, PackID"));
+    query.addBindValue(projectId);
     if (!query.exec())
         return packs;
     while (query.next())
@@ -979,8 +1012,20 @@ bool deleteClass(QSqlDatabase db, int projectId, int classId, std::optional<int>
     return false;
 }
 
-QList<Class> classesOfPhoto(QSqlDatabase db, int fileId, const QString &packId)
+QList<Class> classesOfPhoto(QSqlDatabase db, int fileId, const QString &packId, std::optional<int> chosen)
 {
+    if (chosen) {
+        QList<Class> out;
+        QSqlQuery query(db);
+        query.prepare(QStringLiteral("SELECT ClassID, Name, Hidden, Verified, Deleted, %1 FROM Classes c "
+                                     "WHERE ProjectID = ? ORDER BY ClassID").arg(linkColumns));
+        query.addBindValue(*chosen);
+        if (!query.exec())
+            return out;
+        while (query.next())
+            out.append(classOfRow(query));
+        return out;
+    }
     QList<Class> out;
     QSqlQuery query(db);
     query.prepare(QStringLiteral(
@@ -1016,10 +1061,10 @@ QList<int> unknownToServer(const QList<int> &boxClasses, const QMap<int, QString
     return unknown;
 }
 
-QList<Class> classesOfPack(QSqlDatabase db, const QString &packId)
+QList<Class> classesOfPack(QSqlDatabase db, const QString &packId, std::optional<int> chosen)
 {
     // No annotation has this file id, so the pack decides
-    return classesOfPhoto(db, -1, packId);
+    return classesOfPhoto(db, -1, packId, chosen);
 }
 
 std::optional<int> openProjectOfPack(QSqlDatabase db, const Packs &packs, const QString &packId,
@@ -1047,7 +1092,9 @@ std::optional<int> openProjectOfPack(QSqlDatabase db, const Packs &packs, const 
     const QString origin = packId.isEmpty() ? noPack : packId;
     // The pack's classes go in first, so that a new one gets a number after them
     const auto projectId = projectOfPack(db, packs, origin, error);
-    const bool done = projectId && addPackClasses(db, packs, *projectId, origin, error)
+    // An open project takes the classes of its own models only: a new one stays empty
+    const bool brings = !packs.chosen || (projectId && modelsOfProject(db, *projectId).contains(origin));
+    const bool done = projectId && (!brings || addPackClasses(db, packs, *projectId, origin, error))
                       && run(db, QStringLiteral("UPDATE Projects SET NextClassID = MAX(NextClassID, "
                                                 "(SELECT IFNULL(MAX(ClassID) + 1, 0) FROM Classes WHERE ProjectID = ?)) "
                                                 "WHERE ProjectID = ?"),

@@ -952,6 +952,17 @@ QList<QByteArray> SqlDataManager::fetchAnnotationXmlOfPack(const QString &packId
     *others = 0;
 
     QSqlQuery query(db);
+    // An open project is exported whole: its boxes share one list of classes, whatever pack made them
+    if (m_project) {
+        if (!query.exec(QStringLiteral("SELECT AnnotationXML FROM Annotations WHERE ProjectID = %1 "
+                                       "ORDER BY UpdateDate, AnnotationID").arg(*m_project))) {
+            qDebug() << "fetchAnnotationXmlOfPack SQL error:" << query.lastError().text();
+            return annotations;
+        }
+        while (query.next())
+            annotations.append(query.value(0).toByteArray());
+        return annotations;
+    }
     const QString sql = annotationsHavePackId
         ? QStringLiteral("SELECT AnnotationXML, PackID FROM Annotations ORDER BY UpdateDate, AnnotationID")
         : QStringLiteral("SELECT AnnotationXML, NULL FROM Annotations ORDER BY UpdateDate, AnnotationID");

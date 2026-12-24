@@ -26,6 +26,8 @@ struct Packs {
     // The names the model itself gives its classes, which classNames may override with the
     // server's; when unset, classNames are the model's own
     std::function<QMap<int, QString>(const QString &packId)> modelNames = {};
+    // The project a person opened: every pack then works in it, not in a project of its own
+    std::optional<int> chosen = {};
 };
 
 // Creates the project tables when they are missing and gives every annotation without a project
@@ -65,10 +67,13 @@ bool deleteUnusedModelClasses(QSqlDatabase db, int projectId, QString *error);
 
 // {class number: model class} of the pack's project, where they differ; -1 where the class is
 // no model's
-QHash<int, int> modelClassesOfPack(QSqlDatabase db, const QString &packId);
+QHash<int, int> modelClassesOfPack(QSqlDatabase db, const QString &packId, std::optional<int> chosen = {});
 
 // The packs a pack's project uses beside it, in the order they were added
-QStringList extraModelsOfPack(QSqlDatabase db, const QString &packId);
+QStringList extraModelsOfPack(QSqlDatabase db, const QString &packId, std::optional<int> chosen = {});
+
+// The packs a project recognises with, in the order they were added
+QStringList modelsOfProject(QSqlDatabase db, int projectId);
 
 // Adds a pack to a project's models or takes it out. Its links stay, so that adding it again
 // brings the same classes back.
@@ -86,7 +91,7 @@ std::optional<int> classOfModel(QSqlDatabase db, int projectId, const QString &p
 
 // Model class numbers of a pack that stand for a class with another number, where the project
 // has no class of that number
-QList<int> numbersOnlyOfModel(QSqlDatabase db, const QString &packId);
+QList<int> numbersOnlyOfModel(QSqlDatabase db, const QString &packId, std::optional<int> chosen = {});
 
 // The names a pack's class numbers are shown, exported and sent under: the pack's, as the
 // project has them. modelOnly are numbersOnlyOfModel().
@@ -136,10 +141,10 @@ bool deleteClass(QSqlDatabase db, int projectId, int classId, std::optional<int>
 
 // The classes of the project of a photo's annotation, deleted ones included. An annotation that
 // has no project yet belongs to the project of its pack. packId is empty for no pack.
-QList<Class> classesOfPhoto(QSqlDatabase db, int fileId, const QString &packId);
+QList<Class> classesOfPhoto(QSqlDatabase db, int fileId, const QString &packId, std::optional<int> chosen = {});
 
 // The classes of the project of a pack, deleted ones included; empty when it has none
-QList<Class> classesOfPack(QSqlDatabase db, const QString &packId);
+QList<Class> classesOfPack(QSqlDatabase db, const QString &packId, std::optional<int> chosen = {});
 
 // classNamed() in the project of a pack, which is created when there is none
 std::optional<int> classNamedForPack(QSqlDatabase db, const Packs &packs, const QString &packId,

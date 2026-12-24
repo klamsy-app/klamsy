@@ -310,3 +310,15 @@ QStringList PackManager::packIds() const
 }
 
 void ImageData::setOriginalName(const QString &) {}
+
+bool DataController::openProject(int)
+{
+    return false;
+}
+
+void DataController::closeProject() {}
+
+int DataController::currentProject() const
+{
+    return 0;
+}

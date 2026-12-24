@@ -2148,6 +2148,21 @@ private slots:
         sql.setProject(second);
         QVERIFY(data.saveAnnotationToDatabase(box(50), QStringLiteral("shared.xml"), hash));
 
+        // A project made by a person: its own classes, whichever pack is in use
+        QString error;
+        const auto own = ProjectStore::createProject(sql.database(), QStringLiteral("Mine"), std::nullopt, &error,
+                                                     {QStringLiteral("bolt")});
+        QVERIFY2(own, qPrintable(error));
+        sql.setProject(*own);
+        QCOMPARE(left(data, hash), 0);
+        QVERIFY(data.saveAnnotationToDatabase(box(70), QStringLiteral("shared.xml"), hash));
+        QCOMPARE(left(data, hash), 70);
+        // It is exported whole, whatever pack is asked for
+        int others = -1;
+        QCOMPARE(sql.fetchAnnotationXmlOfPack(QStringLiteral("unrelated"), {}, &others).size(), 1);
+        QCOMPARE(others, 0);
+        sql.setProject(second);
+
         // Removing the boxes of one project, as Undo and Clear do, leaves the other's
         QVERIFY(data.deleteAnnotationsByHash(hash));
         QVERIFY(data.getXmlDocByHash(hash).documentElement().isNull());

@@ -266,6 +266,41 @@ private slots:
         QCOMPARE(value("SELECT COUNT(*) FROM SendHistory").toInt(), 3);
     }
 
+    void anOpenProjectTakesThePlaceOfThePacksOwn()
+    {
+        add(1, {17}, bundled);
+        QVERIFY2(migrate(), qPrintable(error));
+        const auto own = ProjectStore::createProject(db, QStringLiteral("Mine"), std::nullopt, &error,
+                                                     {QStringLiteral("bolt")});
+        QVERIFY2(own, qPrintable(error));
+        QCOMPARE(ProjectStore::modelsOfProject(db, *own), QStringList());
+        QVERIFY2(ProjectStore::setExtraModel(db, *own, QStringLiteral("ore"), true, &error), qPrintable(error));
+        QCOMPARE(ProjectStore::modelsOfProject(db, *own), QStringList{QStringLiteral("ore")});
+
+        ProjectStore::Packs open = packs();
+        open.chosen = *own;
+        // A pack the project does not use brings nothing into it
+        QCOMPARE(ProjectStore::openProjectOfPack(db, open, bundled, &error), own);
+        QCOMPARE(ProjectStore::classesOfPack(db, bundled, own).size(), 1);
+        // One of its models brings its classes
+        const QString ore = QStringLiteral("ore");
+        QCOMPARE(ProjectStore::openProjectOfPack(db, open, ore, &error), own);
+        QCOMPARE(ProjectStore::classesOfPack(db, ore, own).size(), 2);
+        QCOMPARE(ProjectStore::extraModelsOfPack(db, ore, own), QStringList());
+        QCOMPARE(ProjectStore::extraModelsOfPack(db, bundled, own), QStringList{ore});
+
+        // The model's class takes a number that is free in this project
+        const QMap<int, QString> names = open.classNames(ore);
+        const auto classId = ProjectStore::classOfModel(db, *own, ore, 0, names, names, &error);
+        QVERIFY2(classId, qPrintable(error));
+        QCOMPARE(*classId, 1);
+        QCOMPARE(ProjectStore::modelClassesOfPack(db, ore, own).value(1, -2), 0);
+
+        // Without it the pack works as before
+        QCOMPARE(ProjectStore::modelClassesOfPack(db, bundled), (QHash<int, int>()));
+        QCOMPARE(ProjectStore::classesOfPack(db, ore).size(), 0);
+    }
+
     void nothingChangesWithoutABackup()
     {
         add(1, {17}, QVariant());

@@ -862,6 +862,7 @@ public:
     void setPackManager(PackManager *manager)
     {
         packManager = manager;
+        connect(manager, &PackManager::activeChanged, this, &DataController::leaveForeignProject);
         if (!bundledPackId().isEmpty())
             sqlManager->assignPackToUnmarkedAnnotations(bundledPackId());
     }
@@ -872,6 +873,13 @@ public:
     // The names the pack itself brings, without what a person added, renamed or deleted
     QVariantMap packClassNames(const QString &packId) const;
     ProjectStore::Packs projectPacks() const;
+    // The project a person opened, 0 while each pack works in its own
+    Q_PROPERTY(int currentProject READ currentProject NOTIFY currentProjectChanged)
+    int currentProject() const;
+    Q_INVOKABLE bool openProject(int projectId);
+    Q_INVOKABLE void closeProject();
+    // Opens the project that was open when the app was closed
+    void restoreProject();
     // Before a new annotation of a pack is written: a pack installed since the start has no
     // project yet, and its first boxes would belong to none
     void ensureProjectOfPack(const QString &packId);
@@ -1002,6 +1010,7 @@ public:
     }
 
 signals:
+    void currentProjectChanged();
     void imagesPredictionsChanged();
     // The pack the photo's annotation was made with may have changed (photoPackId())
     void photoPackChanged(const QString &imagePath);
@@ -1121,6 +1130,10 @@ public:
     QList<int> getObjectClassesFromPredictions(const QString &fileHash);
 
 private:
+    static inline const QString currentProjectKey = QStringLiteral("Projects/current");
+    void setCurrentProject(std::optional<int> projectId);
+    void leaveForeignProject();
+    bool isProjectOfPack(int projectId, const QString &packId) const;
     // Boxes held in memory are read again from the database, which a class change rewrote
     void reloadPredictions();
     // What a model found, with the class numbers of the pack's project and without the classes
