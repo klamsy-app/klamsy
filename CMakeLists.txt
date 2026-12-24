@@ -371,6 +371,7 @@ endif()
         src/packs/zipextract.cpp
         src/packs/packmanager.cpp
         src/upload/uploaddestination.cpp
+        src/upload/cvatupload.cpp
         src/upload/uploadmanager.cpp
         src/detection/onnxdetector.cpp
         src/data/annotationexport.cpp
@@ -404,6 +405,7 @@ endif()
         src/packs/packlibrary.h
         src/packs/packmanager.h
         src/upload/uploaddestination.h
+        src/upload/cvatupload.h
         src/upload/uploadmanager.h
         src/detection/onnxdetector.h
         src/data/annotationexport.h

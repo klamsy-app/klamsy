@@ -1,3 +1,5 @@
+#include "cvatupload.h"
+#include "fake_cvat.h"
 #include "uploaddestination.h"
 #include "aimodelcontroller.h"
 #include "brand.h"
@@ -128,6 +130,101 @@ private:
     static QTemporaryDir m_settingsIsolationDir;
 
 private slots:
+    // Photos of two batches go into one task, and the boxes follow once CVAT has read them.
+    void cvatOneRunMakesOneTask()
+    {
+        FakeCvat server;
+        server.frameNames = {QStringLiteral("a.jpg"), QStringLiteral("b.jpg")};
+        QNetworkAccessManager network;
+        Cvat::Uploader uploader(&network, server.address(), QStringLiteral("cvat_secret"),
+                                QStringLiteral("team"), QStringLiteral("Klamsy"),
+                                {QStringLiteral("cat"), QStringLiteral("dog")});
+        uploader.setPollInterval(1);
+        QList<Cvat::Result> results;
+        const auto done = [&](const Cvat::Result &result) { results.append(result); };
+        uploader.add({{QStringLiteral("a.jpg"), "jpeg-a", {{QStringLiteral("dog"), 1, 2, 30, 40}}}}, done);
+        QTRY_COMPARE(results.size(), 1);
+        uploader.add({{QStringLiteral("b.jpg"), "jpeg-b", {}}}, done);
+        QTRY_COMPARE(results.size(), 2);
+        uploader.finish(done);
+        QTRY_COMPARE(results.size(), 3);
+        for (const Cvat::Result &result : results)
+            QVERIFY2(result.ok, qPrintable(result.message));
+
+        const QStringList expected{
+            "GET /api/projects", "POST /api/projects", "GET /api/labels", "POST /api/tasks",
+            "POST /api/tasks/7/data/", "POST /api/tasks/7/data/", "POST /api/tasks/7/data/",
+            "POST /api/tasks/7/data/",
+            "GET /api/requests/action=create&target=task&target_id=7",
+            "GET /api/requests/action=create&target=task&target_id=7",
+            "GET /api/tasks/7/data/meta", "PATCH /api/tasks/7/annotations/"};
+        QCOMPARE(server.calls(), expected);
+        for (const FakeCvat::Request &request : std::as_const(server.requests)) {
+            QCOMPARE(request.headers.value("authorization"), QByteArray("Bearer cvat_secret"));
+            QCOMPARE(request.headers.value("x-organization"), QByteArray("team"));
+        }
+        QVERIFY(server.requests.at(5).body.contains("filename=\"a.jpg\""));
+        QVERIFY(server.requests.at(5).body.contains("jpeg-a"));
+        QVERIFY(server.requests.at(7).body.contains("\"upload_file_order\":[\"a.jpg\",\"b.jpg\"]"));
+        QVERIFY(server.requests.last().path.endsWith("?action=create"));
+        QCOMPARE(server.requests.last().body,
+                 QByteArray("{\"shapes\":[{\"frame\":0,\"label_id\":12,\"points\":[1,2,30,40],"
+                            "\"type\":\"rectangle\"}]}"));
+    }
+
+    void cvatFailures_data()
+    {
+        QTest::addColumn<int>("tokenStatus");
+        QTest::addColumn<bool>("projectExists");
+        QTest::addColumn<QString>("processing");
+        QTest::addColumn<QString>("message");
+        QTest::newRow("bad token") << 401 << false << "finished" << "refused the token";
+        QTest::newRow("class missing") << 200 << true << "finished" << "no class bird";
+        QTest::newRow("processing failed") << 200 << false << "failed" << "broken image";
+    }
+    void cvatFailures()
+    {
+        QFETCH(int, tokenStatus);
+        QFETCH(bool, projectExists);
+        QFETCH(QString, processing);
+        QFETCH(QString, message);
+        FakeCvat server;
+        server.tokenStatus = tokenStatus;
+        server.projectExists = projectExists;
+        server.processing = processing.toLatin1();
+        server.frameNames = {QStringLiteral("a.jpg")};
+        if (!projectExists)
+            server.labels.append(QStringLiteral("bird"));
+        QNetworkAccessManager network;
+        Cvat::Uploader uploader(&network, server.address(), QStringLiteral("cvat_secret"), {},
+                                QStringLiteral("Klamsy"), {QStringLiteral("bird")});
+        uploader.setPollInterval(1);
+        std::optional<Cvat::Result> result;
+        uploader.add({{QStringLiteral("a.jpg"), "jpeg", {}}}, [&](const Cvat::Result &first) {
+            if (!first.ok) {
+                result = first;
+                return;
+            }
+            uploader.finish([&](const Cvat::Result &second) { result = second; });
+        });
+        QTRY_VERIFY(result.has_value());
+        QVERIFY(!result->ok);
+        QVERIFY2(result->message.contains(message), qPrintable(result->message));
+        QVERIFY(!result->message.contains(QStringLiteral("cvat_secret")));
+    }
+
+    void cvatRefusesPlainHttp()
+    {
+        QNetworkAccessManager network;
+        Cvat::Uploader uploader(&network, QUrl(QStringLiteral("http://192.168.1.10:8080")),
+                                QStringLiteral("cvat_secret"), {}, QStringLiteral("Klamsy"), {});
+        std::optional<Cvat::Result> result;
+        uploader.add({}, [&](const Cvat::Result &answer) { result = answer; });
+        QVERIFY(result.has_value());
+        QVERIFY(!result->ok);
+        QVERIFY2(result->message.contains(QStringLiteral("https")), qPrintable(result->message));
+    }
+
     void fileUrlForms()
     {
         QCOMPARE(FileUtils::localFileUrl(QStringLiteral("/storage/emulated/0/Pictures/x.jpg")),

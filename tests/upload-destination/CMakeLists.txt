@@ -28,6 +28,7 @@ add_executable(tst_uploaddestination
     test_aimodelcontroller.h
     stub_datacontroller.cpp
     "${APP_DIR}/src/upload/uploaddestination.cpp"
+    "${APP_DIR}/src/upload/cvatupload.cpp"
     "${APP_DIR}/src/cloud/cloudconfig.cpp"
     "${APP_DIR}/src/data/sqldatamanager.cpp"
     "${APP_DIR}/src/upload/aimodelcontroller.cpp"
