@@ -862,11 +862,11 @@ public:
     // The number of the class with this name for boxes of the photo, adding the class when
     // there is none; -1 when it could not be added
     Q_INVOKABLE int addClass(const QString &imagePath, const QString &name);
-    // addClass() for boxes of a pack's project
     // Looks for the object inside a box a person drew, given by its centre and size in photo
     // pixels. tightBoxFound() follows with the request number, only if the model has a tighter one
     Q_INVOKABLE void findTightBox(const QString &imagePath, qreal x, qreal y, qreal width, qreal height,
                                   int request);
+    // addClass() for boxes of a pack's project
     Q_INVOKABLE int addClassToPack(const QString &packId, const QString &name);
     // The classes of a pack's project by name, each with the number of its boxes and photos
     Q_INVOKABLE QVariantList projectClasses(const QString &packId);
