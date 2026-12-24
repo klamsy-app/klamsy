@@ -117,6 +117,12 @@ private:
     std::optional<int> m_project;
     QString projectCondition() const;
     void joinProject(int annotationId);
+    bool sendHistoryHasProjects() const;
+    // The project whose send history of a photo is meant: the chosen one, else that of the
+    // photo's annotation, else 0. The history the photo had before any project becomes this
+    // one's. None before the database keeps history per project
+    std::optional<int> sendProject(const QString &fileHash);
+    QString sendProjectCondition(const QString &fileHash);
     bool hasColumn(const QString &table, const QString &column);
     static bool annotationsHavePackId; // set by initialize(); the column is added there
 

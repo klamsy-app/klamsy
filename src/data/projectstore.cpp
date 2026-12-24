@@ -11,6 +11,7 @@
 #include <QSet>
 #include <QSqlError>
 #include <QSqlQuery>
+#include <QSqlRecord>
 #include <QVariant>
 
 namespace ProjectStore {
@@ -500,6 +501,40 @@ Class classOfRow(const QSqlQuery &query)
 
 } // namespace
 
+namespace {
+
+// What was sent of a photo is kept per project: each has its own boxes to send. Rows made so
+// far get the project of the photo's annotation, 0 for a photo without one
+bool sendHistoryPerProject(const QSqlDatabase &db, QString *error)
+{
+    if (!db.tables().contains(QStringLiteral("SendHistory"))
+        || db.record(QStringLiteral("SendHistory")).contains(QStringLiteral("ProjectID")))
+        return true;
+    const QString columns = QStringLiteral("SendID, FileID, FileHash, SendFileName, SendFileDate, SendFileStatus, "
+                                           "SendFileComment, SendAnnotationDate, SendAnnotationStatus, "
+                                           "SendAnnotationComment");
+    return run(db, QStringLiteral("CREATE TABLE SendHistoryPerProject (SendID INTEGER PRIMARY KEY AUTOINCREMENT, "
+                                  "FileID INTEGER NOT NULL, FileHash TEXT NOT NULL, SendFileName TEXT, "
+                                  "SendFileDate DATETIME, SendFileStatus INTEGER, SendFileComment TEXT, "
+                                  "SendAnnotationDate DATETIME, SendAnnotationStatus INTEGER, "
+                                  "SendAnnotationComment TEXT, ProjectID INTEGER NOT NULL DEFAULT 0, "
+                                  "UNIQUE (FileHash, ProjectID), "
+                                  "FOREIGN KEY (FileID) REFERENCES Files(FileID), "
+                                  "FOREIGN KEY (SendFileStatus) REFERENCES SendStatus(StatusID), "
+                                  "FOREIGN KEY (SendAnnotationStatus) REFERENCES SendStatus(StatusID))"),
+               {}, error)
+           && run(db, QStringLiteral("INSERT OR IGNORE INTO SendHistoryPerProject (%1, ProjectID) SELECT %1, "
+                                     "IFNULL((SELECT MIN(ProjectID) FROM Annotations "
+                                     "WHERE Annotations.FileID = SendHistory.FileID), 0) FROM SendHistory")
+                          .arg(columns),
+                  {}, error)
+           && run(db, QStringLiteral("DROP TABLE SendHistory"), {}, error)
+           && run(db, QStringLiteral("ALTER TABLE SendHistoryPerProject RENAME TO SendHistory"), {}, error)
+           && run(db, QStringLiteral("CREATE INDEX IF NOT EXISTS idx_file_hash ON SendHistory(FileHash)"), {}, error);
+}
+
+} // namespace
+
 bool migrate(QSqlDatabase db, const Packs &packs, const QString &backupDir, QString *error)
 {
     QString ignored;
@@ -519,7 +554,8 @@ bool migrate(QSqlDatabase db, const Packs &packs, const QString &backupDir, QStr
         return false;
     }
     const bool done = createTables(db, error) && adoptBuiltInPack(db, packs, error)
-                      && assignAnnotations(db, packs, error) && refreshClasses(db, packs, error)
+                      && assignAnnotations(db, packs, error) && sendHistoryPerProject(db, error)
+                      && refreshClasses(db, packs, error)
                       && run(db, QStringLiteral("PRAGMA user_version = %1").arg(schemaVersion), {}, error);
     if (done && db.commit())
         return true;

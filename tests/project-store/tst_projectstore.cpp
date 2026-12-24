@@ -248,6 +248,24 @@ private slots:
         QCOMPARE(value("SELECT COUNT(*) FROM Projects").toInt(), 2);
     }
 
+    void sendHistoryIsKeptPerProject()
+    {
+        exec("CREATE TABLE SendHistory (SendID INTEGER PRIMARY KEY AUTOINCREMENT, FileID INTEGER NOT NULL, "
+             "FileHash TEXT NOT NULL UNIQUE, SendFileName TEXT, SendFileDate DATETIME, SendFileStatus INTEGER, "
+             "SendFileComment TEXT, SendAnnotationDate DATETIME, SendAnnotationStatus INTEGER, "
+             "SendAnnotationComment TEXT)");
+        add(1, {17}, QVariant());
+        exec("INSERT INTO SendHistory (FileID, FileHash, SendFileName, SendFileStatus) VALUES "
+             "(1, 'boxed', 'a.jpg', 1), (2, 'bare', 'b.jpg', 2)");
+        QVERIFY2(migrate(), qPrintable(error));
+        QCOMPARE(rows("SELECT FileHash, SendFileName, SendFileStatus, ProjectID FROM SendHistory ORDER BY FileHash"),
+                 QStringList({"bare|b.jpg|2|0", "boxed|a.jpg|1|1"}));
+        // The same photo can have a history in another project
+        exec("INSERT INTO SendHistory (FileID, FileHash, ProjectID) VALUES (1, 'boxed', 2)");
+        QVERIFY2(migrate(), qPrintable(error));
+        QCOMPARE(value("SELECT COUNT(*) FROM SendHistory").toInt(), 3);
+    }
+
     void nothingChangesWithoutABackup()
     {
         add(1, {17}, QVariant());

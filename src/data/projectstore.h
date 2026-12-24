@@ -15,7 +15,7 @@
 // number means the same whichever models the project uses.
 namespace ProjectStore {
 
-inline constexpr int schemaVersion = 1;
+inline constexpr int schemaVersion = 2;
 
 // What the migration needs to know about model packs
 struct Packs {

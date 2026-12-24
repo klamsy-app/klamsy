@@ -2089,8 +2089,16 @@ private slots:
             file.fileHash = hash;
             QVERIFY(sql.addFile(file) > 0);
 
+            SendHistoryRecord sent;
+            sent.fileID = 1;
+            sent.fileHash = hash;
+            sent.sendFileName = QStringLiteral("shared.jpg");
+            QVERIFY(sql.insertSendHistoryIfAbsent(sent));
             sql.setProject(first);
             QVERIFY(data.saveAnnotationToDatabase(box(10), QStringLiteral("shared.xml"), hash));
+            sent.sendFileStatus = 1;
+            sent.sendFileDate = QDateTime::currentDateTime();
+            QVERIFY(sql.updateFileSendByHash(hash, sent));
             sql.setProject(second);
             QVERIFY(data.getXmlDocByHash(hash).documentElement().isNull());
             QVERIFY(data.saveAnnotationToDatabase(box(50), QStringLiteral("shared.xml"), hash));
@@ -2103,6 +2111,13 @@ private slots:
         DataController data(&sql);
         sql.setProject(second);
         QCOMPARE(left(data, hash), 50);
+        // Sent for the first project only
+        const auto inSecond = sql.selectSendHistoryRecordByFileHash(hash);
+        QVERIFY(inSecond && !inSecond->sendFileDate.isValid());
+        sql.setProject(first);
+        const auto inFirst = sql.selectSendHistoryRecordByFileHash(hash);
+        QVERIFY(inFirst && inFirst->sendFileDate.isValid());
+        sql.setProject(second);
 
         // Outside any chosen project, a pack without one yet gets it with its first boxes
         sql.setProject(std::nullopt);
