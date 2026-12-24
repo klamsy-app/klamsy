@@ -2788,6 +2788,34 @@ ApplicationWindow {
                     }
                 }
 
+                // The box under edit is too small for the checkmark and the cross
+                Rectangle {
+                    objectName: "smallBoxHint"
+                    z: 22
+                    anchors.horizontalCenter: parent.horizontalCenter
+                    anchors.top: parent.top
+                    anchors.topMargin: (mainWindow.photoLandscape ? systemBarsInsets.top : mainWindow.viewStart)
+                                       + Theme.space2
+                    visible: !!selectedRectangle && selectedRectangle.buttonsHidden === true
+                             && !dialog.visible && !removedPill.visible && !snapPill.visible
+                    width: Math.min(smallBoxText.implicitWidth, parent.width - Theme.space4 * 4)
+                           + Theme.space4 * 2
+                    height: smallBoxText.height + Theme.space2 * 2
+                    radius: Theme.radiusSmall
+                    color: Qt.alpha(Theme.photoChrome, 0.7)
+
+                    Text {
+                        id: smallBoxText
+                        anchors.centerIn: parent
+                        width: parent.width - Theme.space4 * 2
+                        horizontalAlignment: Text.AlignHCenter
+                        wrapMode: Text.WordWrap
+                        text: qsTr("Tap an empty place to save. Tap the class name to delete.")
+                        color: Theme.photoInk
+                        font.pixelSize: Theme.fontCaption
+                    }
+                }
+
                 // A box was deleted: one tap gives it back
                 Rectangle {
                     id: removedPill

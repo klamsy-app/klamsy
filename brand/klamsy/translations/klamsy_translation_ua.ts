@@ -581,6 +581,10 @@
         <translation>Схоже на: %1, %2%</translation>
     </message>
     <message>
+        <source>Tap an empty place to save. Tap the class name to delete.</source>
+        <translation>Торкніться порожнього місця, щоб зберегти, або назви класу, щоб видалити.</translation>
+    </message>
+    <message>
         <source>Box deleted</source>
         <translation>Рамку видалено</translation>
     </message>

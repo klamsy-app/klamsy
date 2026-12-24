@@ -56,6 +56,8 @@ Rectangle {
     signal resizableRectangleCompleted(var predictionData)
     signal confirmed() // the checkmark was tapped
     signal removeRequested() // the cross was tapped
+    // Too small for its buttons: the screen says how to save and delete instead
+    readonly property bool buttonsHidden: !confirmButton.visible
     signal classLabelTapped() // purple label: open "What is it?"
     // Press+release that stayed within the platform tap slop (nested cycle / no geometry write).
     // imageX/imageY are the finger point in the parent Image's local coordinates.
