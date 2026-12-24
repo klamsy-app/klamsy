@@ -81,6 +81,8 @@ endif()
 if(NOT EXISTS "${BRAND_DIR}/brand.cmake")
     message(FATAL_ERROR "BRAND_DIR='${BRAND_DIR}' has no brand.cmake")
 endif()
+# set(BRAND_UPLOAD_TARGETS) without a value unsets the variable, which must not read as "all".
+set(BRAND_UPLOAD_TARGETS all)
 include("${BRAND_DIR}/brand.cmake")
 
 # Neutral Java package for the public tree (not the install id). Shared here;
@@ -140,6 +142,28 @@ if(NOT BRAND_DATABASE_FILE)
     string(TOLOWER "${BRAND_SETTINGS_GROUP}" _klamsy_db_stem)
     set(BRAND_DATABASE_FILE "${_klamsy_db_stem}.db")
     unset(_klamsy_db_stem)
+endif()
+
+# Where this brand may send annotated photos (optional; not set: everywhere). The ids are those
+# in src/upload/uploaddestination.h; "Nowhere" is always there.
+set(KLAMSY_UPLOAD_TARGETS gcp http roboflow-dataset)
+if(BRAND_UPLOAD_TARGETS STREQUAL "all")
+    set(BRAND_UPLOAD_TARGETS "")
+else()
+    if(NOT BRAND_UPLOAD_TARGETS)
+        message(FATAL_ERROR
+            "BRAND_UPLOAD_TARGETS in brand.cmake is empty: name the allowed targets, "
+            "or remove the line to allow all")
+    endif()
+    foreach(_klamsy_target IN LISTS BRAND_UPLOAD_TARGETS)
+        if(NOT _klamsy_target IN_LIST KLAMSY_UPLOAD_TARGETS)
+            message(FATAL_ERROR
+                "BRAND_UPLOAD_TARGETS in brand.cmake has the unknown target '${_klamsy_target}' "
+                "(known: ${KLAMSY_UPLOAD_TARGETS})")
+        endif()
+    endforeach()
+    unset(_klamsy_target)
+    message(STATUS "Upload targets: ${BRAND_UPLOAD_TARGETS}")
 endif()
 
 # Optional brand QML files (${BRAND_DIR}/qml/*.qml) for the app module.

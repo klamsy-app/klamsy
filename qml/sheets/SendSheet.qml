@@ -494,7 +494,7 @@ Dialog {
     readonly property string whatToSendHelp: qsTr(
         "\"New and changed\" counts photos that are new (never sent), failed earlier, or have boxes that have not been sent yet, from every photo this app has taken or opened, not only the ones open now. \"All photos open now\" sends every photo in the thumbnail row, not only the one on screen.")
     readonly property string whereToSendHelp: qsTr(
-        "Each row is a model pack that has photos in this send. Pick a destination (None, cloud, your server, or Roboflow). \"None\" skips that pack. Photo size and JPEG quality below apply to this send only and do not change the pack's Settings.")
+        "Each row is a model pack that has photos in this send. Pick where its photos go. \"None\" skips that pack. Photo size and JPEG quality below apply to this send only and do not change the pack's Settings.")
     readonly property string packRowHelp: qsTr(
         "Choose where this pack's photos go. Photo size and JPEG quality default to this pack's send settings; changing them here applies to this send only.")
 

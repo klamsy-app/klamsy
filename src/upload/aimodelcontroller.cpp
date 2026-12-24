@@ -308,6 +308,10 @@ void AiModelController::sendImagesClicked(bool resized)
 
 void AiModelController::sendImageToRecognize(const QByteArray& base64EncodedImage, const QString& hash)
 {
+    // roboflowUrl is a free-form address, so both kinds must be allowed
+    if (!UploadDestination::isAllowedByBrand(QString::fromLatin1(UploadDestination::roboflowDatasetId))
+        || !UploadDestination::isAllowedByBrand(QString::fromLatin1(UploadDestination::httpId)))
+        return;
     imageId = 0;
 
     //const QString fileName = dataController.generate!AndStoreFileName(hash);
@@ -330,6 +334,8 @@ void AiModelController::sendImageToRecognize(const QByteArray& base64EncodedImag
 void AiModelController::sendImageToSaveWithAnnotations(const QByteArray &base64EncodedImage, const QString& hash) // annoations will be saved in sync answer onSendImageToSaveFinish
 {
     qDebug() << "AiModelController::sendImageToSaveWithAnnotations";
+    if (!UploadDestination::isAllowedByBrand(QString::fromLatin1(UploadDestination::roboflowDatasetId)))
+        return;
 
     QString pathUrl = CloudConfig::endpoint(QStringLiteral("roboflowDataset")).toString() + "/upload?api_key=" + settings.roboflowApiKey; // TODO add a QUrlQuery as it is done for annotations
 //    QString pathUrl = settings.roboflowUrl + settings.roboflowApiKey;
@@ -482,6 +488,8 @@ void AiModelController::sendImageToGoogleCloud(const QByteArray &base64EncodedIm
 void AiModelController::sendAnnotationToSave(const QString &hash, bool isForce)
 {
     qDebug() << "AiModelController::sendAnnotationToSave";
+    if (!UploadDestination::isAllowedByBrand(QString::fromLatin1(UploadDestination::roboflowDatasetId)))
+        return;
 
     const QString key = settings.roboflowApiKey;
 

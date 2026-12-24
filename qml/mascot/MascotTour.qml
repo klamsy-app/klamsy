@@ -102,6 +102,11 @@ Item {
             Qt.callLater(layoutCard)
     }
 
+    function sendsTo(id) {
+        return typeof uploadManager === "undefined" || !uploadManager
+               || uploadManager.destinations.some(d => d.id === id)
+    }
+
     readonly property var steps: [
         { pose: "hello", title: qsTr("Hi, I'm Klamsy"),
           body: qsTr("I find things in photos. I work offline, and you don't need an account."),
@@ -119,7 +124,8 @@ Item {
           body: qsTr("Add a model pack to recognise birds, plants or your own classes."),
           target: "cameraPackChip", feature: "packEditing" },
         { pose: "parcel", title: qsTr("Share your work"),
-          body: (typeof AppFeatures !== "undefined" && AppFeatures && AppFeatures.cloudSync)
+          body: (typeof AppFeatures !== "undefined" && AppFeatures && AppFeatures.cloudSync
+                 && sendsTo("http") && sendsTo("roboflow-dataset"))
                 ? qsTr("Export as YOLO or COCO, or send photos to your server or Roboflow.")
                 : qsTr("Export your photos and boxes as YOLO or COCO."),
           target: "cameraMoreButton", feature: "localExport" },

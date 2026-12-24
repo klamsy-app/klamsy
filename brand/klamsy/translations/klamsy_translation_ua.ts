@@ -1889,8 +1889,8 @@ to return click Back button</source>
         <translation>«Нові та змінені» — це фото, які ще не надсилалися, не надіслалися раніше або мають ненадіслані рамки, серед усіх фото, які цей застосунок зняв чи відкрив, а не лише відкритих зараз. «Усі відкриті фото» надсилає кожне фото з ряду мініатюр, а не лише те, що на екрані.</translation>
     </message>
     <message>
-        <source>Each row is a model pack that has photos in this send. Pick a destination (None, cloud, your server, or Roboflow). &quot;None&quot; skips that pack. Photo size and JPEG quality below apply to this send only and do not change the pack&apos;s Settings.</source>
-        <translation>Кожен рядок — пакет моделі, фото якого є в цьому надсиланні. Виберіть, куди надсилати («Нікуди», хмара, ваш сервер чи Roboflow). «Нікуди» пропускає цей пакет. Розмір фото та якість JPEG нижче діють лише для цього надсилання й не змінюють налаштувань пакета.</translation>
+        <source>Each row is a model pack that has photos in this send. Pick where its photos go. &quot;None&quot; skips that pack. Photo size and JPEG quality below apply to this send only and do not change the pack&apos;s Settings.</source>
+        <translation>Кожен рядок — пакет моделі, фото якого є в цьому надсиланні. Виберіть, куди надсилати його фото. «Нікуди» пропускає цей пакет. Розмір фото та якість JPEG нижче діють лише для цього надсилання й не змінюють налаштувань пакета.</translation>
     </message>
     <message>
         <source>Choose where this pack&apos;s photos go. Photo size and JPEG quality default to this pack&apos;s send settings; changing them here applies to this send only.</source>

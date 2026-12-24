@@ -132,7 +132,11 @@ public:
 
 // none always; gcp when cloud-config names file/annotation; http and roboflow-dataset always
 // (configured when their fields are set)
+// Without the ones the brand forbids.
 QStringList availableIds();
+// False for a target left out of the brand's BRAND_UPLOAD_TARGETS. The create functions return the
+// "none" destination for it, which builds no request.
+bool isAllowedByBrand(const QString &id);
 std::unique_ptr<Interface> create(const QString &id);
 // annotationApiKey is sent only on the annotation request (empty: no key header there).
 std::unique_ptr<Interface> createHttp(const HttpSettings &settings, const QString &apiKey,

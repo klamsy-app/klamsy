@@ -1124,6 +1124,37 @@ assert_missing_theme_falls_back_to_klamsy() {
 assert_ok "Klamsy theme is Nunito + mascot on" assert_klamsy_theme_nunito_mascot_on
 assert_ok "missing theme.json falls back to Klamsy" assert_missing_theme_falls_back_to_klamsy
 
+# BRAND_UPLOAD_TARGETS: optional; an empty list and an unknown name stop the configure.
+assert_upload_targets() {
+    local src=$TMP/targets-src
+    mkdir -p "$src"
+    printf '%s\n' 'cmake_minimum_required(VERSION 3.18)' 'project(targets_probe LANGUAGES NONE)' \
+        "set(BRAND_SOURCE_ROOT \"$ROOT\")" "include(\"$ROOT/cmake/Brand.cmake\")" \
+        'file(WRITE "${CMAKE_BINARY_DIR}/targets.txt" "${BRAND_UPLOAD_TARGETS}")' >"$src/CMakeLists.txt"
+    local name line expected
+    while IFS='|' read -r name line expected; do
+        mkdir -p "$TMP/targets-$name"
+        { cat "$ROOT/brand/example-cats/brand.cmake"; echo "$line"; } >"$TMP/targets-$name/brand.cmake"
+        local got=refused
+        if cmake -S "$src" -B "$TMP/targets-$name/b" -DBRAND_DIR="$TMP/targets-$name" >/dev/null 2>&1; then
+            got="ok:$(cat "$TMP/targets-$name/b/targets.txt")"
+        fi
+        if [[ $got != "$expected" ]]; then
+            echo "$name: got '$got', expected '$expected'"
+            return 1
+        fi
+    done <<'EOF'
+unset||ok:
+cloud|set(BRAND_UPLOAD_TARGETS gcp)|ok:gcp
+two|set(BRAND_UPLOAD_TARGETS gcp http)|ok:gcp;http
+empty|set(BRAND_UPLOAD_TARGETS "")|refused
+no-value|set(BRAND_UPLOAD_TARGETS)|refused
+unset-variable|set(BRAND_UPLOAD_TARGETS ${MISSPELLED})|refused
+unknown|set(BRAND_UPLOAD_TARGETS gcp robflow)|refused
+EOF
+}
+assert_ok "upload targets are checked" assert_upload_targets
+
 # Optional per-brand extras under brand/*/tests/test-brand-config.sh (private brands).
 for _brand_extra in "$ROOT"/brand/*/tests/test-brand-config.sh; do
     if [[ -f $_brand_extra ]]; then
