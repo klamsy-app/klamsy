@@ -116,6 +116,10 @@ QStringList DataController::classesUnknownToServer(const QString &hash)
     return hash.contains(QStringLiteral("ownclass")) ? QStringList{QStringLiteral("палета")} : QStringList{};
 }
 int DataController::addClass(const QString &, const QString &) { return -1; }
+int DataController::addClassToPack(const QString &, const QString &) { return -1; }
+QVariantList DataController::projectClasses(const QString &) { return {}; }
+QString DataController::renameProjectClass(const QString &, int, const QString &) { return {}; }
+bool DataController::deleteProjectClass(const QString &, int, int) { return false; }
 QString DataController::photoPackIdByHash(const QString &hash) const
 {
     // The photo with a class of a person is one of the built-in pack, not of another

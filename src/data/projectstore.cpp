@@ -528,24 +528,34 @@ bool renameClass(QSqlDatabase db, int projectId, int classId, const QString &nam
 
 BoxCount boxesOfClass(QSqlDatabase db, int projectId, int classId)
 {
-    BoxCount count;
+    return boxCounts(db, projectId).value(classId);
+}
+
+QHash<int, BoxCount> boxCounts(QSqlDatabase db, int projectId)
+{
+    QHash<int, BoxCount> counts;
     QString ignored;
     const auto annotations = annotationsOf(db, projectId, &ignored);
     if (!annotations)
-        return count;
-    QSet<int> photos;
+        return counts;
     for (const StoredAnnotation &annotation : *annotations) {
         QDomDocument document;
         if (!document.setContent(annotation.xml))
             continue;
-        const int boxes = int(boxesWithClass(document, classId).size());
-        if (boxes == 0)
-            continue;
-        count.boxes += boxes;
-        photos.insert(annotation.fileId);
+        QSet<int> inThisPhoto;
+        const QDomNodeList objects = document.elementsByTagName(QStringLiteral("object"));
+        for (int i = 0; i < objects.size(); ++i) {
+            bool ok = false;
+            const int number = objects.at(i).firstChildElement(QStringLiteral("name")).text().toInt(&ok);
+            if (!ok)
+                continue;
+            ++counts[number].boxes;
+            inThisPhoto.insert(number);
+        }
+        for (const int number : std::as_const(inThisPhoto))
+            ++counts[number].photos;
     }
-    count.photos = int(photos.size());
-    return count;
+    return counts;
 }
 
 bool deleteClass(QSqlDatabase db, int projectId, int classId, std::optional<int> moveTo, QString *error)
@@ -599,7 +609,8 @@ QList<int> unknownToServer(const QList<int> &boxClasses, const QMap<int, QString
     QSet<int> ofAPerson;
     for (const Class &projectClass : projectClasses) {
         // A number with no name yet is the server's own once the server names it
-        if (!projectClass.verified && !isNumberOnly(projectClass))
+        if (!projectClass.verified && !isNumberOnly(projectClass)
+            && !ClassName::same(projectClass.name, serverClasses.value(projectClass.id)))
             ofAPerson.insert(projectClass.id);
     }
     QList<int> unknown;
@@ -616,6 +627,44 @@ QList<Class> classesOfPack(QSqlDatabase db, const QString &packId)
     return classesOfPhoto(db, -1, packId);
 }
 
+std::optional<int> openProjectOfPack(QSqlDatabase db, const Packs &packs, const QString &packId,
+                                     QString *error)
+{
+    QString ignored;
+    if (!error)
+        error = &ignored;
+    error->clear();
+    const auto version = firstValue(db, QStringLiteral("PRAGMA user_version"), {}, error);
+    if (!version)
+        return std::nullopt;
+    // Not migrated at the start, or made by a newer app: nothing to change here
+    if (version->toInt() != schemaVersion) {
+        *error = QStringLiteral("the database has no projects of this app's version");
+        return std::nullopt;
+    }
+    // Puts the annotations saved since the start into their projects
+    if (!migrate(db, packs, QString(), error))
+        return std::nullopt;
+    if (!db.transaction()) {
+        *error = db.lastError().text();
+        return std::nullopt;
+    }
+    const QString origin = packId.isEmpty() ? noPack : packId;
+    // The pack's classes go in first, so that a new one gets a number after them
+    const auto projectId = projectOfPack(db, packs, origin, error);
+    const bool done = projectId && addPackClasses(db, packs, *projectId, origin, error)
+                      && run(db, QStringLiteral("UPDATE Projects SET NextClassID = MAX(NextClassID, "
+                                                "(SELECT IFNULL(MAX(ClassID) + 1, 0) FROM Classes WHERE ProjectID = ?)) "
+                                                "WHERE ProjectID = ?"),
+                             {*projectId, *projectId}, error);
+    if (done && db.commit())
+        return projectId;
+    if (done)
+        *error = db.lastError().text();
+    db.rollback();
+    return std::nullopt;
+}
+
 std::optional<int> classNamedForPack(QSqlDatabase db, const Packs &packs, const QString &packId,
                                      const QString &name, QString *error)
 {
@@ -627,25 +676,8 @@ std::optional<int> classNamedForPack(QSqlDatabase db, const Packs &packs, const 
         *error = QStringLiteral("a class needs a name");
         return std::nullopt;
     }
-    if (!db.transaction()) {
-        *error = db.lastError().text();
-        return std::nullopt;
-    }
-    // The pack's classes go in first, so that the new one gets a number after them
-    const auto projectId = projectOfPack(db, packs, packId.isEmpty() ? noPack : packId, error);
-    const bool done = projectId
-                      && addPackClasses(db, packs, *projectId, packId.isEmpty() ? noPack : packId, error)
-                      && run(db, QStringLiteral("UPDATE Projects SET NextClassID = MAX(NextClassID, "
-                                                "(SELECT IFNULL(MAX(ClassID) + 1, 0) FROM Classes WHERE ProjectID = ?)) "
-                                                "WHERE ProjectID = ?"),
-                             {*projectId, *projectId}, error);
-    if (!done || !db.commit()) {
-        if (done)
-            *error = db.lastError().text();
-        db.rollback();
-        return std::nullopt;
-    }
-    return classNamed(db, *projectId, name, error);
+    const auto projectId = openProjectOfPack(db, packs, packId, error);
+    return projectId ? classNamed(db, *projectId, name, error) : std::nullopt;
 }
 
 bool isNumberOnly(const Class &projectClass)

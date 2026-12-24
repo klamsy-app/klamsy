@@ -4,6 +4,7 @@
 #include <functional>
 #include <optional>
 
+#include <QHash>
 #include <QList>
 #include <QMap>
 #include <QSqlDatabase>
@@ -61,6 +62,13 @@ std::optional<int> classNamed(QSqlDatabase db, int projectId, const QString &nam
 bool renameClass(QSqlDatabase db, int projectId, int classId, const QString &name, QString *error);
 
 BoxCount boxesOfClass(QSqlDatabase db, int projectId, int classId);
+
+// boxesOfClass() of every class that has a box, reading the annotations once
+QHash<int, BoxCount> boxCounts(QSqlDatabase db, int projectId);
+
+// The project of a pack, ready to be changed: created when there is none, with the pack's
+// classes and with every saved annotation in its project
+std::optional<int> openProjectOfPack(QSqlDatabase db, const Packs &packs, const QString &packId, QString *error);
 
 // Deletes a class of a project. Its boxes get the class moveTo, or are removed when there is
 // none. The annotations that change count as updated now. All or nothing.

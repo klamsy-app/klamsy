@@ -296,6 +296,18 @@
 <context>
     <name>DataController</name>
     <message>
+        <source>Type a name</source>
+        <translation>Введіть назву</translation>
+    </message>
+    <message>
+        <source>Another class has this name</source>
+        <translation>Інший клас уже має таку назву</translation>
+    </message>
+    <message>
+        <source>The class was not renamed</source>
+        <translation>Клас не перейменовано</translation>
+    </message>
+    <message>
         <location filename="../dataobject.h" line="739"/>
         <source>Internal sql backup returned error</source>
         <translation>Внутрішній бекап бази повернув помилку</translation>
@@ -2334,6 +2346,93 @@ to return click Back button</source>
     <message>
         <source>None</source>
         <translation>Нікуди</translation>
+    </message>
+</context>
+<context>
+    <name>ProjectClassesSheet</name>
+    <message>
+        <source>Rename class</source>
+        <translation>Перейменувати клас</translation>
+    </message>
+    <message>
+        <source>Delete “%1”?</source>
+        <translation>Видалити «%1»?</translation>
+    </message>
+    <message>
+        <source>Classes</source>
+        <translation>Класи</translation>
+    </message>
+    <message>
+        <source>The class was not created</source>
+        <translation>Клас не створено</translation>
+    </message>
+    <message>
+        <source>The class was not deleted</source>
+        <translation>Клас не видалено</translation>
+    </message>
+    <message>
+        <source>New class</source>
+        <translation>Новий клас</translation>
+    </message>
+    <message>
+        <source>Add</source>
+        <translation>Додати</translation>
+    </message>
+    <message>
+        <source>No classes yet</source>
+        <translation>Класів ще немає</translation>
+    </message>
+    <message>
+        <source>Added by you</source>
+        <translation>Додано вами</translation>
+    </message>
+    <message>
+        <source>Delete class</source>
+        <translation>Видалити клас</translation>
+    </message>
+    <message>
+        <source>Save</source>
+        <translation>Зберегти</translation>
+    </message>
+    <message>
+        <source>Photos: %1</source>
+        <translation>Фото: %1</translation>
+    </message>
+    <message>
+        <source>Move the boxes to:</source>
+        <translation>Перенести рамки в:</translation>
+    </message>
+    <message>
+        <source>Cancel</source>
+        <translation>Скасувати</translation>
+    </message>
+    <message>
+        <source>Model names and links</source>
+        <translation>Назви й посилання моделі</translation>
+    </message>
+    <message numerus="yes">
+        <source>%n box(es)</source>
+        <translation>
+            <numerusform>%n рамка</numerusform>
+            <numerusform>%n рамки</numerusform>
+            <numerusform>%n рамок</numerusform>
+        </translation>
+    </message>
+    <message numerus="yes">
+        <source>%n box(es) have this class.</source>
+        <translation>
+            <numerusform>%n рамка має цей клас.</numerusform>
+            <numerusform>%n рамки мають цей клас.</numerusform>
+            <numerusform>%n рамок мають цей клас.</numerusform>
+        </translation>
+    </message>
+    <message numerus="yes">
+        <source>Delete the class and its %n box(es)</source>
+        <translation>
+            <numerusform>Видалити клас і %n рамку</numerusform>
+            <numerusform>Видалити клас і %n рамки</numerusform>
+            <numerusform>Видалити клас і %n рамок</numerusform>
+        </translation>
     </message>
 </context>
 </TS>

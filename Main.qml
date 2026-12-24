@@ -978,8 +978,8 @@ ApplicationWindow {
     }
 
     // Class id -> name, from the pack of the photo on screen
-    property int classesAdded: 0
-    property variant names: photoOfOtherPack ? (packManager.packs, classesAdded, dataController.classNamesForPhoto(imageUrl, photoPackId)) : activePackNames;
+    property int classesEdits: 0
+    property variant names: photoOfOtherPack ? (packManager.packs, classesEdits, dataController.classNamesForPhoto(imageUrl, photoPackId)) : activePackNames;
 
     property var loadingPopup: null
 
@@ -1218,6 +1218,17 @@ ApplicationWindow {
         clearAnnotationsSheet.openFrom(more)
     }
 
+    // Names, and boxes moved or removed, after the classes of the project were edited
+    function refreshClasses() {
+        classesEdits += 1
+        updateNamesMap()
+        if (!imageUrl)
+            return
+        annotations = dataController.getImagesPredictionsByFileName(imageUrl)
+        mainImage.removeRectangles()
+        drawRectangles(annotations)
+    }
+
     // In the dialog after typing a name no class has
     function createClassAndSave(name) {
         const classId = dataController.addClass(imageUrl, name)
@@ -1225,7 +1236,7 @@ ApplicationWindow {
             showMessageWithTimer(qsTr("The class was not created"))
             return
         }
-        classesAdded += 1
+        classesEdits += 1
         updateNamesMap()
         saveAnnotationInDialog(classId)
     }
@@ -2122,8 +2133,12 @@ ApplicationWindow {
                         return mainWindow.photoPackSubtitleText
                     }
                     onClassesRequested: {
-                        if (packManager.activeId)
-                            annotatePackEdit.openFor(packManager.activeId)
+                        const packId = mainWindow.photoPackId || packManager.activeId
+                        // A cloud model's classes are its server's: only their names and links
+                        if (packId && packManager.packInfo(packId).cloud)
+                            annotatePackEdit.openFor(packId)
+                        else
+                            projectClassesSheet.show(packId)
                     }
                     onPhotoHeaderPackTapped: function(anchor) {
                         packPicker.openFrom(anchor)
@@ -2548,6 +2563,13 @@ ApplicationWindow {
                         item.fixBox.connect(function () { frame.state = "Move" })
                         item.send.connect(function () { actionsMenu.openSendSheet() })
                     }
+                }
+
+                ProjectClassesSheet {
+                    id: projectClassesSheet
+                    parent: Overlay.overlay
+                    onClassesEdited: mainWindow.refreshClasses()
+                    onPackDetailsRequested: annotatePackEdit.openFor(packId)
                 }
 
                 PackEditDialog {
@@ -4562,6 +4584,11 @@ ApplicationWindow {
         if (licensesSheet.opened) {
             close.accepted = false
             licensesSheet.close()
+            return
+        }
+        if (projectClassesSheet.opened) {
+            close.accepted = false
+            projectClassesSheet.close()
             return
         }
         if (clearAnnotationsSheet.opened) {

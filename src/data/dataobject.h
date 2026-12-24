@@ -862,6 +862,15 @@ public:
     // The number of the class with this name for boxes of the photo, adding the class when
     // there is none; -1 when it could not be added
     Q_INVOKABLE int addClass(const QString &imagePath, const QString &name);
+    // addClass() for boxes of a pack's project
+    Q_INVOKABLE int addClassToPack(const QString &packId, const QString &name);
+    // The classes of a pack's project by name, each with the number of its boxes and photos
+    Q_INVOKABLE QVariantList projectClasses(const QString &packId);
+    // Why the class was not renamed; empty when it was
+    Q_INVOKABLE QString renameProjectClass(const QString &packId, int classId, const QString &name);
+    // Removes a class of a pack's project. Its boxes get the class moveTo, or are removed with
+    // it when moveTo is negative
+    Q_INVOKABLE bool deleteProjectClass(const QString &packId, int classId, int moveTo);
 
     // The pack the photo's annotation was made with, or an empty string when it has none
     Q_INVOKABLE QString photoPackId(const QString &imagePath) const;
@@ -1079,6 +1088,11 @@ public:
     QList<int> getObjectClassesFromPredictions(const QString &fileHash);
 
 private:
+    // Boxes held in memory are read again from the database, which a class change rewrote
+    void reloadPredictions();
+    // Without the boxes of classes deleted in the pack's project
+    QList<QVariantMap> ofKeptClasses(const QString &packId, const QList<QVariantMap> &predictions) const;
+
     struct FileIdentityCacheEntry {
         qint64 mtimeMs = 0;
         qint64 size = -1;

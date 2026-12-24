@@ -551,7 +551,11 @@ Controls.Menu {
             return qsTr("Send images")
         case "classes": {
             const pm = (typeof packManager !== "undefined") ? packManager : null
-            const n = (pm && pm.activeId) ? pm.classList(pm.activeId).length : 0
+            const dc = (typeof dataController !== "undefined") ? dataController : null
+            // The project's classes, those a person added included
+            const n = (pm && dc && typeof dc.classNamesOfPack === "function")
+                      ? Object.keys(dc.classNamesOfPack(pm.activeId)).length
+                      : (pm && pm.activeId) ? pm.classList(pm.activeId).length : 0
             return n > 0 ? qsTr("Classes (%1)").arg(n) : qsTr("Classes")
         }
         case "settings":

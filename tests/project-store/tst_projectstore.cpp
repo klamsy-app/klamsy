@@ -370,6 +370,24 @@ private slots:
         QVERIFY(!ProjectStore::classNamedForPack(db, packs(), bundled, "  ", &error));
     }
 
+    void savedSinceTheStartIsChangedToo()
+    {
+        QVERIFY2(migrate(), qPrintable(error));
+        add(2, {17, 17}, bundled);
+        const auto project = ProjectStore::openProjectOfPack(db, packs(), bundled, &error);
+        QVERIFY2(project, qPrintable(error));
+        QCOMPARE(ProjectStore::boxCounts(db, *project).value(17).boxes, 2);
+        QCOMPARE(ProjectStore::boxCounts(db, *project).value(17).photos, 1);
+        QVERIFY2(ProjectStore::deleteClass(db, *project, 17, std::nullopt, &error), qPrintable(error));
+        QCOMPARE(ProjectStore::boxCounts(db, *project).value(17).boxes, 0);
+    }
+
+    void aClassNamedBackAsTheServerNamesItIsTheServersAgain()
+    {
+        const QMap<int, QString> server{{17, "cat"}};
+        QCOMPARE(ProjectStore::unknownToServer({17}, server, {{17, "Cat", false, false}}), QList<int>());
+    }
+
 private:
     int emptyProject()
     {

@@ -607,6 +607,7 @@ endif()
         "qml/camera/CameraQuickStrip.qml"
         "qml/photo/AnnotateToolbar.qml"
         "qml/sheets/PackPickerSheet.qml"
+        "qml/sheets/ProjectClassesSheet.qml"
         "qml/sheets/PhotoInfoSheet.qml"
         "qml/sheets/AboutSheet.qml"
         "qml/sheets/LicensesSheet.qml"

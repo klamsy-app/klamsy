@@ -1061,6 +1061,7 @@ void DataController::recognizeInBackground(const QString &imagePath, const QStri
         }
         if (packManager && !result.classNames.isEmpty())
             packManager->rememberClassNames(packId, result.classNames);
+        const QList<QVariantMap> predictions = ofKeptClasses(packId, result.predictions);
         if (result.predictions.empty()) {
             if (cloud && result.info.error.isEmpty())
                 cloudFoundNothing.insert(cloudKey);
@@ -1077,13 +1078,13 @@ void DataController::recognizeInBackground(const QString &imagePath, const QStri
         }
         // Always write the Annotations row (including empty), even if the user left the photo
         // or switched away before boxes appeared — capture → detect must persist.
-        setImagesPredictionsByFileNameHash(fileHash, result.predictions);
+        setImagesPredictionsByFileNameHash(fileHash, predictions);
         QVariantList predictionList;
-        for (const QVariantMap &prediction : result.predictions)
+        for (const QVariantMap &prediction : predictions)
             predictionList.append(QVariant(prediction));
         insertOrUpdatePrediction(imagePath, predictionList);
         qDebug() << "Capture: infer done"
-                 << (result.predictions.isEmpty() ? "(none)" : "")
+                 << (predictions.isEmpty() ? "(none)" : "")
                  << "for" << imagePath
                  << (openedImages.contains(fileHash) ? "" : "(photo no longer open)");
         finishRecognition(imagePath);
@@ -1604,9 +1605,12 @@ ProjectStore::Packs DataController::projectPacks() const
 
 int DataController::addClass(const QString &imagePath, const QString &name)
 {
-    QString packId = photoPackId(imagePath);
-    if (packId.isEmpty())
-        packId = activePackId();
+    const QString packId = photoPackId(imagePath);
+    return addClassToPack(packId.isEmpty() ? activePackId() : packId, name);
+}
+
+int DataController::addClassToPack(const QString &packId, const QString &name)
+{
     // The class numbers of a cloud model belong to its server
     if (packManager && packManager->packInfo(packId).contains(QStringLiteral("cloud")))
         return -1;
@@ -1623,6 +1627,94 @@ int DataController::addClass(const QString &imagePath, const QString &name)
         return -1;
     }
     return *classId;
+}
+
+QVariantList DataController::projectClasses(const QString &packId)
+{
+    QString error;
+    const auto projectId = ProjectStore::openProjectOfPack(sqlManager->database(), projectPacks(),
+                                                           packId, &error);
+    if (!projectId)
+        qWarning() << "No project for the pack:" << error;
+    const auto counts = projectId ? ProjectStore::boxCounts(sqlManager->database(), *projectId)
+                                  : QHash<int, ProjectStore::BoxCount>();
+    const QVariantMap packNames = packClassNames(packId);
+    const QVariantMap names = classNamesOfPack(packId);
+    QVariantList out;
+    for (auto it = names.cbegin(); it != names.cend(); ++it) {
+        const ProjectStore::BoxCount count = counts.value(it.key().toInt());
+        out.append(QVariantMap{{"classId", it.key().toInt()},
+                               {"name", it.value().toString()},
+                               {"own", !packNames.contains(it.key())},
+                               {"boxes", count.boxes},
+                               {"photos", count.photos}});
+    }
+    std::sort(out.begin(), out.end(), [](const QVariant &first, const QVariant &second) {
+        return QString::localeAwareCompare(first.toMap().value("name").toString(),
+                                           second.toMap().value("name").toString()) < 0;
+    });
+    return out;
+}
+
+QString DataController::renameProjectClass(const QString &packId, int classId, const QString &name)
+{
+    if (ClassName::tidied(name).isEmpty())
+        return tr("Type a name");
+    const QVariantMap names = classNamesOfPack(packId);
+    for (auto it = names.cbegin(); it != names.cend(); ++it) {
+        if (it.key().toInt() != classId && ClassName::same(it.value().toString(), name))
+            return tr("Another class has this name");
+    }
+    QString error;
+    const auto db = sqlManager->database();
+    const auto projectId = ProjectStore::openProjectOfPack(db, projectPacks(), packId, &error);
+    if (projectId && ProjectStore::renameClass(db, *projectId, classId, name, &error))
+        return QString();
+    qWarning() << "Class not renamed:" << error;
+    return tr("The class was not renamed");
+}
+
+bool DataController::deleteProjectClass(const QString &packId, int classId, int moveTo)
+{
+    QString error;
+    const auto db = sqlManager->database();
+    const auto projectId = ProjectStore::openProjectOfPack(db, projectPacks(), packId, &error);
+    const std::optional<int> target = moveTo >= 0 ? std::optional<int>(moveTo) : std::nullopt;
+    if (!projectId || !ProjectStore::deleteClass(db, *projectId, classId, target, &error)) {
+        qWarning() << "Class not deleted:" << error;
+        return false;
+    }
+    reloadPredictions();
+    return true;
+}
+
+void DataController::reloadPredictions()
+{
+    const QStringList hashes = imagesPredictions.keys();
+    for (const QString &hash : hashes) {
+        const auto [exists, fileId] = sqlManager->isFilesContainsFile(hash);
+        if (!exists)
+            continue;
+        if (const auto stored = getPredictions(fileId))
+            setImagesPredictionsByFileNameHash(hash, *stored);
+    }
+    emit imagesPredictionsChanged();
+}
+
+QList<QVariantMap> DataController::ofKeptClasses(const QString &packId,
+                                                 const QList<QVariantMap> &predictions) const
+{
+    QSet<int> deleted;
+    const auto classes = ProjectStore::classesOfPack(sqlManager->database(), packId);
+    for (const ProjectStore::Class &projectClass : classes) {
+        if (projectClass.deleted)
+            deleted.insert(projectClass.id);
+    }
+    QList<QVariantMap> kept = predictions;
+    kept.removeIf([&deleted](const QVariantMap &prediction) {
+        return deleted.contains(prediction.value(QStringLiteral("class")).toInt());
+    });
+    return kept;
 }
 
 QVariantMap DataController::packClassNames(const QString &packId) const

@@ -1,0 +1,272 @@
+import "../.."
+import ".."
+import "../components"
+import QtQuick
+import QtQuick.Controls
+import QtQuick.Layouts
+
+// The classes of the project: add, rename, delete. Deleting a class that has boxes asks what
+// becomes of them.
+KSheet {
+    id: root
+    objectName: "projectClassesSheet"
+
+    property string packId: ""
+    property var classes: []
+    // The class being renamed or deleted; none while the list is shown
+    property var chosen: null
+    property string step: "list" // list | rename | delete
+    property string message: ""
+    readonly property var otherClasses: chosen ? classes.filter(c => c.classId !== chosen.classId) : []
+    readonly property real listShare: 0.5
+
+    signal classesEdited()
+    signal packDetailsRequested()
+
+    title: step === "rename" ? qsTr("Rename class")
+           : step === "delete" ? qsTr("Delete “%1”?").arg(chosen ? chosen.name : "")
+                               : qsTr("Classes")
+
+    function show(pack) {
+        packId = pack
+        showList()
+        open()
+    }
+
+    function showList() {
+        step = "list"
+        chosen = null
+        message = ""
+        newName.text = ""
+        classes = dataController.projectClasses(packId)
+    }
+
+    function add() {
+        if (newName.text.trim() === "")
+            return
+        if (dataController.addClassToPack(packId, newName.text) < 0) {
+            message = qsTr("The class was not created")
+            return
+        }
+        classesEdited()
+        showList()
+    }
+
+    function startRename(cls) {
+        chosen = cls
+        message = ""
+        renamed.text = cls.name
+        step = "rename"
+    }
+
+    function rename() {
+        const error = dataController.renameProjectClass(packId, chosen.classId, renamed.text)
+        if (error !== "") {
+            message = error
+            return
+        }
+        classesEdited()
+        showList()
+    }
+
+    function startDelete(cls) {
+        chosen = cls
+        message = ""
+        step = "delete"
+    }
+
+    // moveTo is negative to delete the boxes with their class
+    function remove(moveTo) {
+        if (!dataController.deleteProjectClass(packId, chosen.classId, moveTo)) {
+            message = qsTr("The class was not deleted")
+            return
+        }
+        classesEdited()
+        showList()
+    }
+
+    Text {
+        visible: root.message !== ""
+        Layout.fillWidth: true
+        text: root.message
+        wrapMode: Text.WordWrap
+        color: Theme.danger
+        font.pixelSize: Theme.fontBody
+    }
+
+    RowLayout {
+        visible: root.step === "list"
+        Layout.fillWidth: true
+        spacing: Theme.space2
+        KTextField {
+            id: newName
+            objectName: "projectClassesNewName"
+            placeholderText: qsTr("New class")
+            onAccepted: root.add()
+        }
+        KButton {
+            objectName: "projectClassesAdd"
+            text: qsTr("Add")
+            enabled: newName.text.trim() !== "" || newName.field.preeditText !== ""
+            onClicked: {
+                Qt.inputMethod.commit()
+                root.add()
+            }
+        }
+    }
+
+    Text {
+        visible: root.step === "list" && root.classes.length === 0
+        Layout.fillWidth: true
+        text: qsTr("No classes yet")
+        color: Theme.ink2
+        font.pixelSize: Theme.fontBody
+    }
+
+    ListView {
+        objectName: "projectClassesList"
+        visible: root.step === "list"
+        Layout.fillWidth: true
+        Layout.preferredHeight: Math.min(contentHeight, root.height * root.listShare)
+        clip: true
+        boundsBehavior: Flickable.StopAtBounds
+        model: root.classes
+        delegate: RowLayout {
+            id: classRow
+            required property var modelData
+            width: ListView.view.width
+            height: Theme.tapTarget + Theme.space2
+            spacing: Theme.space2
+            ColumnLayout {
+                Layout.fillWidth: true
+                spacing: 0
+                Text {
+                    Layout.fillWidth: true
+                    text: classRow.modelData.name
+                    textFormat: Text.PlainText
+                    elide: Text.ElideRight
+                    color: Theme.ink
+                    font.pixelSize: Theme.fontBody
+                }
+                Text {
+                    Layout.fillWidth: true
+                    text: (classRow.modelData.own ? qsTr("Added by you") + " · " : "")
+                          + qsTr("%n box(es)", "", classRow.modelData.boxes)
+                    elide: Text.ElideRight
+                    color: Theme.ink2
+                    font.pixelSize: Theme.fontCaption
+                }
+            }
+            KButton {
+                objectName: "projectClassesRename"
+                variant: "icon"
+                text: "✎"
+                Accessible.name: qsTr("Rename class")
+                implicitWidth: Theme.tapTarget
+                onClicked: root.startRename(classRow.modelData)
+            }
+            KButton {
+                objectName: "projectClassesDelete"
+                variant: "icon"
+                text: "✕"
+                Accessible.name: qsTr("Delete class")
+                implicitWidth: Theme.tapTarget
+                onClicked: root.startDelete(classRow.modelData)
+            }
+        }
+    }
+
+    KTextField {
+        id: renamed
+        objectName: "projectClassesRenamed"
+        visible: root.step === "rename"
+        onAccepted: root.rename()
+    }
+
+    KButton {
+        objectName: "projectClassesSaveName"
+        visible: root.step === "rename"
+        Layout.fillWidth: true
+        text: qsTr("Save")
+        onClicked: {
+            Qt.inputMethod.commit()
+            root.rename()
+        }
+    }
+
+    Text {
+        visible: root.step === "delete" && root.chosen !== null && root.chosen.boxes > 0
+        Layout.fillWidth: true
+        text: root.chosen ? qsTr("%n box(es) have this class.", "", root.chosen.boxes) + " "
+                            + qsTr("Photos: %1").arg(root.chosen.photos) : ""
+        wrapMode: Text.WordWrap
+        color: Theme.ink2
+        font.pixelSize: Theme.fontBody
+    }
+
+    Text {
+        visible: moveList.visible
+        Layout.fillWidth: true
+        text: qsTr("Move the boxes to:")
+        color: Theme.ink
+        font.pixelSize: Theme.fontBody
+        font.weight: Font.DemiBold
+    }
+
+    ListView {
+        id: moveList
+        objectName: "projectClassesMoveList"
+        visible: root.step === "delete" && root.chosen !== null && root.chosen.boxes > 0
+                 && root.otherClasses.length > 0
+        Layout.fillWidth: true
+        Layout.preferredHeight: Math.min(contentHeight, root.height * root.listShare)
+        clip: true
+        boundsBehavior: Flickable.StopAtBounds
+        model: root.otherClasses
+        delegate: ItemDelegate {
+            required property var modelData
+            width: ListView.view.width
+            height: Theme.tapTarget
+            contentItem: Text {
+                text: parent.modelData.name + "  ›"
+                textFormat: Text.PlainText
+                elide: Text.ElideRight
+                verticalAlignment: Text.AlignVCenter
+                color: Theme.primary
+                font.pixelSize: Theme.fontBody
+            }
+            onClicked: root.remove(modelData.classId)
+        }
+    }
+
+    KButton {
+        objectName: "projectClassesDeleteConfirm"
+        visible: root.step === "delete"
+        Layout.fillWidth: true
+        danger: true
+        text: root.chosen && root.chosen.boxes > 0
+              ? qsTr("Delete the class and its %n box(es)", "", root.chosen.boxes)
+              : qsTr("Delete class")
+        onClicked: root.remove(-1)
+    }
+
+    KButton {
+        visible: root.step !== "list"
+        Layout.fillWidth: true
+        variant: "outline"
+        text: qsTr("Cancel")
+        onClicked: root.showList()
+    }
+
+    KButton {
+        objectName: "projectClassesPackDetails"
+        visible: root.step === "list" && root.packId !== ""
+        Layout.fillWidth: true
+        variant: "outline"
+        text: qsTr("Model names and links")
+        onClicked: {
+            root.close()
+            root.packDetailsRequested()
+        }
+    }
+}
