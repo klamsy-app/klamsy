@@ -4,7 +4,7 @@ cmake_minimum_required(VERSION 3.18)
 set(BRAND_SOURCE_ROOT "${CMAKE_SOURCE_DIR}")
 include(cmake/Brand.cmake)
 
-project(${BRAND_TARGET_NAME} VERSION 0.1.0 LANGUAGES C CXX)
+project(${BRAND_TARGET_NAME} VERSION 0.1.1 LANGUAGES C CXX)
 
 # Bundle the brand's packs/ as the built-in model pack (assets/pack on Android, pack/
 # next to the desktop executable). OFF ships the app without a model — smaller binary,
