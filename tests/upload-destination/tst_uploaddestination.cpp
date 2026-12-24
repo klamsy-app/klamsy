@@ -128,6 +128,34 @@ private:
     static QTemporaryDir m_settingsIsolationDir;
 
 private slots:
+    void roboflowProjectsAreAskedForWithTheKeyInAHeader()
+    {
+        const QNetworkRequest first = UploadDestination::roboflowListRequest(QString(), " secret ");
+        QCOMPARE(first.url(), QUrl("https://api.roboflow.com/"));
+        QCOMPARE(first.rawHeader("Authorization"), QByteArray("Bearer secret"));
+        QCOMPARE(UploadDestination::roboflowListRequest("my-ws", "secret").url(),
+                 QUrl("https://api.roboflow.com/my-ws"));
+        // An answer that names no plain path segment is not put into an address
+        QCOMPARE(UploadDestination::roboflowWorkspaceFrom(R"({"workspace":"my-ws"})"), QString("my-ws"));
+        QCOMPARE(UploadDestination::roboflowWorkspaceFrom(R"({"workspace":"a/../b"})"), QString());
+        QCOMPARE(UploadDestination::roboflowWorkspaceFrom("not json"), QString());
+    }
+
+    void onlyObjectDetectionProjectsAreOffered()
+    {
+        const QVariantList projects = UploadDestination::roboflowProjectsFrom(
+            R"({"workspace":{"projects":[
+                {"id":"ws/garden","name":"Garden","type":"object-detection","images":12},
+                {"id":"ws/kinds","name":"Kinds","type":"single-label-classification","images":3},
+                {"id":"ws/no name?","type":"object-detection"},
+                {"id":"ws/sheds","type":"object-detection"}]}})");
+        QCOMPARE(projects.size(), 2);
+        QCOMPARE(projects.at(0).toMap().value("dataset").toString(), QString("garden"));
+        QCOMPARE(projects.at(0).toMap().value("images").toInt(), 12);
+        QCOMPARE(projects.at(1).toMap().value("name").toString(), QString("sheds"));
+        QVERIFY(UploadDestination::roboflowProjectsFrom("{}").isEmpty());
+    }
+
     void fileUrlForms()
     {
         QCOMPARE(FileUtils::localFileUrl(QStringLiteral("/storage/emulated/0/Pictures/x.jpg")),

@@ -3,6 +3,7 @@
 #include "brand.h"
 #include "sharedstructs.h"
 
+#include <QNetworkReply>
 #include <QSettings>
 #include <QStandardPaths>
 #include <QUrl>
@@ -352,6 +353,59 @@ QVariantMap UploadManager::active() const
                        {QStringLiteral("host"), dest->host()},
                        {QStringLiteral("hosts"), dest->hosts()},
                        {QStringLiteral("configured"), dest->isConfigured()}};
+}
+
+void UploadManager::listRoboflowProjects()
+{
+    const QString apiKey = editingSettings().roboflowApiKey;
+    if (!UploadDestination::isAllowedByBrand(QString::fromLatin1(UploadDestination::roboflowDatasetId))
+        || apiKey.isEmpty() || isPublishableRoboflowKey(apiKey)
+        || !hostAllowed(QString::fromLatin1(UploadDestination::roboflowHost))) {
+        emit roboflowProjectsListed(m_editingPackId, {},
+                                    tr("Enter your private API key and allow the app to contact Roboflow first"));
+        return;
+    }
+    askRoboflow(m_editingPackId, QString(), apiKey);
+}
+
+// Two requests: which workspace the key belongs to, then that workspace's projects
+void UploadManager::askRoboflow(const QString &packId, const QString &workspace, const QString &apiKey)
+{
+    QNetworkRequest request = UploadDestination::roboflowListRequest(workspace, apiKey);
+    QNetworkReply *reply = nullptr;
+    if (workspace.isEmpty()) {
+        // A POST names the key's workspace, a plain GET of the root only greets
+        request.setHeader(QNetworkRequest::ContentTypeHeader, QByteArrayLiteral("application/x-www-form-urlencoded"));
+        reply = m_network.post(request, QByteArray());
+    } else {
+        reply = m_network.get(request);
+    }
+    connect(reply, &QNetworkReply::finished, this, [this, reply, packId, workspace, apiKey]() {
+        reply->deleteLater();
+        const int status = reply->attribute(QNetworkRequest::HttpStatusCodeAttribute).toInt();
+        if (status == UploadDestination::httpUnauthorized || status == UploadDestination::httpForbidden) {
+            emit roboflowProjectsListed(packId, {}, tr("Roboflow did not accept the API key"));
+            return;
+        }
+        if (reply->error() != QNetworkReply::NoError || UploadDestination::isUploadRedirectStatus(status)) {
+            emit roboflowProjectsListed(packId, {}, tr("Could not get the list from Roboflow: %1")
+                                                        .arg(reply->errorString()));
+            return;
+        }
+        const QByteArray body = reply->readAll();
+        if (workspace.isEmpty()) {
+            const QString found = UploadDestination::roboflowWorkspaceFrom(body);
+            if (found.isEmpty())
+                emit roboflowProjectsListed(packId, {}, tr("Roboflow named no workspace for this key"));
+            else
+                askRoboflow(packId, found, apiKey);
+            return;
+        }
+        const QVariantList projects = UploadDestination::roboflowProjectsFrom(body);
+        emit roboflowProjectsListed(packId, projects,
+                                    projects.isEmpty() ? tr("No object detection project in this workspace")
+                                                       : QString());
+    });
 }
 
 bool UploadManager::allowed() const

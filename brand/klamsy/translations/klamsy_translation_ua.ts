@@ -1034,6 +1034,26 @@ a photo</source>
 <context>
     <name>UploadManager</name>
     <message>
+        <source>Enter your private API key and allow the app to contact Roboflow first</source>
+        <translation>Спершу введіть приватний ключ API та дозвольте застосунку звертатися до Roboflow</translation>
+    </message>
+    <message>
+        <source>Roboflow did not accept the API key</source>
+        <translation>Roboflow не прийняв ключ API</translation>
+    </message>
+    <message>
+        <source>Could not get the list from Roboflow: %1</source>
+        <translation>Не вдалося отримати список із Roboflow: %1</translation>
+    </message>
+    <message>
+        <source>Roboflow named no workspace for this key</source>
+        <translation>Roboflow не назвав робочий простір для цього ключа</translation>
+    </message>
+    <message>
+        <source>No object detection project in this workspace</source>
+        <translation>У цьому робочому просторі немає проєкту з виявлення об’єктів</translation>
+    </message>
+    <message>
         <source>Nowhere (do not upload)</source>
         <translation>Нікуди (не надсилати)</translation>
     </message>
@@ -1171,6 +1191,22 @@ to return click Back button</source>
 </context>
 <context>
     <name>SettingsPage</name>
+    <message>
+        <source>Choose from my projects</source>
+        <translation>Вибрати з моїх проєктів</translation>
+    </message>
+    <message>
+        <source>Asking Roboflow…</source>
+        <translation>Запитую Roboflow…</translation>
+    </message>
+    <message>
+        <source>To get the list, first tick the box below.</source>
+        <translation>Щоб отримати список, спершу поставте позначку нижче.</translation>
+    </message>
+    <message>
+        <source>%1 (photos: %2)</source>
+        <translation>%1 (фото: %2)</translation>
+    </message>
     <message>
         <source>Tighten boxes drawn around objects</source>
         <translation>Уточнювати рамки, обведені навколо предметів</translation>

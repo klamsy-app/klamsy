@@ -177,6 +177,16 @@ std::optional<QByteArray> httpAnnotationBodyFromVoc(const QByteArray &vocXml,
                                                     const QString &packId, QString *error);
 bool isRoboflowDatasetSlug(const QString &dataset);
 
+// Choosing the dataset from a list: with no workspace the address asks which one the key belongs
+// to (POST), with one it asks for that workspace's projects (GET). The key goes in a header, never
+// in the URL.
+QNetworkRequest roboflowListRequest(const QString &workspace, const QString &apiKey);
+// The key's workspace from the answer to the first request; empty when there is none
+QString roboflowWorkspaceFrom(const QByteArray &reply);
+// The workspace's object-detection projects, the only kind that takes these boxes:
+// {"dataset": its name in upload addresses, "name", "images"}
+QVariantList roboflowProjectsFrom(const QByteArray &reply);
+
 // Roboflow publishable keys (rf_…) only run inference; dataset upload needs the private key.
 bool isPublishableRoboflowKey(const QString &apiKey);
 

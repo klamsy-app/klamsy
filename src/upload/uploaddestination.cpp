@@ -13,6 +13,7 @@
 #include <QImage>
 #include <QImageIOHandler>
 #include <QImageReader>
+#include <QJsonArray>
 #include <QJsonDocument>
 #include <QJsonObject>
 #include <QRegularExpression>
@@ -324,6 +325,47 @@ bool isRoboflowDatasetSlug(const QString &dataset)
             return false;
     }
     return true;
+}
+
+QNetworkRequest roboflowListRequest(const QString &workspace, const QString &apiKey)
+{
+    // A workspace name is a single path segment, as a project's is
+    const QString path = isRoboflowDatasetSlug(workspace) ? workspace.trimmed() : QString();
+    QNetworkRequest request(QUrl(QStringLiteral("https://%1/%2").arg(QLatin1String(roboflowHost), path)));
+    request.setRawHeader(QByteArrayLiteral("Authorization"), QByteArrayLiteral("Bearer ") + apiKey.trimmed().toUtf8());
+    configureUploadNetworkRequest(&request);
+    return request;
+}
+
+QString roboflowWorkspaceFrom(const QByteArray &reply)
+{
+    const QString workspace = QJsonDocument::fromJson(reply).object().value(QStringLiteral("workspace")).toString();
+    return isRoboflowDatasetSlug(workspace) ? workspace : QString();
+}
+
+QVariantList roboflowProjectsFrom(const QByteArray &reply)
+{
+    const QJsonArray projects = QJsonDocument::fromJson(reply)
+                                    .object()
+                                    .value(QStringLiteral("workspace"))
+                                    .toObject()
+                                    .value(QStringLiteral("projects"))
+                                    .toArray();
+    QVariantList out;
+    for (const QJsonValue &value : projects) {
+        const QJsonObject project = value.toObject();
+        if (project.value(QStringLiteral("type")).toString() != QLatin1String("object-detection"))
+            continue;
+        // "workspace/project": uploads name the project alone
+        const QString dataset = project.value(QStringLiteral("id")).toString().section(QLatin1Char('/'), -1);
+        if (!isRoboflowDatasetSlug(dataset))
+            continue;
+        const QString name = project.value(QStringLiteral("name")).toString();
+        out.append(QVariantMap{{QStringLiteral("dataset"), dataset},
+                               {QStringLiteral("name"), name.isEmpty() ? dataset : name},
+                               {QStringLiteral("images"), project.value(QStringLiteral("images")).toInt()}});
+    }
+    return out;
 }
 
 std::optional<OutgoingRequest> roboflowFileRequest(const RoboflowSettings &settings, const FileSend &send,

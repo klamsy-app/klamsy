@@ -3,6 +3,7 @@
 
 #include "uploaddestination.h"
 
+#include <QNetworkAccessManager>
 #include <QObject>
 #include <QVariantList>
 #include <QVariantMap>
@@ -128,6 +129,9 @@ public:
 
     Q_INVOKABLE QString nextSendRowStatus(const QString &current, bool photoAnswer, bool success) const;
     Q_INVOKABLE bool isPublishableRoboflowKey(const QString &apiKey) const;
+    // Asks Roboflow which projects the edited pack's key can upload to; roboflowProjectsListed()
+    // answers. Only once the user allowed the host.
+    Q_INVOKABLE void listRoboflowProjects();
 
     // Dropdown entries for one send-sheet pack row (own first, then other set-up destinations).
     // packNames: pack id → display name for "as in …"; bundledPackId gates GCP via
@@ -178,6 +182,8 @@ signals:
     void editingPackChanged();
     void destinationChanged();
     void destinationsChanged();
+    // For the pack that asked; error says why the list is empty
+    void roboflowProjectsListed(const QString &packId, const QVariantList &projects, const QString &error);
 
 private:
     PackSettings loadPackSettings(const QString &packId) const;
@@ -194,7 +200,10 @@ private:
     QString normalizeSplit(const QString &split) const;
     int clampJpegQuality(int quality) const;
 
+    void askRoboflow(const QString &packId, const QString &workspace, const QString &apiKey);
+
     QString m_editingPackId;
+    QNetworkAccessManager m_network;
 };
 
 #endif // UPLOADMANAGER_H

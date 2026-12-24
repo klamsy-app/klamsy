@@ -528,6 +528,7 @@ Dialog {
                             spacing: 6
                             Label { text: qsTr("Dataset (project name)") }
                             TextField {
+                                id: roboflowDatasetField
                                 Layout.fillWidth: true
                                 Layout.preferredHeight: Theme.tapTarget
                                 text: uploadManager.roboflowDataset
@@ -564,6 +565,72 @@ Dialog {
                                 visible: uploadManager.isPublishableRoboflowKey(uploadManager.roboflowApiKey)
                                 color: Theme.bracket
                                 text: qsTr("This is a publishable key (rf_…). Uploading needs the Private API Key from app.roboflow.com/settings/api.")
+                            }
+                            // The dataset chosen from the key's own projects instead of typed
+                            ColumnLayout {
+                                id: roboflowList
+                                property var projects: []
+                                property string note: ""
+                                property bool asking: false
+                                function clear() {
+                                    projects = []
+                                    note = ""
+                                    asking = false
+                                }
+                                Layout.fillWidth: true
+                                spacing: 6
+                                KButton {
+                                    objectName: "roboflowListButton"
+                                    Layout.fillWidth: true
+                                    variant: "outline"
+                                    text: qsTr("Choose from my projects")
+                                    enabled: !roboflowList.asking && uploadManager.allowed
+                                             && uploadManager.roboflowApiKey !== ""
+                                    onClicked: {
+                                        roboflowList.clear()
+                                        roboflowList.asking = true
+                                        uploadManager.listRoboflowProjects()
+                                    }
+                                }
+                                Label {
+                                    objectName: "roboflowListNote"
+                                    Layout.fillWidth: true
+                                    wrapMode: Text.WordWrap
+                                    visible: text !== ""
+                                    text: roboflowList.asking ? qsTr("Asking Roboflow…")
+                                          : !uploadManager.allowed
+                                            ? qsTr("To get the list, first tick the box below.")
+                                            : roboflowList.note
+                                }
+                                Repeater {
+                                    model: roboflowList.projects
+                                    KButton {
+                                        required property var modelData
+                                        objectName: "roboflowProject"
+                                        Layout.fillWidth: true
+                                        variant: "outline"
+                                        text: qsTr("%1 (photos: %2)").arg(modelData.name).arg(modelData.images)
+                                        onClicked: {
+                                            uploadManager.roboflowDataset = modelData.dataset
+                                            roboflowDatasetField.text = modelData.dataset
+                                            roboflowList.clear()
+                                        }
+                                    }
+                                }
+                                Connections {
+                                    target: uploadManager
+                                    function onRoboflowProjectsListed(packId, projects, error) {
+                                        if (packId !== uploadManager.editingPackId)
+                                            return
+                                        roboflowList.asking = false
+                                        roboflowList.projects = projects
+                                        roboflowList.note = error
+                                    }
+                                    function onEditingPackChanged() {
+                                        roboflowList.clear()
+                                        roboflowDatasetField.text = uploadManager.roboflowDataset
+                                    }
+                                }
                             }
                         }
                         Repeater {
