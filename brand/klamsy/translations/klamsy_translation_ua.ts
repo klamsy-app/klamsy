@@ -569,6 +569,10 @@
 <context>
     <name>Main</name>
     <message>
+        <source>A model did not run: %1</source>
+        <translation>Модель не запустилась: %1</translation>
+    </message>
+    <message>
         <source>Box tightened</source>
         <translation>Рамку уточнено</translation>
     </message>
@@ -2362,6 +2366,26 @@ to return click Back button</source>
 </context>
 <context>
     <name>ProjectClassesSheet</name>
+    <message>
+        <source>Models of this project</source>
+        <translation>Моделі цього проєкту</translation>
+    </message>
+    <message>
+        <source>The models of the project were not changed</source>
+        <translation>Моделі проєкту не змінено</translation>
+    </message>
+    <message>
+        <source>Also recognise with other models (%1)</source>
+        <translation>Розпізнавати також іншими моделями (%1)</translation>
+    </message>
+    <message>
+        <source>Photos recognised from now on get the boxes of these models too. Their classes join the project by name.</source>
+        <translation>Фото, розпізнані відтепер, отримають рамки й від цих моделей. Їхні класи додаються до проєкту за назвою.</translation>
+    </message>
+    <message>
+        <source>Done</source>
+        <translation>Готово</translation>
+    </message>
     <message>
         <source>Delete unused model classes?</source>
         <translation>Видалити невикористані класи моделі?</translation>

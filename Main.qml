@@ -1963,6 +1963,10 @@ ApplicationWindow {
             applyTightBox(request, x, y, width, height)
         }
 
+        function onOtherModelFailed(reason) {
+            showMessageWithTimer(qsTr("A model did not run: %1").arg(reason), 8)
+        }
+
         function onRecognitionUnavailable(message) {
             showMessageWithTimer(qsTr("Recognition is off: %1").arg(message), 16)
             // No boxes will come for this capture: end it and unlock the controls.

@@ -21,6 +21,9 @@ KSheet {
     property var unused: ({ classes: 0, boxes: 0 })
     readonly property var otherClasses: chosen ? classes.filter(c => c.classId !== chosen.classId) : []
     readonly property real listShare: 0.5
+    // The other packs that can recognise in this project
+    property var models: []
+    readonly property int modelsUsed: models.filter(m => m.used).length
 
     signal classesEdited()
     signal packDetailsRequested()
@@ -28,6 +31,7 @@ KSheet {
     title: step === "rename" ? qsTr("Rename class")
            : step === "delete" ? qsTr("Delete “%1”?").arg(chosen ? chosen.name : "")
            : step === "unused" ? qsTr("Delete unused model classes?")
+           : step === "models" ? qsTr("Models of this project")
                                : qsTr("Classes")
 
     function show(pack) {
@@ -43,6 +47,13 @@ KSheet {
         newName.text = ""
         classes = dataController.projectClasses(packId)
         unused = dataController.unusedModelClasses(packId)
+        models = dataController.projectModels(packId)
+    }
+
+    function useModel(modelPackId, used) {
+        message = dataController.setProjectModel(packId, modelPackId, used)
+                ? "" : qsTr("The models of the project were not changed")
+        models = dataController.projectModels(packId)
     }
 
     function add() {
@@ -222,6 +233,44 @@ KSheet {
         onClicked: root.removeUnused()
     }
 
+    KButton {
+        objectName: "projectClassesModels"
+        visible: root.step === "list" && root.models.length > 0
+        Layout.fillWidth: true
+        variant: "outline"
+        text: qsTr("Also recognise with other models (%1)").arg(root.modelsUsed)
+        onClicked: {
+            root.message = ""
+            root.step = "models"
+        }
+    }
+
+    Text {
+        visible: root.step === "models"
+        Layout.fillWidth: true
+        text: qsTr("Photos recognised from now on get the boxes of these models too. Their classes join the project by name.")
+        wrapMode: Text.WordWrap
+        color: Theme.ink2
+        font.pixelSize: Theme.fontBody
+    }
+
+    ListView {
+        objectName: "projectModelsList"
+        visible: root.step === "models"
+        Layout.fillWidth: true
+        Layout.preferredHeight: Math.min(contentHeight, root.height * root.listShare)
+        clip: true
+        boundsBehavior: Flickable.StopAtBounds
+        model: root.models
+        delegate: KSwitch {
+            required property var modelData
+            width: ListView.view.width
+            text: modelData.name
+            checked: modelData.used
+            onToggled: checked => root.useModel(modelData.packId, checked)
+        }
+    }
+
     KTextField {
         id: renamed
         objectName: "projectClassesRenamed"
@@ -304,7 +353,7 @@ KSheet {
         visible: root.step !== "list"
         Layout.fillWidth: true
         variant: "outline"
-        text: qsTr("Cancel")
+        text: root.step === "models" ? qsTr("Done") : qsTr("Cancel")
         onClicked: root.showList()
     }
 

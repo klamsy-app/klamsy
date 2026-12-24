@@ -1902,7 +1902,9 @@ QList<QVariantMap> DataController::withPersonsBoxes(const QString &fileHash,
 QVariantList DataController::projectModels(const QString &packId)
 {
     QVariantList out;
-    if (!packManager)
+    // A cloud pack recognises on its server alone
+    const std::optional<ModelPack> own = packManager ? packManager->pack(packId) : std::nullopt;
+    if (!own || own->cloud)
         return out;
     const QStringList used = ProjectStore::extraModelsOfPack(sqlManager->database(), packId);
     const QVariantList installed = packManager->packs();
