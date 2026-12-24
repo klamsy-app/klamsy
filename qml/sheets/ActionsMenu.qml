@@ -535,6 +535,22 @@ Controls.Menu {
         }
     }
 
+    // Counts what the Classes entry opens: the classes of the open photo's pack, else of the
+    // one in use, those a person added included
+    function classesTitle() {
+        const pm = (typeof packManager !== "undefined") ? packManager : null
+        const dc = (typeof dataController !== "undefined") ? dataController : null
+        const window = (typeof mainWindow !== "undefined") ? mainWindow : null
+        const edits = window ? window.classesEdits : 0 // asked again after classes are edited
+        const packId = (window && window.photoPackId) || (pm && pm.activeId) || ""
+        let n = 0
+        if (packId && dc && typeof dc.classNamesOfPack === "function")
+            n = Object.keys(dc.classNamesOfPack(packId)).length
+        else if (packId && pm)
+            n = pm.classList(packId).length
+        return n > 0 ? qsTr("Classes (%1)").arg(n) : qsTr("Classes")
+    }
+
     function entryTitle(kind) {
         switch (kind) {
         case "photoTitle":
@@ -549,15 +565,8 @@ Controls.Menu {
             return exportTitle
         case "send":
             return qsTr("Send images")
-        case "classes": {
-            const pm = (typeof packManager !== "undefined") ? packManager : null
-            const dc = (typeof dataController !== "undefined") ? dataController : null
-            // The project's classes, those a person added included
-            const n = (pm && dc && typeof dc.classNamesOfPack === "function")
-                      ? Object.keys(dc.classNamesOfPack(pm.activeId)).length
-                      : (pm && pm.activeId) ? pm.classList(pm.activeId).length : 0
-            return n > 0 ? qsTr("Classes (%1)").arg(n) : qsTr("Classes")
-        }
+        case "classes":
+            return classesTitle()
         case "settings":
             return qsTr("Settings")
         case "service":
@@ -949,10 +958,7 @@ Controls.Menu {
                 MenuItem {
                     objectName: "classesItem"
                     enabled: !!packManager.activeId
-                    text: {
-                        const n = packManager.activeId ? packManager.classList(packManager.activeId).length : 0
-                        return n > 0 ? qsTr("Classes (%1)").arg(n) : qsTr("Classes")
-                    }
+                    text: actionsMenu.classesTitle()
                     width: actionsMenu.width
                     icon.source: "qrc:/icons/material/label.svg"
                     icon.color: enabled ? Theme.ink : Theme.ink2
