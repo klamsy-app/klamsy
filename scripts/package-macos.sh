@@ -45,7 +45,11 @@ die() { echo "error: $*" >&2; exit 1; }
 
 [[ -x $MACDEPLOYQT ]] || die "macdeployqt not found at $MACDEPLOYQT (set QT_PREFIX)"
 BIN=$BUILD_DIR/bin/klamsy
+# The version of this build, as CMake recorded it
+APP_VERSION=$(sed -n 's/^CMAKE_PROJECT_VERSION:[A-Z]*=//p' "$BUILD_DIR/CMakeCache.txt" 2>/dev/null || true)
+APP_VERSION_CODE=$(sed -n 's/^APP_VERSION_CODE:INTERNAL=//p' "$BUILD_DIR/CMakeCache.txt" 2>/dev/null || true)
 [[ -x $BIN ]] || die "missing $BIN — build Klamsy first (see BUILDING.md)"
+[[ -n $APP_VERSION && -n $APP_VERSION_CODE ]] || die "no app version in $BUILD_DIR/CMakeCache.txt — configure the build again"
 PACK_SRC=
 if [[ -f $BUILD_DIR/bin/pack/manifest.json ]]; then
     PACK_SRC=$BUILD_DIR/bin/pack
@@ -87,7 +91,7 @@ cp "$BIN" "$MACOS/klamsy"
 chmod +x "$MACOS/klamsy"
 
 # Minimal Info.plist so Finder and Gatekeeper see a bundle id.
-cat > "$APP/Contents/Info.plist" <<'PLIST'
+cat > "$APP/Contents/Info.plist" <<PLIST
 <?xml version="1.0" encoding="UTF-8"?>
 <!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
 <plist version="1.0">
@@ -105,9 +109,9 @@ cat > "$APP/Contents/Info.plist" <<'PLIST'
     <key>CFBundlePackageType</key>
     <string>APPL</string>
     <key>CFBundleShortVersionString</key>
-    <string>0.1.0</string>
+    <string>$APP_VERSION</string>
     <key>CFBundleVersion</key>
-    <string>15</string>
+    <string>$APP_VERSION_CODE</string>
     <key>LSMinimumSystemVersion</key>
     <string>12.0</string>
     <key>NSHighResolutionCapable</key>

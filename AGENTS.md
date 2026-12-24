@@ -116,6 +116,8 @@ export zip, brand).
 
 ## Rules
 
+- **Version:** a change to the app raises `VERSION` in `CMakeLists.txt`, or CI fails the pull
+  request. Which part to raise: [CONTRIBUTING.md](CONTRIBUTING.md#version).
 - **No secrets or weights in a public clone.** Never add model weights under `brand/*/packs/`,
   `models/`, or a brand `cloud-config.json` / `config/cloud-config.json`. Keys and endpoints come
   from Settings or a local config (see `config/cloud-config.example.json`), never from committed

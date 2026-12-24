@@ -63,6 +63,21 @@ request which platforms you built and ran.
   ```
   Details: [tests/visual/README.md](tests/visual/README.md).
 
+## Version
+
+A pull request that changes the app raises `VERSION` in the `project()` line of
+[CMakeLists.txt](CMakeLists.txt). CI fails it otherwise (`scripts/check-version-bump.sh`).
+Android and macOS build numbers follow from it: major × 10000 + minor × 100 + patch.
+
+| Change | Raise | Example |
+|---|---|---|
+| Fix | patch | 0.1.1 → 0.1.2 |
+| New feature | minor | 0.1.2 → 0.2.0 |
+| Breaks data, settings or pack compatibility | major | 0.2.0 → 1.0.0 |
+
+No bump is needed for documentation, tests, CI, `scripts/` or `tools/` alone. For another change
+that leaves the built app as it was, a maintainer can set the `no-version-bump` label.
+
 ## Licence
 
 This project is Apache License 2.0 ([LICENSE](LICENSE), [NOTICE](NOTICE); copyright CollectiveSight

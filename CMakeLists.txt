@@ -4,7 +4,7 @@ cmake_minimum_required(VERSION 3.18)
 set(BRAND_SOURCE_ROOT "${CMAKE_SOURCE_DIR}")
 include(cmake/Brand.cmake)
 
-project(${BRAND_TARGET_NAME} VERSION 0.1.0 LANGUAGES C CXX)
+project(${BRAND_TARGET_NAME} VERSION 0.1.1 LANGUAGES C CXX)
 
 # Bundle the brand's packs/ as the built-in model pack (assets/pack on Android, pack/
 # next to the desktop executable). OFF ships the app without a model — smaller binary,
@@ -14,6 +14,15 @@ option(KLAMSY_BUILTIN_PACK "Bundle the brand's packs/ as the built-in model pack
 # App version for the splash and About sheet (QML via context properties). The build id, date
 # and time come from cmake/BuildStamp.cmake, which runs at every build (see the app target).
 set(APP_VERSION "${PROJECT_VERSION}")
+# Android and macOS order builds by an integer: major * 10000 + minor * 100 + patch.
+set(versionPartLimit 100)
+if(PROJECT_VERSION_MINOR GREATER_EQUAL versionPartLimit
+        OR PROJECT_VERSION_PATCH GREATER_EQUAL versionPartLimit)
+    message(FATAL_ERROR "Minor and patch in VERSION ${PROJECT_VERSION} must be below ${versionPartLimit}")
+endif()
+math(EXPR APP_VERSION_CODE
+    "(${PROJECT_VERSION_MAJOR} * ${versionPartLimit} + ${PROJECT_VERSION_MINOR}) * ${versionPartLimit} + ${PROJECT_VERSION_PATCH}")
+set(APP_VERSION_CODE "${APP_VERSION_CODE}" CACHE INTERNAL "Integer build order of the app version")
 find_package(Git QUIET)
 # Matches LICENSE at the repo root (Apache License 2.0).
 set(APP_LICENSE "Apache-2.0")
