@@ -437,6 +437,14 @@ Item {
                     out.push("photoBoxCount while editing: " + photoBoxCount + " expected 2")
                 if (drawnBoxCount !== 2)
                     out.push("drawnBoxCount while editing: " + drawnBoxCount + " expected 2")
+                // Without the overlay the next steps would throw and be retried until the
+                // test times out, which hides the problem found here
+                if (!selectedRectangle) {
+                    collectedProblems = out
+                    ready = true
+                    stop()
+                    return
+                }
                 // Tap the live overlay centre (not the annotation math) so the gesture MouseArea hits.
                 const c = selectedRectangle.mapToItem(frame,
                     selectedRectangle.width / 2, selectedRectangle.height / 2)
@@ -664,6 +672,13 @@ Item {
                 if (!editorOpened)
                     out.push("tap class label did not open editor")
                 editorOpened = false
+                if (!selectedRectangle) {
+                    out.push("checkmark check: overlay missing")
+                    collectedProblems = out
+                    ready = true
+                    stop()
+                    return
+                }
                 // At no box size does the checkmark cover the centre; a large box keeps it.
                 let confirm = null
                 for (let k = 0; k < selectedRectangle.children.length; ++k) {
