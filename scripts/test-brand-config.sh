@@ -1155,6 +1155,39 @@ EOF
 }
 assert_ok "upload targets are checked" assert_upload_targets
 
+assert_brand_version() {
+    local src=$TMP/version-src
+    mkdir -p "$src"
+    printf '%s\n' 'cmake_minimum_required(VERSION 3.18)' "set(BRAND_SOURCE_ROOT \"$ROOT\")" \
+        "include(\"$ROOT/cmake/Brand.cmake\")" 'project(version_probe VERSION 0.1.1 LANGUAGES NONE)' \
+        "include(\"$ROOT/cmake/AppVersion.cmake\")" 'klamsy_app_version(version code)' \
+        'file(WRITE "${CMAKE_BINARY_DIR}/version.txt" "${version} ${code}")' >"$src/CMakeLists.txt"
+    local name line expected
+    while IFS='|' read -r name line expected; do
+        mkdir -p "$TMP/version-$name"
+        { cat "$ROOT/brand/example-cats/brand.cmake"; echo "$line"; } >"$TMP/version-$name/brand.cmake"
+        local got=refused
+        if cmake -S "$src" -B "$TMP/version-$name/b" -DBRAND_DIR="$TMP/version-$name" >/dev/null 2>&1; then
+            got=$(cat "$TMP/version-$name/b/version.txt")
+        fi
+        if [[ $got != "$expected" ]]; then
+            echo "$name: got '$got', expected '$expected'"
+            return 1
+        fi
+    done <<'EOF'
+unset||0.1.1 101
+own|set(BRAND_VERSION 1.4.0)|1.4.0 10400
+largest|set(BRAND_VERSION 2.99.99)|2.99.99 29999
+empty|set(BRAND_VERSION "")|refused
+no-value|set(BRAND_VERSION)|refused
+two-parts|set(BRAND_VERSION 1.4)|refused
+too-big|set(BRAND_VERSION 1.100.0)|refused
+leading-zero|set(BRAND_VERSION 1.08.0)|refused
+suffix|set(BRAND_VERSION 1.4.0-beta)|refused
+EOF
+}
+assert_ok "a brand can have its own version" assert_brand_version
+
 # Optional per-brand extras under brand/*/tests/test-brand-config.sh (private brands).
 for _brand_extra in "$ROOT"/brand/*/tests/test-brand-config.sh; do
     if [[ -f $_brand_extra ]]; then

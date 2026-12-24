@@ -83,7 +83,14 @@ if(NOT EXISTS "${BRAND_DIR}/brand.cmake")
 endif()
 # set(BRAND_UPLOAD_TARGETS) without a value unsets the variable, which must not read as "all".
 set(BRAND_UPLOAD_TARGETS all)
+# set(BRAND_VERSION) without a value unsets the variable, which must not read as "no own version".
+set(BRAND_VERSION project)
 include("${BRAND_DIR}/brand.cmake")
+if(NOT DEFINED BRAND_VERSION)
+    set(BRAND_VERSION "")
+elseif(BRAND_VERSION STREQUAL "project")
+    unset(BRAND_VERSION)
+endif()
 
 # Neutral Java package for the public tree (not the install id). Shared here;
 # javanativeutils.h builds JNI paths from BRAND_JAVA_PACKAGE_PATH in brand.h —

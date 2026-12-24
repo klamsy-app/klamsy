@@ -46,7 +46,7 @@ die() { echo "error: $*" >&2; exit 1; }
 [[ -x $MACDEPLOYQT ]] || die "macdeployqt not found at $MACDEPLOYQT (set QT_PREFIX)"
 BIN=$BUILD_DIR/bin/klamsy
 # The version of this build, as CMake recorded it
-APP_VERSION=$(sed -n 's/^CMAKE_PROJECT_VERSION:[A-Z]*=//p' "$BUILD_DIR/CMakeCache.txt" 2>/dev/null || true)
+APP_VERSION=$(sed -n 's/^APP_VERSION:INTERNAL=//p' "$BUILD_DIR/CMakeCache.txt" 2>/dev/null || true)
 APP_VERSION_CODE=$(sed -n 's/^APP_VERSION_CODE:INTERNAL=//p' "$BUILD_DIR/CMakeCache.txt" 2>/dev/null || true)
 [[ -x $BIN ]] || die "missing $BIN — build Klamsy first (see BUILDING.md)"
 [[ -n $APP_VERSION && -n $APP_VERSION_CODE ]] || die "no app version in $BUILD_DIR/CMakeCache.txt — configure the build again"
