@@ -1629,6 +1629,13 @@ QVariantMap DataController::classNamesOfPack(const QString &packId) const
     return names;
 }
 
+void DataController::ensureProjectOfPack(const QString &packId)
+{
+    QString error;
+    if (!ProjectStore::openProjectOfPack(sqlManager->database(), projectPacks(), packId, &error))
+        qWarning() << "No project for the pack" << packId << ":" << error;
+}
+
 ProjectStore::Packs DataController::projectPacks() const
 {
     return {bundledPackId(),

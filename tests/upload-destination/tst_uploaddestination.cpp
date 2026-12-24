@@ -2103,6 +2103,20 @@ private slots:
         DataController data(&sql);
         sql.setProject(second);
         QCOMPARE(left(data, hash), 50);
+
+        // Outside any chosen project, a pack without one yet gets it with its first boxes
+        sql.setProject(std::nullopt);
+        FileRecord other;
+        other.fileName = QStringLiteral("other.jpg");
+        other.fileHash = QStringLiteral("otherphoto");
+        QVERIFY(sql.addFile(other) > 0);
+        QVERIFY(data.saveAnnotationToDatabase(box(70), QStringLiteral("other.xml"), other.fileHash));
+        QSqlQuery without(sql.database());
+        QVERIFY(without.exec(QStringLiteral("SELECT COUNT(*) FROM Annotations WHERE ProjectID IS NULL")));
+        QVERIFY(without.next());
+        QCOMPARE(without.value(0).toInt(), 0);
+        sql.setProject(second);
+
         // Removing the boxes of one project, as Undo and Clear do, leaves the other's
         QVERIFY(data.deleteAnnotationsByHash(hash));
         QVERIFY(data.getXmlDocByHash(hash).documentElement().isNull());

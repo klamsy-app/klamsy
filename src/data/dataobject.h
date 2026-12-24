@@ -655,6 +655,8 @@ public:
         if (sqlManager->annotationExistsByFileId(fileId)) {
             return sqlManager->updateAnnotationByFileId(newRecord);
         }
+        if (!sqlManager->project())
+            ensureProjectOfPack(newRecord.packID);
         const bool added = sqlManager->addAnnotation(newRecord);
         if (openedImages.contains(hash))
             emit photoPackChanged(openedImages.value(hash)->path());
@@ -870,6 +872,9 @@ public:
     // The names the pack itself brings, without what a person added, renamed or deleted
     QVariantMap packClassNames(const QString &packId) const;
     ProjectStore::Packs projectPacks() const;
+    // Before a new annotation of a pack is written: a pack installed since the start has no
+    // project yet, and its first boxes would belong to none
+    void ensureProjectOfPack(const QString &packId);
     // The number of the class with this name for boxes of the photo, adding the class when
     // there is none; -1 when it could not be added
     Q_INVOKABLE int addClass(const QString &imagePath, const QString &name);

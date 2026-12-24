@@ -3,6 +3,7 @@
 #include "dataobject.h"
 #include "imagedata.h"
 #include "packmanager.h"
+#include "projectstore.h"
 #include "brand.h"
 #include "sharedstructs.h"
 
@@ -114,6 +115,15 @@ QVariantMap DataController::classNamesOfPack(const QString &) const { return {};
 QStringList DataController::classesUnknownToServer(const QString &hash)
 {
     return hash.contains(QStringLiteral("ownclass")) ? QStringList{QStringLiteral("палета")} : QStringList{};
+}
+void DataController::ensureProjectOfPack(const QString &packId)
+{
+    ProjectStore::Packs packs;
+    packs.title = [](const QString &id) { return id; };
+    packs.classNames = [](const QString &) { return QMap<int, QString>(); };
+    QString error;
+    if (!ProjectStore::openProjectOfPack(sqlManager->database(), packs, packId, &error))
+        qWarning() << error;
 }
 void DataController::findTightBox(const QString &, qreal, qreal, qreal, qreal, int) {}
 QVariantMap DataController::unusedModelClasses(const QString &) { return {}; }
