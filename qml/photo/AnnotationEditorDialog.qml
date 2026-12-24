@@ -36,6 +36,9 @@ Popup {
     property real laidPanelH: 400
     property real laidPanelRotation: 0
     property string highlightedLetter: ""
+    // Held sideways there is no room to type beside the keyboard, which stays portrait, so
+    // naming a new class turns the sheet upright until it closes
+    property bool typingNewClass: false
     readonly property bool useTurnedLayout: openRotation !== 0
     readonly property int liveDeviceRotation: {
         if (typeof deviceOrientation === "undefined" || !deviceOrientation)
@@ -61,7 +64,9 @@ Popup {
     // Letter touch targets stay at least 40 dp (Theme has no smaller tap size).
     readonly property int letterIndexTarget: 40
     readonly property int searchFieldHeight: showClassSearch ? (Theme.tapTarget + Theme.space2) : 0
-    readonly property int createRowHeight: newClassName !== "" ? (Theme.tapTarget + Theme.space2) : 0
+    readonly property bool offerNewClass: useTurnedLayout && allowNewClass
+    readonly property int createRowHeight: (offerNewClass || newClassName !== "")
+                                           ? (Theme.tapTarget + Theme.space2) : 0
     readonly property int headerChromeHeight: Theme.space5 + Theme.tapTarget + searchFieldHeight
                                               + createRowHeight + Theme.space2
     readonly property int maxSheetFraction: 70
@@ -149,6 +154,13 @@ Popup {
         laidPanelRotation = placed.rotation
     }
 
+    function startNewClass() {
+        typingNewClass = true
+        openRotation = 0
+        layoutTurned()
+        classSearch.forceActiveFocus()
+    }
+
     function jumpToLetter(letter) {
         const idx = LetterIndex.firstIndexForLetter(sortedClassNames, letter)
         if (idx < 0)
@@ -163,7 +175,7 @@ Popup {
     }
 
     onLiveDeviceRotationChanged: {
-        if (!opened)
+        if (!opened || typingNewClass)
             return
         if (liveDeviceRotation === openRotation)
             return
@@ -172,6 +184,7 @@ Popup {
     }
 
     onAboutToShow: {
+        typingNewClass = false
         openRotation = liveDeviceRotation
         highlightedLetter = ""
         classSearch.text = ""
@@ -190,6 +203,7 @@ Popup {
     }
 
     onClosed: {
+        typingNewClass = false
         openRotation = 0
         laidPanelRotation = 0
         highlightedLetter = ""
@@ -348,14 +362,16 @@ Popup {
 
                     Button {
                         objectName: "annotationEditorCreate"
-                        visible: root.newClassName !== ""
+                        visible: root.offerNewClass || root.newClassName !== ""
                         Layout.fillWidth: true
                         Layout.leftMargin: Theme.space3
                         Layout.rightMargin: Theme.space3
                         Layout.preferredHeight: Theme.tapTarget
                         flat: true
                         focusPolicy: Qt.NoFocus
-                        text: qsTr("+ Create class “%1”").arg(root.newClassName)
+                        text: root.offerNewClass
+                              ? qsTr("+ New class")
+                              : qsTr("+ Create class “%1”").arg(root.newClassName)
                         font.pixelSize: Theme.fontBody
                         font.weight: Font.DemiBold
                         contentItem: Text {
@@ -372,7 +388,12 @@ Popup {
                             radius: Theme.radiusSmall
                         }
                         leftPadding: Theme.space3
-                        onClicked: root.createRequested(root.newClassName)
+                        onClicked: {
+                            if (root.offerNewClass)
+                                root.startNewClass()
+                            else
+                                root.createRequested(root.newClassName)
+                        }
                     }
 
                     // No classes to choose: no model pack is installed (for example a build

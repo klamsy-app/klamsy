@@ -62,6 +62,20 @@ Item {
         editor.allowNewClass = false
         if (create.visible)
             out.push("class-create: create offered where classes cannot be added")
+
+        // Held sideways: one button turns the sheet upright, where the name can be typed
+        editor.allowNewClass = true
+        search.text = ""
+        editor.openRotation = 90
+        if (search.visible || !create.visible)
+            out.push("class-create: turned sheet does not offer a new class")
+        create.clicked()
+        if (editor.openRotation !== 0 || !search.visible || create.visible)
+            out.push("class-create: sheet did not turn upright for typing")
+        search.text = "crane"
+        create.clicked()
+        if (frame.created !== "crane")
+            out.push("class-create: asked to create '" + frame.created + "' after turning")
     }
 
     Timer {

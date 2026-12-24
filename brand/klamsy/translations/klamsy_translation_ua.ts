@@ -2241,6 +2241,10 @@ to return click Back button</source>
         <translation>+ Створити клас «%1»</translation>
     </message>
     <message>
+        <source>+ New class</source>
+        <translation>+ Новий клас</translation>
+    </message>
+    <message>
         <source>There are no classes yet. Type a name to create one.</source>
         <translation>Класів ще немає. Введіть назву, щоб створити клас.</translation>
     </message>
