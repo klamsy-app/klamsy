@@ -1,5 +1,6 @@
 #include "detectorconfig.h"
 #include "detectionselect.h"
+#include "detectionmerge.h"
 #include "tightbox.h"
 
 #include <QJsonDocument>
@@ -31,6 +32,26 @@ class TestDetectorConfig : public QObject
     Q_OBJECT
 
 private slots:
+    void twoModelsSeeingOneObjectGiveOneBox()
+    {
+        const auto box = [](const char *source, const char *classNumber, double x, double confidence) {
+            return QVariantMap{{"source", source}, {"class", classNumber}, {"confidence", confidence},
+                               {"x", x}, {"y", 100}, {"width", 100}, {"height", 100}};
+        };
+        // Same class, same place, two models: the surer box stays
+        QList<QVariantMap> out = DetectionMerge::merged({box("a", "1", 100, 0.6), box("b", "1", 110, 0.9)});
+        QCOMPARE(out.size(), 1);
+        QCOMPARE(out.first().value("source").toString(), QStringLiteral("b"));
+        // Another class, or somewhere else: both stay
+        QCOMPARE(DetectionMerge::merged({box("a", "1", 100, 0.6), box("b", "2", 100, 0.9)}).size(), 2);
+        QCOMPARE(DetectionMerge::merged({box("a", "1", 100, 0.6), box("b", "1", 400, 0.9)}).size(), 2);
+        // Two objects side by side that each model tells apart stay two
+        out = DetectionMerge::merged({box("a", "1", 100, 0.9), box("a", "1", 130, 0.8),
+                                      box("b", "1", 102, 0.7), box("b", "1", 132, 0.6)});
+        QCOMPARE(out.size(), 2);
+        QCOMPARE(out.at(1).value("x").toDouble(), 130.0);
+    }
+
     void theObjectInsideADrawnBoxIsChosen()
     {
         const QRectF drawn(100, 100, 200, 200);
