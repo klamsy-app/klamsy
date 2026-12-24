@@ -13,8 +13,10 @@
 #include <algorithm>
 #include <array>
 #include <cmath>
+#include <map>
 #include <memory>
 #include <optional>
+#include <utility>
 #include <vector>
 
 namespace {
@@ -93,6 +95,7 @@ struct Model {
 struct LoadedModel {
     QMutex mutex;
     std::unique_ptr<Model> model;
+    std::map<QString, std::unique_ptr<Model>> others; // recognizeWith(), by pack folder
     quint64 generation = 0; // selected.generation that model belongs to
     QString lastError;
 } loaded;
@@ -608,21 +611,24 @@ Decoded decodeFinal(const Model &model, Ort::Value &output, const Placement &p)
     return result;
 }
 
+// Frees the models of a pack selection that has since changed, and returns the active folder.
+// Requires loaded.mutex to be held.
+QString dropStaleModels()
+{
+    QMutexLocker lock(&selected.mutex);
+    if (selected.generation != loaded.generation) {
+        loaded.model.reset();
+        loaded.others.clear();
+        loaded.lastError.clear();
+        loaded.generation = selected.generation;
+    }
+    return selected.dir;
+}
+
 // Requires loaded.mutex to be held.
 bool ensureModelLoaded()
 {
-    QString dir;
-    quint64 generation;
-    {
-        QMutexLocker lock(&selected.mutex);
-        dir = selected.dir;
-        generation = selected.generation;
-    }
-    if (generation != loaded.generation) {
-        loaded.model.reset();
-        loaded.lastError.clear();
-        loaded.generation = generation;
-    }
+    const QString dir = dropStaleModels();
     if (loaded.model)
         return true;
     try {
@@ -635,73 +641,11 @@ bool ensureModelLoaded()
     return bool(loaded.model);
 }
 
-} // namespace
-
-namespace OnnxDetector {
-
-void setPackDir(const QString &dir)
+// The boxes a loaded model finds. Requires loaded.mutex to be held.
+QList<QVariantMap> detect(const Model &model, const QImage &image, float iouOverride, qint64 loadMs)
 {
-    QMutexLocker lock(&selected.mutex);
-    selected.dir = dir;
-    ++selected.generation;
-}
-
-void setNmsIouOverride(float iou)
-{
-    QMutexLocker lock(&nmsSettings.mutex);
-    nmsSettings.iouOverride = (std::isfinite(iou) && iou > 0.f && iou <= 1.f) ? iou : -1.f;
-}
-
-QString lastError()
-{
-    QMutexLocker lock(&loaded.mutex);
-    return loaded.lastError;
-}
-
-void preload()
-{
-    QMutexLocker lock(&loaded.mutex);
     QElapsedTimer timer;
     timer.start();
-    if (ensureModelLoaded())
-        qDebug() << "OnnxDetector: model loaded in" << timer.elapsed() << "ms";
-}
-
-void release()
-{
-    QMutexLocker lock(&loaded.mutex);
-    loaded.model.reset();
-}
-
-quint64 packGeneration()
-{
-    QMutexLocker lock(&selected.mutex);
-    return selected.generation;
-}
-
-QList<QVariantMap> recognizeImage(const QImage &image, RunInfo *info)
-{
-    QMutexLocker lock(&loaded.mutex);
-    // Filled on every return, still under loaded.mutex
-    struct Report {
-        RunInfo *info;
-        ~Report()
-        {
-            if (info) {
-                info->generation = loaded.generation;
-                info->error = loaded.lastError;
-            }
-        }
-    } report{info};
-    QElapsedTimer timer;
-
-    timer.start();
-    if (!ensureModelLoaded())
-        return {};
-    loaded.lastError.clear(); // the model is loaded; an earlier run's failure is not this run's
-    const qint64 loadMs = timer.restart();
-    const Model &model = *loaded.model;
-
     const Axes axes = axesOf(model.config.input.layout);
     std::array<int64_t, inputRank> inputShape{};
     inputShape[batchAxis] = batchSize;
@@ -759,11 +703,6 @@ QList<QVariantMap> recognizeImage(const QImage &image, RunInfo *info)
         return {};
     }
 
-    float iouOverride = -1.f;
-    {
-        QMutexLocker lock(&nmsSettings.mutex);
-        iouOverride = nmsSettings.iouOverride;
-    }
     const std::vector<Detection> kept = selectDetections(std::move(decoded.candidates), decoded.rows,
                                                          model.config.postprocess, iouOverride);
     QList<QVariantMap> predictions;
@@ -773,6 +712,107 @@ QList<QVariantMap> recognizeImage(const QImage &image, RunInfo *info)
     }
     qDebug() << "OnnxDetector:" << predictions.size() << "detections; ms: load" << loadMs
              << "preprocess" << preprocessMs << "run" << runMs << "postprocess" << timer.elapsed();
+    return predictions;
+}
+
+} // namespace
+
+namespace OnnxDetector {
+
+void setPackDir(const QString &dir)
+{
+    QMutexLocker lock(&selected.mutex);
+    selected.dir = dir;
+    ++selected.generation;
+}
+
+void setNmsIouOverride(float iou)
+{
+    QMutexLocker lock(&nmsSettings.mutex);
+    nmsSettings.iouOverride = (std::isfinite(iou) && iou > 0.f && iou <= 1.f) ? iou : -1.f;
+}
+
+QString lastError()
+{
+    QMutexLocker lock(&loaded.mutex);
+    return loaded.lastError;
+}
+
+void preload()
+{
+    QMutexLocker lock(&loaded.mutex);
+    QElapsedTimer timer;
+    timer.start();
+    if (ensureModelLoaded())
+        qDebug() << "OnnxDetector: model loaded in" << timer.elapsed() << "ms";
+}
+
+void release()
+{
+    QMutexLocker lock(&loaded.mutex);
+    loaded.model.reset();
+    loaded.others.clear();
+}
+
+quint64 packGeneration()
+{
+    QMutexLocker lock(&selected.mutex);
+    return selected.generation;
+}
+
+QList<QVariantMap> recognizeImage(const QImage &image, RunInfo *info)
+{
+    QMutexLocker lock(&loaded.mutex);
+    // Filled on every return, still under loaded.mutex
+    struct Report {
+        RunInfo *info;
+        ~Report()
+        {
+            if (info) {
+                info->generation = loaded.generation;
+                info->error = loaded.lastError;
+            }
+        }
+    } report{info};
+    QElapsedTimer timer;
+
+    timer.start();
+    if (!ensureModelLoaded())
+        return {};
+    loaded.lastError.clear(); // the model is loaded; an earlier run's failure is not this run's
+    const qint64 loadMs = timer.restart();
+
+    float iouOverride = -1.f;
+    {
+        QMutexLocker lock(&nmsSettings.mutex);
+        iouOverride = nmsSettings.iouOverride;
+    }
+    return detect(*loaded.model, image, iouOverride, loadMs);
+}
+
+QList<QVariantMap> recognizeWith(const QString &dir, const QImage &image, QString *error)
+{
+    QMutexLocker lock(&loaded.mutex);
+    dropStaleModels();
+    // The active pack's error is not this pack's, and stays as it was
+    const QString activeError = std::exchange(loaded.lastError, QString());
+    QElapsedTimer timer;
+    timer.start();
+
+    std::unique_ptr<Model> &model = loaded.others[dir];
+    if (!model) {
+        try {
+            model = loadModel(dir);
+        } catch (const Ort::Exception &e) {
+            fail(QStringLiteral("failed to load the model: %1").arg(QString::fromUtf8(e.what())));
+        }
+    }
+    QList<QVariantMap> predictions;
+    if (model)
+        predictions = detect(*model, image, -1.f, timer.restart());
+    if (error)
+        *error = loaded.lastError;
+    loaded.lastError = activeError;
     return predictions;
 }
 
