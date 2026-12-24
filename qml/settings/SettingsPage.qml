@@ -913,6 +913,16 @@ Dialog {
                     checked: visible && mainWindow.snapBoxes
                     onToggled: mainWindow.snapBoxes = checked
                 }
+                Label {
+                    objectName: "snapBoxesNote"
+                    Layout.fillWidth: true
+                    Layout.leftMargin: Theme.space6
+                    wrapMode: Text.WordWrap
+                    visible: typeof mainWindow !== "undefined" && !!mainWindow
+                    text: qsTr("Only around objects the model recognises.")
+                    font.pixelSize: Theme.fontCaption
+                    color: Theme.ink2
+                }
 
                 CheckBox {
                     objectName: "usePreviewCheck"

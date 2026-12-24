@@ -1236,6 +1236,10 @@ to return click Back button</source>
         <translation>Уточнювати рамки, обведені навколо предметів</translation>
     </message>
     <message>
+        <source>Only around objects the model recognises.</source>
+        <translation>Лише навколо предметів, які модель розпізнає.</translation>
+    </message>
+    <message>
         <source>Access token</source>
         <translation>Токен доступу</translation>
     </message>

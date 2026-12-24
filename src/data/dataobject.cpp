@@ -1663,8 +1663,13 @@ void DataController::findTightBox(const QString &imagePath, qreal x, qreal y, qr
     const QRectF drawn(x - width / 2, y - height / 2, width, height);
     const QString localPath = QQmlFile::urlToLocalFileOrQrc(imagePath);
     auto *watcher = new QFutureWatcher<std::optional<QRectF>>(this);
-    connect(watcher, &QFutureWatcher<std::optional<QRectF>>::finished, this, [this, watcher, request]() {
+    QElapsedTimer started;
+    started.start();
+    connect(watcher, &QFutureWatcher<std::optional<QRectF>>::finished, this,
+            [this, watcher, request, started]() {
         watcher->deleteLater();
+        qInfo() << "Tight box:" << (watcher->result() ? "found" : "kept as drawn") << "after"
+                << started.elapsed() << "ms";
         if (const auto tight = watcher->result()) {
             emit tightBoxFound(request, tight->center().x(), tight->center().y(), tight->width(),
                                tight->height());

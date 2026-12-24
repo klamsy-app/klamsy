@@ -62,6 +62,16 @@ private slots:
         QVERIFY(!TightBox::choose(drawn, {part, neighbour}));
         QVERIFY(!TightBox::choose(drawn, {drawn.adjusted(1, 0, 0, 0)}));
         QVERIFY(!TightBox::choose(drawn, {}));
+
+        // Drawn with a wide margin: the object fills about a third of the box
+        const QRectF wide(0, 0, 100, 100);
+        const QRectF middle(22, 20, 56, 58);
+        const QRectF aside(2, 2, 56, 58);
+        const QRectF speck(45, 45, 10, 10);
+        QCOMPARE(TightBox::choose(wide, {speck, aside, middle}), std::optional<QRectF>(middle));
+        // Neither a neighbour in the corner nor a small thing in the middle is what was meant
+        QVERIFY(!TightBox::choose(wide, {aside}));
+        QVERIFY(!TightBox::choose(wide, {speck}));
     }
 
     void yolov8IsTheDefault()
