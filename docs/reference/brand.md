@@ -26,7 +26,7 @@ Pass `-DBRAND_DIR=brand/example-cats` for the sample brand. Loading and validati
 | `lupdate_marker.cpp` | Required. Tracked `QT_TRANSLATE_NOOP("Brand", "<app name>")` so lupdate keeps the Brand entry without recording build-tree paths. |
 | `res/mipmap-*/ic_launcher.png` | Required for Android. Launcher icons (mdpi…xxxhdpi); missing icons fail configure. |
 | `packs/` | Optional. Built-in model pack (`manifest.json` + ONNX + labels). Copied to `assets/pack/` in the Android package and next to the desktop binary. A brand without `packs/manifest.json` ships no pack. |
-| `cloud-config.json` | Optional. Bundled as `:/config/cloud-config.json`. Without it the app builds offline (no cloud endpoints). "Sync with server" shows only what has an address: `database` (Send backup), `objectsList` (Sync Data), `userSettings` (Sync Settings), `uploadLog` (Send Log). |
+| `cloud-config.json` | Optional. Bundled as `:/config/cloud-config.json`. Without it the app builds offline (no cloud endpoints); uploads to the person's own server, Roboflow and Hugging Face still work. "Sync with server" shows only what has an address: `database` (Send backup), `objectsList` (Sync Data), `userSettings` (Sync Settings), `uploadLog` (Send Log). |
 | `translations/*.ts` | Optional. Every `.ts` under this folder is picked up at configure. |
 | `qml/*.qml` | Optional. Extra QML files merged into the app module (e.g. `ResultsPanel.qml` for a brand results panel). |
 
