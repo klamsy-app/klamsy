@@ -557,7 +557,12 @@ Dialog {
                                 echoMode: TextInput.Password
                                 text: uploadManager.roboflowApiKey
                                 inputMethodHints: Qt.ImhSensitiveData | Qt.ImhNoAutoUppercase | Qt.ImhNoPredictiveText
-                                onEditingFinished: uploadManager.roboflowApiKey = text
+                                onEditingFinished: {
+                                    // another key has other projects
+                                    if (text.trim() !== uploadManager.roboflowApiKey)
+                                        roboflowList.clear()
+                                    uploadManager.roboflowApiKey = text
+                                }
                             }
                             Label {
                                 Layout.fillWidth: true
