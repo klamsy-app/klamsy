@@ -151,7 +151,7 @@ KSheet {
                 Text {
                     Layout.fillWidth: true
                     text: (classRow.modelData.own ? qsTr("Added by you") + " · " : "")
-                          + qsTr("%n box(es)", "", classRow.modelData.boxes)
+                          + qsTr("Boxes: %1").arg(classRow.modelData.boxes)
                     elide: Text.ElideRight
                     color: Theme.ink2
                     font.pixelSize: Theme.fontCaption
@@ -197,8 +197,8 @@ KSheet {
     Text {
         visible: root.step === "delete" && root.chosen !== null && root.chosen.boxes > 0
         Layout.fillWidth: true
-        text: root.chosen ? qsTr("%n box(es) have this class.", "", root.chosen.boxes) + " "
-                            + qsTr("Photos: %1").arg(root.chosen.photos) : ""
+        text: root.chosen ? qsTr("Boxes with this class: %1, on photos: %2.")
+                            .arg(root.chosen.boxes).arg(root.chosen.photos) : ""
         wrapMode: Text.WordWrap
         color: Theme.ink2
         font.pixelSize: Theme.fontBody
@@ -227,6 +227,10 @@ KSheet {
             required property var modelData
             width: ListView.view.width
             height: Theme.tapTarget
+            background: Rectangle {
+                radius: Theme.radiusSmall
+                color: parent.down ? Theme.outline : "transparent"
+            }
             contentItem: Text {
                 text: parent.modelData.name + "  ›"
                 textFormat: Text.PlainText
@@ -245,7 +249,7 @@ KSheet {
         Layout.fillWidth: true
         danger: true
         text: root.chosen && root.chosen.boxes > 0
-              ? qsTr("Delete the class and its %n box(es)", "", root.chosen.boxes)
+              ? qsTr("Delete the class and its boxes (%1)").arg(root.chosen.boxes)
               : qsTr("Delete class")
         onClicked: root.remove(-1)
     }

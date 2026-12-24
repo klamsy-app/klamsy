@@ -2395,10 +2395,6 @@ to return click Back button</source>
         <translation>Зберегти</translation>
     </message>
     <message>
-        <source>Photos: %1</source>
-        <translation>Фото: %1</translation>
-    </message>
-    <message>
         <source>Move the boxes to:</source>
         <translation>Перенести рамки в:</translation>
     </message>
@@ -2410,29 +2406,17 @@ to return click Back button</source>
         <source>Model names and links</source>
         <translation>Назви й посилання моделі</translation>
     </message>
-    <message numerus="yes">
-        <source>%n box(es)</source>
-        <translation>
-            <numerusform>%n рамка</numerusform>
-            <numerusform>%n рамки</numerusform>
-            <numerusform>%n рамок</numerusform>
-        </translation>
+    <message>
+        <source>Boxes: %1</source>
+        <translation>Рамок: %1</translation>
     </message>
-    <message numerus="yes">
-        <source>%n box(es) have this class.</source>
-        <translation>
-            <numerusform>%n рамка має цей клас.</numerusform>
-            <numerusform>%n рамки мають цей клас.</numerusform>
-            <numerusform>%n рамок мають цей клас.</numerusform>
-        </translation>
+    <message>
+        <source>Boxes with this class: %1, on photos: %2.</source>
+        <translation>Рамок із цим класом: %1, на фото: %2.</translation>
     </message>
-    <message numerus="yes">
-        <source>Delete the class and its %n box(es)</source>
-        <translation>
-            <numerusform>Видалити клас і %n рамку</numerusform>
-            <numerusform>Видалити клас і %n рамки</numerusform>
-            <numerusform>Видалити клас і %n рамок</numerusform>
-        </translation>
+    <message>
+        <source>Delete the class and its boxes (%1)</source>
+        <translation>Видалити клас разом із рамками (%1)</translation>
     </message>
 </context>
 </TS>

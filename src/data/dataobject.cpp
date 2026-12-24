@@ -1649,9 +1649,15 @@ QVariantList DataController::projectClasses(const QString &packId)
                                {"boxes", count.boxes},
                                {"photos", count.photos}});
     }
+    // The classes in use come first: a model brings many that have no box yet
     std::sort(out.begin(), out.end(), [](const QVariant &first, const QVariant &second) {
-        return QString::localeAwareCompare(first.toMap().value("name").toString(),
-                                           second.toMap().value("name").toString()) < 0;
+        const QVariantMap a = first.toMap();
+        const QVariantMap b = second.toMap();
+        const bool aInUse = a.value("own").toBool() || a.value("boxes").toInt() > 0;
+        const bool bInUse = b.value("own").toBool() || b.value("boxes").toInt() > 0;
+        if (aInUse != bInUse)
+            return aInUse;
+        return QString::localeAwareCompare(a.value("name").toString(), b.value("name").toString()) < 0;
     });
     return out;
 }
