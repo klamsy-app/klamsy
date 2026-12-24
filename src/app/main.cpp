@@ -201,7 +201,7 @@ int main(int argc, char *argv[])
     // The model packs and the one in use (its labels, info links and notice for QML)
     PackManager packManager;
     dataController.setPackManager(&packManager);
-    // Nothing reads the projects yet, so the app runs on when they cannot be made
+    // Without projects photos are still labelled, but classes cannot be added or changed
     {
         QString error;
         if (!ProjectStore::migrate(sqlManager->database(), dataController.projectPacks(),
