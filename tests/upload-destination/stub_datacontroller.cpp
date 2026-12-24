@@ -116,6 +116,9 @@ QStringList DataController::classesUnknownToServer(const QString &hash)
     return hash.contains(QStringLiteral("ownclass")) ? QStringList{QStringLiteral("палета")} : QStringList{};
 }
 void DataController::findTightBox(const QString &, qreal, qreal, qreal, qreal, int) {}
+QVariantMap DataController::unusedModelClasses(const QString &) { return {}; }
+bool DataController::deleteUnusedModelClasses(const QString &) { return false; }
+QVariantMap DataController::projectLabels(const QString &, const QVariantMap &labels) const { return labels; }
 int DataController::addClass(const QString &, const QString &) { return -1; }
 int DataController::addClassToPack(const QString &, const QString &) { return -1; }
 QVariantList DataController::projectClasses(const QString &) { return {}; }

@@ -870,6 +870,11 @@ public:
     Q_INVOKABLE int addClassToPack(const QString &packId, const QString &name);
     // The classes of a pack's project by name, each with the number of its boxes and photos
     Q_INVOKABLE QVariantList projectClasses(const QString &packId);
+    // {"classes", "boxes"}: how many classes a model added that no person used, and their boxes
+    Q_INVOKABLE QVariantMap unusedModelClasses(const QString &packId);
+    Q_INVOKABLE bool deleteUnusedModelClasses(const QString &packId);
+    // A pack's labels under the class numbers its project uses
+    Q_INVOKABLE QVariantMap projectLabels(const QString &packId, const QVariantMap &labels) const;
     // Why the class was not renamed; empty when it was
     Q_INVOKABLE QString renameProjectClass(const QString &packId, int classId, const QString &name);
     // Removes a class of a pack's project. Its boxes get the class moveTo, or are removed with
@@ -1095,8 +1100,9 @@ public:
 private:
     // Boxes held in memory are read again from the database, which a class change rewrote
     void reloadPredictions();
-    // Without the boxes of classes deleted in the pack's project
-    QList<QVariantMap> ofKeptClasses(const QString &packId, const QList<QVariantMap> &predictions) const;
+    // What a model found, with the class numbers of the pack's project and without the classes
+    // deleted there
+    QList<QVariantMap> inProjectClasses(const QString &packId, const QList<QVariantMap> &predictions);
 
     struct FileIdentityCacheEntry {
         qint64 mtimeMs = 0;

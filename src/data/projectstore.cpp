@@ -83,12 +83,13 @@ bool createTables(const QSqlDatabase &db, QString *error)
         QStringLiteral("CREATE TABLE IF NOT EXISTS Classes (ProjectID INTEGER NOT NULL, ClassID INTEGER NOT NULL, "
                        "Name TEXT NOT NULL, Hidden INTEGER NOT NULL DEFAULT 0, Verified INTEGER NOT NULL DEFAULT 0, "
                        "Deleted INTEGER NOT NULL DEFAULT 0, "
-                       "PRIMARY KEY (ProjectID, ClassID))"),
+                       "AddedByPack TEXT NOT NULL DEFAULT '', PRIMARY KEY (ProjectID, ClassID))"),
         QStringLiteral("CREATE TABLE IF NOT EXISTS ProjectModels (ProjectID INTEGER NOT NULL, PackID TEXT NOT NULL, "
                        "Enabled INTEGER NOT NULL DEFAULT 1, Position INTEGER NOT NULL DEFAULT 0, "
-                       "PRIMARY KEY (ProjectID, PackID))"),
+                       "Synced INTEGER NOT NULL DEFAULT 0, PRIMARY KEY (ProjectID, PackID))"),
         QStringLiteral("CREATE TABLE IF NOT EXISTS ModelClassMap (ProjectID INTEGER NOT NULL, PackID TEXT NOT NULL, "
-                       "ModelClass INTEGER NOT NULL, ClassID INTEGER, PRIMARY KEY (ProjectID, PackID, ModelClass))"),
+                       "ModelClass INTEGER NOT NULL, ClassID INTEGER, ModelName TEXT NOT NULL DEFAULT '', "
+                       "PRIMARY KEY (ProjectID, PackID, ModelClass))"),
         QStringLiteral("CREATE TABLE IF NOT EXISTS ProjectPhotos (ProjectID INTEGER NOT NULL, FileID INTEGER NOT NULL, "
                        "PRIMARY KEY (ProjectID, FileID))"),
     };
@@ -131,26 +132,6 @@ QString numberName(int classId)
     return QStringLiteral("#%1").arg(classId);
 }
 
-// Adds the pack classes the project does not have yet and names the ones known only by number
-bool addPackClasses(const QSqlDatabase &db, const Packs &packs, int projectId, const QString &packId,
-                    QString *error)
-{
-    const QMap<int, QString> names = packs.classNames(packId);
-    for (auto it = names.cbegin(); it != names.cend(); ++it) {
-        if (it.value().isEmpty())
-            continue;
-        // The pack's classes are verified ones; a class added by a person is not
-        if (!run(db, QStringLiteral("INSERT OR IGNORE INTO Classes (ProjectID, ClassID, Name, Verified) "
-                                    "VALUES (?, ?, ?, 1)"),
-                 {projectId, it.key(), it.value()}, error)
-            || !run(db, QStringLiteral("UPDATE Classes SET Name = ?, Verified = 1 "
-                                       "WHERE ProjectID = ? AND ClassID = ? AND Verified = 0 AND Name = ?"),
-                    {it.value(), projectId, it.key(), numberName(it.key())}, error))
-            return false;
-    }
-    return true;
-}
-
 struct NamedClass {
     int id;
     bool deleted;
@@ -171,6 +152,111 @@ std::optional<NamedClass> findClass(const QSqlDatabase &db, int projectId, const
             return NamedClass{query.value(0).toInt(), query.value(2).toBool()};
     }
     return std::nullopt;
+}
+
+bool insertClass(const QSqlDatabase &db, int projectId, int classId, const QString &name,
+                 const QString &addedByPack, QString *error)
+{
+    const bool named = !name.isEmpty();
+    // A class a model brings is a verified one; a class added by a person is not
+    return run(db, QStringLiteral("INSERT INTO Classes (ProjectID, ClassID, Name, Verified, AddedByPack) "
+                                  "VALUES (?, ?, ?, ?, IFNULL(?, ''))"),
+               {projectId, classId, named ? name : numberName(classId), named ? 1 : 0, addedByPack}, error)
+           && run(db, QStringLiteral("UPDATE Projects SET NextClassID = MAX(NextClassID, ?) WHERE ProjectID = ?"),
+                  {classId + 1, projectId}, error);
+}
+
+std::optional<int> freeNumber(const QSqlDatabase &db, int projectId, QString *error)
+{
+    const auto next = firstValue(
+        db,
+        QStringLiteral("SELECT MAX(NextClassID, (SELECT IFNULL(MAX(ClassID) + 1, 0) FROM Classes "
+                       "WHERE ProjectID = Projects.ProjectID)) FROM Projects WHERE ProjectID = ?"),
+        {projectId}, error);
+    if (!next || !next->isValid())
+        return std::nullopt;
+    return next->toInt();
+}
+
+// Two classes of one model may share a name; the name then says nothing about which is which
+bool oneClassHas(const QMap<int, QString> &names, const QString &name)
+{
+    return std::count_if(names.cbegin(), names.cend(),
+                         [&name](const QString &other) { return ClassName::same(other, name); }) <= 1;
+}
+
+// The number of the project class for a model class that has no link that holds
+std::optional<int> classForModel(const QSqlDatabase &db, int projectId, int modelClass,
+                                 const QMap<int, QString> &modelNames,
+                                 const QMap<int, QString> &displayNames, const QString &addedByPack,
+                                 QString *error)
+{
+    const QString modelName = modelNames.value(modelClass);
+    const QString displayName = displayNames.value(modelClass);
+    const std::pair<const QString &, const QMap<int, QString> &> candidates[] = {
+        {modelName, modelNames}, {displayName, displayNames}};
+    for (const auto &[name, names] : candidates) {
+        if (name.isEmpty() || !oneClassHas(names, name))
+            continue;
+        const auto found = findClass(db, projectId, name, error);
+        if (found)
+            return found->id;
+        if (!error->isEmpty())
+            return std::nullopt;
+    }
+
+    QSqlQuery query(db);
+    query.prepare(QStringLiteral("SELECT Name, Verified FROM Classes WHERE ProjectID = ? AND ClassID = ?"));
+    query.addBindValue(projectId);
+    query.addBindValue(modelClass);
+    if (!run(query, error))
+        return std::nullopt;
+    const QString newName = displayName.isEmpty() ? modelName : displayName;
+    if (!query.next()) {
+        query.finish();
+        if (!insertClass(db, projectId, modelClass, newName, addedByPack, error))
+            return std::nullopt;
+        return modelClass;
+    }
+    const QString taken = query.value(0).toString();
+    const bool verified = query.value(1).toBool();
+    query.finish();
+    if (taken == numberName(modelClass) || (newName.isEmpty() ? verified : sameName(taken, newName)))
+        return modelClass;
+    const auto number = freeNumber(db, projectId, error);
+    if (!number || !insertClass(db, projectId, *number, newName, addedByPack, error))
+        return std::nullopt;
+    return number;
+}
+
+// Links the classes of a pack to the project's, adding those it has none for
+bool addPackClasses(const QSqlDatabase &db, const Packs &packs, int projectId, const QString &packId,
+                    QString *error)
+{
+    const QMap<int, QString> names = packs.classNames(packId);
+    const QMap<int, QString> modelNames = packs.modelNames ? packs.modelNames(packId) : names;
+    QList<int> numbers = names.keys() + modelNames.keys();
+    std::sort(numbers.begin(), numbers.end());
+    numbers.erase(std::unique(numbers.begin(), numbers.end()), numbers.end());
+    // The pack a project was made from gives it its first list; whatever comes later is marked
+    const auto first = firstValue(
+        db,
+        QStringLiteral("SELECT m.ProjectID FROM ProjectModels m JOIN Projects p ON p.ProjectID = m.ProjectID "
+                       "WHERE m.ProjectID = ? AND m.PackID = ? AND p.OriginPackID = m.PackID AND m.Synced = 0"),
+        {projectId, packId}, error);
+    if (!first)
+        return false;
+    bool named = false;
+    for (const int number : std::as_const(numbers)) {
+        if (names.value(number).isEmpty() && modelNames.value(number).isEmpty())
+            continue;
+        named = true;
+        if (!classOfModel(db, projectId, packId, number, modelNames, names, error, !first->isValid()))
+            return false;
+    }
+    return !named || !first->isValid()
+           || run(db, QStringLiteral("UPDATE ProjectModels SET Synced = 1 WHERE ProjectID = ? AND PackID = ?"),
+                  {projectId, packId}, error);
 }
 
 bool hasClass(const QSqlDatabase &db, int projectId, int classId, QString *error)
@@ -326,8 +412,18 @@ bool assignAnnotations(const QSqlDatabase &db, const Packs &packs, QString *erro
         if (!projectId)
             return false;
         for (const int number : classNumbers(row.xml)) {
-            if (!run(db, QStringLiteral("INSERT OR IGNORE INTO Classes (ProjectID, ClassID, Name) VALUES (?, ?, ?)"),
-                     {*projectId, number, numberName(number)}, error))
+            QSqlQuery add(db);
+            add.prepare(QStringLiteral("INSERT OR IGNORE INTO Classes (ProjectID, ClassID, Name) VALUES (?, ?, ?)"));
+            add.addBindValue(*projectId);
+            add.addBindValue(number);
+            add.addBindValue(numberName(number));
+            if (!run(add, error))
+                return false;
+            // A number the project did not know is the model's own: the box came with it
+            if (add.numRowsAffected() > 0 && !row.packId.isEmpty()
+                && !run(db, QStringLiteral("INSERT OR IGNORE INTO ModelClassMap (ProjectID, PackID, ModelClass, ClassID) "
+                                           "VALUES (?, ?, ?, ?)"),
+                        {*projectId, row.packId, number, number}, error))
                 return false;
         }
         if (!run(db, QStringLiteral("UPDATE Annotations SET ProjectID = ? WHERE AnnotationID = ?"),
@@ -365,6 +461,22 @@ bool refreshClasses(const QSqlDatabase &db, const Packs &packs, QString *error)
     return true;
 }
 
+// Columns after Deleted: whether a model class stands for the class, and whether none does by
+// its own number
+const QString linkColumns = QStringLiteral(
+    "EXISTS (SELECT 1 FROM ModelClassMap m WHERE m.ProjectID = c.ProjectID AND m.ClassID = c.ClassID), "
+    "EXISTS (SELECT 1 FROM ModelClassMap m WHERE m.ProjectID = c.ProjectID AND m.ClassID = c.ClassID "
+    "AND m.ModelClass <> c.ClassID) AND NOT EXISTS (SELECT 1 FROM ModelClassMap m WHERE "
+    "m.ProjectID = c.ProjectID AND m.ClassID = c.ClassID AND m.ModelClass = c.ClassID), "
+    "AddedByPack");
+
+Class classOfRow(const QSqlQuery &query)
+{
+    return {query.value(0).toInt(), query.value(1).toString(), query.value(2).toBool(),
+            query.value(3).toBool(), query.value(4).toBool(), query.value(5).toBool(),
+            query.value(6).toBool(), query.value(7).toString()};
+}
+
 } // namespace
 
 bool migrate(QSqlDatabase db, const Packs &packs, const QString &backupDir, QString *error)
@@ -399,6 +511,178 @@ bool migrate(QSqlDatabase db, const Packs &packs, const QString &backupDir, QStr
 bool sameName(const QString &first, const QString &second)
 {
     return ClassName::same(first, second);
+}
+
+std::optional<int> classOfModel(QSqlDatabase db, int projectId, const QString &packId, int modelClass,
+                                const QMap<int, QString> &modelNames,
+                                const QMap<int, QString> &displayNames, QString *error, bool markAdded)
+{
+    QString ignored;
+    if (!error)
+        error = &ignored;
+    error->clear();
+    QSqlQuery link(db);
+    link.prepare(QStringLiteral("SELECT ClassID, ModelName FROM ModelClassMap "
+                                "WHERE ProjectID = ? AND PackID = ? AND ModelClass = ?"));
+    link.addBindValue(projectId);
+    link.addBindValue(packId);
+    link.addBindValue(modelClass);
+    if (!run(link, error))
+        return std::nullopt;
+    std::optional<int> linked;
+    QString linkedName;
+    if (link.next()) {
+        linked = link.value(0).toInt();
+        linkedName = link.value(1).toString();
+    }
+    link.finish();
+
+    const QString modelName = modelNames.value(modelClass);
+    const bool holds = linked && (linkedName.isEmpty() || modelName.isEmpty() || sameName(linkedName, modelName));
+    const auto classId = holds ? linked
+                               : classForModel(db, projectId, modelClass, modelNames, displayNames,
+                                               markAdded ? packId : QString(), error);
+    if (!classId)
+        return std::nullopt;
+
+    // A class so far known by its number only takes the name
+    const QString newName = displayNames.value(modelClass, modelName);
+    if (!newName.isEmpty()
+        && !run(db, QStringLiteral("UPDATE Classes SET Name = ?, Verified = 1 "
+                                   "WHERE ProjectID = ? AND ClassID = ? AND Verified = 0 AND Name = ?"),
+                {newName, projectId, *classId, numberName(*classId)}, error))
+        return std::nullopt;
+
+    const bool unchanged = linked == classId && (modelName.isEmpty() || linkedName == modelName);
+    // An empty name must not reach the database as NULL
+    if (!unchanged
+        && !run(db, QStringLiteral("INSERT OR REPLACE INTO ModelClassMap (ProjectID, PackID, ModelClass, ClassID, "
+                                   "ModelName) VALUES (?, ?, ?, ?, IFNULL(?, ''))"),
+                {projectId, packId, modelClass, *classId, modelName}, error))
+        return std::nullopt;
+    return classId;
+}
+
+UnusedClasses unusedModelClasses(QSqlDatabase db, int projectId)
+{
+    QList<int> candidates;
+    const QList<Class> known = classes(db, projectId);
+    for (const Class &projectClass : known) {
+        // Renaming a class makes it the person's
+        if (projectClass.verified && !projectClass.addedByPack.isEmpty())
+            candidates.append(projectClass.id);
+    }
+    UnusedClasses unused;
+    QString ignored;
+    const auto annotations = annotationsOf(db, projectId, &ignored);
+    if (candidates.isEmpty() || !annotations)
+        return unused;
+
+    QHash<int, int> modelBoxes;
+    QSet<int> used;
+    for (const StoredAnnotation &annotation : *annotations) {
+        QDomDocument document;
+        if (!document.setContent(annotation.xml))
+            continue;
+        for (const int number : std::as_const(candidates)) {
+            const QList<QDomElement> boxes = boxesWithClass(document, number);
+            for (const QDomElement &box : boxes) {
+                // A person's box is certain; so is one whose confidence was never written
+                bool ok = false;
+                const double confidence = box.firstChildElement(QStringLiteral("confidence")).text().toDouble(&ok);
+                if (ok && confidence < 1.0)
+                    ++modelBoxes[number];
+                else
+                    used.insert(number);
+            }
+        }
+    }
+    for (const int number : std::as_const(candidates)) {
+        if (!used.contains(number)) {
+            unused.ids.append(number);
+            unused.boxes += modelBoxes.value(number);
+        }
+    }
+    return unused;
+}
+
+bool deleteUnusedModelClasses(QSqlDatabase db, int projectId, QString *error)
+{
+    QString ignored;
+    if (!error)
+        error = &ignored;
+    const UnusedClasses unused = unusedModelClasses(db, projectId);
+    if (!db.transaction()) {
+        *error = db.lastError().text();
+        return false;
+    }
+    bool done = true;
+    for (const int number : unused.ids) {
+        done = moveOrRemoveBoxes(db, projectId, number, std::nullopt, error)
+               && run(db, QStringLiteral("UPDATE Classes SET Deleted = 1 WHERE ProjectID = ? AND ClassID = ?"),
+                      {projectId, number}, error);
+        if (!done)
+            break;
+    }
+    if (done && db.commit())
+        return true;
+    if (done)
+        *error = db.lastError().text();
+    db.rollback();
+    return false;
+}
+
+QHash<int, int> modelClassesOfPack(QSqlDatabase db, const QString &packId)
+{
+    QHash<int, int> models;
+    QSqlQuery query(db);
+    query.prepare(QStringLiteral(
+        "SELECT c.ClassID, (SELECT m.ModelClass FROM ModelClassMap m WHERE m.ProjectID = c.ProjectID "
+        "AND m.PackID = p.OriginPackID AND m.ClassID = c.ClassID ORDER BY m.ModelClass <> c.ClassID LIMIT 1) "
+        "FROM Classes c JOIN Projects p ON p.ProjectID = c.ProjectID WHERE p.OriginPackID = ?"));
+    query.addBindValue(packId);
+    if (!query.exec())
+        return models;
+    while (query.next()) {
+        const int classId = query.value(0).toInt();
+        const int modelClass = query.value(1).isNull() ? -1 : query.value(1).toInt();
+        if (modelClass != classId)
+            models.insert(classId, modelClass);
+    }
+    return models;
+}
+
+QList<int> numbersOnlyOfModel(QSqlDatabase db, const QString &packId)
+{
+    QList<int> numbers;
+    QSqlQuery query(db);
+    query.prepare(QStringLiteral(
+        "SELECT m.ModelClass FROM ModelClassMap m JOIN Projects p ON p.ProjectID = m.ProjectID "
+        "WHERE p.OriginPackID = ? AND m.PackID = p.OriginPackID AND m.ClassID <> m.ModelClass AND NOT EXISTS "
+        "(SELECT 1 FROM Classes c WHERE c.ProjectID = m.ProjectID AND c.ClassID = m.ModelClass)"));
+    query.addBindValue(packId);
+    if (!query.exec())
+        return numbers;
+    while (query.next())
+        numbers.append(query.value(0).toInt());
+    return numbers;
+}
+
+QMap<int, QString> shownNames(const QMap<int, QString> &packNames, const QList<Class> &projectClasses,
+                              const QList<int> &modelOnly)
+{
+    QMap<int, QString> names = packNames;
+    for (const int number : modelOnly)
+        names.remove(number);
+    for (const Class &projectClass : projectClasses) {
+        if (projectClass.deleted)
+            names.remove(projectClass.id);
+        // Where the number is the model's own, a newer name from its pack or server is shown
+        else if (!isNumberOnly(projectClass)
+                 && (!projectClass.verified || projectClass.relocated || !names.contains(projectClass.id)))
+            names.insert(projectClass.id, projectClass.name);
+    }
+    return names;
 }
 
 std::optional<int> createProject(QSqlDatabase db, const QString &name, std::optional<int> classesFrom,
@@ -444,14 +728,13 @@ QList<Class> classes(QSqlDatabase db, int projectId)
 {
     QList<Class> out;
     QSqlQuery query(db);
-    query.prepare(QStringLiteral("SELECT ClassID, Name, Hidden, Verified FROM Classes "
-                                 "WHERE ProjectID = ? AND Deleted = 0 ORDER BY ClassID"));
+    query.prepare(QStringLiteral("SELECT ClassID, Name, Hidden, Verified, Deleted, %1 FROM Classes c "
+                                 "WHERE ProjectID = ? AND Deleted = 0 ORDER BY ClassID").arg(linkColumns));
     query.addBindValue(projectId);
     if (!query.exec())
         return out;
     while (query.next())
-        out.append({query.value(0).toInt(), query.value(1).toString(), query.value(2).toBool(),
-                    query.value(3).toBool()});
+        out.append(classOfRow(query));
     return out;
 }
 
@@ -589,17 +872,16 @@ QList<Class> classesOfPhoto(QSqlDatabase db, int fileId, const QString &packId)
     QList<Class> out;
     QSqlQuery query(db);
     query.prepare(QStringLiteral(
-        "SELECT ClassID, Name, Hidden, Verified, Deleted FROM Classes WHERE ProjectID = IFNULL("
+        "SELECT ClassID, Name, Hidden, Verified, Deleted, %1 FROM Classes c WHERE ProjectID = IFNULL("
         "(SELECT ProjectID FROM Annotations WHERE FileID = ? AND ProjectID IS NOT NULL LIMIT 1), "
-        "(SELECT ProjectID FROM Projects WHERE OriginPackID = ?)) ORDER BY ClassID"));
+        "(SELECT ProjectID FROM Projects WHERE OriginPackID = ?)) ORDER BY ClassID").arg(linkColumns));
     query.addBindValue(fileId);
     query.addBindValue(packId.isEmpty() ? noPack : packId);
     // Fails only where the projects could not be made: then there are no classes of a person
     if (!query.exec())
         return out;
     while (query.next())
-        out.append({query.value(0).toInt(), query.value(1).toString(), query.value(2).toBool(),
-                    query.value(3).toBool(), query.value(4).toBool()});
+        out.append(classOfRow(query));
     return out;
 }
 
@@ -609,7 +891,7 @@ QList<int> unknownToServer(const QList<int> &boxClasses, const QMap<int, QString
     QSet<int> ofAPerson;
     for (const Class &projectClass : projectClasses) {
         // A number with no name yet is the server's own once the server names it
-        if (!projectClass.verified && !isNumberOnly(projectClass)
+        if ((!projectClass.verified || projectClass.relocated) && !isNumberOnly(projectClass)
             && !ClassName::same(projectClass.name, serverClasses.value(projectClass.id)))
             ofAPerson.insert(projectClass.id);
     }

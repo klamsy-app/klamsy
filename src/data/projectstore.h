@@ -22,6 +22,9 @@ struct Packs {
     QString noPackTitle; // the name of the project of annotations made with no pack
     std::function<QString(const QString &packId)> title;
     std::function<QMap<int, QString>(const QString &packId)> classNames;
+    // The names the model itself gives its classes, which classNames may override with the
+    // server's; when unset, classNames are the model's own
+    std::function<QMap<int, QString>(const QString &packId)> modelNames = {};
 };
 
 // Creates the project tables when they are missing and gives every annotation without a project
@@ -36,12 +39,47 @@ struct Class {
     bool hidden = false;   // not offered for new boxes
     bool verified = false; // named by a model pack, not added by a person
     bool deleted = false;
+    bool linked = false;    // a model has a class that stands for this one
+    bool relocated = false; // no model knows this class by the number it has here
+    QString addedByPack;    // the pack that brought it into a list already made; empty otherwise
 };
 
 struct BoxCount {
     int boxes = 0;
     int photos = 0;
 };
+
+// What a model added to a project and no person has used: classes it brought into a list already
+// made, not renamed since, without a box a person made or confirmed
+struct UnusedClasses {
+    QList<int> ids;
+    int boxes = 0; // the model's own boxes of those classes
+};
+UnusedClasses unusedModelClasses(QSqlDatabase db, int projectId);
+
+// Deletes the unused classes of a model and their boxes. All or nothing.
+bool deleteUnusedModelClasses(QSqlDatabase db, int projectId, QString *error);
+
+// {class number: model class} of the pack's project, where they differ; -1 where the class is
+// no model's
+QHash<int, int> modelClassesOfPack(QSqlDatabase db, const QString &packId);
+
+// The project's class for a class a model reports. A project numbers its classes itself and
+// links each model class to one of them: the link holds while the model keeps the name, else the
+// name decides. A class of another name keeps its number and the model class gets a new one.
+std::optional<int> classOfModel(QSqlDatabase db, int projectId, const QString &packId, int modelClass,
+                                const QMap<int, QString> &modelNames,
+                                const QMap<int, QString> &displayNames, QString *error,
+                                bool markAdded = true);
+
+// Model class numbers of a pack that stand for a class with another number, where the project
+// has no class of that number
+QList<int> numbersOnlyOfModel(QSqlDatabase db, const QString &packId);
+
+// The names a pack's class numbers are shown, exported and sent under: the pack's, as the
+// project has them. modelOnly are numbersOnlyOfModel().
+QMap<int, QString> shownNames(const QMap<int, QString> &packNames, const QList<Class> &projectClasses,
+                              const QList<int> &modelOnly);
 
 // A new project without models, its classes copied from another project when one is given
 std::optional<int> createProject(QSqlDatabase db, const QString &name, std::optional<int> classesFrom,
@@ -89,7 +127,8 @@ std::optional<int> classNamedForPack(QSqlDatabase db, const Packs &packs, const 
 bool isNumberOnly(const Class &projectClass);
 
 // Which of a photo's class numbers the server does not know: a number it has no name for, or
-// one that a person's class uses in the project. Such a photo is not sent.
+// one under which the project has another class, a person's or one moved from the model's
+// number. Such a photo is not sent.
 QList<int> unknownToServer(const QList<int> &boxClasses, const QMap<int, QString> &serverClasses,
                            const QList<Class> &projectClasses);
 

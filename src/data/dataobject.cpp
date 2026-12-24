@@ -1062,7 +1062,7 @@ void DataController::recognizeInBackground(const QString &imagePath, const QStri
         }
         if (packManager && !result.classNames.isEmpty())
             packManager->rememberClassNames(packId, result.classNames);
-        const QList<QVariantMap> predictions = ofKeptClasses(packId, result.predictions);
+        const QList<QVariantMap> predictions = inProjectClasses(packId, result.predictions);
         if (result.predictions.empty()) {
             if (cloud && result.info.error.isEmpty())
                 cloudFoundNothing.insert(cloudKey);
@@ -1574,16 +1574,18 @@ QList<int> DataController::getObjectClassesFromPredictions(const QString& fileHa
 
 QVariantMap DataController::classNamesOfPack(const QString &packId) const
 {
-    QVariantMap names = packClassNames(packId);
+    QMap<int, QString> packNames;
+    const QVariantMap byId = packClassNames(packId);
+    for (auto it = byId.cbegin(); it != byId.cend(); ++it)
+        packNames.insert(it.key().toInt(), it.value().toString());
+
     // What a person did to the classes of the pack's project
-    const auto projectClasses = ProjectStore::classesOfPack(sqlManager->database(), packId);
-    for (const ProjectStore::Class &projectClass : projectClasses) {
-        const QString id = QString::number(projectClass.id);
-        if (projectClass.deleted)
-            names.remove(id);
-        else if (!ProjectStore::isNumberOnly(projectClass) && (!projectClass.verified || !names.contains(id)))
-            names.insert(id, projectClass.name);
-    }
+    const auto db = sqlManager->database();
+    const QMap<int, QString> shown = ProjectStore::shownNames(
+        packNames, ProjectStore::classesOfPack(db, packId), ProjectStore::numbersOnlyOfModel(db, packId));
+    QVariantMap names;
+    for (auto it = shown.cbegin(); it != shown.cend(); ++it)
+        names.insert(QString::number(it.key()), it.value());
     return names;
 }
 
@@ -1598,6 +1600,13 @@ ProjectStore::Packs DataController::projectPacks() const
             [this](const QString &id) {
                 QMap<int, QString> names;
                 const QVariantMap byId = packClassNames(id);
+                for (auto it = byId.cbegin(); it != byId.cend(); ++it)
+                    names.insert(it.key().toInt(), it.value().toString());
+                return names;
+            },
+            [this](const QString &id) {
+                QMap<int, QString> names;
+                const QVariantMap byId = packManager ? packManager->labelNames(id) : QVariantMap();
                 for (auto it = byId.cbegin(); it != byId.cend(); ++it)
                     names.insert(it.key().toInt(), it.value().toString());
                 return names;
@@ -1675,14 +1684,19 @@ QVariantList DataController::projectClasses(const QString &packId)
         qWarning() << "No project for the pack:" << error;
     const auto counts = projectId ? ProjectStore::boxCounts(sqlManager->database(), *projectId)
                                   : QHash<int, ProjectStore::BoxCount>();
-    const QVariantMap packNames = packClassNames(packId);
+    const ProjectStore::Packs packs = projectPacks();
     const QVariantMap names = classNamesOfPack(packId);
-    // A removed pack has no names left, so what came from it is told by the project
-    QSet<int> fromPack;
+    // What no model brought and no model has a class for, a person added
+    QSet<int> ofAPerson;
+    QHash<int, QString> fromModel;
     if (projectId) {
         for (const ProjectStore::Class &known : ProjectStore::classes(sqlManager->database(), *projectId)) {
-            if (known.verified)
-                fromPack.insert(known.id);
+            if (!known.verified && !known.linked && !ProjectStore::isNumberOnly(known))
+                ofAPerson.insert(known.id);
+            if (known.verified && !known.addedByPack.isEmpty()) {
+                const QString title = packs.title(known.addedByPack);
+                fromModel.insert(known.id, title.isEmpty() ? known.addedByPack : title);
+            }
         }
     }
     QVariantList out;
@@ -1690,7 +1704,8 @@ QVariantList DataController::projectClasses(const QString &packId)
         const ProjectStore::BoxCount count = counts.value(it.key().toInt());
         out.append(QVariantMap{{"classId", it.key().toInt()},
                                {"name", it.value().toString()},
-                               {"own", !packNames.contains(it.key()) && !fromPack.contains(it.key().toInt())},
+                               {"own", ofAPerson.contains(it.key().toInt())},
+                               {"fromModel", fromModel.value(it.key().toInt())},
                                {"boxes", count.boxes},
                                {"photos", count.photos}});
     }
@@ -1704,6 +1719,44 @@ QVariantList DataController::projectClasses(const QString &packId)
             return aInUse;
         return QString::localeAwareCompare(a.value("name").toString(), b.value("name").toString()) < 0;
     });
+    return out;
+}
+
+QVariantMap DataController::unusedModelClasses(const QString &packId)
+{
+    QString error;
+    const auto db = sqlManager->database();
+    const auto projectId = ProjectStore::openProjectOfPack(db, projectPacks(), packId, &error);
+    const auto unused = projectId ? ProjectStore::unusedModelClasses(db, *projectId)
+                                  : ProjectStore::UnusedClasses();
+    return {{"classes", int(unused.ids.size())}, {"boxes", unused.boxes}};
+}
+
+bool DataController::deleteUnusedModelClasses(const QString &packId)
+{
+    QString error;
+    const auto db = sqlManager->database();
+    const auto projectId = ProjectStore::openProjectOfPack(db, projectPacks(), packId, &error);
+    if (!projectId || !ProjectStore::deleteUnusedModelClasses(db, *projectId, &error)) {
+        qWarning() << "Classes not deleted:" << error;
+        return false;
+    }
+    reloadPredictions();
+    return true;
+}
+
+QVariantMap DataController::projectLabels(const QString &packId, const QVariantMap &labels) const
+{
+    QVariantMap out = labels;
+    const auto models = ProjectStore::modelClassesOfPack(sqlManager->database(), packId);
+    for (auto it = models.cbegin(); it != models.cend(); ++it) {
+        const QString classId = QString::number(it.key());
+        const QString modelClass = QString::number(it.value());
+        if (labels.contains(modelClass))
+            out.insert(classId, labels.value(modelClass));
+        else
+            out.remove(classId);
+    }
     return out;
 }
 
@@ -1752,20 +1805,48 @@ void DataController::reloadPredictions()
     emit imagesPredictionsChanged();
 }
 
-QList<QVariantMap> DataController::ofKeptClasses(const QString &packId,
-                                                 const QList<QVariantMap> &predictions) const
+QList<QVariantMap> DataController::inProjectClasses(const QString &packId,
+                                                    const QList<QVariantMap> &predictions)
 {
+    if (predictions.isEmpty())
+        return predictions;
+    const auto db = sqlManager->database();
+    const ProjectStore::Packs packs = projectPacks();
+    QString error;
+    // Without a project the model's numbers are the only ones there are
+    const auto projectId = ProjectStore::openProjectOfPack(db, packs, packId, &error);
+    if (!projectId) {
+        qWarning() << "No project for the pack:" << error;
+        return predictions;
+    }
+    const QMap<int, QString> names = packs.classNames(packId);
+    const QMap<int, QString> modelNames = packs.modelNames(packId);
+    QList<QVariantMap> out;
+    for (QVariantMap prediction : predictions) {
+        bool ok = false;
+        const QVariant reported = prediction.value(QStringLiteral("class"));
+        const int modelClass = reported.toString().toInt(&ok);
+        const auto classId = ok ? ProjectStore::classOfModel(db, *projectId, packId, modelClass,
+                                                             modelNames, names, &error)
+                                : std::nullopt;
+        if (classId && *classId != modelClass) {
+            QVariant number(*classId);
+            number.convert(reported.metaType());
+            prediction.insert(QStringLiteral("class"), number);
+        }
+        out.append(prediction);
+    }
+    // Boxes of classes deleted in the project are not wanted
     QSet<int> deleted;
-    const auto classes = ProjectStore::classesOfPack(sqlManager->database(), packId);
+    const auto classes = ProjectStore::classesOfPack(db, packId);
     for (const ProjectStore::Class &projectClass : classes) {
         if (projectClass.deleted)
             deleted.insert(projectClass.id);
     }
-    QList<QVariantMap> kept = predictions;
-    kept.removeIf([&deleted](const QVariantMap &prediction) {
+    out.removeIf([&deleted](const QVariantMap &prediction) {
         return deleted.contains(prediction.value(QStringLiteral("class")).toInt());
     });
-    return kept;
+    return out;
 }
 
 QVariantMap DataController::packClassNames(const QString &packId) const

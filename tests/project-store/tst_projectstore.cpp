@@ -388,7 +388,126 @@ private slots:
         QCOMPARE(ProjectStore::unknownToServer({17}, server, {{17, "Cat", false, false}}), QList<int>());
     }
 
+    void aModelUpdateNeverTakesTheNumberOfAPersonsClass()
+    {
+        add(1, {17}, QVariant());
+        QVERIFY2(migrate(), qPrintable(error));
+        const auto mine = ProjectStore::classNamedForPack(db, packs(), bundled, "forklift", &error);
+        QCOMPARE(mine, std::optional<int>(18));
+        add(2, {18}, bundled);
+        const QString saved = value("SELECT AnnotationXML FROM Annotations WHERE FileID = 2").toString();
+
+        // The next version of the model has a class of its own under 18
+        ProjectStore::Packs grown = grownBy({{18, "kite"}});
+        const auto project = ProjectStore::openProjectOfPack(db, grown, bundled, &error);
+        QVERIFY2(project, qPrintable(error));
+        QCOMPARE(modelClass(grown, *project, 18), 19);
+        QCOMPARE(modelClass(grown, *project, 17), 17);
+        QCOMPARE(value("SELECT AnnotationXML FROM Annotations WHERE FileID = 2").toString(), saved);
+
+        // The picker, the export and the uploads that send names
+        const auto names = ProjectStore::shownNames(grown.classNames(bundled),
+                                                    ProjectStore::classesOfPack(db, bundled),
+                                                    ProjectStore::numbersOnlyOfModel(db, bundled));
+        QCOMPARE(names, (QMap<int, QString>{{0, "person"}, {17, "cat"}, {18, "forklift"}, {19, "kite"}}));
+        // The descriptions of the pack's labels follow
+        const auto models = ProjectStore::modelClassesOfPack(db, bundled);
+        QCOMPARE(models.value(18, 0), -1);
+        QCOMPARE(models.value(19, 0), 18);
+        // Google Cloud knows neither number: not the person's 18, not 19
+        const auto classes = ProjectStore::classesOfPack(db, bundled);
+        QCOMPARE(ProjectStore::unknownToServer({18, 19, 17}, grown.classNames(bundled), classes),
+                 QList<int>({18, 19}));
+        // A server with its own class under 19 must not take a moved class for it
+        QMap<int, QString> server = grown.classNames(bundled);
+        server.insert(19, "dog");
+        QCOMPARE(ProjectStore::unknownToServer({19}, server, classes), QList<int>({19}));
+    }
+
+    void aModelThatReordersItsClassesIsFollowedByName()
+    {
+        QVERIFY2(migrate(), qPrintable(error));
+        const auto first = ProjectStore::openProjectOfPack(db, packs(), bundled, &error);
+        QVERIFY2(first, qPrintable(error));
+        ProjectStore::Packs reordered = packs();
+        reordered.classNames = [](const QString &) { return QMap<int, QString>{{0, "cat"}, {17, "person"}}; };
+        const auto project = ProjectStore::openProjectOfPack(db, reordered, bundled, &error);
+        QVERIFY2(project, qPrintable(error));
+        QCOMPARE(modelClass(reordered, *project, 0), 17);
+        QCOMPARE(modelClass(reordered, *project, 17), 0);
+        QCOMPARE(value("SELECT COUNT(*) FROM Classes").toInt(), 2);
+    }
+
+    void namesFromTheServerMoveNoClass()
+    {
+        QVERIFY2(ProjectStore::openProjectOfPack(prepared(), packs(), bundled, &error), qPrintable(error));
+        ProjectStore::Packs synced = packs();
+        synced.modelNames = packs().classNames;
+        synced.classNames = [](const QString &) { return QMap<int, QString>{{0, "people"}, {17, "feline"}}; };
+        const auto project = ProjectStore::openProjectOfPack(db, synced, bundled, &error);
+        QVERIFY2(project, qPrintable(error));
+        QCOMPARE(modelClass(synced, *project, 0), 0);
+        QCOMPARE(modelClass(synced, *project, 17), 17);
+        QCOMPARE(value("SELECT COUNT(*) FROM Classes").toInt(), 2);
+    }
+
+    void unusedClassesOfAModelGoInOneStepAndStayGone()
+    {
+        QVERIFY2(ProjectStore::openProjectOfPack(prepared(), packs(), bundled, &error), qPrintable(error));
+        ProjectStore::Packs grown = grownBy({{40, "kite"}, {41, "boat"}, {42, "sled"}});
+        const auto project = ProjectStore::openProjectOfPack(db, grown, bundled, &error);
+        QVERIFY2(project, qPrintable(error));
+        // 40 has only the model's box, 41 a confirmed one, 42 none; the first list is never offered
+        addXml(1, "<annotation><object><name>40</name><confidence>0.6000</confidence></object>"
+                  "<object><name>41</name><confidence>1.0000</confidence></object>"
+                  "<object><name>0</name><confidence>0.5000</confidence></object></annotation>");
+        QVERIFY2(ProjectStore::openProjectOfPack(db, grown, bundled, &error), qPrintable(error));
+        const auto unused = ProjectStore::unusedModelClasses(db, *project);
+        QCOMPARE(unused.ids, QList<int>({40, 42}));
+        QCOMPARE(unused.boxes, 1);
+        QVERIFY2(ProjectStore::deleteUnusedModelClasses(db, *project, &error), qPrintable(error));
+        QCOMPARE(ProjectStore::boxesOfClass(db, *project, 40).boxes, 0);
+        QCOMPARE(ProjectStore::boxesOfClass(db, *project, 0).boxes, 1);
+
+        QVERIFY2(ProjectStore::openProjectOfPack(db, grown, bundled, &error), qPrintable(error));
+        QCOMPARE(modelClass(grown, *project, 40), 40);
+        QCOMPARE(value("SELECT Deleted FROM Classes WHERE ClassID = 40").toInt(), 1);
+        QCOMPARE(value("SELECT COUNT(*) FROM Classes").toInt(), 5);
+    }
+
 private:
+    QSqlDatabase prepared()
+    {
+        migrate();
+        return db;
+    }
+
+    // The test pack with more classes
+    ProjectStore::Packs grownBy(const QMap<int, QString> &more)
+    {
+        ProjectStore::Packs grown = packs();
+        QMap<int, QString> names = grown.classNames(bundled);
+        names.insert(more);
+        grown.classNames = [names](const QString &id) { return id == bundled ? names : QMap<int, QString>(); };
+        return grown;
+    }
+
+    int modelClass(const ProjectStore::Packs &from, int projectId, int number)
+    {
+        const auto names = from.classNames(bundled);
+        const auto modelNames = from.modelNames ? from.modelNames(bundled) : names;
+        return ProjectStore::classOfModel(db, projectId, bundled, number, modelNames, names, &error).value_or(-1);
+    }
+
+    void addXml(int fileId, const QByteArray &xml)
+    {
+        QSqlQuery query(db);
+        query.prepare("INSERT INTO Annotations (FileID, AnnotationXML) VALUES (?, ?)");
+        query.addBindValue(fileId);
+        query.addBindValue(QString::fromUtf8(xml));
+        QVERIFY2(query.exec(), qPrintable(query.lastError().text()));
+    }
+
     int emptyProject()
     {
         if (!migrate())
