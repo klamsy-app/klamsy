@@ -22,8 +22,8 @@ QList<ExampleMatch::NamedClass> sameNameElsewhere(const ExampleStore &store, con
 
 // A person took a suggested name for a box in a project. Returns the project's class for the box:
 // the suggested one, or for a name from another project the class of that name, added when there
-// is none and linked to the suggested one. A class with links of its own that rule this one out
-// gets the box without the link.
+// is none and linked to the suggested one. A class whose links rule this one out, or that a
+// person said is a different object, gets the box without the link.
 std::optional<int> take(ExampleStore &store, const QSqlDatabase &annotations, int projectId,
                         const ExampleMatch::NamedClass &suggested, QString *error);
 

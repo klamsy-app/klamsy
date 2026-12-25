@@ -18,19 +18,13 @@ QList<ExampleMatch::NamedClass> sameNameElsewhere(const ExampleStore &store, con
         return {};
 
     QList<ExampleMatch::NamedClass> toAsk;
-    QSet<ClassRef> covered; // one object with a class that is asked about or was said to differ
-    for (const ExampleMatch::NamedClass &named : classes) {
-        if (!store.areDifferent(ref, named.ref))
-            continue;
-        const QList<ClassRef> linked = store.linkedTo(named.ref);
-        covered.unite(QSet<ClassRef>(linked.cbegin(), linked.cend()));
-        covered.insert(named.ref);
-    }
+    QSet<ClassRef> covered; // one object with a class that is asked about
     for (const ExampleMatch::NamedClass &named : classes) {
         if (!ClassName::same(named.name, self->name) || covered.contains(named.ref)
-            || !store.canLink(ref, named.ref))
+            || store.areDifferent(ref, named.ref) || !store.canLink(ref, named.ref))
             continue;
-        const QList<ClassRef> linked = store.linkedTo(named.ref);
+        QString error;
+        const QList<ClassRef> linked = store.linkedTo(named.ref, &error).value_or(QList<ClassRef>());
         covered.unite(QSet<ClassRef>(linked.cbegin(), linked.cend()));
         toAsk.append(named);
     }
@@ -46,8 +40,9 @@ std::optional<int> take(ExampleStore &store, const QSqlDatabase &annotations, in
     if (!classId)
         return std::nullopt;
     const ClassRef own{projectId, *classId};
-    // The box has its class whether or not the memory can be written
-    if (store.canLink(own, suggested.ref))
+    // The box has its class whether or not the memory can be written. Naming one box does not take
+    // back an earlier "these are different objects".
+    if (!store.areDifferent(own, suggested.ref) && store.canLink(own, suggested.ref))
         store.link(own, suggested.ref, error);
     return classId;
 }

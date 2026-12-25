@@ -229,15 +229,39 @@ private slots:
         QCOMPARE(examples().size(), 1);
     }
 
+    void fileOfANewerVersionIsLeftAlone_data()
+    {
+        QTest::addColumn<bool>("readable");
+        QTest::newRow("of the same shape") << true;
+        QTest::newRow("this app cannot read") << false;
+    }
+
     void fileOfANewerVersionIsLeftAlone()
     {
+        QFETCH(bool, readable);
         QVERIFY(add({1, 1}, 1, at(0)));
         store.reset();
         setVersion(ExampleStore::schemaVersion + 1);
+        QByteArray content;
+        if (!readable) {
+            // The first page holds the version and the tables' descriptions; the rest is spoiled
+            QFile file(path);
+            QVERIFY(file.open(QIODevice::ReadWrite));
+            file.seek(4096);
+            file.write(QByteArray(int(file.size() - file.pos()), 'x'));
+            file.seek(0);
+            content = file.readAll();
+        }
         ExampleStore newer;
         QVERIFY(!newer.open(path, &error));
         QVERIFY(!error.isEmpty());
         QVERIFY(!QFile::exists(path + QStringLiteral(".damaged")));
+        if (!readable) {
+            QFile file(path);
+            QVERIFY(file.open(QIODevice::ReadOnly));
+            QCOMPARE(file.readAll(), content);
+            return;
+        }
         setVersion(ExampleStore::schemaVersion);
         reopen();
         QCOMPARE(examples().size(), 1);
@@ -384,7 +408,7 @@ private slots:
         QVERIFY(store->link({2, 1}, {1, 1}, &error)); // said twice
         reopen();
         QCOMPARE(store->objectOf({1, 1}), store->objectOf({2, 1}));
-        QCOMPARE(store->linkedTo({1, 1}), QList<ClassRef>({{2, 1}}));
+        QCOMPARE(linked({1, 1}), QList<ClassRef>({{2, 1}}));
         // Each project sees its own name for what either of them remembers
         const QList<ExampleMatch::NamedClass> known{named({1, 1}, "cup"), named({2, 1}, "mug")};
         QCOMPARE(offered(at(60), known, 1), QStringList({"cup"}));
@@ -409,8 +433,8 @@ private slots:
         QVERIFY(store->link({1, 1}, {2, 1}, &error));
         QVERIFY(store->link({3, 1}, {1, 1}, &error));
         QVERIFY(store->unlink({1, 1}, &error));
-        QVERIFY(store->linkedTo({1, 1}).isEmpty());
-        QCOMPARE(store->linkedTo({2, 1}), QList<ClassRef>({{3, 1}}));
+        QVERIFY(linked({1, 1}).isEmpty());
+        QCOMPARE(linked({2, 1}), QList<ClassRef>({{3, 1}}));
         QCOMPARE(examples().size(), 2);
         const QList<ExampleMatch::NamedClass> known{named({1, 1}, "cup"), named({2, 1}, "fork")};
         QCOMPARE(offered(at(0), known), QStringList({"cup"}));
@@ -418,8 +442,9 @@ private slots:
         QVERIFY(store->unlink({1, 1}, &error)); // nothing to undo
         // The person can change their mind
         QVERIFY(store->link({1, 1}, {2, 1}, &error));
+        QCOMPARE(linked({1, 1}), QList<ClassRef>({{2, 1}, {3, 1}}));
         QVERIFY(!store->areDifferent({1, 1}, {2, 1}));
-        QVERIFY(store->areDifferent({1, 1}, {3, 1}));
+        QVERIFY(!store->areDifferent({1, 1}, {3, 1}));
     }
 
     void linksThatCouldNotBeUndoneAreRefused()
@@ -431,8 +456,8 @@ private slots:
         QVERIFY(store->link({3, 1}, {4, 1}, &error));
         QVERIFY(!store->link({1, 1}, {3, 1}, &error)); // both have links of their own
         QVERIFY(!store->setDifferent({1, 1}, {2, 1}, &error));
-        QCOMPARE(store->linkedTo({1, 1}), QList<ClassRef>({{2, 1}}));
-        QCOMPARE(store->linkedTo({3, 1}), QList<ClassRef>({{4, 1}}));
+        QCOMPARE(linked({1, 1}), QList<ClassRef>({{2, 1}}));
+        QCOMPARE(linked({3, 1}), QList<ClassRef>({{4, 1}}));
         QVERIFY(!store->objectOf({2, 2}));
     }
 
@@ -443,9 +468,9 @@ private slots:
         QVERIFY(store->link({1, 1}, {2, 1}, &error));
         QVERIFY(store->forgetClass({1, 1}, 5, &error));
         QCOMPARE(owners(), QList<ClassRef>({{1, 5}, {2, 1}}));
-        QVERIFY(store->linkedTo({2, 1}).isEmpty());
+        QVERIFY(linked({2, 1}).isEmpty());
         // The class its boxes went to is not linked: nobody said it is the same object
-        QVERIFY(store->linkedTo({1, 5}).isEmpty());
+        QVERIFY(linked({1, 5}).isEmpty());
     }
 
     void sameNameElsewhereIsAskedAboutOnce()
@@ -468,11 +493,11 @@ private slots:
         QVERIFY(asked({1, 1}, known).isEmpty());
 
         // Asking links nothing
-        QVERIFY(store->linkedTo({1, 2}).isEmpty());
+        QVERIFY(linked({1, 2}).isEmpty());
         // A renamed class is asked about under its new name, and its links stay
         known[5].name = QStringLiteral("cup");
         QVERIFY(asked({1, 2}, known).isEmpty());
-        QCOMPARE(store->linkedTo({3, 1}), QList<ClassRef>({{4, 1}}));
+        QCOMPARE(linked({3, 1}), QList<ClassRef>({{4, 1}}));
     }
 
     void takingASuggestionFromAnotherProjectLinksIt()
@@ -497,7 +522,7 @@ private slots:
             QVERIFY2(taken, qPrintable(error));
             const ClassRef cupOfB{*b, *taken};
             QCOMPARE(ProjectStore::classes(db, *b).size(), 2);
-            QCOMPARE(store->linkedTo(cupOfB), QList<ClassRef>({cupOfA}));
+            QCOMPARE(linked(cupOfB), QList<ClassRef>({cupOfA}));
 
             // From now on it is a class of the project, and taking it changes nothing
             found = suggest(at(0), ExampleMatch::namedClasses(db), *b);
@@ -514,12 +539,75 @@ private slots:
             QVERIFY(store->link(cupOfC, {99, 1}, &error));
             QCOMPARE(ObjectLinks::take(*store, db, *c, {cupOfB, QStringLiteral("cup"), QStringLiteral("B"), false}, &error),
                      std::optional<int>(0));
-            QCOMPARE(store->linkedTo(cupOfC), QList<ClassRef>({{99, 1}}));
+            QCOMPARE(linked(cupOfC), QList<ClassRef>({{99, 1}}));
         }
         QSqlDatabase::removeDatabase(connection);
     }
 
+    void aNoHoldsForTheWholeObject()
+    {
+        const QList<ExampleMatch::NamedClass> known{named({1, 1}, "cup"), named({2, 1}, "cup"), named({3, 1}, "cup")};
+        QVERIFY(store->setDifferent({1, 1}, {3, 1}, &error));
+        QVERIFY(store->link({1, 1}, {2, 1}, &error));
+        // 2 is one object with 1, which is not the object of 3
+        QVERIFY(asked({2, 1}, known).isEmpty());
+        QVERIFY(asked({3, 1}, known).isEmpty());
+        QVERIFY(!store->link({2, 1}, {3, 1}, &error));
+        QVERIFY(!store->link({3, 1}, {2, 1}, &error));
+        QVERIFY(linked({3, 1}).isEmpty());
+        // Once the link between 1 and 2 is undone, 2 is free
+        QVERIFY(store->unlink({2, 1}, &error));
+        QCOMPARE(asked({2, 1}, known), QList<ClassRef>({{3, 1}}));
+        QVERIFY(store->link({2, 1}, {3, 1}, &error));
+    }
+
+    void takingANameDoesNotOverruleANo()
+    {
+        const QString connection = QStringLiteral("annotations");
+        {
+            auto db = QSqlDatabase::addDatabase(QStringLiteral("QSQLITE"), connection);
+            db.setDatabaseName(dir->filePath(QStringLiteral("app.db")));
+            QVERIFY(db.open());
+            openAnnotations(db);
+            const auto a = ProjectStore::createProject(db, QStringLiteral("A"), {}, &error, {"cup"});
+            const auto b = ProjectStore::createProject(db, QStringLiteral("B"), {}, &error, {"cup"});
+            QVERIFY2(a && b, qPrintable(error));
+            QVERIFY(add({*a, 0}, 1, at(0)));
+            QVERIFY(add({*b, 0}, 2, at(90)));
+            QVERIFY(store->setDifferent({*a, 0}, {*b, 0}, &error));
+            const auto found = suggest(at(90), ExampleMatch::namedClasses(db), *a);
+            QCOMPARE(found.size(), 1);
+            QCOMPARE(found[0].named.ref, (ClassRef{*b, 0}));
+            QCOMPARE(ObjectLinks::take(*store, db, *a, found[0].named, &error), std::optional<int>(0));
+            QVERIFY(linked({*a, 0}).isEmpty());
+            QVERIFY(store->areDifferent({*a, 0}, {*b, 0}));
+        }
+        QSqlDatabase::removeDatabase(connection);
+    }
+
+    void aMemoryThatCannotBeReadLinksNothing()
+    {
+        ExampleStore closed;
+        QVERIFY(!closed.linkedTo({1, 1}, &error));
+        QVERIFY(!error.isEmpty());
+        error.clear();
+        QVERIFY(!closed.unlink({1, 1}, &error));
+        QVERIFY(!error.isEmpty());
+        error.clear();
+        QVERIFY(!closed.link({1, 1}, {2, 1}, &error));
+        QVERIFY(!error.isEmpty());
+        QVERIFY(!closed.canLink({1, 1}, {2, 1}));
+        QVERIFY(!closed.setDifferent({1, 1}, {2, 1}, &error));
+        QVERIFY(!closed.add({1, 1}, photo(1), box, model, at(0), &error));
+    }
+
 private:
+    QList<ClassRef> linked(const ClassRef &ref)
+    {
+        const auto others = store->linkedTo(ref, &error);
+        return others ? *others : QList<ClassRef>({{-1, -1}});
+    }
+
     QList<ClassRef> asked(const ClassRef &ref, const QList<ExampleMatch::NamedClass> &known)
     {
         QList<ClassRef> refs;

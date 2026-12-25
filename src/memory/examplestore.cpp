@@ -181,6 +181,17 @@ bool ExampleStore::openFile(const QString &path, bool *damaged, QString *error)
     int version = 0;
     {
         QSqlQuery query(m_db);
+        // Before anything else: this app cannot judge whether a newer file is in order
+        if (!run(query, QStringLiteral("PRAGMA user_version"), {}, error) || !query.next()) {
+            *damaged = isDamage(query.lastError());
+            return false;
+        }
+        version = query.value(0).toInt();
+        if (version > schemaVersion) {
+            *error = QStringLiteral("the memory of examples has version %1, this app knows %2")
+                         .arg(version).arg(schemaVersion);
+            return false;
+        }
         if (!run(query, QStringLiteral("PRAGMA quick_check(1)"), {}, error)) {
             *damaged = isDamage(query.lastError());
             return false;
@@ -191,14 +202,6 @@ bool ExampleStore::openFile(const QString &path, bool *damaged, QString *error)
             *error = QStringLiteral("the memory of examples is damaged: %1").arg(verdict);
             return false;
         }
-        if (!run(query, QStringLiteral("PRAGMA user_version"), {}, error) || !query.next())
-            return false;
-        version = query.value(0).toInt();
-    }
-    if (version > schemaVersion) {
-        *error = QStringLiteral("the memory of examples has version %1, this app knows %2")
-                     .arg(version).arg(schemaVersion);
-        return false;
     }
     if (version == schemaVersion)
         return true;
@@ -436,74 +439,86 @@ bool ExampleStore::dropUnusedObjects(QString *error)
                {}, error);
 }
 
-QList<ClassRef> ExampleStore::linkedTo(const ClassRef &ref) const
+std::optional<QList<ClassRef>> ExampleStore::linkedTo(const ClassRef &ref, QString *error) const
 {
-    QString error;
-    QList<ClassRef> others;
     QSqlQuery query(m_db);
     if (!run(query, QStringLiteral("SELECT o.ProjectID, o.ClassID FROM ClassObjects c "
                                    "JOIN ClassObjects o ON o.ObjectID = c.ObjectID "
                                    "WHERE c.ProjectID = ? AND c.ClassID = ? AND o.ProjectID <> c.ProjectID "
                                    "ORDER BY o.ProjectID"),
-             {ref.projectId, ref.classId}, &error))
-        return others;
+             {ref.projectId, ref.classId}, error))
+        return std::nullopt;
+    QList<ClassRef> others;
     while (query.next())
         others.append({query.value(0).toInt(), query.value(1).toInt()});
+    if (query.lastError().isValid()) {
+        *error = query.lastError().text();
+        return std::nullopt;
+    }
     return others;
 }
 
 bool ExampleStore::canLink(const ClassRef &first, const ClassRef &second) const
 {
-    if (first.projectId == second.projectId)
+    QString error;
+    const auto ofFirst = linkedTo(first, &error);
+    const auto ofSecond = linkedTo(second, &error);
+    if (!ofFirst || !ofSecond || first.projectId == second.projectId)
         return false;
-    const QList<ClassRef> ofFirst = linkedTo(first);
-    const QList<ClassRef> ofSecond = linkedTo(second);
-    if (!ofFirst.isEmpty() && !ofSecond.isEmpty())
+    if (!ofFirst->isEmpty() && !ofSecond->isEmpty())
         return false;
-    const auto hasProject = [](const QList<ClassRef> &classes, int projectId) {
-        return std::any_of(classes.cbegin(), classes.cend(),
-                           [&](const ClassRef &ref) { return ref.projectId == projectId; });
+    const bool changedMind = areDifferent(first, second);
+    const auto rulesOut = [&](const QList<ClassRef> &group, const ClassRef &joining) {
+        return std::any_of(group.cbegin(), group.cend(), [&](const ClassRef &member) {
+            return member.projectId == joining.projectId || (!changedMind && areDifferent(member, joining));
+        });
     };
-    // Also true when they are linked to each other
-    return !hasProject(ofFirst, second.projectId) && !hasProject(ofSecond, first.projectId);
+    // Also false when they are linked to each other
+    return !rulesOut(*ofFirst, second) && !rulesOut(*ofSecond, first);
 }
 
 bool ExampleStore::link(const ClassRef &first, const ClassRef &second, QString *error)
 {
-    if (linkedTo(first).contains(second))
+    const auto ofFirst = linkedTo(first, error);
+    if (!ofFirst)
+        return false;
+    if (ofFirst->contains(second))
         return true;
     if (!canLink(first, second)) {
-        *error = QStringLiteral("these classes cannot be one object: undo their other links first");
+        *error = QStringLiteral("these classes cannot be one object with the classes they are linked to");
         return false;
     }
-    const bool firstJoins = linkedTo(first).isEmpty();
+    const bool firstJoins = ofFirst->isEmpty();
     const ClassRef &joining = firstJoins ? first : second;
     const ClassRef &staying = firstJoins ? second : first;
+    const auto others = linkedTo(staying, error);
+    if (!others)
+        return false;
+    const QList<ClassRef> group = *others + QList<ClassRef>{staying};
     return change([&] {
         const std::optional<int> objectId = ensureObject(staying, error);
         return objectId
                && run(m_db, QStringLiteral("INSERT OR REPLACE INTO ClassObjects (ProjectID, ClassID, ObjectID) "
                                            "VALUES (?, ?, ?)"),
                       {joining.projectId, joining.classId, *objectId}, error)
-               && run(m_db, QStringLiteral("DELETE FROM DifferentClasses WHERE "
-                                           "(ProjectID = ? AND ClassID = ? AND OtherProjectID = ? AND OtherClassID = ?) OR "
-                                           "(OtherProjectID = ? AND OtherClassID = ? AND ProjectID = ? AND ClassID = ?)"),
-                      {first.projectId, first.classId, second.projectId, second.classId,
-                       first.projectId, first.classId, second.projectId, second.classId}, error)
+               && std::all_of(group.cbegin(), group.cend(),
+                              [&](const ClassRef &member) { return unmarkDifferent(joining, member, error); })
                && dropUnusedObjects(error);
     }, error);
 }
 
 bool ExampleStore::unlink(const ClassRef &ref, QString *error)
 {
-    const QList<ClassRef> others = linkedTo(ref);
-    if (others.isEmpty())
+    const auto others = linkedTo(ref, error);
+    if (!others)
+        return false;
+    if (others->isEmpty())
         return true;
     return change([&] {
         return run(m_db, QStringLiteral("DELETE FROM ClassObjects WHERE ProjectID = ? AND ClassID = ?"),
                    {ref.projectId, ref.classId}, error)
                && ensureObject(ref, error)
-               && std::all_of(others.cbegin(), others.cend(),
+               && std::all_of(others->cbegin(), others->cend(),
                               [&](const ClassRef &other) { return markDifferent(ref, other, error); });
     }, error);
 }
@@ -516,9 +531,20 @@ bool ExampleStore::markDifferent(const ClassRef &first, const ClassRef &second, 
            && run(m_db, sql, {second.projectId, second.classId, first.projectId, first.classId}, error);
 }
 
+bool ExampleStore::unmarkDifferent(const ClassRef &first, const ClassRef &second, QString *error)
+{
+    const QString sql = QStringLiteral("DELETE FROM DifferentClasses WHERE ProjectID = ? AND ClassID = ? "
+                                       "AND OtherProjectID = ? AND OtherClassID = ?");
+    return run(m_db, sql, {first.projectId, first.classId, second.projectId, second.classId}, error)
+           && run(m_db, sql, {second.projectId, second.classId, first.projectId, first.classId}, error);
+}
+
 bool ExampleStore::setDifferent(const ClassRef &first, const ClassRef &second, QString *error)
 {
-    if (first == second || linkedTo(first).contains(second)) {
+    const auto ofFirst = linkedTo(first, error);
+    if (!ofFirst)
+        return false;
+    if (first == second || ofFirst->contains(second)) {
         *error = QStringLiteral("these classes are one object: undo the link first");
         return false;
     }
@@ -529,8 +555,8 @@ bool ExampleStore::areDifferent(const ClassRef &first, const ClassRef &second) c
 {
     QString error;
     QSqlQuery query(m_db);
-    return run(query, QStringLiteral("SELECT 1 FROM DifferentClasses WHERE ProjectID = ? AND ClassID = ? "
+    return !run(query, QStringLiteral("SELECT 1 FROM DifferentClasses WHERE ProjectID = ? AND ClassID = ? "
                                      "AND OtherProjectID = ? AND OtherClassID = ?"),
                {first.projectId, first.classId, second.projectId, second.classId}, &error)
-           && query.next();
+           || query.next();
 }

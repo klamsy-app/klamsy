@@ -99,7 +99,10 @@ public:
 
     // Whether link() would make two classes one object: they are of different projects, are not
     // one already, at least one of them has no links yet, so that undoing one never touches
-    // another, and the project of the one that joins has no class there.
+    // another, and the project of the one that joins has no class there. A person who said "these
+    // are different" about these two may change their mind; a class that differs only from another
+    // class of the group cannot join it, since that is not what is being answered. False too when
+    // the memory cannot be read.
     bool canLink(const ClassRef &first, const ClassRef &second) const;
 
     // A person said that two classes of different projects are the same object: they point to
@@ -111,18 +114,20 @@ public:
     bool unlink(const ClassRef &ref, QString *error);
 
     // A person said that two classes are different objects, and is not asked again. A later
-    // link() overrules it.
+    // link() of the two overrules it, for all classes linked to them.
     bool setDifferent(const ClassRef &first, const ClassRef &second, QString *error);
+    // True too when the memory cannot be read, so that nothing is linked then
     bool areDifferent(const ClassRef &first, const ClassRef &second) const;
 
-    // The other classes that point to the entry of a class
-    QList<ClassRef> linkedTo(const ClassRef &ref) const;
+    // The other classes that point to the entry of a class; none when the memory cannot be read
+    std::optional<QList<ClassRef>> linkedTo(const ClassRef &ref, QString *error) const;
 
 private:
     bool change(const std::function<bool()> &steps, QString *error);
     std::optional<int> ensureObject(const ClassRef &ref, QString *error);
     bool dropUnusedObjects(QString *error);
     bool markDifferent(const ClassRef &first, const ClassRef &second, QString *error);
+    bool unmarkDifferent(const ClassRef &first, const ClassRef &second, QString *error);
     bool trim(const ClassRef &owner, const QString &modelId, QString *error);
     bool openFile(const QString &path, bool *damaged, QString *error);
     void close();
