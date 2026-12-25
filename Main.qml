@@ -4699,7 +4699,10 @@ ApplicationWindow {
         id: packPicker
         parent: Overlay.overlay
         // A box left in edit mode is saved into the project it was drawn in
-        onAboutToShow: mainWindow.endSelectionEdit()
+        onOpenedChanged: {
+            if (opened)
+                mainWindow.endSelectionEdit()
+        }
         onProjectsRequested: mainWindow.showProjects()
         onEditClassesRequested: {
             if (packManager.activeId)
