@@ -162,6 +162,8 @@ void aProjectWithoutAModel(QObject *window, const QString &url)
     check(!inWindow(window, QStringLiteral("dataController.projectHasModel")).toBool()
           && inWindow(window, QStringLiteral("workTitle !== \"bare\" && workTitle.indexOf(\"bare\") === 0")).toBool(),
           "a project without a model says so in the header");
+    check(inWindow(window, QStringLiteral("imageListView.model.count === 0")).toBool(),
+          "a new project shows no photos of another");
     inWindow(window, QStringLiteral("beginCaptureTimeline()"));
     check(inWindow(window, QStringLiteral("!processing && !captureDetectPending")).toBool(),
           "nothing is searched for after a shot without a model");
@@ -194,6 +196,10 @@ void editingAPhoto(QObject *window)
     editedBoxIsSaved(window);
     undoIsDroppedWithTheClasses(window);
     aProjectWithoutAModel(window, url);
+    inWindow(window, QStringLiteral(
+        "dataController.openProject(dataController.ownProjects().find(p => p.name === \"check\").projectId)"));
+    check(waitFor(window, QStringLiteral("imageListView.model.count === 1")),
+          "a project opened again shows its photos");
 }
 
 } // namespace

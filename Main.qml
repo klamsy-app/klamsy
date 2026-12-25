@@ -610,13 +610,36 @@ ApplicationWindow {
     // Chronological paths for a session restore; processing may show the newest first.
     property var restoreOrder: []
 
+    // The project whose photos the strip holds; every project has a strip of its own
+    property int stripProject: 0
+
+    function stripKey(projectId) {
+        return "openedImages_" + projectId
+    }
+
+    // Puts away the strip of the project left and brings back the one of the project opened
+    function showPhotosOfOpenProject() {
+        if (dataController.currentProject === stripProject)
+            return
+        saveSession()
+        stripProject = dataController.currentProject
+        pendingRestoreIndex = -1
+        restoreOrder = []
+        restoreSkipDetect = false
+        clearCurrentOpenedImages()
+        if (String(sessionSettings.value(stripKey(stripProject), "[]")) !== "[]")
+            restoreSession()
+        else if (cameraScreen.state === "PhotoAnnotate")
+            cameraScreen.state = "PhotoCapture"
+    }
+
     function saveSession() {
         var list = [];
         for (var i = 0; i < imageListView.model.count; i++) {
             list.push(imageListView.model.get(i).originalImage);
         }
         var active = Math.max(0, imageListView.currentIndex);
-        sessionSettings.setValue("openedImages", JSON.stringify(list));
+        sessionSettings.setValue(stripKey(stripProject), JSON.stringify(list));
         sessionSettings.setValue("activeIndex", active);
         sessionSettings.sync();
         console.log("Session saved:", list.length, "images, active", active);
@@ -625,7 +648,10 @@ ApplicationWindow {
     function restoreSession() {
         var list = [];
         try {
-            list = JSON.parse(sessionSettings.value("openedImages", "[]"));
+            // The strip saved before each project had its own goes to the project open first
+            const saved = sessionSettings.value(stripKey(stripProject), "")
+            list = JSON.parse(saved || sessionSettings.value("openedImages", "[]"))
+            sessionSettings.setValue("openedImages", "[]")
         } catch (e) {
             console.log("Session: cannot read the saved list", e);
             return;
@@ -1578,6 +1604,7 @@ ApplicationWindow {
             logStartup("QML loaded")
         }
         console.log("App Windows onCompleted getting objects");
+        stripProject = dataController.currentProject
         dataController.getObjectsMap();
         dataController.objectsSyncedSuccessfully.connect(updateNamesMap)
         dataController.fetchObjectsFinished.connect(onFetchObjectsFinished)
@@ -2053,6 +2080,7 @@ ApplicationWindow {
 
         // Another project has its own boxes: nothing that was to be undone or edited is left
         function onCurrentProjectChanged() {
+            showPhotosOfOpenProject()
             removedBox = null
             refreshPhotoPack()
             refreshClasses()
