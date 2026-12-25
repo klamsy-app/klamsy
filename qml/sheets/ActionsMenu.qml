@@ -556,8 +556,10 @@ Controls.Menu {
         const window = (typeof mainWindow !== "undefined") ? mainWindow : null
         const edits = window ? window.classesEdits : 0 // asked again after classes are edited
         const packId = (window && window.photoPackId) || (pm && pm.activeId) || ""
+        // A project of one's own has classes with or without a pack
+        const inProject = !!dc && dc.currentProject > 0
         let n = 0
-        if (packId && dc && typeof dc.classNamesOfPack === "function")
+        if ((packId || inProject) && dc && typeof dc.classNamesOfPack === "function")
             n = Object.keys(dc.classNamesOfPack(packId)).length
         else if (packId && pm)
             n = pm.classList(packId).length
