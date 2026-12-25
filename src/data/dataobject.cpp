@@ -2118,7 +2118,19 @@ QString DataController::copyPhotoToProject(const QString &imagePath, int project
 
 QStringList DataController::otherProjectsUsing(const QString &imagePath)
 {
-    const auto [exists, fileId] = sqlManager->isFilesContainsFile(getImageHashByPath(imagePath));
+    QString hash = getImageHashByPath(imagePath);
+    if (hash.isEmpty()) {
+        // Not opened since the app started: by what was remembered of the file, or else by its content
+        const QString localPath = QQmlFile::urlToLocalFileOrQrc(imagePath);
+        const QString path = localPath.isEmpty() ? imagePath : localPath;
+        hash = cachedHashForLocalPath(path);
+        if (hash.isEmpty()) {
+            hash = hashOfLocalFile(path);
+            rememberHashForLocalPath(path, hash);
+        }
+        rememberPathHash(imagePath, hash);
+    }
+    const auto [exists, fileId] = sqlManager->isFilesContainsFile(hash);
     return exists ? ProjectStore::otherProjectsOfPhoto(sqlManager->database(), fileId, currentProject())
                   : QStringList();
 }

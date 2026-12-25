@@ -3,6 +3,8 @@
 #include "projectstore.h"
 #include "sqldatamanager.h"
 
+#include <QCryptographicHash>
+#include <QBuffer>
 #include <QDir>
 #include <QSettings>
 #include <QSignalSpy>
@@ -376,6 +378,36 @@ private slots:
         QVERIFY(query.exec(QStringLiteral("SELECT COUNT(*) FROM Annotations WHERE ProjectID = %1").arg(own)));
         QVERIFY(query.next());
         QCOMPARE(query.value(0).toInt(), 1);
+    }
+
+    // A photo not opened since the app started is known to the database all the same
+    void anotherProjectIsNamedForAPhotoNotYetOpened()
+    {
+        QSettings().clear();
+        m_app = std::make_unique<App>(m_dir.filePath(QStringLiteral("unopened.db")));
+        QVERIFY(m_app->packs.activate(m_firstPack));
+        QVERIFY(m_app->start(m_dir.path(), m_photo));
+        edit(10);
+        const int own = m_app->data.createProject(QStringLiteral("own"), QStringLiteral("bolt"), {});
+        QVERIFY(own > 0);
+        // The stored hash is the one of the file's content, as the app makes it
+        QByteArray jpeg;
+        QBuffer buffer(&jpeg);
+        QVERIFY(buffer.open(QIODevice::WriteOnly) && QImage(m_photo).save(&buffer, "JPG"));
+        const QString hash = QString::fromLatin1(QCryptographicHash::hash(jpeg, QCryptographicHash::Md5).toHex());
+        QSqlQuery query(m_app->sql.database());
+        QVERIFY(query.exec(QStringLiteral("UPDATE Files SET FileHash = '%1'").arg(hash)));
+        QVERIFY(query.exec(QStringLiteral("INSERT INTO ProjectPhotos (ProjectID, FileID) VALUES (%1, 1)").arg(own)));
+        const int shownProject = m_app->data.currentProject();
+        query.finish();
+
+        m_app.reset();
+        m_app = std::make_unique<App>(m_dir.filePath(QStringLiteral("unopened.db")));
+        QVERIFY(m_app->sql.initialize());
+        m_app->data.restoreProject();
+        const QStringList others = m_app->data.otherProjectsUsing(m_photo);
+        QVERIFY(shownProject > 0);
+        QCOMPARE(others.size(), 1);
     }
 
     void boxesAnOlderAppReplacesCanBeRecovered()
