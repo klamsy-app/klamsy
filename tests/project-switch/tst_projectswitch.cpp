@@ -454,6 +454,27 @@ private slots:
         QCOMPARE(stored(), before);
     }
 
+    void anExportKeepsTheNameOfEveryNumberItEverGave()
+    {
+        QSettings().clear();
+        m_app = std::make_unique<App>(m_dir.filePath(QStringLiteral("names.db")));
+        QVERIFY(m_app->packs.activate(m_firstPack));
+        QVERIFY(m_app->start(m_dir.path(), m_photo));
+        DataController &d = m_app->data;
+        const int project = d.createProject(QStringLiteral("own"), QStringLiteral("cat\ndog"), {});
+        QVERIFY(d.openProject(project));
+        const QMap<int, QString> before = d.exportNames(m_firstPack);
+        QCOMPARE(before, (QMap<int, QString>{{0, QStringLiteral("cat")}, {1, QStringLiteral("dog")}}));
+
+        QString error;
+        const auto db = m_app->sql.database();
+        QVERIFY2(ProjectStore::deleteClass(db, project, 0, std::nullopt, &error), qPrintable(error));
+        QVERIFY(ProjectStore::classNamed(db, project, QStringLiteral("fox"), &error));
+        QMap<int, QString> expected = before;
+        expected.insert(2, QStringLiteral("fox"));
+        QCOMPARE(d.exportNames(m_firstPack), expected);
+    }
+
     void boxesAnOlderAppReplacesCanBeRecovered()
     {
         QSettings().clear();

@@ -517,7 +517,7 @@ std::optional<QByteArray> roboflowAnnotationBodyFromVoc(const QByteArray &vocXml
         if (labelmap.contains(classId))
             used.insert(classId, labelmap.value(classId));
         else
-            used.insert(classId, QString::number(classId));
+            used.insert(classId, unnamedClass(classId));
     }
     if (yolo.isEmpty()) {
         *error = QStringLiteral("annotation has no boxes with a class id");
@@ -529,6 +529,11 @@ std::optional<QByteArray> roboflowAnnotationBodyFromVoc(const QByteArray &vocXml
         map.insert(QString::number(it.key()), it.value());
     const QJsonObject body{{QStringLiteral("annotationFile"), yolo}, {QStringLiteral("labelmap"), map}};
     return QJsonDocument(body).toJson(QJsonDocument::Compact);
+}
+
+QString unnamedClass(int classId)
+{
+    return QStringLiteral("class_%1").arg(classId);
 }
 
 QByteArray withServerClassNumbers(const QByteArray &vocXml, const QHash<int, int> &numbers)
@@ -602,9 +607,9 @@ std::optional<QByteArray> httpAnnotationBodyFromVoc(const QByteArray &vocXml,
             continue;
         bool ok = false;
         const int classId = name.text().trimmed().toInt(&ok);
-        if (!ok || !labelmap.contains(classId))
+        if (!ok)
             continue;
-        const QString label = labelmap.value(classId);
+        const QString label = labelmap.contains(classId) ? labelmap.value(classId) : unnamedClass(classId);
         while (!name.firstChild().isNull())
             name.removeChild(name.firstChild());
         name.appendChild(doc.createTextNode(label));

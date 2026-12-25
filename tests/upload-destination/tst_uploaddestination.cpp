@@ -131,6 +131,15 @@ private:
     static QTemporaryDir m_settingsIsolationDir;
 
 private slots:
+    void aClassWithoutANameIsNotSentAsABareNumber()
+    {
+        const QByteArray voc = "<annotation><object><name>5</name></object></annotation>";
+        QString error;
+        const auto body = UploadDestination::httpAnnotationBodyFromVoc(voc, {}, QStringLiteral("coco"), &error);
+        QVERIFY2(body, qPrintable(error));
+        QVERIFY(body->contains("<name>class_5</name>"));
+    }
+
     void theCloudGetsItsOwnClassNumbersAndNoUnknownBox()
     {
         const QByteArray voc = "<annotation><object><name>0</name></object><object><name>3</name></object>"

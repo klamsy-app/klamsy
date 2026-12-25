@@ -2498,6 +2498,21 @@ QVariantMap DataController::classNamesForPhoto(const QString &imagePath, const Q
     return names;
 }
 
+QMap<int, QString> DataController::exportNames(const QString &packId) const
+{
+    QMap<int, QString> names;
+    const QVariantMap shown = classNamesOfPack(packId);
+    for (auto it = shown.cbegin(); it != shown.cend(); ++it)
+        names.insert(it.key().toInt(), it.value().toString());
+    const QList<ProjectStore::Class> known =
+        ProjectStore::classesOfPack(sqlManager->database(), packId, sqlManager->project());
+    for (const ProjectStore::Class &projectClass : known) {
+        if (projectClass.deleted && !ProjectStore::isNumberOnly(projectClass))
+            names.insert(projectClass.id, projectClass.name);
+    }
+    return names;
+}
+
 void DataController::exportAnnotations(const QString &destinationUrl)
 {
     // The database is read here, on its own thread; the photos are read and zipped on a worker.
@@ -2505,10 +2520,7 @@ void DataController::exportAnnotations(const QString &destinationUrl)
     const QString packId = activePackId();
     int otherPacks = 0;
     const QList<QByteArray> annotations = sqlManager->fetchAnnotationXmlOfPack(packId, bundledPackId(), &otherPacks);
-    const QVariantMap objectsMap = classNamesOfPack(packId);
-    QMap<int, QString> classNames;
-    for (auto it = objectsMap.cbegin(); it != objectsMap.cend(); ++it)
-        classNames.insert(it.key().toInt(), it.value().toString());
+    const QMap<int, QString> classNames = exportNames(packId);
 
     const QUrl url(destinationUrl);
     const QString destination = url.isLocalFile() ? url.toLocalFile() : destinationUrl;

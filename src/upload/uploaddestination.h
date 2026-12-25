@@ -181,6 +181,9 @@ std::optional<OutgoingRequest> roboflowAnnotationRequest(const RoboflowSettings 
 // VOC XML (the app's current annotation) → Roboflow JSON body with YOLO lines + labelmap.
 std::optional<QByteArray> roboflowAnnotationBodyFromVoc(const QByteArray &vocXml,
                                                         const QMap<int, QString> &labelmap, QString *error);
+// The name of a class nothing has named, as the export writes it: a bare number would read as
+// another server's class number
+QString unnamedClass(int classId);
 // GCP body: the class number in <name> as the server has it. A box of a class with no entry is
 // left out.
 QByteArray withServerClassNumbers(const QByteArray &vocXml, const QHash<int, int> &numbers);

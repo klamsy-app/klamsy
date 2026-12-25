@@ -121,6 +121,7 @@ QStringList DataController::classesCloudLeavesOut() { return {}; }
 int DataController::boxesInProject(const QStringList &) { return 0; }
 bool DataController::removeFromProject(const QStringList &, const QStringList &) { return true; }
 bool DataController::undoRemoveFromProject() { return false; }
+QMap<int, QString> DataController::exportNames(const QString &) const { return {}; }
 void DataController::ensureProjectOfPack(const QString &packId)
 {
     ProjectStore::Packs packs;

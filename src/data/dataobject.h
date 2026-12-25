@@ -878,6 +878,9 @@ public:
     // {"<class id>": name} of a pack: its labels, and for the bundled pack the synced Objects
     // table's names over them
     Q_INVOKABLE QVariantMap classNamesOfPack(const QString &packId) const;
+    // The names an export of the pack's photos writes: deleted classes keep theirs, so that a
+    // number never changes its name from one export to the next
+    QMap<int, QString> exportNames(const QString &packId) const;
     // The names the pack itself brings, without what a person added, renamed or deleted
     QVariantMap packClassNames(const QString &packId) const;
     ProjectStore::Packs projectPacks() const;

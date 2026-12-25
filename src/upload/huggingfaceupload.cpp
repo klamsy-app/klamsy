@@ -143,7 +143,7 @@ std::optional<QByteArray> metadataLineFromVoc(const QByteArray &vocXml,
             edges.append(QByteArray::number(value, 'f', coordinateDecimals));
         boxes.append('[' + edges.join(',') + ']');
         categories.append(classId);
-        names.append(labelmap.value(classId, QString::number(classId)));
+        names.append(labelmap.value(classId, UploadDestination::unnamedClass(classId)));
     }
 
     const auto array = [](const QJsonArray &values) {
