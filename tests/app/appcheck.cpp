@@ -109,6 +109,20 @@ double storedX(QObject *window)
 }
 
 // Puts one box on the open photo, takes it into edit mode and moves it
+// Settings saves on the way out: a name it cannot save keeps the page open once
+void aNameThatIsTakenIsNotDroppedSilently(QObject *window)
+{
+    inWindow(window, QStringLiteral("actionsMenu.openSettings(\"project\", dataController.currentProject)"));
+    check(waitFor(window, QStringLiteral("actionsMenu.settingsPage.opened && actionsMenu.settingsPage.projectEditor.nameText !== \"\"")),
+          "the page of the project is open");
+    inWindow(window, QStringLiteral("actionsMenu.settingsPage.projectEditor.nameText = \"check\"; actionsMenu.settingsPage.goUp()"));
+    check(inWindow(window, QStringLiteral("actionsMenu.settingsPage.opened && actionsMenu.settingsPage.projectEditor.message !== \"\""))
+              .toBool(),
+          "a name that is taken is said and the page stays");
+    inWindow(window, QStringLiteral("actionsMenu.settingsPage.goUp()"));
+    check(waitFor(window, QStringLiteral("!actionsMenu.settingsPage.visible")), "a second Back leaves without the change");
+}
+
 bool moveABoxInEditMode(QObject *window)
 {
     inWindow(window, QStringLiteral(
@@ -213,6 +227,8 @@ void editingAPhoto(QObject *window)
     check(waitFor(window, QStringLiteral("removePhotoSheet.opened && removePhotoSheet.others === \"check\"")),
           "removing a photo names the other projects that use it");
     inWindow(window, QStringLiteral("removePhotoSheet.close()"));
+    check(waitFor(window, QStringLiteral("!removePhotoSheet.visible")), "the removal sheet is put away");
+    aNameThatIsTakenIsNotDroppedSilently(window);
 }
 
 } // namespace

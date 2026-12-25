@@ -84,6 +84,8 @@ Dialog {
     }
 
     // One step back: from a setting to the page of its model or project, and from there on
+    property alias projectEditor: projectPage
+
     function goUp() {
         const owner = projectId > 0 ? "project" : modelId ? "model" : "list"
         if (currentSection === "send" || currentSection === "photos")
@@ -93,7 +95,10 @@ Dialog {
         else if (currentSection === "model") {
             modelId = ""
             currentSection = "models"
-        } else if (currentSection === "project" || currentSection === "list")
+        } else if (currentSection === "project") {
+            if (projectPage.leave())
+                close()
+        } else if (currentSection === "list")
             close()
         else
             currentSection = "list"

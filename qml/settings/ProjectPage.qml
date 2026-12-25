@@ -15,6 +15,9 @@ ColumnLayout {
     property var others: [] // the projects that can take the boxes when this one goes
     property string message: ""
     property bool only: false // the last project cannot be deleted
+    property alias nameText: nameField.text
+    // The person was told that the change is not saved, and may leave without it
+    property bool warned: false
 
     signal sectionRequested(string section)
     signal classesRequested()
@@ -40,6 +43,15 @@ ColumnLayout {
             refresh()
     }
 
+    // Whether the page may be left: what cannot be saved is said once, and kept on screen
+    function leave() {
+        save()
+        if (message === "" || warned)
+            return true
+        warned = true
+        return false
+    }
+
     function askDelete() {
         others = dataController.projectsToKeepBoxes(projectId)
         keepBoxes.checked = others.length > 0
@@ -49,7 +61,12 @@ ColumnLayout {
     }
 
     spacing: Theme.space2
-    onProjectIdChanged: refresh()
+    onProjectIdChanged: {
+        message = ""
+        warned = false
+        refresh()
+    }
+    onNameTextChanged: warned = false
     Component.onCompleted: refresh()
 
     Label {

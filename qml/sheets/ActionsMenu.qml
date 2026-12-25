@@ -912,6 +912,8 @@ Controls.Menu {
         }
     }
 
+    property var settingsPage: null // the one opened last
+
     function openSettings(section, projectId) {
         settingsOpenCount += 1
         if (!openSettingsUi)
@@ -923,6 +925,7 @@ Controls.Menu {
                 aboutTitle: entryTitle("about"),
                 projectId: projectId || 0
             })
+            settingsPage = page
             // Settings closes first: what an action says or asks appears over the photo.
             // Closing saves what was changed there
             page.actionRequested.connect(kind => {

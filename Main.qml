@@ -5102,6 +5102,13 @@ ApplicationWindow {
             projectsSheet.goBack()
             return
         }
+        for (const sheet of [copyPhotoSheet, projectModelSheet, clearCacheSheet, sendAnnotationAgainDialog]) {
+            if (sheet.opened) {
+                close.accepted = false
+                sheet.close()
+                return
+            }
+        }
         if (projectClassesSheet.opened) {
             close.accepted = false
             projectClassesSheet.close()
