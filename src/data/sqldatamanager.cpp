@@ -503,6 +503,67 @@ QString SqlDataManager::projectCondition() const
                      : outsidePersonsProjects(QStringLiteral("ProjectID"));
 }
 
+std::optional<RemovedPhoto> SqlDataManager::takePhotoFromProject(int fileId)
+{
+    RemovedPhoto removed;
+    removed.annotationsTable = QStringLiteral("Annotations");
+    if (!db.transaction())
+        return std::nullopt;
+    const auto take = [this, fileId](const QString &table, const QString &condition, QList<QSqlRecord> *rows) {
+        QSqlQuery query(db);
+        query.prepare(QStringLiteral("SELECT * FROM %1 WHERE FileID = ?%2").arg(table, condition));
+        query.addBindValue(fileId);
+        if (!query.exec())
+            return false;
+        while (query.next())
+            rows->append(query.record());
+        query.prepare(QStringLiteral("DELETE FROM %1 WHERE FileID = ?%2").arg(table, condition));
+        query.addBindValue(fileId);
+        return query.exec();
+    };
+    bool done = take(removed.annotationsTable, projectCondition(), &removed.annotations);
+    // A database from before projects has neither of these
+    if (sendHistoryHasProjects()) {
+        removed.sendTable = sendTable();
+        done = done && take(QStringLiteral("ProjectPhotos"), projectCondition(), &removed.memberships)
+               && take(removed.sendTable, projectCondition(), &removed.sends);
+    }
+    if (done && db.commit())
+        return removed;
+    db.rollback();
+    return std::nullopt;
+}
+
+bool SqlDataManager::putPhotoBack(const RemovedPhoto &removed)
+{
+    if (!db.transaction())
+        return false;
+    bool done = true;
+    const auto put = [this, &done](const QString &table, const QList<QSqlRecord> &rows) {
+        for (const QSqlRecord &row : rows) {
+            QStringList columns;
+            QStringList marks;
+            for (int i = 0; i < row.count(); ++i) {
+                columns.append(row.fieldName(i));
+                marks.append(QStringLiteral("?"));
+            }
+            QSqlQuery query(db);
+            query.prepare(QStringLiteral("INSERT OR REPLACE INTO %1 (%2) VALUES (%3)")
+                              .arg(table, columns.join(QStringLiteral(", ")), marks.join(QStringLiteral(", "))));
+            for (int i = 0; i < row.count(); ++i)
+                query.addBindValue(row.value(i));
+            done = done && query.exec();
+        }
+    };
+    put(removed.annotationsTable, removed.annotations);
+    put(QStringLiteral("ProjectPhotos"), removed.memberships);
+    put(removed.sendTable, removed.sends);
+    if (done && db.commit())
+        return true;
+    db.rollback();
+    return false;
+}
+
 QString SqlDataManager::outsidePersonsProjects(const QString &column) const
 {
     // Before the database has projects there is nothing to leave out

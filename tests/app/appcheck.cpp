@@ -228,6 +228,19 @@ void editingAPhoto(QObject *window)
           "removing a photo names the other projects that use it");
     inWindow(window, QStringLiteral("removePhotoSheet.close()"));
     check(waitFor(window, QStringLiteral("!removePhotoSheet.visible")), "the removal sheet is put away");
+    check(inWindow(window, QStringLiteral("removePhotoSheet.boxes === 1")).toBool(),
+          "removing a photo says how many boxes go with it");
+    inWindow(window, QStringLiteral("removeCurrentPhoto(false)"));
+    check(waitFor(window, QStringLiteral(
+              "imageListView.model.count === 0 && removedPhotos !== null"
+              " && dataController.boxesInProject(removedPhotos.paths) === 0")),
+          "a removed photo leaves the project with its boxes");
+    inWindow(window, QStringLiteral("undoRemovePhotos()"));
+    check(waitFor(window, QStringLiteral("imageListView.model.count === 1"
+                                         " && dataController.getImagesPredictionsByFileName("
+                                         "imageListView.model.get(0).originalImage).length > 0")),
+          "Undo brings the photo back with its boxes");
+    wait(thumbnailMs);
     aNameThatIsTakenIsNotDroppedSilently(window);
 }
 

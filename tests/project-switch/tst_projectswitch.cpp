@@ -423,6 +423,37 @@ private slots:
         QCOMPARE(m_app->data.classesCloudLeavesOut(), QStringList{QStringLiteral("diduh")});
     }
 
+    void aPhotoRemovedFromAProjectTakesItsBoxesThereOnly()
+    {
+        QSettings().clear();
+        m_app = std::make_unique<App>(m_dir.filePath(QStringLiteral("removed.db")));
+        QVERIFY(m_app->packs.activate(m_firstPack));
+        QVERIFY(m_app->start(m_dir.path(), m_photo));
+        DataController &d = m_app->data;
+        const int first = d.createProject(QStringLiteral("first"), QStringLiteral("diduh"), {});
+        const int second = d.createProject(QStringLiteral("second"), QStringLiteral("diduh"), {});
+        QVERIFY(d.openProject(first));
+        edit(100);
+        QVERIFY(d.openProject(second));
+        edit(300);
+        QCOMPARE(d.boxesInProject({m_photo}), 1);
+        const QMap<int, QString> before = stored();
+
+        QVERIFY(d.removeFromProject({m_photo}));
+        QCOMPARE(stored(), without(before, second));
+        QCOMPARE(d.boxesInProject({m_photo}), 0);
+        QVERIFY(d.otherProjectsUsing(m_photo).contains(QStringLiteral("first")));
+
+        QVERIFY(d.undoRemoveFromProject());
+        QCOMPARE(stored(), before);
+        QCOMPARE(d.boxesInProject({m_photo}), 1);
+        QVERIFY(!d.undoRemoveFromProject());
+
+        // A copy of the same picture stays in the strip: the boxes are its boxes too
+        QVERIFY(d.removeFromProject({m_photo}, {m_photo}));
+        QCOMPARE(stored(), before);
+    }
+
     void boxesAnOlderAppReplacesCanBeRecovered()
     {
         QSettings().clear();

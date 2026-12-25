@@ -6,6 +6,7 @@
 
 #include <QObject>
 #include <QSqlDatabase>
+#include <QSqlRecord>
 #include <QString>
 #include <QStringList>
 #include <QDateTime>
@@ -15,6 +16,16 @@
 #include "uploaddestination.h"
 #include "version.h"
 
+
+// What was taken out of the database when a photo left a project, to put it back
+struct RemovedPhoto
+{
+    QString annotationsTable;
+    QString sendTable;
+    QList<QSqlRecord> annotations;
+    QList<QSqlRecord> memberships;
+    QList<QSqlRecord> sends;
+};
 
 class SqlDataManager : public QObject
 {
@@ -47,6 +58,10 @@ public:
     bool updateAnnotation(const AnnotationRecord &annotationRecord);
     bool deleteAnnotation(const QString &annotationID);
     bool deleteAnnotationsByFileId(const QString &fileId);
+    // Takes a photo out of the open project: its boxes there, its place in it and its send
+    // history there. The file and other projects stay. All or nothing
+    std::optional<RemovedPhoto> takePhotoFromProject(int fileId);
+    bool putPhotoBack(const RemovedPhoto &removed);
     AnnotationRecord selectAnnotation(const QString &annotationID);
 
     // File History methods

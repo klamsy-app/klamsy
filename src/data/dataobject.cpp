@@ -2116,7 +2116,7 @@ QString DataController::copyPhotoToProject(const QString &imagePath, int project
     return QString();
 }
 
-QStringList DataController::otherProjectsUsing(const QString &imagePath)
+QString DataController::hashOfPhoto(const QString &imagePath)
 {
     QString hash = getImageHashByPath(imagePath);
     if (hash.isEmpty()) {
@@ -2130,6 +2130,60 @@ QStringList DataController::otherProjectsUsing(const QString &imagePath)
         }
         rememberPathHash(imagePath, hash);
     }
+    return hash;
+}
+
+int DataController::boxesInProject(const QStringList &imagePaths)
+{
+    int boxes = 0;
+    QStringList counted;
+    for (const QString &imagePath : imagePaths) {
+        const QString hash = hashOfPhoto(imagePath);
+        const auto [exists, fileId] = sqlManager->isFilesContainsFile(hash);
+        if (!exists || counted.contains(hash))
+            continue;
+        counted.append(hash);
+        QDomDocument document;
+        if (document.setContent(sqlManager->getPredictionsByFileId(fileId)))
+            boxes += document.elementsByTagName(QStringLiteral("object")).count();
+    }
+    return boxes;
+}
+
+bool DataController::removeFromProject(const QStringList &imagePaths, const QStringList &staying)
+{
+    QStringList kept;
+    for (const QString &imagePath : staying)
+        kept.append(hashOfPhoto(imagePath));
+
+    m_removed.clear();
+    bool done = true;
+    for (const QString &imagePath : imagePaths) {
+        const QString hash = hashOfPhoto(imagePath);
+        const auto [exists, fileId] = sqlManager->isFilesContainsFile(hash);
+        if (exists && !kept.contains(hash)) {
+            if (const auto removed = sqlManager->takePhotoFromProject(fileId))
+                m_removed.append(*removed);
+            else
+                done = false;
+        }
+        removeOpenedFileName(imagePath);
+    }
+    return done;
+}
+
+bool DataController::undoRemoveFromProject()
+{
+    bool done = !m_removed.isEmpty();
+    for (const RemovedPhoto &removed : std::as_const(m_removed))
+        done = sqlManager->putPhotoBack(removed) && done;
+    m_removed.clear();
+    return done;
+}
+
+QStringList DataController::otherProjectsUsing(const QString &imagePath)
+{
+    const QString hash = hashOfPhoto(imagePath);
     const auto [exists, fileId] = sqlManager->isFilesContainsFile(hash);
     return exists ? ProjectStore::otherProjectsOfPhoto(sqlManager->database(), fileId, currentProject())
                   : QStringList();
@@ -2186,6 +2240,8 @@ void DataController::setCurrentProject(int projectId)
         return;
     sqlManager->setProject(projectId);
     editPackOfPhoto.clear();
+    // What was removed from the project left cannot be brought back from here
+    m_removed.clear();
     // Each project has its own boxes of the open photos
     readOpenedPredictions();
     emit objectsMapReady(classNamesOfPack(activePackId()));

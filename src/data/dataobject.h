@@ -256,6 +256,14 @@ public:
         return fileId;
     }
 
+    // The boxes the open project has on these photos
+    Q_INVOKABLE int boxesInProject(const QStringList &imagePaths);
+    // Takes photos out of the open project, with their boxes in it; "staying" are the photos
+    // left in the strip, one of which may be a copy of the same picture. False when a photo
+    // could not be taken out. undoRemoveFromProject() brings back the last such removal
+    Q_INVOKABLE bool removeFromProject(const QStringList &imagePaths, const QStringList &staying = {});
+    Q_INVOKABLE bool undoRemoveFromProject();
+
     Q_INVOKABLE void removeOpenedFileName(const QString& imagePath)
     {
         QString hash = getImageHashByPath(imagePath);
@@ -1179,6 +1187,9 @@ public:
     QList<int> getObjectClassesFromPredictions(const QString &fileHash);
 
 private:
+    // The content hash of a photo, opened since the start or not
+    QString hashOfPhoto(const QString &imagePath);
+    QList<RemovedPhoto> m_removed;
     static inline const QString currentProjectKey = QStringLiteral("Projects/current");
     void setCurrentProject(int projectId);
     bool m_projectLocked = false;

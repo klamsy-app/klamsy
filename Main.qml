@@ -1081,6 +1081,8 @@ ApplicationWindow {
     function removeSelectedPhotos(deleteFromDevice) {
         const ticked = stripSelected
         endStripSelection()
+        // An edit under way is written first: afterwards it would give a removed photo boxes
+        endSelectionEdit()
         const removedPaths = []
         const openIndex = imageListView.currentIndex
         let removedBeforeOpen = 0
@@ -1094,9 +1096,9 @@ ApplicationWindow {
             if (row === openIndex)
                 openRemoved = true
             removedPaths.push(String(path))
-            dataController.removeOpenedFileName(path)
             imageListView.model.remove(row)
         }
+        takeOutOfProject(removedPaths, !deleteFromDevice)
         if (imageListView.model.count === 0) {
             endSelectionEdit({ redraw: false })
             mainImage.removeRectangles()
@@ -1124,8 +1126,42 @@ ApplicationWindow {
         saveSession()
         if (deleteFromDevice)
             deviceFileDeleter.deleteFiles(removedPaths)
-        else
-            showMessageWithTimer(qsTr("Removed %n photo(s) from this project", "", removedPaths.length))
+    }
+
+    // The photos of the last removal, while it can be undone
+    property var removedPhotos: null
+
+    function stripPaths() {
+        const paths = []
+        for (let row = 0; row < imageListView.model.count; row++)
+            paths.push(String(imageListView.model.get(row).originalImage))
+        return paths
+    }
+
+    // Takes photos already gone from the strip out of the project, with their boxes in it
+    function takeOutOfProject(paths, canBeUndone) {
+        removedPhotos = null
+        if (!dataController.removeFromProject(paths, stripPaths()))
+            showMessageWithTimer(qsTr("Not every photo could be removed from the project"))
+        else if (canBeUndone)
+            removedPhotos = { "paths": paths }
+    }
+
+    function undoRemovePhotos() {
+        if (!removedPhotos)
+            return
+        const paths = removedPhotos.paths
+        removedPhotos = null
+        endSelectionEdit()
+        if (!dataController.undoRemoveFromProject()) {
+            showMessageWithTimer(qsTr("The photos could not be brought back"))
+            return
+        }
+        const list = stripPaths().concat(paths)
+        clearCurrentOpenedImages()
+        sessionSettings.setValue(stripKey(stripProject), JSON.stringify(list))
+        cameraScreen.visible = false
+        restoreSession()
     }
 
     property real zoomScale: 1.0
@@ -1593,10 +1629,10 @@ ApplicationWindow {
             return
         const removedPath = String(imageListView.model.get(index).originalImage)
         endSelectionEdit({ redraw: false })
-        dataController.removeOpenedFileName(imageUrl)
         mainImage.removeRectangles()
         annotations = []
         imageListView.model.remove(index)
+        takeOutOfProject([removedPath], !deleteFromDevice)
         if (deleteFromDevice)
             deviceFileDeleter.deleteFiles([removedPath])
         if (imageListView.model.count === 0) {
@@ -2113,6 +2149,7 @@ ApplicationWindow {
 
         // Another project has its own boxes: nothing that was to be undone or edited is left
         function onCurrentProjectChanged() {
+            removedPhotos = null
             showPhotosOfOpenProject()
             removedBox = null
             refreshPhotoPack()
@@ -4932,18 +4969,22 @@ ApplicationWindow {
         parent: Overlay.overlay
         title: qsTr("Remove %n photo(s)?", "", mainWindow.stripSelectedCount)
         anchorMode: "corner"
+        property int boxes: 0
         property string others: ""
         onAboutToShow: {
+            boxes = dataController.boxesInProject(Object.keys(mainWindow.stripSelected))
             removePhotosDeleteFiles.checked = false
             others = mainWindow.otherProjectsOf(Object.keys(mainWindow.stripSelected))
         }
 
         Text {
             Layout.fillWidth: true
-            text: removePhotosDeleteFiles.checked
+            text: (removePhotosDeleteFiles.checked
                   ? qsTr("%n photo(s) leave this project, and their files are deleted from this device. This cannot be undone.",
                          "", mainWindow.stripSelectedCount)
-                  : qsTr("They leave this project. The files stay on your phone.")
+                  : qsTr("They leave this project. The files stay on your phone."))
+                  + (removePhotosSheet.boxes > 0
+                     ? " " + qsTr("%n box(es) of this project are deleted.", "", removePhotosSheet.boxes) : "")
             color: Theme.ink
             font.pixelSize: Theme.fontBody
             wrapMode: Text.WordWrap
@@ -5001,9 +5042,13 @@ ApplicationWindow {
         title: qsTr("Remove this photo?")
         anchorMode: "corner"
         property string others: ""
+        property int boxes: 0
         onAboutToShow: {
             removePhotoDeleteFile.checked = false
             const index = imageListView.currentIndex
+            boxes = index >= 0 && index < imageListView.model.count
+                    ? dataController.boxesInProject([String(imageListView.model.get(index).originalImage)])
+                    : 0
             others = index >= 0 && index < imageListView.model.count
                     ? mainWindow.otherProjectsOf([String(imageListView.model.get(index).originalImage)])
                     : ""
@@ -5011,9 +5056,11 @@ ApplicationWindow {
 
         Text {
             Layout.fillWidth: true
-            text: removePhotoDeleteFile.checked
-                  ? qsTr("The photo leaves this project, and its file is deleted from this device. This cannot be undone.")
-                  : qsTr("It leaves this project. The file stays on your phone.")
+            text: (removePhotoDeleteFile.checked
+                   ? qsTr("The photo leaves this project, and its file is deleted from this device. This cannot be undone.")
+                   : qsTr("It leaves this project. The file stays on your phone."))
+                  + (removePhotoSheet.boxes > 0
+                     ? " " + qsTr("%n box(es) of this project are deleted.", "", removePhotoSheet.boxes) : "")
             color: Theme.ink
             font.pixelSize: Theme.fontBody
             wrapMode: Text.WordWrap
@@ -5061,6 +5108,50 @@ ApplicationWindow {
                     removeCurrentPhoto(deleteFile)
                 }
             }
+        }
+    }
+
+    // Photos were removed from the project: one tap gives them back
+    Rectangle {
+        objectName: "removePhotosUndoPill"
+        parent: Overlay.overlay
+        visible: mainWindow.removedPhotos !== null
+        anchors.horizontalCenter: parent ? parent.horizontalCenter : undefined
+        anchors.top: parent ? parent.top : undefined
+        anchors.topMargin: (mainWindow.photoLandscape ? systemBarsInsets.top : mainWindow.viewStart)
+                           + Theme.space2
+        width: removedPhotosRow.implicitWidth + Theme.space3 * 2
+        height: Theme.tapTarget
+        radius: height / 2
+        color: Qt.alpha(Theme.photoChrome, 0.85)
+
+        Row {
+            id: removedPhotosRow
+            anchors.centerIn: parent
+            spacing: Theme.space3
+            Text {
+                anchors.verticalCenter: parent.verticalCenter
+                text: qsTr("Removed %n photo(s) from this project", "",
+                           mainWindow.removedPhotos ? mainWindow.removedPhotos.paths.length : 0)
+                color: Theme.photoInk
+                font.pixelSize: Theme.fontCaption
+            }
+            Text {
+                anchors.verticalCenter: parent.verticalCenter
+                text: qsTr("Undo")
+                color: Theme.bracket
+                font.pixelSize: Theme.fontBody
+                font.weight: Font.DemiBold
+            }
+        }
+        MouseArea {
+            anchors.fill: parent
+            onClicked: mainWindow.undoRemovePhotos()
+        }
+        Timer {
+            interval: 8000
+            running: mainWindow.removedPhotos !== null
+            onTriggered: mainWindow.removedPhotos = null
         }
     }
 

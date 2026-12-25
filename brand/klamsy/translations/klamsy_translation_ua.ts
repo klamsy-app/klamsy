@@ -858,6 +858,18 @@ a photo</source>
         <source>Remove this photo?</source>
         <translation>Прибрати це фото?</translation>
     </message>
+    <message numerus="yes">
+        <source>%n box(es) of this project are deleted.</source>
+        <translation><numerusform>%n рамка цього проєкту видаляється.</numerusform><numerusform>%n рамки цього проєкту видаляються.</numerusform><numerusform>%n рамок цього проєкту видаляються.</numerusform></translation>
+    </message>
+    <message>
+        <source>Not every photo could be removed from the project</source>
+        <translation>Не всі фото вдалося прибрати з проєкту</translation>
+    </message>
+    <message>
+        <source>The photos could not be brought back</source>
+        <translation>Не вдалося повернути фото</translation>
+    </message>
     <message>
         <source>It leaves this project. The file stays on your phone.</source>
         <translation>Фото прибирається з цього проєкту. Файл залишається на телефоні.</translation>

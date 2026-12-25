@@ -118,6 +118,9 @@ QStringList DataController::classesUnknownToServer(const QString &hash)
 }
 QHash<int, int> DataController::cloudClassNumbers(const QString &) { return {}; }
 QStringList DataController::classesCloudLeavesOut() { return {}; }
+int DataController::boxesInProject(const QStringList &) { return 0; }
+bool DataController::removeFromProject(const QStringList &, const QStringList &) { return true; }
+bool DataController::undoRemoveFromProject() { return false; }
 void DataController::ensureProjectOfPack(const QString &packId)
 {
     ProjectStore::Packs packs;
