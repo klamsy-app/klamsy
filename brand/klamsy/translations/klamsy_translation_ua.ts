@@ -196,6 +196,10 @@
         <source>Already there: Roboflow kept its boxes</source>
         <translation>Уже є: Roboflow залишив свої рамки</translation>
     </message>
+    <message>
+        <source>A box has a class the cloud does not know</source>
+        <translation>У рамки є клас, якого хмара не знає</translation>
+    </message>
 </context>
 <context>
     <name>CloudModel</name>
@@ -2220,9 +2224,9 @@ to return click Back button</source>
         <source>JPEG quality: %1%</source>
         <translation>Якість JPEG: %1%</translation>
     </message>
-    <message>
-        <source>The cloud does not know %1: those boxes are not sent.</source>
-        <translation>Хмара не знає %1: ці рамки не надсилаються.</translation>
+    <message numerus="yes">
+        <source>%n photo(s) will not be sent: the cloud does not know %1.</source>
+        <translation><numerusform>%n фото не надішлеться: хмара не знає %1.</numerusform><numerusform>%n фото не надішлються: хмара не знає %1.</numerusform><numerusform>%n фото не надішлються: хмара не знає %1.</numerusform></translation>
     </message>
     <message>
         <source>Project: %1</source>

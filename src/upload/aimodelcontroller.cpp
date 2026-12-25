@@ -368,9 +368,9 @@ QString AiModelController::refusalOfDestination(const QString &hash, const Photo
     };
     if (dataController.annotatedWithOtherPack(hash))
         return tr("%1 does not accept photos from this model pack").arg(destination());
-    // Boxes of classes the cloud lacks stay behind; a photo left without any would look empty
+    // Sending the other boxes alone would make the photo look fully labelled
     const QStringList unknown = dataController.classesUnknownToServer(hash);
-    if (!unknown.isEmpty() && dataController.cloudClassNumbers(hash).isEmpty())
+    if (!unknown.isEmpty())
         return tr("%1 does not know these classes: %2. The photo is not sent.")
             .arg(destination(), unknown.join(QStringLiteral(", ")));
     return QString();
@@ -777,6 +777,14 @@ void AiModelController::sendAnnotationToSaveGoogle(const QString &hash, const Ph
     } else if (UploadDestination::restrictsUploadToBundledPack(destId)) {
         send.annotationBody =
             UploadDestination::withServerClassNumbers(annotation, dataController.cloudClassNumbers(hash));
+        // The boxes may have changed since the photo went
+        if (send.annotationBody.isEmpty()) {
+            const QString reason = tr("A box has a class the cloud does not know");
+            recordAnnotationSendStatus(hash, sendStatus::failed, reason);
+            emit sendAnnotationToSaveAnswerReady(QVariantMap{{"message", reason}}, hash, false);
+            imageProcessedSignal(OnSendAnnoGoogleRepNull, hash);
+            return;
+        }
     } else if (destId == QLatin1String(UploadDestination::httpId)) {
         // Own server: class labels + photo pack id, no device path.
         QMap<int, QString> labelmap;
@@ -1846,6 +1854,25 @@ QVariantMap AiModelController::sendSheetBreakdown() const
         {QStringLiteral("boxesChanged"), counts.boxesChanged},
         {QStringLiteral("text"), UploadDestination::formatSendBreakdown(counts)},
     };
+}
+
+QVariantMap AiModelController::sendSheetHeldBack(const QString &mode) const
+{
+    int held = 0;
+    QStringList classes;
+    const QVariantList photos = sendSheetPhotos(mode);
+    for (const QVariant &photo : photos) {
+        const QStringList unknown =
+            dataController.classesUnknownToServer(photo.toMap().value(QStringLiteral("fileHash")).toString());
+        if (unknown.isEmpty())
+            continue;
+        ++held;
+        for (const QString &name : unknown) {
+            if (!classes.contains(name))
+                classes.append(name);
+        }
+    }
+    return {{QStringLiteral("photos"), held}, {QStringLiteral("classes"), classes}};
 }
 
 void AiModelController::recordAnnotationSendStatus(const QString &hash, int status,

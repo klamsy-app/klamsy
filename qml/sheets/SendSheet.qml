@@ -95,8 +95,8 @@ Dialog {
     property bool includeUnboxed: false
     property int unboxedCount: 0
     readonly property string sendMode: mode === "newChanged" && !includeUnboxed ? "newChangedBoxed" : mode
-    // Classes of the project with boxes that the cloud does not have
-    property var cloudLeftOut: []
+    // Photos of this send the cloud refuses for their classes: {photos, classes}
+    property var heldBack: ({ photos: 0, classes: [] })
     readonly property bool sendsToCloud: (packRows || []).some(row => row.destinationId === "gcp")
     property var breakdown: ({ neverSent: 0, failedEarlier: 0, boxesNotSent: 0, boxesChanged: 0 })
     // Mode radio counts — filled in refresh(); avoid re-calling sendSheetPackRows from bindings.
@@ -415,9 +415,8 @@ Dialog {
                 rows[i].packName = info.name
         }
         packRows = rows
-        cloudLeftOut = (typeof dataController !== "undefined" && dataController
-                        && dataController.classesCloudLeavesOut)
-                ? dataController.classesCloudLeavesOut() : []
+        heldBack = sendsToCloud && ctrl.sendSheetHeldBack
+                ? ctrl.sendSheetHeldBack(sendMode) : ({ photos: 0, classes: [] })
         const modeCount = photoCountFromRows(rows)
         annotatedCount = ctrl.annotatedPhotoCount ? ctrl.annotatedPhotoCount() : 0
         // Count-only for the other mode's radio — does not build destination choices.
@@ -681,9 +680,9 @@ Dialog {
         Label {
             objectName: "sendCloudLeftOut"
             Layout.fillWidth: true
-            visible: sheet.sendsToCloud && sheet.cloudLeftOut.length > 0
-            text: qsTr("The cloud does not know %1: those boxes are not sent.")
-                    .arg(sheet.cloudLeftOut.join(", "))
+            visible: sheet.sendsToCloud && sheet.heldBack.photos > 0
+            text: qsTr("%n photo(s) will not be sent: the cloud does not know %1.", "", sheet.heldBack.photos)
+                    .arg(sheet.heldBack.classes.join(", "))
             textFormat: Text.PlainText
             wrapMode: Text.WordWrap
         }

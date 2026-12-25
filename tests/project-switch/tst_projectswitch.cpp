@@ -418,9 +418,10 @@ private slots:
         QVERIFY(m_app->start(m_dir.path(), m_photo));
         const int project = m_app->data.createProject(QStringLiteral("own"), QStringLiteral("diduh"), {});
         QVERIFY(m_app->data.openProject(project));
-        QVERIFY(m_app->data.classesCloudLeavesOut().isEmpty());
+        const QString hash = m_app->data.getImageHashByPath(m_photo);
+        QVERIFY(m_app->data.classesUnknownToServer(hash).isEmpty());
         edit(100);
-        QCOMPARE(m_app->data.classesCloudLeavesOut(), QStringList{QStringLiteral("diduh")});
+        QCOMPARE(m_app->data.classesUnknownToServer(hash), QStringList{QStringLiteral("diduh")});
     }
 
     void aPhotoRemovedFromAProjectTakesItsBoxesThereOnly()

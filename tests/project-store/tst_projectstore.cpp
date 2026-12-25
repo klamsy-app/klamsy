@@ -742,6 +742,12 @@ private slots:
         // A number the server itself has, linked to no other, goes as it is
         QCOMPARE(ProjectStore::serverNumbers({62}, server, {{62, "tv", false, true}}, {}),
                  (QHash<int, int>{{62, 62}}));
+        // A person's class numbered like another class of the server is never sent as that one
+        QCOMPARE(ProjectStore::serverNumbers({62, 0}, server,
+                                             {{0, "tv", false, true}, {62, "diduh", false, false}}, {{0, 62}}),
+                 (QHash<int, int>{{0, 62}}));
+        // Nor is a class without a name
+        QVERIFY(ProjectStore::serverNumbers({62}, server, {{62, "", false, false}}, {}).isEmpty());
     }
 
     void theClassesOfAPhotoAreThoseOfItsProject()

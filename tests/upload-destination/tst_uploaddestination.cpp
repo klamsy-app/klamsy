@@ -140,16 +140,18 @@ private slots:
         QVERIFY(body->contains("<name>class_5</name>"));
     }
 
-    void theCloudGetsItsOwnClassNumbersAndNoUnknownBox()
+    void theCloudGetsItsOwnClassNumbersOrNothing()
     {
         const QByteArray voc = "<annotation><object><name>0</name></object><object><name>3</name></object>"
                                "<object><name>2</name></object></annotation>";
         QDomDocument doc;
-        QVERIFY(doc.setContent(UploadDestination::withServerClassNumbers(voc, {{0, 62}, {2, 1}})));
+        QVERIFY(UploadDestination::withServerClassNumbers(voc, {{0, 62}, {2, 1}}).isEmpty());
+        QVERIFY(doc.setContent(UploadDestination::withServerClassNumbers(voc, {{0, 62}, {2, 1}, {3, 73}})));
         const QDomNodeList names = doc.elementsByTagName(QStringLiteral("name"));
-        QCOMPARE(names.count(), 2);
+        QCOMPARE(names.count(), 3);
         QCOMPARE(names.at(0).toElement().text(), QStringLiteral("62"));
-        QCOMPARE(names.at(1).toElement().text(), QStringLiteral("1"));
+        QCOMPARE(names.at(1).toElement().text(), QStringLiteral("73"));
+        QCOMPARE(names.at(2).toElement().text(), QStringLiteral("1"));
     }
 
     void roboflowProjectsAreAskedForWithTheKeyInAHeader()

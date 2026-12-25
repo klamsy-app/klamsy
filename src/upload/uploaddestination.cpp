@@ -549,10 +549,9 @@ QByteArray withServerClassNumbers(const QByteArray &vocXml, const QHash<int, int
         QDomElement name = object.firstChildElement(QStringLiteral("name"));
         bool ok = false;
         const int number = name.text().trimmed().toInt(&ok);
-        if (!ok || !numbers.contains(number)) {
-            object.parentNode().removeChild(object);
-            continue;
-        }
+        // Nothing goes rather than a photo short of a box
+        if (!ok || !numbers.contains(number))
+            return QByteArray();
         name.firstChild().setNodeValue(QString::number(numbers.value(number)));
     }
     return doc.toByteArray();

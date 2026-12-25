@@ -980,8 +980,6 @@ public:
     QStringList classesUnknownToServer(const QString &hash);
     // The number the cloud knows each class of the photo's boxes by; none for a class it lacks
     QHash<int, int> cloudClassNumbers(const QString &hash);
-    // The classes of the open project that have boxes and that the cloud lacks
-    Q_INVOKABLE QStringList classesCloudLeavesOut();
 
     Q_INVOKABLE void getObjectsMap() { // TODO this functionality should not be in Data controller class, create a new class that handles  such sql queries,
         // calls to API should be via aimodelcontroller ot better to create a new class, fetch settings should be via settings manager and sending signal here (in a hurry there is pretty messy and this class should be refactored)

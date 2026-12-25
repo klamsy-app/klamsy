@@ -117,7 +117,6 @@ QStringList DataController::classesUnknownToServer(const QString &hash)
     return hash.contains(QStringLiteral("ownclass")) ? QStringList{QStringLiteral("палета")} : QStringList{};
 }
 QHash<int, int> DataController::cloudClassNumbers(const QString &) { return {}; }
-QStringList DataController::classesCloudLeavesOut() { return {}; }
 int DataController::boxesInProject(const QStringList &) { return 0; }
 bool DataController::removeFromProject(const QStringList &, const QStringList &) { return true; }
 bool DataController::undoRemoveFromProject() { return false; }

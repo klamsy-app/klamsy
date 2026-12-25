@@ -184,8 +184,8 @@ std::optional<QByteArray> roboflowAnnotationBodyFromVoc(const QByteArray &vocXml
 // The name of a class nothing has named, as the export writes it: a bare number would read as
 // another server's class number
 QString unnamedClass(int classId);
-// GCP body: the class number in <name> as the server has it. A box of a class with no entry is
-// left out.
+// GCP body: the class number in <name> as the server has it; empty when a box has a class with no
+// entry, as a body short of a box would look fully labelled
 QByteArray withServerClassNumbers(const QByteArray &vocXml, const QHash<int, int> &numbers);
 // HTTP destination: class INDEX in <name> → pack label, add <source><pack>…</pack>, drop <path>.
 // Not for GCP, which has withServerClassNumbers().

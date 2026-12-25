@@ -2467,28 +2467,6 @@ QStringList DataController::classesUnknownToServer(const QString &hash)
     return unknown;
 }
 
-QStringList DataController::classesCloudLeavesOut()
-{
-    const auto db = sqlManager->database();
-    const std::optional<int> chosen = sqlManager->project();
-    if (!chosen)
-        return {};
-    const QList<ProjectStore::Class> projectClasses = ProjectStore::classes(db, *chosen);
-    const QHash<int, ProjectStore::BoxCount> counts = ProjectStore::boxCounts(db, *chosen);
-    QList<int> used;
-    for (const ProjectStore::Class &projectClass : projectClasses) {
-        if (counts.value(projectClass.id).boxes > 0)
-            used.append(projectClass.id);
-    }
-    const QHash<int, int> numbers = cloudNumbersOf(used, projectClasses);
-    QStringList names;
-    for (const ProjectStore::Class &projectClass : projectClasses) {
-        if (used.contains(projectClass.id) && !numbers.contains(projectClass.id))
-            names.append(projectClass.name);
-    }
-    return names;
-}
-
 QString DataController::photoPackId(const QString &imagePath) const
 {
     return photoPackIdByHash(getImageHashByPath(imagePath));
