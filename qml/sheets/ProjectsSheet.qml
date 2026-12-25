@@ -10,6 +10,7 @@ import QtQuick.Layouts
 KSheet {
     id: root
     objectName: "projectsSheet"
+    page: true
     dropsFromTop: true
 
     property string step: "list" // list | new
@@ -74,7 +75,7 @@ KSheet {
             message = qsTr("The project was not opened")
             return
         }
-        close()
+        // The list stays underneath: Back from the project's page returns to it
         editRequested(projectId)
     }
 

@@ -181,6 +181,13 @@ Popup {
     // A sheet opened from the top of the screen stays at the top, under the header, so that a
     // menu opened from another one does not jump across the screen
     property bool dropsFromTop: false
+    // A screen of its own on a phone: the whole window from the top, with a way back in its
+    // title. The desktop, and a phone held sideways, keep the sheet
+    property bool page: false
+    property bool phoneLook: Qt.platform.os === "android" || Qt.platform.os === "ios"
+    readonly property bool asPage: page && phoneLook && !useTurnedLayout
+    readonly property real statusBar: typeof systemBarsInsets !== "undefined" && systemBarsInsets
+                                      ? systemBarsInsets.top : 0
     readonly property real portraitTopGap: {
         const bars = typeof systemBarsInsets !== "undefined" && systemBarsInsets
                    ? systemBarsInsets.top : 0
@@ -207,7 +214,8 @@ Popup {
         // Panel bounds only (popup itself is full-window for the scrim).
         if (!useTurnedLayout) {
             const h = portraitSheetHeight
-            return Qt.rect(0, dropsFromTop ? portraitTopGap : height - h - portraitBottomGap, width, h)
+            const top = asPage ? 0 : dropsFromTop ? portraitTopGap : height - h - portraitBottomGap
+            return Qt.rect(0, top, width, h)
         }
         return Qt.rect(laidBoxX, laidBoxY, laidBoxW, laidBoxH)
     }
@@ -287,6 +295,8 @@ Popup {
 
     readonly property real portraitSheetHeight: {
         const hostH = parent ? parent.height : 844
+        if (asPage)
+            return hostH - portraitBottomGap
         const room = dropsFromTop ? hostH - portraitTopGap - portraitBottomGap
                                   : (hostH - keyboardCover) * 0.92
         return Math.min(sheetColumn.implicitHeight + Theme.space5, room)
@@ -327,6 +337,7 @@ Popup {
             z: 1
             x: useTurnedLayout ? root.laidBoxX : 0
             y: useTurnedLayout ? root.laidBoxY
+                               : root.asPage ? 0
                                : root.dropsFromTop ? root.portraitTopGap
                                : (parent.height - root.portraitSheetHeight - root.portraitBottomGap)
             width: useTurnedLayout ? root.laidBoxW : parent.width
@@ -352,7 +363,7 @@ Popup {
 
                 Rectangle {
                     anchors.fill: parent
-                    radius: useTurnedLayout ? Theme.radiusSmall : Theme.radiusSheet
+                    radius: useTurnedLayout ? Theme.radiusSmall : root.asPage ? 0 : Theme.radiusSheet
                     color: Theme.background
                     border.color: useTurnedLayout ? Theme.edge : "transparent"
                     border.width: useTurnedLayout ? 1 : 0
@@ -366,11 +377,13 @@ Popup {
                     // Held to the panel, so that a long body scrolls and the footer stays in it
                     anchors.bottom: parent.bottom
                     anchors.bottomMargin: useTurnedLayout ? 0 : Theme.space5
+                    anchors.topMargin: root.asPage ? root.statusBar : 0
                     spacing: Theme.space3
                     width: parent.width
 
                     Item {
                         id: handleRow
+                        visible: !root.asPage
                         Layout.fillWidth: true
                         Layout.preferredHeight: Theme.space5
                         Rectangle {
@@ -388,9 +401,21 @@ Popup {
                         Layout.fillWidth: true
                         Layout.leftMargin: Theme.space4
                         Layout.rightMargin: Theme.space4
-                        visible: titleLabel.text !== ""
+                        visible: titleLabel.text !== "" || root.asPage
+                        ToolButton {
+                            objectName: "kSheetBack"
+                            visible: root.asPage
+                            implicitWidth: Theme.tapTarget
+                            implicitHeight: Theme.tapTarget
+                            focusPolicy: Qt.NoFocus
+                            text: "‹"
+                            font.pixelSize: Theme.fontTitle * 1.5
+                            Accessible.name: qsTr("Back")
+                            onClicked: root.goBack()
+                        }
                         Text {
                             id: titleLabel
+                            wrapMode: Text.Wrap
                             Layout.fillWidth: true
                             color: Theme.ink
                             font.pixelSize: Theme.fontTitle

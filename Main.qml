@@ -2465,6 +2465,10 @@ ApplicationWindow {
                         mainWindow.endSelectionEdit()
                         copyPhotoSheet.show()
                     }
+                    onSettingsClosed: {
+                        if (projectsSheet.opened)
+                            projectsSheet.showList()
+                    }
                     onClassesRequested: {
                         // A box left in edit mode is saved first: afterwards its class may be gone
                         mainWindow.endSelectionEdit()

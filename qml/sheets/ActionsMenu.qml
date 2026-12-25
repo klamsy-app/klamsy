@@ -77,6 +77,7 @@ Controls.Menu {
     readonly property bool menuOpen: opened || overlayOpen
 
     signal classesRequested()
+    signal settingsClosed()
     signal projectsRequested()
     signal copyPhotoRequested()
     signal photoHeaderPackTapped(var anchor)
@@ -880,8 +881,11 @@ Controls.Menu {
             settingsPage = page
             // Settings closes first: what an action says or asks appears over the photo.
             // Closing saves what was changed there
+            page.closed.connect(() => settingsClosed())
             page.actionRequested.connect(kind => {
-                page.accept()
+                // The classes open over the page they were asked from, and Back returns to it
+                if (kind !== "classes")
+                    page.accept()
                 activateEntry(kind)
             })
             if (section !== undefined)

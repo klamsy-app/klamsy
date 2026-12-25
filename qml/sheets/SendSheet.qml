@@ -19,7 +19,10 @@ Dialog {
     modal: true
     dim: true
     anchors.centerIn: parent
-    width: parent ? Math.min(420, parent.width * 0.94) : 420
+    // A screen of its own on a phone; the desktop keeps the window over the photo
+    property bool phoneLook: Qt.platform.os === "android" || Qt.platform.os === "ios"
+    readonly property bool asPage: phoneLook && openRotation === 0
+    width: !parent ? 420 : asPage ? parent.width : Math.min(420, parent.width * 0.94)
     // Dialog.implicitHeight is 0 with a custom contentItem; size from the form body.
     readonly property real portraitHeight: {
         if (!parent)
@@ -30,7 +33,7 @@ Dialog {
         const footH = footer ? footer.implicitHeight : 0
         return Math.min(bodyH + headH + footH + Theme.space4, parent.height * 0.9)
     }
-    height: portraitHeight
+    height: asPage && parent ? parent.height - topMargin - bottomMargin : portraitHeight
 
     readonly property int liveDeviceRotation: {
         if (typeof deviceOrientation === "undefined" || !deviceOrientation)

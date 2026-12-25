@@ -10,6 +10,7 @@ import QtQuick.Layouts
 KSheet {
     id: root
     objectName: "projectClassesSheet"
+    page: true
 
     property string packId: ""
     property var classes: []

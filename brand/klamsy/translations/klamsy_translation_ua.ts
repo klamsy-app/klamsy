@@ -3289,4 +3289,11 @@ to return click Back button</source>
         <translation>Закрити</translation>
     </message>
 </context>
+<context>
+    <name>KSheet</name>
+    <message>
+        <source>Back</source>
+        <translation>Назад</translation>
+    </message>
+</context>
 </TS>

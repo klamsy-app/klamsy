@@ -205,6 +205,27 @@ void aModelsClassesComeAndGoWithIt(QObject *window)
           "a model taken out takes its unused classes");
 }
 
+// On a phone the screens of projects take the whole window, and Back goes one level up
+void theScreensOfAPhoneArePages(QObject *window)
+{
+    inWindow(window, QStringLiteral("projectsSheet.phoneLook = true; projectsSheet.show()"));
+    check(waitFor(window, QStringLiteral("projectsSheet.opened && projectsSheet.visualRect().y === 0"
+                                         " && projectsSheet.visualRect().height >= projectsSheet.parent.height - 1")),
+          "the list of projects takes the window from the top");
+    inWindow(window, QStringLiteral("projectsSheet.startNew(); projectsSheet.goBack()"));
+    check(inWindow(window, QStringLiteral("projectsSheet.opened && projectsSheet.step === \"list\"")).toBool(),
+          "Back from a new project returns to the list");
+    inWindow(window, QStringLiteral("projectsSheet.edit(dataController.currentProject)"));
+    wait(openMs);
+    check(inWindow(window, QStringLiteral("projectsSheet.opened && actionsMenu.settingsPage.opened")).toBool(),
+          "the page of a project opens over the list");
+    inWindow(window, QStringLiteral("actionsMenu.settingsPage.goUp()"));
+    check(waitFor(window, QStringLiteral("projectsSheet.opened")), "Back from a project returns to the list");
+    wait(openMs);
+    inWindow(window, QStringLiteral("projectsSheet.close(); projectsSheet.phoneLook = false"));
+    wait(openMs);
+}
+
 // The class sheet stands on the keyboard, not behind it
 void theClassSheetStandsOnTheKeyboard(QObject *window)
 {
@@ -240,6 +261,7 @@ void editingAPhoto(QObject *window)
     wait(thumbnailMs);
     editedBoxIsSaved(window);
     theClassSheetStandsOnTheKeyboard(window);
+    theScreensOfAPhoneArePages(window);
     undoIsDroppedWithTheClasses(window);
     aProjectWithoutAModel(window, url);
     aModelsClassesComeAndGoWithIt(window);
