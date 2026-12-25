@@ -146,12 +146,12 @@ bool updateProject(QSqlDatabase db, int projectId, const QString &name, const QS
 // except that classes added for the boxes stay.
 // classesThere, when given, is filled with the class of moveTo that each class of the boxes became.
 bool deleteProject(QSqlDatabase db, int projectId, std::optional<int> moveTo, QString *error,
-                   QHash<int, int> *classesThere = nullptr);
+                   QHash<int, int> *classesThere = nullptr, int *joined = nullptr);
 
 // Copies the boxes of a photo into another project, under its classes of the same names (added
 // where it has none). The two sets of boxes are changed separately afterwards. False when that
 // project has boxes on the photo already.
-bool copyPhoto(QSqlDatabase db, int fileId, int from, int to, QString *error);
+bool copyPhoto(QSqlDatabase db, int fileId, int from, int to, QString *error, int *joined = nullptr);
 
 // The names of the projects besides "projectId" that the photo was put into
 QStringList otherProjectsOfPhoto(QSqlDatabase db, int fileId, int projectId);

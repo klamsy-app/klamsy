@@ -338,18 +338,21 @@ struct StoredAnnotation {
     int annotationId;
     int fileId;
     QByteArray xml;
+    QDateTime updated;
 };
 
 std::optional<QList<StoredAnnotation>> annotationsOf(const QSqlDatabase &db, int projectId, QString *error)
 {
     QSqlQuery query(db);
-    query.prepare(QStringLiteral("SELECT AnnotationID, FileID, AnnotationXML FROM Annotations WHERE ProjectID = ?"));
+    query.prepare(QStringLiteral("SELECT AnnotationID, FileID, AnnotationXML, UpdateDate "
+                                 "FROM Annotations WHERE ProjectID = ?"));
     query.addBindValue(projectId);
     if (!run(query, error))
         return std::nullopt;
     QList<StoredAnnotation> out;
     while (query.next())
-        out.append({query.value(0).toInt(), query.value(1).toInt(), query.value(2).toByteArray()});
+        out.append({query.value(0).toInt(), query.value(1).toInt(), query.value(2).toByteArray(),
+                    query.value(3).toDateTime()});
     return out;
 }
 
@@ -1124,27 +1127,126 @@ static QString boxKey(const QDomElement &object)
     return key;
 }
 
-// The boxes of one annotation join another of the same photo, except those it has already
-static bool joinBoxes(const QSqlDatabase &db, const QDomDocument &from, int annotationId, const QByteArray &into,
-                      QString *error)
+// How much two boxes cover the same place: the shared area over the whole area of the two
+static double overlapOf(const QDomElement &first, const QDomElement &second)
 {
+    const auto rectOf = [](const QDomElement &object) {
+        const QDomElement place = object.firstChildElement(QStringLiteral("bndbox"));
+        const auto side = [&place](const char *name) {
+            return place.firstChildElement(QLatin1String(name)).text().toDouble();
+        };
+        return QRectF(QPointF(side("xmin"), side("ymin")), QPointF(side("xmax"), side("ymax")));
+    };
+    const QRectF one = rectOf(first);
+    const QRectF other = rectOf(second);
+    const QRectF shared = one.intersected(other);
+    const double common = shared.width() * shared.height();
+    const double whole = one.width() * one.height() + other.width() * other.height() - common;
+    return whole > 0 ? common / whole : 0;
+}
+
+struct VersionedBoxes {
+    const QDomDocument &document;
+    QDateTime updated;
+};
+
+// The boxes of one annotation of a photo join another of the same photo in another project. A box
+// both have stays once: of two of one class in nearly one place, the one changed later. Counts
+// those that differed in "joined"
+static bool joinBoxes(const QSqlDatabase &db, const VersionedBoxes &from, const StoredAnnotation &into,
+                      int projectId, int *joined, QString *error)
+{
+    constexpr double sameObjectOverlap = 0.7;
     QDomDocument document;
-    if (!document.setContent(into)) {
+    if (!document.setContent(into.xml)) {
         *error = QStringLiteral("an annotation cannot be read");
         return false;
     }
-    const QDomNodeList objects = from.elementsByTagName(QStringLiteral("object"));
-    QSet<QString> there;
-    const QDomNodeList own = document.elementsByTagName(QStringLiteral("object"));
-    for (int i = 0; i < own.size(); ++i)
-        there.insert(boxKey(own.at(i).toElement()));
-    for (int i = 0; i < objects.size(); ++i) {
-        const QString key = boxKey(objects.at(i).toElement());
-        if (key.isEmpty() || !there.contains(key))
-            document.documentElement().appendChild(document.importNode(objects.at(i), true));
+    const auto boxesOf = [](const QDomDocument &of) {
+        QList<QDomElement> boxes;
+        const QDomNodeList objects = of.elementsByTagName(QStringLiteral("object"));
+        for (int i = 0; i < objects.size(); ++i)
+            boxes.append(objects.at(i).toElement());
+        return boxes;
+    };
+    const QList<QDomElement> incoming = boxesOf(from.document);
+    const QList<QDomElement> own = boxesOf(document);
+    QSet<int> placed;
+    QSet<int> matched;
+    for (int i = 0; i < incoming.size(); ++i) {
+        const QString key = boxKey(incoming.at(i));
+        for (int j = 0; !key.isEmpty() && j < own.size(); ++j) {
+            if (!matched.contains(j) && boxKey(own.at(j)) == key) {
+                placed.insert(i);
+                matched.insert(j);
+                break;
+            }
+        }
     }
+
+    struct Pair {
+        double overlap;
+        int incoming;
+        int own;
+    };
+    QList<Pair> pairs;
+    const auto className = [](const QDomElement &object) {
+        return object.firstChildElement(QStringLiteral("name")).text();
+    };
+    for (int i = 0; i < incoming.size(); ++i) {
+        for (int j = 0; j < own.size(); ++j) {
+            if (placed.contains(i) || matched.contains(j) || className(incoming.at(i)) != className(own.at(j)))
+                continue;
+            const double overlap = overlapOf(incoming.at(i), own.at(j));
+            if (overlap >= sameObjectOverlap)
+                pairs.append({overlap, i, j});
+        }
+    }
+    std::stable_sort(pairs.begin(), pairs.end(),
+                     [](const Pair &a, const Pair &b) { return a.overlap > b.overlap; });
+    const bool incomingLater = from.updated > into.updated;
+    int twice = 0;
+    for (const Pair &pair : std::as_const(pairs)) {
+        if (placed.contains(pair.incoming) || matched.contains(pair.own))
+            continue;
+        placed.insert(pair.incoming);
+        matched.insert(pair.own);
+        ++twice;
+        if (incomingLater) {
+            document.documentElement().replaceChild(document.importNode(incoming.at(pair.incoming), true),
+                                                    own.at(pair.own));
+        }
+    }
+    for (int i = 0; i < incoming.size(); ++i) {
+        if (!placed.contains(i))
+            document.documentElement().appendChild(document.importNode(incoming.at(i), true));
+    }
+    // The version left out is kept with the project that stays; the one replaced is, by the database
+    if (twice > 0 && !incomingLater
+        && !run(db, QStringLiteral("INSERT INTO ReplacedBoxes (FileID, ProjectID, AnnotationXML, ReplacedAt) "
+                                   "VALUES (?, ?, ?, datetime('now'))"),
+                {into.fileId, projectId, from.document.toString()}, error))
+        return false;
+    if (joined)
+        *joined += twice;
     return run(db, QStringLiteral("UPDATE Annotations SET AnnotationXML = ?, UpdateDate = ? WHERE AnnotationID = ?"),
-               {document.toString(), QDateTime::currentDateTime().toString(Qt::ISODate), annotationId}, error);
+               {document.toString(), QDateTime::currentDateTime().toString(Qt::ISODate), into.annotationId}, error);
+}
+
+// The annotation of the photo in a project; none when it has none there
+static std::optional<StoredAnnotation> annotationThere(const QSqlDatabase &db, int projectId, int fileId,
+                                                       QString *error)
+{
+    QSqlQuery query(db);
+    query.prepare(QStringLiteral("SELECT AnnotationID, AnnotationXML, UpdateDate FROM Annotations "
+                                 "WHERE ProjectID = ? AND FileID = ? "
+                                 "ORDER BY AnnotationXML LIKE '%<object>%' DESC"));
+    query.addBindValue(projectId);
+    query.addBindValue(fileId);
+    if (!run(query, error) || !query.next())
+        return std::nullopt;
+    return StoredAnnotation{query.value(0).toInt(), fileId, query.value(1).toByteArray(),
+                            query.value(2).toDateTime()};
 }
 
 // The class of the project "to" for every class the boxes use, by name, added where it has none
@@ -1182,7 +1284,7 @@ static void renumber(QDomDocument &document, const QHash<int, int> &numbers)
     }
 }
 
-bool copyPhoto(QSqlDatabase db, int fileId, int from, int to, QString *error)
+bool copyPhoto(QSqlDatabase db, int fileId, int from, int to, QString *error, int *joined)
 {
     QString ignored;
     if (!error)
@@ -1196,40 +1298,42 @@ bool copyPhoto(QSqlDatabase db, int fileId, int from, int to, QString *error)
     if (!annotations)
         return false;
     annotations->removeIf([fileId](const StoredAnnotation &annotation) { return annotation.fileId != fileId; });
-    const auto boxesThere = firstValue(db, QStringLiteral("SELECT AnnotationID FROM Annotations WHERE ProjectID = ? "
-                                                          "AND FileID = ? AND AnnotationXML LIKE '%<object>%'"),
-                                       {to, fileId}, error);
-    if (!boxesThere)
-        return false;
-    if (boxesThere->isValid()) {
-        *error = QStringLiteral("the project has boxes on this photo already");
-        return false;
-    }
     if (!db.transaction()) {
         *error = db.lastError().text();
         return false;
     }
     const auto numbers = classesIn(db, from, to, *annotations, error);
-    // An annotation without boxes there gives way to the copy
-    bool done = numbers && (annotations->isEmpty()
-                || run(db, QStringLiteral("DELETE FROM Annotations WHERE ProjectID = ? AND FileID = ?"),
-                       {to, fileId}, error));
+    bool done = numbers.has_value();
+    int twice = 0;
     for (const StoredAnnotation &annotation : std::as_const(*annotations)) {
         QDomDocument document;
         if (!done || !document.setContent(annotation.xml))
             continue;
         renumber(document, *numbers);
-        done = run(db, QStringLiteral("INSERT INTO Annotations (UserID, FileID, AnnotationName, AnnotationXML, "
-                                      "PackID, UpdateDate, ProjectID) SELECT UserID, FileID, AnnotationName, ?, "
-                                      "PackID, ?, ? FROM Annotations WHERE AnnotationID = ?"),
-                   {document.toString(), QDateTime::currentDateTime().toString(Qt::ISODate), to,
-                    annotation.annotationId}, error);
+        const auto there = annotationThere(db, to, fileId, error);
+        if (there && there->xml.contains("<object>")) {
+            done = joinBoxes(db, {document, annotation.updated}, *there, to, &twice, error);
+            continue;
+        }
+        // An annotation without boxes there gives way to the copy
+        done = error->isEmpty()
+               && run(db, QStringLiteral("DELETE FROM Annotations WHERE ProjectID = ? AND FileID = ?"),
+                      {to, fileId}, error)
+               && run(db, QStringLiteral("INSERT INTO Annotations (UserID, FileID, AnnotationName, AnnotationXML, "
+                                         "PackID, UpdateDate, ProjectID) SELECT UserID, FileID, AnnotationName, ?, "
+                                         "PackID, ?, ? FROM Annotations WHERE AnnotationID = ?"),
+                      {document.toString(),
+                       (there ? QDateTime::currentDateTime() : annotation.updated).toString(Qt::ISODate), to,
+                       annotation.annotationId}, error);
     }
     done = done && run(db, QStringLiteral("INSERT OR IGNORE INTO ProjectPhotos (ProjectID, FileID) VALUES (?, ?)"),
                        {to, fileId}, error)
            && rowsForPhotosInProjects(db, error, fileId);
-    if (done && db.commit())
+    if (done && db.commit()) {
+        if (joined)
+            *joined = twice;
         return true;
+    }
     if (done)
         *error = db.lastError().text();
     db.rollback();
@@ -1252,7 +1356,7 @@ QStringList otherProjectsOfPhoto(QSqlDatabase db, int fileId, int projectId)
 }
 
 bool deleteProject(QSqlDatabase db, int projectId, std::optional<int> moveTo, QString *error,
-                   QHash<int, int> *classesThere)
+                   QHash<int, int> *classesThere, int *joined)
 {
     QString ignored;
     if (!error)
@@ -1271,6 +1375,7 @@ bool deleteProject(QSqlDatabase db, int projectId, std::optional<int> moveTo, QS
     }
     bool done = true;
     QHash<int, int> numbers;
+    int twice = 0;
     if (moveTo) {
         const auto there = classesIn(db, projectId, *moveTo, *annotations, error);
         done = there.has_value();
@@ -1283,23 +1388,14 @@ bool deleteProject(QSqlDatabase db, int projectId, std::optional<int> moveTo, QS
         if (!document.setContent(annotation.xml))
             continue;
         renumber(document, numbers);
-        QSqlQuery there(db);
-        there.prepare(QStringLiteral("SELECT AnnotationID, AnnotationXML FROM Annotations "
-                                     "WHERE ProjectID = ? AND FileID = ?"));
-        there.addBindValue(*moveTo);
-        there.addBindValue(annotation.fileId);
-        done = run(there, error);
-        if (done && there.next()) {
-            const int id = there.value(0).toInt();
-            const QByteArray xml = there.value(1).toByteArray();
-            there.finish();
-            done = joinBoxes(db, document, id, xml, error);
-        } else if (done) {
-            there.finish();
-            done = run(db, QStringLiteral("UPDATE Annotations SET ProjectID = ?, AnnotationXML = ?, UpdateDate = ? "
-                                          "WHERE AnnotationID = ?"),
-                       {*moveTo, document.toString(), QDateTime::currentDateTime().toString(Qt::ISODate),
-                        annotation.annotationId}, error);
+        const auto there = annotationThere(db, *moveTo, annotation.fileId, error);
+        if (there) {
+            done = joinBoxes(db, {document, annotation.updated}, *there, *moveTo, &twice, error);
+        } else {
+            done = error->isEmpty()
+                   && run(db, QStringLiteral("UPDATE Annotations SET ProjectID = ?, AnnotationXML = ? "
+                                             "WHERE AnnotationID = ?"),
+                          {*moveTo, document.toString(), annotation.annotationId}, error);
         }
     }
     if (done && moveTo)
@@ -1319,6 +1415,8 @@ bool deleteProject(QSqlDatabase db, int projectId, std::optional<int> moveTo, QS
     if (done && db.commit()) {
         if (classesThere)
             *classesThere = numbers;
+        if (joined)
+            *joined = twice;
         return true;
     }
     if (done)

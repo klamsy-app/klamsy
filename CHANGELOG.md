@@ -25,6 +25,8 @@ supported once you use projects.
 - A photo is searched only after you keep it.
 - A project shows all of its photos. Photos taken off the thumbnail row in an earlier version
   appear there once again; “Remove from project” now takes them out for good.
+- A box two projects both have on a photo, moved a little in one of them, stays once when they
+  are joined: the later one.
 
 ### Fixed
 

@@ -2163,6 +2163,12 @@ ApplicationWindow {
             refreshClasses()
         }
 
+        function onBoxesJoined(count) {
+            mainWindow.showPopupMessage(qsTr("Boxes in both projects"),
+                                        qsTr("%n box(es) were in both projects; the later ones were kept.",
+                                             "", count))
+        }
+
         function onModelJoinedClasses(names) {
             showPopupMessage(qsTr("Classes of the same name"),
                              qsTr("The model also has %1. Your class is used for both.").arg(names.join(", ")))

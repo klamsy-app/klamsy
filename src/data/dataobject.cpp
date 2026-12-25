@@ -2098,11 +2098,15 @@ bool DataController::deleteProject(int projectId, int moveTo)
         return false;
     const bool wasOpen = projectId == currentProject();
     QString error;
-    if (!ProjectStore::deleteProject(db, projectId, moveTo > 0 ? std::optional<int>(moveTo) : std::nullopt, &error)) {
+    int joined = 0;
+    if (!ProjectStore::deleteProject(db, projectId, moveTo > 0 ? std::optional<int>(moveTo) : std::nullopt, &error,
+                                     nullptr, &joined)) {
         qWarning() << "Project not deleted:" << error;
         return false;
     }
     emit projectDeleted(projectId);
+    if (joined > 0)
+        emit boxesJoined(joined);
     // Go where the boxes went. Otherwise they may have moved into the project now shown
     if (wasOpen) {
         const QList<ProjectStore::Project> left = ProjectStore::projects(db);
@@ -2118,10 +2122,14 @@ QString DataController::copyPhotoToProject(const QString &imagePath, int project
 {
     const auto [exists, fileId] = sqlManager->isFilesContainsFile(getImageHashByPath(imagePath));
     QString error;
-    if (!exists || !ProjectStore::copyPhoto(sqlManager->database(), fileId, currentProject(), projectId, &error)) {
+    int joined = 0;
+    if (!exists || !ProjectStore::copyPhoto(sqlManager->database(), fileId, currentProject(), projectId, &error,
+                                            &joined)) {
         qWarning() << "Photo not copied:" << error;
-        return tr("The photo was not copied. The project may have boxes on it already.");
+        return tr("The photo was not copied.");
     }
+    if (joined > 0)
+        emit boxesJoined(joined);
     return QString();
 }
 

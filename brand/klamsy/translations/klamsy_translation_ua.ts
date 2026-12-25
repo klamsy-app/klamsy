@@ -316,8 +316,8 @@
 <context>
     <name>DataController</name>
     <message>
-        <source>The photo was not copied. The project may have boxes on it already.</source>
-        <translation>Фото не скопійовано. Можливо, в проєкті вже є рамки на ньому.</translation>
+        <source>The photo was not copied.</source>
+        <translation>Фото не скопійовано.</translation>
     </message>
     <message>
         <source>My project</source>
@@ -1041,6 +1041,14 @@ a photo</source>
     <message>
         <source>Boxes: %1</source>
         <translation>Рамок: %1</translation>
+    </message>
+    <message>
+        <source>Boxes in both projects</source>
+        <translation>Рамки в обох проєктах</translation>
+    </message>
+    <message numerus="yes">
+        <source>%n box(es) were in both projects; the later ones were kept.</source>
+        <translation><numerusform>%n рамка була в обох проєктах; залишено пізнішу.</numerusform><numerusform>%n рамки були в обох проєктах; залишено пізніші.</numerusform><numerusform>%n рамок було в обох проєктах; залишено пізніші.</numerusform></translation>
     </message>
 </context>
 <context>

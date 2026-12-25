@@ -1,3 +1,4 @@
+#include <QDomDocument>
 #include <QtTest>
 
 #include <QSqlDatabase>
@@ -562,6 +563,77 @@ private slots:
         QVERIFY(!ProjectStore::deleteProject(db, *from, *to, &error) || ProjectStore::classes(db, *to).size() == 1);
     }
 
+    void aBoxBothProjectsHaveStaysOnceAsChangedLater_data()
+    {
+        QTest::addColumn<QString>("theirs");
+        QTest::addColumn<QString>("mine");
+        QTest::addColumn<bool>("mineLater");
+        QTest::addColumn<QStringList>("kept"); // left edges
+        QTest::addColumn<int>("joined");
+        QTest::addColumn<bool>("sameDate");
+
+        // Boxes as "class left"; each is 200 wide and 100 tall
+        QTest::newRow("moved a little") << "gift 355" << "gift 325" << true << QStringList{"325"} << 1 << false;
+        QTest::newRow("older move") << "gift 355" << "gift 325" << false << QStringList{"355"} << 1 << false;
+        QTest::newRow("neighbours") << "gift 100" << "gift 160" << true << QStringList{"100", "160"} << 0 << false;
+        QTest::newRow("another class") << "cup 100" << "gift 100" << true << QStringList{"100", "100"} << 0 << false;
+        QTest::newRow("three against two") << "gift 100,gift 110,gift 500" << "gift 108,gift 502" << true
+                                           << QStringList{"100", "108", "502"} << 2 << false;
+        QTest::newRow("equal dates") << "gift 355" << "gift 325" << false << QStringList{"355"} << 1 << true;
+    }
+
+    void aBoxBothProjectsHaveStaysOnceAsChangedLater()
+    {
+        QFETCH(QString, theirs);
+        QFETCH(QString, mine);
+        QFETCH(bool, mineLater);
+        QFETCH(QStringList, kept);
+        QFETCH(int, joined);
+        QFETCH(bool, sameDate);
+        QString error;
+        QVERIFY2(migrate(), qPrintable(error));
+        const auto from = ProjectStore::createProject(db, QStringLiteral("from"), std::nullopt, &error);
+        const auto to = ProjectStore::createProject(db, QStringLiteral("to"), std::nullopt, &error);
+        QVERIFY(from && to);
+        const auto xml = [](const QString &boxes) {
+            QString out;
+            for (const QString &box : boxes.split(QLatin1Char(','))) {
+                const QStringList parts = box.split(QLatin1Char(' '));
+                const int left = parts.at(1).toInt();
+                out += QStringLiteral("<object><name>%1</name><bndbox><xmin>%2</xmin><ymin>0</ymin>"
+                                      "<xmax>%3</xmax><ymax>100</ymax></bndbox></object>")
+                           .arg(parts.at(0)).arg(left).arg(left + 200);
+            }
+            return QStringLiteral("<annotation>%1</annotation>").arg(out);
+        };
+        const auto add = [this](int project, const QString &annotation, const QString &date) {
+            exec(QStringLiteral("INSERT INTO Annotations (FileID, ProjectID, AnnotationXML, UpdateDate) "
+                                "VALUES (7, %1, '%2', '%3')").arg(project).arg(annotation, date));
+        };
+        const QString early = QStringLiteral("2026-12-01T10:00:00");
+        const QString late = QStringLiteral("2026-12-02T10:00:00");
+        // "mine" is the project deleted, "theirs" the one that stays
+        add(*to, xml(theirs), mineLater || sameDate ? early : late);
+        add(*from, xml(mine), sameDate ? early : mineLater ? late : early);
+
+        int count = 0;
+        QVERIFY2(ProjectStore::deleteProject(db, *from, *to, &error, nullptr, &count), qPrintable(error));
+        QCOMPARE(count, joined);
+        QDomDocument result;
+        QVERIFY(result.setContent(value(QStringLiteral("SELECT AnnotationXML FROM Annotations WHERE FileID = 7"))
+                                      .toByteArray()));
+        QStringList lefts;
+        const QDomNodeList sides = result.elementsByTagName(QStringLiteral("xmin"));
+        for (int i = 0; i < sides.size(); ++i)
+            lefts.append(sides.at(i).toElement().text());
+        lefts.sort();
+        QCOMPARE(lefts, kept);
+        // What was left out can still be found
+        if (joined > 0)
+            QVERIFY(value(QStringLiteral("SELECT COUNT(*) FROM ReplacedBoxes WHERE ProjectID = %1").arg(*to))
+                        .toInt() > 0);
+    }
+
     void aDeletedProjectLeavesNoCopiesOfItsBoxes()
     {
         QVERIFY2(migrate(), qPrintable(error));
@@ -583,7 +655,8 @@ private slots:
         const auto from = ProjectStore::createProject(db, "from", std::nullopt, &error, {"nut", "bolt"});
         const auto to = ProjectStore::createProject(db, "to", std::nullopt, &error, {"bolt"});
         QVERIFY2(from && to, qPrintable(error));
-        const QString box = QStringLiteral("<annotation><object><name>1</name></object></annotation>");
+        const QString box = QStringLiteral("<annotation><object><name>1</name><bndbox><xmin>5</xmin>"
+                                           "</bndbox></object></annotation>");
         exec(QStringLiteral("INSERT INTO Annotations (FileID, ProjectID, AnnotationXML) VALUES (7, %1, '%2')")
                  .arg(*from).arg(box));
 
@@ -593,9 +666,12 @@ private slots:
         QVERIFY(value(of.arg(*from)).toString().contains(QStringLiteral("<name>1</name>")));
         QCOMPARE(value(QStringLiteral("SELECT COUNT(*) FROM ProjectPhotos WHERE ProjectID = %1").arg(*to)).toInt(), 1);
 
-        // A second copy would double the boxes
-        QVERIFY(!ProjectStore::copyPhoto(db, 7, *from, *to, &error));
+        // A second copy joins what is there and doubles nothing
+        const QString before = value(of.arg(*to)).toString();
+        QVERIFY2(ProjectStore::copyPhoto(db, 7, *from, *to, &error), qPrintable(error));
         QCOMPARE(value("SELECT COUNT(*) FROM Annotations WHERE FileID = 7").toInt(), 2);
+        QCOMPARE(value(of.arg(*to)).toString().count(QStringLiteral("<object")),
+                 before.count(QStringLiteral("<object")));
     }
 
     void newerDatabaseIsLeftAlone()
