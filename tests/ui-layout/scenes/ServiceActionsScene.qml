@@ -4,7 +4,8 @@ import "../../../qml"
 
 // The upright ⋮ menu keeps its anchor while the phone is turned and comes back upright.
 // The service actions live on the Diagnostics screen of Settings: tapping one closes
-// Settings and runs it through the menu.
+// Settings and runs it through the menu. Leaving Settings this way, for an action or for
+// About, keeps what was changed there.
 Item {
     id: frame
     width: 390
@@ -13,6 +14,13 @@ Item {
     property var collectedProblems: []
     property var settings: null
     property int clearCacheAsked: 0
+    property int aboutAsked: 0
+    property int savesBefore: 0
+
+    // The About sheet is the app's: the menu calls it by this name
+    function openAboutSheet() {
+        aboutAsked += 1
+    }
 
     Button {
         id: moreButton
@@ -50,10 +58,10 @@ Item {
     }
 
     // The Settings dialog the menu made: found by what it holds, over the scene
-    function openedSettings() {
+    function openedRow(name) {
         const popups = Array.from(frame.Overlay.overlay.children)
         for (const popup of popups) {
-            const row = popup.visible ? findNamed(popup, "settingsAction-clearCache") : null
+            const row = popup.visible ? findNamed(popup, name) : null
             if (row)
                 return row
         }
@@ -82,18 +90,35 @@ Item {
                 if (!actionsMenu.opened)
                     collectedProblems.push("turned back: menu not upright")
                 actionsMenu.dismiss()
+                savesBefore = SettingsManager.saves
                 actionsMenu.openSettings("diagnostics")
             } else if (step === 5) {
-                const row = openedSettings()
+                const row = openedRow("settingsAction-clearCache")
                 if (row)
                     row.clicked()
                 else
                     collectedProblems.push("Diagnostics has no Clear Cache row")
-            } else {
+            } else if (step === 6) {
                 if (clearCacheAsked !== 1)
                     collectedProblems.push("Clear Cache asked " + clearCacheAsked + " times")
-                if (openedSettings())
+                if (openedRow("settingsAction-clearCache"))
                     collectedProblems.push("Settings stayed open over the action")
+                if (SettingsManager.saves !== savesBefore + 1)
+                    collectedProblems.push("the action did not save the settings")
+                actionsMenu.openSettings()
+            } else if (step === 7) {
+                const row = openedRow("settingsSection-about")
+                if (row)
+                    row.clicked()
+                else
+                    collectedProblems.push("Settings has no About row")
+            } else {
+                if (aboutAsked !== 1)
+                    collectedProblems.push("About asked " + aboutAsked + " times")
+                if (openedRow("settingsSection-about"))
+                    collectedProblems.push("Settings stayed open over About")
+                if (SettingsManager.saves !== savesBefore + 2)
+                    collectedProblems.push("About did not save the settings")
                 stop()
                 ready = true
             }

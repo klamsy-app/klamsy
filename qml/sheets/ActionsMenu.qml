@@ -890,9 +890,10 @@ Controls.Menu {
                 diagnostics: diagnosticsActions(),
                 aboutTitle: entryTitle("about")
             })
-            // Settings closes first: what an action says or asks appears over the photo
+            // Settings closes first: what an action says or asks appears over the photo.
+            // It closes as with OK, so what was changed there is saved
             page.actionRequested.connect(kind => {
-                page.close()
+                page.accept()
                 activateEntry(kind)
             })
             if (section !== undefined)

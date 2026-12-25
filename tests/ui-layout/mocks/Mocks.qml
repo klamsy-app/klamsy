@@ -28,7 +28,8 @@ Item {
         function setUsePreview(v) { usePreview = v }
         function setUseFlash(v) { useFlash = v }
         function setLoggingEnabled(v) { loggingEnabled = v }
-        function saveSettings() {}
+        property int saves: 0
+        function saveSettings() { saves += 1 }
         function loadSettings() {}
         function setUserLastLogin(d) {}
         function setUserReferralCodeHash(h) { userReferralCodeHash = h }
