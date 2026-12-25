@@ -129,6 +129,9 @@ bool createTables(const QSqlDatabase &db, QString *error)
                        "PRIMARY KEY (ProjectID, PackID, ModelClass))"),
         QStringLiteral("CREATE TABLE IF NOT EXISTS ProjectPhotos (ProjectID INTEGER NOT NULL, FileID INTEGER NOT NULL, "
                        "PRIMARY KEY (ProjectID, FileID))"),
+        // A photo's projects are asked for by the photo, which the primary key does not serve
+        QStringLiteral("CREATE INDEX IF NOT EXISTS ProjectPhotosOfFile ON ProjectPhotos (FileID)"),
+        QStringLiteral("CREATE INDEX IF NOT EXISTS AnnotationsOfFile ON Annotations (FileID)"),
     };
     for (const QString &sql : tables) {
         if (!run(db, sql, {}, error))
@@ -584,21 +587,26 @@ bool sendHistoryPerProject(const QSqlDatabase &db, QString *error)
 // What can be sent is found by these rows, so each photo needs one in every project it is in. A new
 // row has nothing sent: a project has its own place to send to. The project of a model pack takes
 // what was sent of its photo before the photo had a project
-bool rowsForPhotosInProjects(const QSqlDatabase &db, QString *error)
+// With `fileId`, for that photo alone
+bool rowsForPhotosInProjects(const QSqlDatabase &db, QString *error, std::optional<int> fileId = std::nullopt)
 {
     if (!db.tables().contains(QStringLiteral("ProjectSendHistory")))
         return true;
+    // Both are numbers from here, so they go into the text
+    const QString ofRow = fileId ? QStringLiteral(" AND ProjectSendHistory.FileID = %1").arg(*fileId) : QString();
+    const QString ofPhoto = fileId ? QStringLiteral("WHERE p.FileID = %1 ").arg(*fileId) : QString();
     return run(db, QStringLiteral(
                    "UPDATE OR IGNORE ProjectSendHistory SET ProjectID = (SELECT p.ProjectID FROM ProjectPhotos p "
                    "WHERE p.FileID = ProjectSendHistory.FileID) WHERE ProjectID = 0 "
                    "AND (SELECT COUNT(*) FROM ProjectPhotos p WHERE p.FileID = ProjectSendHistory.FileID) = 1 "
                    "AND EXISTS (SELECT 1 FROM ProjectPhotos p JOIN Projects o ON o.ProjectID = p.ProjectID "
-                   "WHERE p.FileID = ProjectSendHistory.FileID AND o.OriginPackID IS NOT NULL)"),
+                   "WHERE p.FileID = ProjectSendHistory.FileID AND o.OriginPackID IS NOT NULL)%1").arg(ofRow),
                {}, error)
            && run(db, QStringLiteral(
                       "INSERT OR IGNORE INTO ProjectSendHistory (FileID, FileHash, SendFileName, ProjectID) "
                       "SELECT h.FileID, h.FileHash, h.SendFileName, p.ProjectID FROM ProjectPhotos p "
-                      "JOIN ProjectSendHistory h ON h.FileID = p.FileID GROUP BY h.FileHash, p.ProjectID"),
+                      "JOIN ProjectSendHistory h ON h.FileID = p.FileID %1GROUP BY h.FileHash, p.ProjectID")
+                      .arg(ofPhoto),
                   {}, error);
 }
 
@@ -1127,7 +1135,7 @@ bool copyPhoto(QSqlDatabase db, int fileId, int from, int to, QString *error)
     }
     done = done && run(db, QStringLiteral("INSERT OR IGNORE INTO ProjectPhotos (ProjectID, FileID) VALUES (?, ?)"),
                        {to, fileId}, error)
-           && rowsForPhotosInProjects(db, error);
+           && rowsForPhotosInProjects(db, error, fileId);
     if (done && db.commit())
         return true;
     if (done)

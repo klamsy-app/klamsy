@@ -468,6 +468,19 @@ private slots:
         QCOMPARE(xml.count(QStringLiteral("<object>")), 2);
     }
 
+    // Without these a large library takes tens of seconds at every start
+    void aPhotosRowsAreFoundByIndex()
+    {
+        QVERIFY2(migrate(), qPrintable(error));
+        for (const char *table : {"ProjectPhotos", "Annotations"}) {
+            QSqlQuery plan(db);
+            QVERIFY(plan.exec(QStringLiteral("EXPLAIN QUERY PLAN SELECT * FROM %1 WHERE FileID = 7")
+                                  .arg(QLatin1String(table))));
+            QVERIFY(plan.next());
+            QVERIFY2(plan.value(3).toString().contains(QStringLiteral("OfFile")), table);
+        }
+    }
+
     void aPhotoInAProjectHasASendRowThere()
     {
         exec("CREATE TABLE SendHistory (SendID INTEGER PRIMARY KEY AUTOINCREMENT, FileID INTEGER NOT NULL, "
