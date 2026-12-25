@@ -212,6 +212,10 @@ void theScreensOfAPhoneArePages(QObject *window)
     check(waitFor(window, QStringLiteral("projectsSheet.opened && projectsSheet.visualRect().y === 0"
                                          " && projectsSheet.visualRect().height >= projectsSheet.parent.height - 1")),
           "the list of projects takes the window from the top");
+    check(inWindow(window, QStringLiteral(
+              "projectsSheet.projects.every(p => p.yours + p.fromModels === p.classes"
+              " && (projectsSheet.classCounts(p).indexOf(\" + \") > 0) === (p.fromModels > 0))")).toBool(),
+          "the list tells a project's own classes from those of its models");
     inWindow(window, QStringLiteral("projectsSheet.startNew(); projectsSheet.goBack()"));
     check(inWindow(window, QStringLiteral("projectsSheet.opened && projectsSheet.step === \"list\"")).toBool(),
           "Back from a new project returns to the list");

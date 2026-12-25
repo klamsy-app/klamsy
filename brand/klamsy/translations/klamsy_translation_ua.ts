@@ -2959,6 +2959,14 @@ to return click Back button</source>
         <source>Edit</source>
         <translation>Редагувати</translation>
     </message>
+    <message>
+        <source>Classes: %1 yours + %2 from %3</source>
+        <translation>Класи: %1 ваших + %2 з моделі «%3»</translation>
+    </message>
+    <message>
+        <source>Classes: %1 yours + %2 from models</source>
+        <translation>Класи: %1 ваших + %2 з моделей</translation>
+    </message>
 </context>
 <context>
     <name>ProjectModelSheet</name>

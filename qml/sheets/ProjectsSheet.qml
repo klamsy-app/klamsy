@@ -30,6 +30,15 @@ KSheet {
 
     title: step === "new" ? qsTr("New project") : qsTr("Projects")
 
+    function classCounts(project) {
+        if (!project.fromModels)
+            return qsTr("Classes: %1").arg(project.classes)
+        return project.modelName
+                ? qsTr("Classes: %1 yours + %2 from %3").arg(project.yours).arg(project.fromModels)
+                  .arg(project.modelName)
+                : qsTr("Classes: %1 yours + %2 from models").arg(project.yours).arg(project.fromModels)
+    }
+
     function show() {
         showList()
         open()
@@ -125,7 +134,7 @@ KSheet {
                 Layout.fillWidth: true
                 Layout.minimumWidth: 0
                 text: projectRow.modelData.name
-                note: qsTr("Classes: %1").arg(projectRow.modelData.classes)
+                note: root.classCounts(projectRow.modelData)
                 marked: dataController.currentProject === projectRow.modelData.projectId
                 onClicked: root.choose(projectRow.modelData.projectId)
             }

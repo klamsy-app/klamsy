@@ -1943,10 +1943,25 @@ QVariantList DataController::ownProjects() const
     const auto db = sqlManager->database();
     const auto known = ProjectStore::projects(db);
     for (const ProjectStore::Project &project : known) {
+        // A person's class that a model joined stays theirs
+        int yours = 0;
+        int fromModels = 0;
+        const auto classes = ProjectStore::classes(db, project.id);
+        for (const ProjectStore::Class &item : classes) {
+            if (!item.deleted)
+                ++(item.verified ? fromModels : yours);
+        }
+        const QStringList models = ProjectStore::modelsOfProject(db, project.id);
+        const QString modelName = models.size() == 1 && packManager
+                ? packManager->packInfo(models.first()).value(QStringLiteral("name")).toString()
+                : QString();
         out.append(QVariantMap{{"projectId", project.id},
                                {"name", project.name},
                                {"description", project.description},
-                               {"classes", int(ProjectStore::classes(db, project.id).size())}});
+                               {"classes", yours + fromModels},
+                               {"yours", yours},
+                               {"fromModels", fromModels},
+                               {"modelName", modelName}});
     }
     return out;
 }
