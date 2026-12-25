@@ -683,7 +683,7 @@ Dialog {
                         })
                     }
                     // Hysteresis: AsNeeded at height+1 flips the bar on/off and shifts rows by 1 px.
-                    ScrollBar.vertical: ScrollBar {
+                    ScrollBar.vertical: KScrollBar {
                         policy: packList.contentHeight > packList.height + Theme.space2
                                 ? ScrollBar.AlwaysOn : ScrollBar.AlwaysOff
                     }

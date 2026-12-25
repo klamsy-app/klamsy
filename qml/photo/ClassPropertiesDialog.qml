@@ -323,8 +323,9 @@ Dialog {
                         }
                     }
 
-                    ScrollBar {
+                    KScrollBar {
                         id: propsScrollBar
+                        moving: flick.moving
                         objectName: "classPropsScrollBar"
                         Layout.fillHeight: true
                         Layout.preferredWidth: props.scrollBarReserve

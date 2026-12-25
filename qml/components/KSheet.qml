@@ -384,7 +384,7 @@ Popup {
                         contentWidth: width
                         contentHeight: body.implicitHeight
                         interactive: contentHeight > height + 1
-                        ScrollBar.vertical: ScrollBar {
+                        ScrollBar.vertical: KScrollBar {
                             policy: bodyFlick.interactive ? ScrollBar.AsNeeded : ScrollBar.AlwaysOff
                         }
 

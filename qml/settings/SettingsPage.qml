@@ -933,8 +933,9 @@ Dialog {
         }
         }
 
-        ScrollBar {
+        KScrollBar {
             id: settingsScrollBar
+            moving: pagesFlick.moving
             objectName: "settingsScrollBar"
             Layout.fillHeight: true
             Layout.preferredWidth: settingsDialog.scrollBarReserve

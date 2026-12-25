@@ -471,8 +471,9 @@ Dialog {
         }
     }
 
-    ScrollBar {
+    KScrollBar {
         id: wizardScrollBar
+        moving: wizardFlick.moving
         objectName: "wizardScrollBar"
         Layout.fillHeight: true
         Layout.preferredWidth: wizard.scrollBarReserve

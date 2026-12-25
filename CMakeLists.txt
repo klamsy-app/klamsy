@@ -608,6 +608,7 @@ endif()
         "qml/settings/ProjectPage.qml"
         "qml/components/KLineField.qml"
         "qml/components/KTextBox.qml"
+        "qml/components/KScrollBar.qml"
         "qml/packs/CloudPackWizard.qml"
         "qml/photo/ClassPropertiesDialog.qml"
         "qml/packs/PackEditDialog.qml"

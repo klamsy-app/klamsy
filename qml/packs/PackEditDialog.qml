@@ -460,8 +460,9 @@ Dialog {
                         }
                     }
 
-                    ScrollBar {
+                    KScrollBar {
                         id: classScrollBar
+                        moving: bodyFlick.moving
                         objectName: "packEditScrollBar"
                         Layout.fillHeight: true
                         Layout.preferredWidth: editor.scrollBarReserve
