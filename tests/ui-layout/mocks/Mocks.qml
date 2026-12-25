@@ -10,6 +10,13 @@ Item {
     property alias uploadManager: uploadManagerObj
     property alias dataController: dataControllerObj
     property alias settingsManager: settingsManagerObj
+    property alias appLanguage: appLanguageObj
+
+    QtObject {
+        id: appLanguageObj
+        property string choice: ""
+        readonly property bool restartNeeded: choice === "uk"
+    }
 
     QtObject {
         id: settingsManagerObj

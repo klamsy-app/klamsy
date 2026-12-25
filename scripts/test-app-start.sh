@@ -23,8 +23,12 @@ cmake -S "$ROOT" -B "$build" -DCMAKE_PREFIX_PATH="$QT_DESKTOP" -DKLAMSY_APP_CHEC
     ${MAC_ARGS[@]+"${MAC_ARGS[@]}"} "$@"
 cmake --build "$build" --parallel "${CMAKE_BUILD_PARALLEL_LEVEL:-6}"
 
-run_dir=$(mktemp -d)
-trap 'rm -rf "$run_dir"' EXIT
 exe=$(find "$build/bin" -maxdepth 1 -type f -perm -u+x ! -name '*.dylib' | head -1)
-cd "$run_dir"
-QT_QPA_PLATFORM=offscreen QT_QUICK_BACKEND=software "$exe"
+runs=$(mktemp -d)
+trap 'rm -rf "$runs"' EXIT
+for language in en uk; do
+    echo "== start in $language"
+    mkdir "$runs/$language"
+    (cd "$runs/$language" &&
+        KLAMSY_APP_CHECK_LANGUAGE=$language QT_QPA_PLATFORM=offscreen QT_QUICK_BACKEND=software "$exe")
+done

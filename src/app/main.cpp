@@ -31,6 +31,7 @@
 #include "licensetexts.h"
 #include "startupsplash.h"
 #include "appfeatures.h"
+#include "applanguage.h"
 #include "cloudconfig.h"
 #include "brandtheme.h"
 #include "projectstore.h"
@@ -50,7 +51,8 @@ int main(int argc, char *argv[])
 {
     QGuiApplication app(argc, argv);
 #ifdef KLAMSY_APP_CHECK
-    AppCheck::isolateStorage();
+    AppCheck::isolateStorage(QString::fromUtf8(Brand::organizationName()),
+                             QString::fromUtf8(Brand::appName()));
 #endif
 
     // Brand tokens from :/brand/theme.json (Klamsy defaults when missing). Registered
@@ -107,23 +109,19 @@ int main(int argc, char *argv[])
         qDebug() << "Failed to load application translator for Ukrainian. Looked in:" << translationFileName;
     }
 */
-    // Any Ukrainian locale (uk_UA, uk_CA, …) gets the Ukrainian translation; English is the
-    // source text. On Android the system locale is the phone language that the APK has
-    // resources for (android/res/values-uk), or the per-app language from system settings.
-    const QLocale systemLocale = QLocale::system();
-    qDebug() << "System language is: " << systemLocale.name();
-    if (systemLocale.language() == QLocale::Ukrainian) {
+    // The language chosen in Settings, else that of the device. Any Ukrainian locale (uk_UA,
+    // uk_CA, …) gets the Ukrainian translation; English is the source text. On Android the system
+    // locale is the phone language that the APK has resources for (android/res/values-uk), or the
+    // per-app language from system settings.
+    AppLanguage appLanguage(QString::fromUtf8(Brand::organizationName()),
+                            QString::fromUtf8(Brand::appName()));
+    appLanguage.applyToDefaultLocale();
+    if (appLanguage.showsUkrainian()) {
         const QString translationsPath = ":/translations/";
-        QString buildDirPath = QCoreApplication::applicationDirPath();
-
-        bool success = appTranslator.load(translationsPath + QString::fromUtf8(Brand::translationsBaseName()));
-
-        if (success) {
-            qDebug() << "Successfully load translation for Ukrainian.";
+        if (appTranslator.load(translationsPath + QString::fromUtf8(Brand::translationsBaseName())))
             app.installTranslator(&appTranslator);
-        } else {
-            qDebug() << "Failed to load translation for Ukrainian.";
-        }
+        else
+            qWarning() << "Failed to load the Ukrainian translation";
     }
 
 
@@ -180,6 +178,7 @@ int main(int argc, char *argv[])
     DeviceFileDeleter deviceFileDeleter;
     LicenseTexts licenseTexts;
 
+    engine.rootContext()->setContextProperty("appLanguage", &appLanguage);
     engine.rootContext()->setContextProperty("permissionsManager", &permissionsManager);
     engine.rootContext()->setContextProperty("systemBarsInsets", &systemBarsInsets);
     engine.rootContext()->setContextProperty("deviceOrientation", &deviceOrientation);

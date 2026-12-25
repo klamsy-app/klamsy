@@ -1687,6 +1687,22 @@ to return click Back button</source>
         <source>Where to send</source>
         <translation>Куди надсилати</translation>
     </message>
+    <message>
+        <source>Look and language</source>
+        <translation>Вигляд і мова</translation>
+    </message>
+    <message>
+        <source>Language</source>
+        <translation>Мова</translation>
+    </message>
+    <message>
+        <source>As on the phone</source>
+        <translation>Як на телефоні</translation>
+    </message>
+    <message>
+        <source>Close the app and open it again to change the language.</source>
+        <translation>Щоб змінити мову, закрийте застосунок і відкрийте знову.</translation>
+    </message>
 </context>
 <context>
     <name>CloudPackWizard</name>

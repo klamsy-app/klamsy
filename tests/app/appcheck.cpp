@@ -1,4 +1,5 @@
 #include "appcheck.h"
+#include "applanguage.h"
 
 #include <QDir>
 #include <QElapsedTimer>
@@ -84,6 +85,7 @@ void openEveryPage(QObject *window)
 {
     static const char *const pages[] = {
         "actionsMenu.open()", "actionsMenu.openSettings(\"models\")", "actionsMenu.openSettings(\"sending\")",
+        "actionsMenu.openSettings(\"look\")",
         "actionsMenu.openSettings(\"\")", "projectsSheet.show()", "packPicker.open()",
     };
     for (const char *page : pages) {
@@ -172,11 +174,15 @@ void editingAPhoto(QObject *window)
 
 } // namespace
 
-void isolateStorage()
+void isolateStorage(const QString &organization, const QString &application)
 {
     QStandardPaths::setTestModeEnabled(true);
     QSettings::setDefaultFormat(QSettings::IniFormat);
     QSettings::setPath(QSettings::IniFormat, QSettings::UserScope, QDir::currentPath());
+    const QString language = qEnvironmentVariable("KLAMSY_APP_CHECK_LANGUAGE");
+    if (!language.isEmpty())
+        QSettings(QSettings::IniFormat, QSettings::UserScope, organization, application)
+            .setValue(AppLanguage::settingsKey(), language);
 }
 
 void showMessages()
@@ -198,6 +204,10 @@ int run(QObject *window)
     if (!shot.isEmpty() && !quickWindow->grabWindow().save(shot))
         qWarning("The window was not saved to %s", qPrintable(shot));
 
+    const bool ukrainian = qEnvironmentVariable("KLAMSY_APP_CHECK_LANGUAGE") == QLatin1String("uk");
+    const QString section = QCoreApplication::translate("SettingsPage", "Look and language");
+    check((section != QLatin1String("Look and language")) == ukrainian,
+          "the texts are in the chosen language");
     editingAPhoto(quickWindow);
     openEveryPage(quickWindow); // last: what it opens stays open
 

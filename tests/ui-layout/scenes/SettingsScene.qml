@@ -53,6 +53,17 @@ Item {
                     out.push("settings list has no row for " + section.id)
             }
         }
+        // The language choice shows, and says that a new one needs a restart
+        if (tab === 1) {
+            const found = []
+            findNamed(dlg, "languageSegments", found)
+            const notes = []
+            findNamed(dlg, "languageRestartNote", notes)
+            if (found.length === 0 || !found[0].visible)
+                out.push("no language choice on the Look screen")
+            else if (notes.length === 0 || notes[0].visible !== appLanguage.restartNeeded)
+                out.push("restart note does not follow the language choice")
+        }
         // A tall window shows a short screen whole, with nothing to scroll
         if ((tab === 3 || tab === 5) && frame.height >= 800) {
             const flicks = []
@@ -185,6 +196,14 @@ Item {
             collectedProblems = out
             phase += 1
         }
+    }
+
+    // The Look screen is checked with a language that needs a restart, where the note shows
+    Binding {
+        when: frame.tab === 1
+        target: appLanguage
+        property: "choice"
+        value: "uk"
     }
 
     SettingsPage {

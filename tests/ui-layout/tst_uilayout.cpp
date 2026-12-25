@@ -617,6 +617,9 @@ private slots:
         QObject *settingsManager = mock->property("settingsManager").value<QObject *>();
         QVERIFY(settingsManager);
         context->setContextProperty("SettingsManager", settingsManager);
+        QObject *appLanguage = mock->property("appLanguage").value<QObject *>();
+        QVERIFY(appLanguage);
+        context->setContextProperty("appLanguage", appLanguage);
         context->setContextProperty("clipboard", QVariant::fromValue<QObject *>(nullptr));
         // The app's system-bar insets; a desktop window has none
         auto *insets = new QQmlPropertyMap(&view);

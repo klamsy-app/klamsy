@@ -159,6 +159,8 @@ endif()
 
 qt_add_executable(${BRAND_TARGET_NAME}
     src/app/main.cpp
+    src/app/applanguage.cpp
+    src/app/applanguage.h
     src/data/classlistmodel.h
     src/data/classlistmodel.cpp
     src/data/dataobject.cpp

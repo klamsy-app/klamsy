@@ -48,7 +48,7 @@ Dialog {
             { id: "send", title: qsTr("Where to send"),
               shown: AppFeatures.sending && !!packManager && !!packManager.activeId, note: "" },
             { id: "photos", title: qsTr("Photos and boxes"), shown: true, note: "" },
-            { id: "look", title: qsTr("Look"), shown: true, note: "" },
+            { id: "look", title: qsTr("Look and language"), shown: true, note: "" },
             { id: "camera", title: qsTr("Camera"), shown: true, note: "" },
             { id: "account", title: qsTr("Account"), shown: true,
               note: SettingsManager && SettingsManager.userName
@@ -941,6 +941,37 @@ Dialog {
                         const values = ["System", "Light", "Dark"]
                         Theme.setColorScheme(values[index])
                     }
+                }
+
+                Label {
+                    visible: languageSegments.visible
+                    text: qsTr("Language")
+                    font.pixelSize: Theme.fontCaption
+                    font.weight: Font.ExtraBold
+                    color: Theme.ink2
+                }
+
+                KSegmented {
+                    id: languageSegments
+                    objectName: "languageSegments"
+                    readonly property var choices: ["", "en", "uk"]
+                    visible: typeof appLanguage !== "undefined" && !!appLanguage
+                    Layout.fillWidth: true
+                    // A language is named in itself
+                    model: [qsTr("As on the phone"), "English", "Українська"]
+                    currentIndex: visible ? Math.max(0, choices.indexOf(appLanguage.choice)) : 0
+                    onActivated: function (index) {
+                        appLanguage.choice = choices[index]
+                    }
+                }
+
+                Label {
+                    objectName: "languageRestartNote"
+                    visible: languageSegments.visible && appLanguage.restartNeeded
+                    Layout.fillWidth: true
+                    wrapMode: Text.WordWrap
+                    text: qsTr("Close the app and open it again to change the language.")
+                    color: Theme.ink2
                 }
 
                 KListRow {
