@@ -7,6 +7,7 @@ set(KLAMSY_SOURCE_DIRS
     "${KLAMSY_SOURCE_ROOT}/src/cloud"
     "${KLAMSY_SOURCE_ROOT}/src/data"
     "${KLAMSY_SOURCE_ROOT}/src/detection"
+    "${KLAMSY_SOURCE_ROOT}/src/memory"
     "${KLAMSY_SOURCE_ROOT}/src/packs"
     "${KLAMSY_SOURCE_ROOT}/src/platform"
     "${KLAMSY_SOURCE_ROOT}/src/upload"

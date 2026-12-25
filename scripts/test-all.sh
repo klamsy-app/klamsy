@@ -42,6 +42,7 @@ suites=(
     annotation-export:tst_annotationexport
     project-store:tst_projectstore
     project-switch:tst_projectswitch
+    example-memory:tst_examplememory
     upload-destination:tst_uploaddestination
     cloud-wizard:tst_cloudwizard
     pack-library:tst_packlibrary

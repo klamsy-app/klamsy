@@ -39,6 +39,7 @@ On Windows run that script from Git Bash or WSL (there is no `test-all.ps1`).
 |---|---|---|
 | annotation-export | build-test-annotation-export | tst_annotationexport |
 | project-store | build-test-project-store | tst_projectstore |
+| example-memory | build-test-example-memory | tst_examplememory |
 | upload-destination | build-test-upload-destination | tst_uploaddestination |
 | cloud-wizard | build-test-cloud-wizard | tst_cloudwizard |
 | pack-library | build-test-pack-library | tst_packlibrary |
@@ -69,8 +70,8 @@ docs/scripts; renumber pack class ids; regenerate visual goldens unilaterally; a
 
 ## Map
 
-C++ lives under `src/<area>/` (`app`, `camera`, `cloud`, `data`, `detection`, `packs`,
-`platform`, `upload`). Files include each other by file name; `cmake/SourceDirs.cmake` adds
+C++ lives under `src/<area>/` (`app`, `camera`, `cloud`, `data`, `detection`, `memory`,
+`packs`, `platform`, `upload`). Files include each other by file name; `cmake/SourceDirs.cmake` adds
 every area to the include path of the app, the tests and the tools.
 
 QML: `Main.qml` at the root, the rest in `qml/<area>/` (`camera`, `photo`, `sheets`, `packs`,
@@ -92,6 +93,9 @@ from the source tree). A new QML type goes in `CMakeLists.txt` and in `qml/qmldi
 - `src/packs/packlibrary.*` / `src/packs/packmanager.*` — install packs; active pack for QML; annotations store
   `Annotations.PackID`.
 - `src/data/sqldatamanager.*` — SQLite; `src/data/settingsmanager.*` — `config.ini`.
+- `src/memory/examplestore.*` — memory of examples: fingerprints of drawn boxes in an SQLite file of its
+  own, shared by all projects. `fingerprinter.h` is the interface of the model that makes them; the app
+  has no such model yet and no screen uses the memory.
 - `src/cloud/cloudconfig.*` — optional cloud backend from bundled `cloud-config.json`; without it, offline.
 - `src/data/annotationexport.*` — YOLO + COCO zip.
 - `src/app/appfeatures.*` — feature table for the resolved brand profile (see `brand/AGENTS.md`).

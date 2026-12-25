@@ -1,0 +1,113 @@
+#ifndef EXAMPLESTORE_H
+#define EXAMPLESTORE_H
+
+#include <functional>
+#include <optional>
+
+#include <QHash>
+#include <QList>
+#include <QRectF>
+#include <QSqlDatabase>
+#include <QString>
+
+using Fingerprint = QList<float>;
+
+// The fingerprint scaled to length 1; none when it is empty, all zeros or not finite
+std::optional<Fingerprint> unitLength(const Fingerprint &fingerprint);
+
+// How alike two fingerprints of length 1 are: 1 the same, 0 unrelated
+double similarity(const Fingerprint &first, const Fingerprint &second);
+
+// A class of a project, by the numbers the annotation database gives them
+struct ClassRef {
+    int projectId = 0;
+    int classId = 0;
+
+    friend bool operator==(const ClassRef &a, const ClassRef &b)
+    {
+        return a.projectId == b.projectId && a.classId == b.classId;
+    }
+    friend size_t qHash(const ClassRef &ref, size_t seed = 0)
+    {
+        return qHashMulti(seed, ref.projectId, ref.classId);
+    }
+};
+
+// The memory of examples: fingerprints of the objects people drew boxes around, for all projects
+// together. It has a database file of its own, so nothing here can harm the annotations, and it
+// holds no names: those stay in the annotation database.
+//
+// Every class with an example points to an entry in one shared list of objects. Classes of
+// different projects that a person said are the same object point to the same entry. An example
+// belongs to the class of its box, not to the entry, so it stays with its class whatever the
+// class points to.
+//
+// Use a store from the thread that opened it. Methods return false on failure and set *error;
+// the file is then as it was before the call.
+class ExampleStore
+{
+public:
+    static constexpr int schemaVersion = 1;
+    // Per class and model. When there are more, the one most like the others goes.
+    static constexpr int maxExamplesPerClass = 24;
+    // A saved box comes back rounded, and moved off the photo's edge by up to a pixel
+    static constexpr double sameBoxTolerance = 1.5;
+
+    struct Box {
+        QRectF rect;
+        int classId = 0;
+    };
+    struct Example {
+        ClassRef owner;
+        Fingerprint fingerprint; // of length 1
+    };
+
+    ExampleStore();
+    ~ExampleStore();
+    ExampleStore(const ExampleStore &) = delete;
+    ExampleStore &operator=(const ExampleStore &) = delete;
+
+    // Opens the file, creating it when it is missing. A damaged file is renamed to
+    // "<path>.damaged" and an empty memory takes its place; startedOver() then says so. A file
+    // of a newer version of the app is left alone and not opened.
+    bool open(const QString &path, QString *error);
+    bool startedOver() const { return m_startedOver; }
+
+    // Remembers the object in a box. A box that is already remembered in the project is replaced.
+    bool add(const ClassRef &owner, const QString &photoHash, const QRectF &rect,
+             const QString &modelId, const Fingerprint &fingerprint, QString *error);
+
+    // Call with all boxes a photo has in a project whenever they change: examples of boxes that
+    // are gone, moved or of another class now are removed. No boxes, no examples.
+    bool keepOnly(int projectId, const QString &photoHash, const QList<Box> &boxes, QString *error);
+
+    // The photo was deleted: its examples go from every project
+    bool forgetPhoto(const QString &photoHash, QString *error);
+
+    // The class was deleted. Its examples follow its boxes to the class moveTo, or go when there
+    // is none. Classes of other projects keep their examples and their entry.
+    bool forgetClass(const ClassRef &owner, std::optional<int> moveTo, QString *error);
+
+    // Every example of the model, the oldest first
+    std::optional<QList<Example>> examples(const QString &modelId, QString *error) const;
+
+    // {class: the entry it points to}, also of classes that have no example now
+    std::optional<QHash<ClassRef, int>> classObjects(QString *error) const;
+
+    // The entry the class points to; none for a class nothing is known about
+    std::optional<int> objectOf(const ClassRef &ref) const;
+
+private:
+    bool change(const std::function<bool()> &steps, QString *error);
+    std::optional<int> ensureObject(const ClassRef &ref, QString *error);
+    bool dropUnusedObjects(QString *error);
+    bool trim(const ClassRef &owner, const QString &modelId, QString *error);
+    bool openFile(const QString &path, bool *damaged, QString *error);
+    void close();
+
+    QString m_connection;
+    QSqlDatabase m_db;
+    bool m_startedOver = false;
+};
+
+#endif // EXAMPLESTORE_H
