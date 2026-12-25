@@ -545,6 +545,7 @@ QByteArray withServerClassNumbers(const QByteArray &vocXml, const QHash<int, int
     QList<QDomElement> objects;
     for (int i = 0; i < found.count(); ++i)
         objects.append(found.at(i).toElement());
+    bool renumbered = false;
     for (QDomElement object : std::as_const(objects)) {
         QDomElement name = object.firstChildElement(QStringLiteral("name"));
         bool ok = false;
@@ -552,9 +553,13 @@ QByteArray withServerClassNumbers(const QByteArray &vocXml, const QHash<int, int
         // Nothing goes rather than a photo short of a box
         if (!ok || !numbers.contains(number))
             return QByteArray();
+        if (numbers.value(number) == number)
+            continue;
         name.firstChild().setNodeValue(QString::number(numbers.value(number)));
+        renumbered = true;
     }
-    return doc.toByteArray();
+    // Untouched where the server's numbers are the project's own
+    return renumbered ? doc.toByteArray() : vocXml;
 }
 
 std::optional<QByteArray> httpAnnotationBodyFromVoc(const QByteArray &vocXml,
