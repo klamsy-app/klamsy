@@ -2877,6 +2877,102 @@ to return click Back button</source>
         <source>Where annotated photos of this project are sent.</source>
         <translation>Куди надсилаються розмічені фото цього проєкту.</translation>
     </message>
+    <message>
+        <source>%1 (photos: %2)</source>
+        <translation>%1 (фото: %2)</translation>
+    </message>
+    <message>
+        <source>API key</source>
+        <translation>Ключ API</translation>
+    </message>
+    <message>
+        <source>API key header (empty: Authorization)</source>
+        <translation>Заголовок ключа API (порожньо: Authorization)</translation>
+    </message>
+    <message>
+        <source>Access token</source>
+        <translation>Токен доступу</translation>
+    </message>
+    <message>
+        <source>Annotation URL (optional)</source>
+        <translation>URL розмітки (необов'язково)</translation>
+    </message>
+    <message>
+        <source>Asking Roboflow…</source>
+        <translation>Запитую Roboflow…</translation>
+    </message>
+    <message>
+        <source>Base64 text</source>
+        <translation>Текст base64</translation>
+    </message>
+    <message>
+        <source>Choose from my projects</source>
+        <translation>Вибрати з моїх проєктів</translation>
+    </message>
+    <message>
+        <source>Dataset (name/dataset)</source>
+        <translation>Датасет (name/dataset)</translation>
+    </message>
+    <message>
+        <source>Dataset (project name)</source>
+        <translation>Датасет (назва проєкту)</translation>
+    </message>
+    <message>
+        <source>Form upload</source>
+        <translation>Завантаження формою</translation>
+    </message>
+    <message>
+        <source>How the photo is sent</source>
+        <translation>Як надсилається фото</translation>
+    </message>
+    <message>
+        <source>Photo URL (https://…)</source>
+        <translation>URL фото (https://…)</translation>
+    </message>
+    <message>
+        <source>Raw JPEG</source>
+        <translation>Сирий JPEG</translation>
+    </message>
+    <message>
+        <source>Send annotated photos to %1</source>
+        <translation>Надсилати розмічені фото на %1</translation>
+    </message>
+    <message>
+        <source>Split</source>
+        <translation>Розділ</translation>
+    </message>
+    <message>
+        <source>This is a publishable key (rf_…). Uploading needs the Private API Key from app.roboflow.com/settings/api.</source>
+        <translation>Це публічний ключ (rf_…). Для завантаження потрібен приватний ключ API з app.roboflow.com/settings/api.</translation>
+    </message>
+    <message>
+        <source>To get the list, first tick the box below.</source>
+        <translation>Щоб отримати список, спершу поставте позначку нижче.</translation>
+    </message>
+    <message>
+        <source>Upload destination for %1</source>
+        <translation>Куди надсилати фото пакета %1</translation>
+    </message>
+    <message>
+        <source>Use a token with write access from huggingface.co/settings/tokens. A new dataset is created as private. The photos go to Hugging Face’s file storage.</source>
+        <translation>Потрібен токен із правом запису з huggingface.co/settings/tokens. Новий датасет створюється приватним. Фото надходять у файлове сховище Hugging Face.</translation>
+    </message>
+    <message>
+        <source>Where annotated photos of this pack are sent. Recognition on a cloud pack is separate.</source>
+        <translation>Куди надсилаються розмічені фото цього пакета. Розпізнавання хмарним пакетом налаштовується окремо.</translation>
+    </message>
+    <message>
+        <source>test</source>
+        <translation>test</translation>
+    </message>
+    <message>
+        <source>train</source>
+        <translation>train</translation>
+    </message>
+    <message>
+        <source>valid</source>
+        <translation>valid</translation>
+    </message>
 </context>
 <context>
     <name>ModelDetails</name>
@@ -3016,6 +3112,11 @@ to return click Back button</source>
     <message>
         <source>Overlap: %1%</source>
         <translation>Перекриття: %1%</translation>
+    </message>
+    <message>
+        <location filename="../qml/SettingsPage.qml" line="332"/>
+        <source>Image Quality: </source>
+        <translation>Якість зображення: </translation>
     </message>
 </context>
 </TS>
