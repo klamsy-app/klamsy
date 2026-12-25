@@ -1170,6 +1170,8 @@ private:
     bool m_projectLocked = false;
     bool isProjectOfPack(int projectId, const QString &packId) const;
     QString packOfProject; // the pack in use when the open project was last seen with it
+    // The boxes of every opened photo, as the project now shown stores them
+    void readOpenedPredictions();
     // Boxes held in memory are read again from the database, which a class change rewrote
     void reloadPredictions();
     // What a model found, with the class numbers of the pack's project and without the classes

@@ -2076,7 +2076,8 @@ bool DataController::deleteProject(int projectId, int moveTo)
 {
     if (m_projectLocked)
         return false;
-    if (projectId == currentProject())
+    const bool wasOpen = projectId == currentProject();
+    if (wasOpen)
         closeProject();
     QString error;
     if (!ProjectStore::deleteProject(sqlManager->database(), projectId,
@@ -2084,12 +2085,12 @@ bool DataController::deleteProject(int projectId, int moveTo)
         qWarning() << "Project not deleted:" << error;
         return false;
     }
-    // Boxes of the open photos may have moved into the project now shown
-    const QStringList hashes = openedImages.keys();
-    for (const QString &hash : hashes)
-        imagesPredictions.remove(hash);
     emit projectDeleted(projectId);
-    emit currentProjectChanged();
+    // Go where the boxes went. Otherwise they may have moved into the project now shown
+    if (!wasOpen || moveTo <= 0 || !openProject(moveTo)) {
+        readOpenedPredictions();
+        emit currentProjectChanged();
+    }
     return true;
 }
 
@@ -2176,6 +2177,13 @@ void DataController::setCurrentProject(std::optional<int> projectId)
     sqlManager->setProject(projectId);
     editPackOfPhoto.clear();
     // Each project has its own boxes of the open photos
+    readOpenedPredictions();
+    emit objectsMapReady(classNamesOfPack(activePackId()));
+    emit currentProjectChanged();
+}
+
+void DataController::readOpenedPredictions()
+{
     const QStringList hashes = openedImages.keys();
     for (const QString &hash : hashes) {
         imagesPredictions.remove(hash);
@@ -2186,8 +2194,6 @@ void DataController::setCurrentProject(std::optional<int> projectId)
             setImagesPredictionsByFileNameHash(hash, *stored);
     }
     emit imagesPredictionsChanged();
-    emit objectsMapReady(classNamesOfPack(activePackId()));
-    emit currentProjectChanged();
 }
 
 void DataController::reloadPredictions()

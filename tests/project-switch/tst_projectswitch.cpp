@@ -300,6 +300,34 @@ private slots:
         QCOMPARE(query.value(0).toInt(), 1);
     }
 
+    void theProjectThatTookTheBoxesIsShownWithThem()
+    {
+        QSettings().clear();
+        m_app = std::make_unique<App>(m_dir.filePath(QStringLiteral("deleted.db")));
+        QVERIFY(m_app->packs.activate(m_firstPack));
+        QVERIFY(m_app->start(m_dir.path(), m_photo));
+        const int keeper = m_app->data.createProject(QStringLiteral("keeper"), QStringLiteral("bolt"), {});
+        const int gone = m_app->data.createProject(QStringLiteral("gone"), QStringLiteral("bolt"), {});
+        QVERIFY(keeper > 0 && gone > 0);
+        edit(100);
+
+        QVERIFY(m_app->data.deleteProject(gone, keeper));
+
+        QCOMPARE(m_app->data.currentProject(), keeper);
+        QCOMPARE(shown(), 100);
+
+        // Deleting a project that is not open moves its boxes into view too
+        const int other = m_app->data.createProject(QStringLiteral("other"), QStringLiteral("bolt"), {});
+        QVERIFY(m_app->data.openProject(keeper));
+        m_app->data.deletePrediction(m_photo);
+        QVERIFY(m_app->data.openProject(other));
+        edit(120);
+        QVERIFY(m_app->data.openProject(keeper));
+        QVERIFY(m_app->data.deleteProject(other, keeper));
+        QCOMPARE(m_app->data.currentProject(), keeper);
+        QCOMPARE(shown(), 120);
+    }
+
     // What the previous release does to a photo: it knows nothing of projects
     void boxesAnOlderAppReplacesCanBeRecovered()
     {
