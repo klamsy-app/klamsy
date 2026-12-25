@@ -249,6 +249,8 @@ public:
             return std::nullopt;
         }
 
+        sqlManager->joinOpenProject(fileId);
+
         qDebug() << "image Height = " << imageData->getHeight();
         qDebug() << "Adding file name to openedImagesProperties:" << imagePath;
         qDebug() << "hash:" << hash;
@@ -264,6 +266,11 @@ public:
     Q_INVOKABLE bool removeFromProject(const QStringList &imagePaths, const QStringList &staying = {});
     Q_INVOKABLE bool undoRemoveFromProject();
     Q_INVOKABLE int boxesOfProject(int projectId) const;
+    // The photos of the open project: what its strip holds
+    Q_INVOKABLE QStringList photosOfProject() const;
+    // The strips an older version kept in the settings: their photos that belong to no project
+    // join the strip's one, the lists without a project the open one. The lists are then dropped
+    Q_INVOKABLE void adoptSavedStrips();
 
     Q_INVOKABLE void removeOpenedFileName(const QString& imagePath)
     {

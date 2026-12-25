@@ -617,6 +617,22 @@ ApplicationWindow {
         return "openedImages_" + projectId
     }
 
+    // The photos of the strip: those of the project, as the database has them. Only while no
+    // project is open yet does the strip live in the settings
+    function stripList() {
+        if (stripProject > 0) {
+            dataController.adoptSavedStrips()
+            return dataController.photosOfProject()
+        }
+        try {
+            return JSON.parse(sessionSettings.value(stripKey(0), "")
+                              || sessionSettings.value("openedImages", "[]"))
+        } catch (e) {
+            console.log("Session: cannot read the saved list", e)
+            return []
+        }
+    }
+
     // Puts away the strip of the project left and brings back the one of the project opened
     function showPhotosOfOpenProject() {
         if (dataController.currentProject === stripProject)
@@ -627,7 +643,8 @@ ApplicationWindow {
         restoreOrder = []
         restoreSkipDetect = false
         clearCurrentOpenedImages()
-        if (String(sessionSettings.value(stripKey(stripProject), "[]")) !== "[]")
+        sessionSettings.sync()
+        if (stripList().length > 0)
             restoreSession()
         else if (cameraScreen.state === "PhotoAnnotate")
             cameraScreen.state = "PhotoCapture"
@@ -643,39 +660,25 @@ ApplicationWindow {
             showMessageWithTimer(problem)
             return
         }
-        // The photo is in the other project's strip when it is opened
-        const list = JSON.parse(sessionSettings.value(stripKey(projectId), "[]"))
-        if (list.indexOf(path) < 0)
-            list.push(path)
-        sessionSettings.setValue(stripKey(projectId), JSON.stringify(list))
         showMessageWithTimer(qsTr("Copied to “%1”").arg(name))
     }
 
     function saveSession() {
-        var list = [];
-        for (var i = 0; i < imageListView.model.count; i++) {
-            list.push(imageListView.model.get(i).originalImage);
-        }
         var active = Math.max(0, imageListView.currentIndex);
-        sessionSettings.setValue(stripKey(stripProject), JSON.stringify(list));
+        if (stripProject === 0)
+            sessionSettings.setValue(stripKey(0), JSON.stringify(stripPaths()));
         sessionSettings.setValue("activeIndex", active);
         sessionSettings.sync();
-        console.log("Session saved:", list.length, "images, active", active);
+        console.log("Session saved: project", stripProject, "active", active);
     }
 
     function restoreSession() {
-        var list = [];
-        try {
-            // The strip saved before each project had its own goes to the project open first
-            const saved = sessionSettings.value(stripKey(stripProject), "")
-            list = JSON.parse(saved || sessionSettings.value("openedImages", "[]"))
-            sessionSettings.setValue("openedImages", "[]")
-        } catch (e) {
-            console.log("Session: cannot read the saved list", e);
-            return;
-        }
+        if (stripProject === 0)
+            stripProject = dataController.currentProject;
+        sessionSettings.sync();
+        var list = stripList().slice();
         list = list.filter(function(path) { return dataController.imageFileExists(path); });
-        if (typeof dataController.orderImagePathsByCapture === "function")
+        if (stripProject === 0 && typeof dataController.orderImagePathsByCapture === "function")
             list = dataController.orderImagePathsByCapture(list);
         logStartup("session list read (" + list.length + ")");
         console.log("Session restore:", list.length, "images");
@@ -1157,9 +1160,9 @@ ApplicationWindow {
             showMessageWithTimer(qsTr("The photos could not be brought back"))
             return
         }
-        const list = stripPaths().concat(paths)
+        if (stripProject === 0)
+            sessionSettings.setValue(stripKey(0), JSON.stringify(stripPaths().concat(paths)))
         clearCurrentOpenedImages()
-        sessionSettings.setValue(stripKey(stripProject), JSON.stringify(list))
         cameraScreen.visible = false
         restoreSession()
     }

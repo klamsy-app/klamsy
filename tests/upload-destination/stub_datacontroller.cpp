@@ -122,6 +122,8 @@ bool DataController::removeFromProject(const QStringList &, const QStringList &)
 bool DataController::undoRemoveFromProject() { return false; }
 QMap<int, QString> DataController::exportNames(const QString &) const { return {}; }
 int DataController::boxesOfProject(int) const { return 0; }
+QStringList DataController::photosOfProject() const { return {}; }
+void DataController::adoptSavedStrips() {}
 void DataController::ensureProjectOfPack(const QString &packId)
 {
     ProjectStore::Packs packs;

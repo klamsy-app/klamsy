@@ -3,6 +3,9 @@
 #include "projectstore.h"
 #include "sqldatamanager.h"
 
+#include <QSqlDatabase>
+#include <QJsonDocument>
+#include <QJsonArray>
 #include <QCryptographicHash>
 #include <QBuffer>
 #include <QDir>
@@ -453,6 +456,50 @@ private slots:
         // A copy of the same picture stays in the strip: the boxes are its boxes too
         QVERIFY(d.removeFromProject({m_photo}, {m_photo}));
         QCOMPARE(stored(), before);
+    }
+
+    void theStripIsWhatTheDatabaseHolds()
+    {
+        QSettings().clear();
+        m_app = std::make_unique<App>(m_dir.filePath(QStringLiteral("strip.db")));
+        QVERIFY(m_app->packs.activate(m_firstPack));
+        QVERIFY(m_app->start(m_dir.path(), m_photo));
+        DataController &d = m_app->data;
+        const int gone = d.createProject(QStringLiteral("gone"), QString(), {});
+        QVERIFY(gone > 0);
+        // A photo without any box belongs to the project it was opened in
+        QVERIFY(m_app->start(m_dir.path(), m_photo));
+        QCOMPARE(d.photosOfProject(), QStringList{m_photo});
+        const int keeper = d.createProject(QStringLiteral("keeper"), QString(), {});
+        QVERIFY(d.openProject(keeper));
+        QVERIFY(d.photosOfProject().isEmpty());
+
+        // Its photos come along when a project is deleted and its boxes are kept
+        QVERIFY(d.openProject(gone));
+        QVERIFY(d.deleteProject(gone, keeper));
+        QVERIFY(d.openProject(keeper));
+        QCOMPARE(d.photosOfProject(), QStringList{m_photo});
+    }
+
+    void aStripSavedBySettingsJoinsTheDatabaseOnce()
+    {
+        QSettings().clear();
+        m_app = std::make_unique<App>(m_dir.filePath(QStringLiteral("adopt.db")));
+        QVERIFY(m_app->packs.activate(m_firstPack));
+        QVERIFY(m_app->start(m_dir.path(), m_photo));
+        DataController &d = m_app->data;
+        const int project = d.createProject(QStringLiteral("own"), QString(), {});
+        QVERIFY(d.openProject(project));
+        QVERIFY(d.photosOfProject().isEmpty());
+        const QString list = QString::fromUtf8(
+            QJsonDocument(QJsonArray{m_photo, QStringLiteral("file:///unknown.jpg")}).toJson());
+        QSettings settings;
+        // The photo may already belong to a project: then its list adds it to no other
+        const bool belonged = m_app->sql.database().exec(QStringLiteral("SELECT 1 FROM ProjectPhotos")).next();
+        settings.setValue(QStringLiteral("Session/openedImages_%1").arg(project), list);
+        d.adoptSavedStrips();
+        QCOMPARE(d.photosOfProject().size(), belonged ? 0 : 1);
+        QVERIFY(!settings.contains(QStringLiteral("Session/openedImages_%1").arg(project)));
     }
 
     void anExportKeepsTheNameOfEveryNumberItEverGave()

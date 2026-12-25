@@ -23,6 +23,8 @@ supported once you use projects.
   service actions and About are there.
 - The photos and boxes made with 0.1.x are in the project "My project".
 - A photo is searched only after you keep it.
+- A project shows all of its photos. Photos taken off the thumbnail row in an earlier version
+  appear there once again; “Remove from project” now takes them out for good.
 
 ### Fixed
 

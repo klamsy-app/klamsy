@@ -122,6 +122,12 @@ public slots:
                                                            const int limit = maxPhotosPerSync,
                                                            bool onlyBundledPack = true,
                                                            bool withBoxesOnly = false);
+    // The photo belongs to the open project from now on, with boxes or without
+    void joinOpenProject(int fileId);
+    // The paths of the open project's photos, in the order they were added to the app
+    QStringList photosOfProject() const;
+    // Puts a photo that belongs to no project into the project given
+    void adoptPhoto(const QString &path, int projectId);
     // Every photo that has at least one box, sent before or not: the whole dataset
     QList<QPair<QString, QString>> selectAnnotatedImages();
     // Same selection as selectUnsentFullImages, counted by reason for the send-sheet breakdown.

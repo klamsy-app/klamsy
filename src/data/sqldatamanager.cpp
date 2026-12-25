@@ -1450,6 +1450,48 @@ QList<QPair<QString, QString>> SqlDataManager::selectUnsentFullImages(const QStr
     return unsentImages;
 }
 
+void SqlDataManager::joinOpenProject(int fileId)
+{
+    if (!m_project || fileId <= 0)
+        return;
+    QSqlQuery query(db);
+    query.prepare(QStringLiteral("INSERT OR IGNORE INTO ProjectPhotos (ProjectID, FileID) VALUES (?, ?)"));
+    query.addBindValue(*m_project);
+    query.addBindValue(fileId);
+    if (!query.exec())
+        qWarning() << "Photo not added to the project:" << query.lastError().text();
+}
+
+QStringList SqlDataManager::photosOfProject() const
+{
+    QStringList paths;
+    if (!m_project)
+        return paths;
+    QSqlQuery query(db);
+    query.setForwardOnly(true);
+    query.prepare(QStringLiteral("SELECT Files.FileName FROM ProjectPhotos JOIN Files ON Files.FileID = "
+                                 "ProjectPhotos.FileID WHERE ProjectPhotos.ProjectID = ? ORDER BY Files.FileID"));
+    query.addBindValue(*m_project);
+    if (!query.exec())
+        qWarning() << "Photos of the project not read:" << query.lastError().text();
+    while (query.next())
+        paths.append(query.value(0).toString());
+    return paths;
+}
+
+void SqlDataManager::adoptPhoto(const QString &path, int projectId)
+{
+    QSqlQuery query(db);
+    query.prepare(QStringLiteral(
+        "INSERT OR IGNORE INTO ProjectPhotos (ProjectID, FileID) SELECT Projects.ProjectID, Files.FileID "
+        "FROM Files JOIN Projects ON Projects.ProjectID = ? WHERE Files.FileName = ? "
+        "AND NOT EXISTS (SELECT 1 FROM ProjectPhotos p WHERE p.FileID = Files.FileID)"));
+    query.addBindValue(projectId);
+    query.addBindValue(path);
+    if (!query.exec())
+        qWarning() << "Photo not added to the project:" << query.lastError().text();
+}
+
 QList<QPair<QString, QString>> SqlDataManager::selectAnnotatedImages()
 {
     QList<QPair<QString, QString>> images;

@@ -1,6 +1,8 @@
 // Copyright (C) 2021 The Qt Company Ltd.
 // SPDX-License-Identifier: LicenseRef-Qt-Commercial OR BSD-3-Clause
 
+#include <QJsonDocument>
+#include <QJsonArray>
 #include <QDebug>
 #include <algorithm>
 #include <QThreadPool>
@@ -2186,6 +2188,31 @@ int DataController::boxesOfProject(int projectId) const
     for (const ProjectStore::BoxCount &count : counts)
         boxes += count.boxes;
     return boxes;
+}
+
+QStringList DataController::photosOfProject() const
+{
+    return sqlManager->photosOfProject();
+}
+
+void DataController::adoptSavedStrips()
+{
+    const int open = currentProject();
+    if (open <= 0)
+        return;
+    const QString stripPrefix = QStringLiteral("openedImages");
+    QSettings settings;
+    settings.beginGroup(QStringLiteral("Session"));
+    const QStringList keys = settings.childKeys();
+    for (const QString &key : keys) {
+        if (!key.startsWith(stripPrefix))
+            continue;
+        const int project = key.mid(stripPrefix.size() + 1).toInt();
+        const QJsonArray paths = QJsonDocument::fromJson(settings.value(key).toString().toUtf8()).array();
+        for (const QJsonValue &path : paths)
+            sqlManager->adoptPhoto(path.toString(), project > 0 ? project : open);
+        settings.remove(key);
+    }
 }
 
 bool DataController::undoRemoveFromProject()
