@@ -4,8 +4,8 @@ Sending *annotated* photos to a destination (the Send sheet). Separate from clou
 (`src/cloud`). Tests: `tests/upload-destination`.
 
 - Each pack has its own destination and settings (kind, URLs or dataset slug, separate HTTP and
-  Roboflow API keys, photo size, JPEG quality, the Duplicate boxes overlap). Shown under the
-  selected pack on Settings → Model packs.
+  Roboflow API keys, photo size, JPEG quality, the Duplicate boxes overlap). Shown for the pack
+  in use: the destination on Settings → Where to send, the rest on Photos and boxes.
 - Kinds: `Nowhere` (default); `<brand> cloud (GCP)` only when the build bundles
   `cloud-config.json`; `Own server (HTTP)`: https photo URL (http only to localhost), optional
   annotation URL, body `jpeg` / `base64` / `multipart`, optional API key (header + Bearer prefix by

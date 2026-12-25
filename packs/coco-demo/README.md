@@ -28,7 +28,7 @@ adding the pack:
   APK again, or the old assets may be packaged.
 
 To add the pack to an app that is already installed instead, write it to a folder of its own
-and zip that folder, then choose the zip in **Settings → Model packs → Add a pack (.zip)**:
+and zip that folder, then choose the zip in **Settings → Models and classes → Add a pack (.zip)**:
 
 ```sh
 python packs/coco-demo/make_pack.py coco-demo --force

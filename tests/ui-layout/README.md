@@ -33,8 +33,8 @@ Rows: `profile-full`, `profile-simple`, `profile-simple-nocloud` (cloud off). Th
 - "Sync with server" lists only the services of the brand's cloud (`profile-full-classes-only`,
   `profile-full-no-services`);
 - no two adjacent separators;
-- Settings: Model packs tab for Edit/Delete (`packEditing`, user-installed rows) and Add pack
-  buttons (`packAdding`); Display Options tab for Enable Logging (`logging`).
+- Settings: Models and classes for Edit/Delete (`packEditing`, user-installed rows) and Add pack
+  buttons (`packAdding`); Diagnostics for Enable Logging (`logging`) and the service actions.
 
 ## Run
 

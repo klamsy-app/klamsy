@@ -19,7 +19,7 @@ pack is in `src/detection` (its own AGENTS.md). Tests: `tests/pack-library`, `te
   why it is off.
 - Added packs live in `<app data>/packs/<id>/`; on Android they go with the app.
 
-## The Model packs tab
+## Settings → Models and classes
 
 - Lists packs, switches the active one (kept across restarts), deletes added packs. The built-in
   pack cannot be deleted.
