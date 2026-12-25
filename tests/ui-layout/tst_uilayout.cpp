@@ -434,6 +434,8 @@ private slots:
             QStringLiteral("full"), true);
         add("actions-menu-rotated", "ActionsMenuRotatedScene", QSize(390, 844), 0,
             QStringLiteral("full"), true);
+        add("actions-menu-rotated-small", "ActionsMenuRotatedSmallScene", QSize(360, 640), 0,
+            QStringLiteral("full"), true);
         add("pack-picker-dropdown", "PackPickerDropDownScene", QSize(390, 844), 0,
             QStringLiteral("full"), true);
         add("all-popups-rotate", "AllPopupsRotateScene", QSize(390, 844), 0,
@@ -823,6 +825,7 @@ private slots:
             || scene == QLatin1String("LetterIndexScene")
             || scene == QLatin1String("HuggingFaceSettingsScene")
             || scene == QLatin1String("TurnedSheetFitScene")
+            || scene == QLatin1String("ActionsMenuRotatedSmallScene")
             || scene.endsWith(QLatin1String("BackScene"))
             || (scene == QLatin1String("SettingsScene") && number == 0);
         if (waitReady) {

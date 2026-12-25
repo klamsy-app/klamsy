@@ -109,11 +109,28 @@ Item {
                 out.push("rotation " + rot + ": box should grow down toward centre")
         }
 
-        const scrolls = actionsMenu.rotatedContentHeight()
-                        > actionsMenu.holderReadingSize(host, rot).maxHeight + 1
-        if (!(box.width > box.height + tol || scrolls))
-            out.push("rotation " + rot + ": expected visual width > height or scroll "
+        // As read on a turned phone, the panel is wider than tall
+        if (!(box.height > box.width + tol))
+            out.push("rotation " + rot + ": expected a wide panel as read "
                      + Math.round(box.width) + "x" + Math.round(box.height))
+
+        // Every row is in view without scrolling, the last one included
+        const names = ["actionsMenuPhotoPack", "sendImagesItem", "exportAnnotationsItem",
+                       "projectsItem", "classesItem", "actionsMenuSettingsRow",
+                       "clearAnnotationsItem"]
+        for (let i = 0; i < names.length; ++i) {
+            const row = actionsMenu.findRotatedRow(names[i])
+            if (!row) {
+                out.push("rotation " + rot + ": no row " + names[i])
+                continue
+            }
+            const area = row.mapToItem(frame, 0, 0, row.width, row.height)
+            if (area.x < box.x - tol || area.y < box.y - tol
+                    || area.x + area.width > box.x + box.width + tol
+                    || area.y + area.height > box.y + box.height + tol)
+                out.push("rotation " + rot + ": " + names[i] + " is out of view at "
+                         + Math.round(area.x) + "," + Math.round(area.y))
+        }
 
         const settingsBefore = actionsMenu.settingsOpenCount
         const settingsRow = actionsMenu.findRotatedRow("actionsMenuSettingsRow")

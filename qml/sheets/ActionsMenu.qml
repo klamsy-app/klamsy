@@ -1,6 +1,7 @@
 import "../.."
 import ".."
 import QtQuick
+import QtQuick.Layouts
 import QtQuick.Controls
 import QtQuick.Controls as Controls
 import QtQuick.Controls.impl
@@ -66,6 +67,7 @@ Controls.Menu {
     readonly property int rotatedRowHeight: Theme.tapTarget
     readonly property int rotatedSepHeight: Theme.space2
     readonly property int rotatedPad: Theme.space2
+    readonly property int rotatedColumnWidth: 280
 
     readonly property int liveDeviceRotation: {
         if (typeof deviceOrientation === "undefined" || !deviceOrientation)
@@ -197,17 +199,24 @@ Controls.Menu {
             entryModel.append(list[i])
     }
 
-    function rotatedContentHeight() {
+    // A separator ends the row it falls in and takes the whole width
+    function rotatedContentHeight(columns) {
         let h = rotatedPad * 2
+        let used = 0
         for (let i = 0; i < entryModel.count; ++i) {
-            const kind = entryModel.get(i).kind
-            h += (kind === "sep") ? rotatedSepHeight : rotatedRowHeight
+            if (entryModel.get(i).kind === "sep") {
+                h += (used > 0 ? rotatedRowHeight : 0) + rotatedSepHeight
+                used = 0
+            } else if (++used === columns) {
+                h += rotatedRowHeight
+                used = 0
+            }
         }
-        return h
+        return h + (used > 0 ? rotatedRowHeight : 0)
     }
 
-    function holderReadingSize(host, rot) {
-        return RotatedAnchor.readingSize(host.width, host.height, rot, 280,
+    function holderReadingSize(host, rot, width) {
+        return RotatedAnchor.readingSize(host.width, host.height, rot, width,
                                          (typeof systemBarsInsets !== "undefined")
                                          ? systemBarsInsets : null, Theme.space2)
     }
@@ -228,9 +237,13 @@ Controls.Menu {
         if (!host)
             return
         const rot = openRotation
-        const reading = holderReadingSize(host, rot)
+        // A turned phone leaves little height: the rows go in two columns when one does not fit
+        let reading = holderReadingSize(host, rot, rotatedColumnWidth)
+        const columns = rotatedContentHeight(1) > reading.maxHeight ? 2 : 1
+        reading = holderReadingSize(host, rot, rotatedColumnWidth * columns)
+        rotatedChrome.chromeList.columns = columns
         const contentW = reading.width
-        let contentH = Math.min(rotatedContentHeight(), reading.maxHeight)
+        let contentH = Math.min(rotatedContentHeight(columns), reading.maxHeight)
         if (contentH < rotatedRowHeight + rotatedPad * 2)
             contentH = Math.min(reading.maxHeight, rotatedRowHeight + rotatedPad * 2)
 
@@ -266,9 +279,9 @@ Controls.Menu {
     function findRotatedRow(objectName) {
         if (!rotatedChrome)
             return null
-        const list = rotatedChrome.chromeList
-        for (let i = 0; i < list.count; ++i) {
-            const row = list.itemAtIndex(i)
+        const rows = rotatedChrome.chromeRows
+        for (let i = 0; i < rows.count; ++i) {
+            const row = rows.itemAt(i)
             if (row && row.objectName === objectName)
                 return row
         }
@@ -607,6 +620,7 @@ Controls.Menu {
             property alias chromeBox: visualBox
             property alias chromePanel: rotatedPanel
             property alias chromeList: rotatedList
+            property alias chromeRows: rotatedRows
             parent: actionsMenu.popupHost()
             anchors.fill: parent
             visible: actionsMenu.overlayOpen
@@ -648,79 +662,91 @@ Controls.Menu {
                         border.width: 1
                     }
 
-                    ListView {
-                        id: rotatedList
+                    Flickable {
                         anchors.fill: parent
                         anchors.margins: actionsMenu.rotatedPad
                         clip: true
-                        model: entryModel
                         boundsBehavior: Flickable.StopAtBounds
-                        spacing: 0
+                        contentWidth: width
+                        contentHeight: rotatedList.implicitHeight
 
-                        delegate: Item {
-                            id: rowRoot
-                            property var menu: actionsMenu
-                            property string kind: model.kind
-                            width: ListView.view ? ListView.view.width : 0
-                            height: kind === "sep" ? menu.rotatedSepHeight
-                                                   : menu.rotatedRowHeight
-                            objectName: menu.entryObjectName(kind)
+                        GridLayout {
+                            id: rotatedList
+                            width: parent.width
+                            rowSpacing: 0
+                            columnSpacing: 0
 
-                            Rectangle {
-                                visible: rowRoot.kind === "sep"
-                                anchors.left: parent.left
-                                anchors.right: parent.right
-                                anchors.verticalCenter: parent.verticalCenter
-                                height: 1
-                                color: Theme.outline
-                                opacity: 0.5
-                            }
+                            Repeater {
+                                id: rotatedRows
+                                model: entryModel
+                            Item {
+                                id: rowRoot
+                                property var menu: actionsMenu
+                                property string kind: model.kind
+                                Layout.columnSpan: kind === "sep" ? rotatedList.columns : 1
+                                Layout.fillWidth: true
+                                Layout.preferredWidth: kind === "sep" ? -1 : 1
+                                Layout.preferredHeight: kind === "sep" ? menu.rotatedSepHeight
+                                                                       : menu.rotatedRowHeight
+                                objectName: menu.entryObjectName(kind)
 
-                            Row {
-                                visible: rowRoot.kind !== "sep"
-                                anchors.fill: parent
-                                anchors.leftMargin: Theme.space2
-                                anchors.rightMargin: Theme.space2
-                                spacing: Theme.space3
-                                opacity: rowRoot.menu.entryEnabled(rowRoot.kind) ? 1 : 0.45
-
-                                IconImage {
+                                Rectangle {
+                                    visible: rowRoot.kind === "sep"
+                                    anchors.left: parent.left
+                                    anchors.right: parent.right
                                     anchors.verticalCenter: parent.verticalCenter
-                                    visible: rowRoot.menu.entryIcon(rowRoot.kind) !== ""
-                                    source: rowRoot.menu.entryIcon(rowRoot.kind)
-                                    sourceSize.width: 28
-                                    sourceSize.height: 28
-                                    color: Theme.ink
-                                    width: 28
-                                    height: 28
+                                    height: 1
+                                    color: Theme.outline
+                                    opacity: 0.5
                                 }
 
-                                Text {
-                                    anchors.verticalCenter: parent.verticalCenter
-                                    width: parent.width - (rowRoot.menu.entryIcon(rowRoot.kind) !== ""
-                                                           ? (28 + Theme.space3) : 0)
-                                    text: rowRoot.menu.entryTitle(rowRoot.kind)
-                                    color: Theme.ink
-                                    font.pixelSize: Theme.fontBody
-                                    font.weight: rowRoot.kind === "photoTitle" ? Font.Bold : Font.Normal
-                                    elide: Text.ElideRight
-                                    wrapMode: rowRoot.kind === "photoTitle" || rowRoot.kind === "photoPack"
-                                              ? Text.WordWrap : Text.NoWrap
-                                    maximumLineCount: 2
+                                Row {
+                                    visible: rowRoot.kind !== "sep"
+                                    anchors.fill: parent
+                                    anchors.leftMargin: Theme.space2
+                                    anchors.rightMargin: Theme.space2
+                                    spacing: Theme.space3
+                                    opacity: rowRoot.menu.entryEnabled(rowRoot.kind) ? 1 : 0.45
+
+                                    IconImage {
+                                        anchors.verticalCenter: parent.verticalCenter
+                                        visible: rowRoot.menu.entryIcon(rowRoot.kind) !== ""
+                                        source: rowRoot.menu.entryIcon(rowRoot.kind)
+                                        sourceSize.width: 28
+                                        sourceSize.height: 28
+                                        color: Theme.ink
+                                        width: 28
+                                        height: 28
+                                    }
+
+                                    Text {
+                                        anchors.verticalCenter: parent.verticalCenter
+                                        width: parent.width - (rowRoot.menu.entryIcon(rowRoot.kind) !== ""
+                                                               ? (28 + Theme.space3) : 0)
+                                        text: rowRoot.menu.entryTitle(rowRoot.kind)
+                                        color: Theme.ink
+                                        font.pixelSize: Theme.fontBody
+                                        font.weight: rowRoot.kind === "photoTitle" ? Font.Bold : Font.Normal
+                                        elide: Text.ElideRight
+                                        wrapMode: rowRoot.kind === "photoTitle" || rowRoot.kind === "photoPack"
+                                                  ? Text.WordWrap : Text.NoWrap
+                                        maximumLineCount: 2
+                                    }
+                                }
+
+                                function trigger() {
+                                    if (rowRoot.kind !== "sep"
+                                            && rowRoot.menu.entryEnabled(rowRoot.kind))
+                                        rowRoot.menu.activateEntry(rowRoot.kind)
+                                }
+
+                                MouseArea {
+                                    anchors.fill: parent
+                                    enabled: rowRoot.kind !== "sep"
+                                             && rowRoot.menu.entryEnabled(rowRoot.kind)
+                                    onClicked: rowRoot.trigger()
                                 }
                             }
-
-                            function trigger() {
-                                if (rowRoot.kind !== "sep"
-                                        && rowRoot.menu.entryEnabled(rowRoot.kind))
-                                    rowRoot.menu.activateEntry(rowRoot.kind)
-                            }
-
-                            MouseArea {
-                                anchors.fill: parent
-                                enabled: rowRoot.kind !== "sep"
-                                         && rowRoot.menu.entryEnabled(rowRoot.kind)
-                                onClicked: rowRoot.trigger()
                             }
                         }
                     }
