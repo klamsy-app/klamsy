@@ -1236,6 +1236,10 @@ to return click Back button</source>
 <context>
     <name>SettingsPage</name>
     <message>
+        <source>For the model pack %1</source>
+        <translation>Для пакета моделі %1</translation>
+    </message>
+    <message>
         <source>Choose from my projects</source>
         <translation>Вибрати з моїх проєктів</translation>
     </message>

@@ -744,6 +744,20 @@ Dialog {
                     color: Theme.ink2
                 }
 
+                // What follows is kept for each pack
+                Label {
+                    objectName: "photosPackName"
+                    visible: !!packManager.activeId
+                             && (AppFeatures.sending || duplicateBoxesSlider.mergesDuplicates)
+                    Layout.fillWidth: true
+                    Layout.topMargin: Theme.space3
+                    wrapMode: Text.WordWrap
+                    text: qsTr("For the model pack %1")
+                          .arg(packManager.active.name || packManager.activeId)
+                    font.weight: Font.Bold
+                    color: Theme.ink
+                }
+
                 // The sizes photos are sent in, for the pack in use
                 ColumnLayout {
                     visible: AppFeatures.sending && !!packManager.activeId
