@@ -246,6 +246,19 @@ void theTitlePanelShowsTheProject(QObject *window)
     wait(openMs);
 }
 
+// The Send window names the project and leaves photos without boxes behind unless asked
+void theSendWindowLeavesEmptyPhotos(QObject *window)
+{
+    inWindow(window, QStringLiteral("actionsMenu.activateEntry(\"send\")"));
+    wait(openMs);
+    check(inWindow(window, QStringLiteral(
+              "actionsMenu.activeSendSheet.opened && actionsMenu.activeSendSheet.sendMode === \"newChangedBoxed\""
+              " && !actionsMenu.activeSendSheet.includeUnboxed")).toBool(),
+          "Send leaves photos without boxes out until asked");
+    inWindow(window, QStringLiteral("actionsMenu.activeSendSheet.close()"));
+    wait(openMs);
+}
+
 // The class sheet stands on the keyboard, not behind it
 void theClassSheetStandsOnTheKeyboard(QObject *window)
 {
@@ -283,6 +296,7 @@ void editingAPhoto(QObject *window)
     theClassSheetStandsOnTheKeyboard(window);
     theScreensOfAPhoneArePages(window);
     theTitlePanelShowsTheProject(window);
+    theSendWindowLeavesEmptyPhotos(window);
     undoIsDroppedWithTheClasses(window);
     aProjectWithoutAModel(window, url);
     aModelsClassesComeAndGoWithIt(window);

@@ -2224,6 +2224,30 @@ to return click Back button</source>
         <source>The cloud does not know %1: those boxes are not sent.</source>
         <translation>Хмара не знає %1: ці рамки не надсилаються.</translation>
     </message>
+    <message>
+        <source>Project: %1</source>
+        <translation>Проєкт: %1</translation>
+    </message>
+    <message numerus="yes">
+        <source>%n photo(s) without boxes stay on the phone.</source>
+        <translation><numerusform>%n фото без рамок залишиться на телефоні.</numerusform><numerusform>%n фото без рамок залишаться на телефоні.</numerusform><numerusform>%n фото без рамок залишаться на телефоні.</numerusform></translation>
+    </message>
+    <message>
+        <source>Send photos without boxes too</source>
+        <translation>Надіслати й фото без рамок</translation>
+    </message>
+    <message>
+        <source>No photo with boxes is waiting to be sent.</source>
+        <translation>Немає фото з рамками, які чекають на надсилання.</translation>
+    </message>
+    <message>
+        <source>New and changed: never sent, failed earlier, or with boxes not sent yet.</source>
+        <translation>Нові й змінені: ще не надсилалися, не надіслалися раніше або мають ненадіслані рамки.</translation>
+    </message>
+    <message>
+        <source>What you choose here is for this send only.</source>
+        <translation>Вибране тут діє лише для цього надсилання.</translation>
+    </message>
 </context>
 <context>
     <name>AboutSheet</name>

@@ -1369,9 +1369,17 @@ QStringList SqlDataManager::orderPathsByFileId(const QStringList &paths) {
     return out;
 }
 
+QString SqlDataManager::withBoxesCondition() const
+{
+    return QStringLiteral(" AND (SendHistory.SendAnnotationStatus = ") + QString::number(sendStatus::succeeded)
+           + QStringLiteral(" OR EXISTS (SELECT 1 FROM Annotations WHERE Annotations.FileID = Files.FileID")
+           + projectCondition() + QStringLiteral(" AND AnnotationXML LIKE '%<object>%'))");
+}
+
 QList<QPair<QString, QString>> SqlDataManager::selectUnsentFullImages(const QString &bundledPackId,
                                                                       const int limit,
-                                                                      bool onlyBundledPack) {
+                                                                      bool onlyBundledPack,
+                                                                      bool withBoxesOnly) {
     QList<QPair<QString, QString>> unsentImages;
 
     // Status-based selection (C7/C10): never sent, last attempt failed/rescheduled, incomplete
@@ -1415,8 +1423,10 @@ QList<QPair<QString, QString>> SqlDataManager::selectUnsentFullImages(const QStr
                         AND COALESCE(Annotations.PackID, :bundled) <> :bundled%1) -- annotated with another model pack
         )").arg(projectCondition()) : QString());
 
-    queryString = queryString.arg(projectCondition(), sendHistoryHasProjects() ? sendRowsCondition() : QString(),
-                                  sendTable());
+    QString rowsCondition = sendHistoryHasProjects() ? sendRowsCondition() : QString();
+    if (withBoxesOnly)
+        rowsCondition += withBoxesCondition();
+    queryString = queryString.arg(projectCondition(), rowsCondition, sendTable());
 
     query.prepare(queryString);
     query.bindValue(":limit", limit);
@@ -1457,7 +1467,7 @@ QList<QPair<QString, QString>> SqlDataManager::selectAnnotatedImages()
 }
 
 UploadDestination::SendBreakdownCounts SqlDataManager::selectUnsentSendBreakdown(
-    const QString &bundledPackId, const int limit, bool onlyBundledPack)
+    const QString &bundledPackId, const int limit, bool onlyBundledPack, bool withBoxesOnly)
 {
     using namespace UploadDestination;
     SendBreakdownCounts counts;
@@ -1504,8 +1514,10 @@ UploadDestination::SendBreakdownCounts SqlDataManager::selectUnsentSendBreakdown
                         AND COALESCE(Annotations.PackID, :bundled) <> :bundled%1)
         )").arg(projectCondition()) : QString());
 
-    queryString = queryString.arg(projectCondition(), sendHistoryHasProjects() ? sendRowsCondition() : QString(),
-                                  sendTable());
+    QString rowsCondition = sendHistoryHasProjects() ? sendRowsCondition() : QString();
+    if (withBoxesOnly)
+        rowsCondition += withBoxesCondition();
+    queryString = queryString.arg(projectCondition(), rowsCondition, sendTable());
 
     query.prepare(queryString);
     query.bindValue(":limit", limit);

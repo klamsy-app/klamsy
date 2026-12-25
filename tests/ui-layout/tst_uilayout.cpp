@@ -371,9 +371,6 @@ private slots:
         add("send-sheet-reopen", "SendSheetReopenScene", small, 0, QStringLiteral("full"), true);
         // Dedicated Send sheet clarity surfaces (labels / help / active-first / disabled reason)
         add("send-sheet-labels", "SendSheetLabelsScene", small, 0, QStringLiteral("full"), true);
-        add("send-sheet-help", "SendSheetHelpScene", small, 0, QStringLiteral("full"), true);
-        add("send-sheet-help-placement", "SendSheetHelpPlacementScene", small, 0,
-            QStringLiteral("full"), true);
         add("send-sheet-size-quality", "SendSheetSizeQualityScene", small, 0, QStringLiteral("full"),
             true);
         add("send-sheet-active-first", "SendSheetActiveFirstScene", small, 0, QStringLiteral("full"),
@@ -786,8 +783,6 @@ private slots:
             || scene == QLatin1String("SendSheetLifecycleScene")
             || scene == QLatin1String("SendSheetReopenScene")
             || scene == QLatin1String("SendSheetLabelsScene")
-            || scene == QLatin1String("SendSheetHelpScene")
-            || scene == QLatin1String("SendSheetHelpPlacementScene")
             || scene == QLatin1String("SendSheetSizeQualityScene")
             || scene == QLatin1String("SendSheetActiveFirstScene")
             || scene == QLatin1String("SendSheetDisabledReasonScene")

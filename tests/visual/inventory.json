@@ -370,16 +370,6 @@
           "tapOnly": true
         },
         {
-          "objectName": "classesItem",
-          "opens": "packEditVisualBox",
-          "closes": [
-            "tap:packEditClose",
-            "back"
-          ],
-          "visibleWhen": "always",
-          "wirePackEdit": true
-        },
-        {
           "objectName": "actionsMenuSettingsRow",
           "opens": "settingsVisualBox",
           "closes": [
@@ -421,26 +411,6 @@
           "closes": [],
           "visibleWhen": "always",
           "tapOnly": true
-        },
-        {
-          "objectName": "packPickerEditClasses",
-          "opens": "packEditVisualBox",
-          "closes": [
-            "tap:packEditClose",
-            "back"
-          ],
-          "visibleWhen": "always",
-          "wirePackEdit": true
-        },
-        {
-          "objectName": "packPickerAdd",
-          "opens": "settingsVisualBox",
-          "closes": [
-            "tap:settingsBack",
-            "back"
-          ],
-          "visibleWhen": "always",
-          "wireSettings": true
         },
         {
           "objectName": "kSheetScrim",
@@ -590,15 +560,6 @@
       "target": "whatToSendLabel",
       "controls": [
         {
-          "objectName": "whatToSendHelpButton",
-          "opens": "sendHelpDialog",
-          "closes": [
-            "back",
-            "tapOutside"
-          ],
-          "visibleWhen": "always"
-        },
-        {
           "objectName": "newChangedRadio",
           "opens": null,
           "closes": [],
@@ -611,15 +572,6 @@
           "closes": [],
           "visibleWhen": "always",
           "tapOnly": true
-        },
-        {
-          "objectName": "whereToSendHelpButton",
-          "opens": "sendHelpDialog",
-          "closes": [
-            "back",
-            "tapOutside"
-          ],
-          "visibleWhen": "always"
         },
         {
           "objectName": "sendCancelButton",
@@ -1881,22 +1833,6 @@
       "reason": "menu row/panel not hittable or not visible in visual fixture (upright Menu vs rotated overlay)"
     },
     {
-      "id": "tap-menu-root-classesItem-back-r0-dark",
-      "reason": "menu row/panel not hittable or not visible in visual fixture (upright Menu vs rotated overlay)"
-    },
-    {
-      "id": "tap-menu-root-classesItem-back-r270-dark",
-      "reason": "menu row/panel not hittable or not visible in visual fixture (upright Menu vs rotated overlay)"
-    },
-    {
-      "id": "tap-menu-root-classesItem-packEditClose-r0-dark",
-      "reason": "menu row/panel not hittable or not visible in visual fixture (upright Menu vs rotated overlay)"
-    },
-    {
-      "id": "tap-menu-root-classesItem-packEditClose-r270-dark",
-      "reason": "menu row/panel not hittable or not visible in visual fixture (upright Menu vs rotated overlay)"
-    },
-    {
       "id": "tap-menu-root-clearAnnotationsItem-back-r0-dark",
       "reason": "menu row/panel not hittable or not visible in visual fixture (upright Menu vs rotated overlay)"
     },
@@ -1937,38 +1873,6 @@
       "reason": "close path did not hide the opened surface (overlay/wiring)"
     },
     {
-      "id": "tap-pack-picker-packPickerAdd-back-r0-dark",
-      "reason": "pack picker control not visible or reopen blocked in fixture"
-    },
-    {
-      "id": "tap-pack-picker-packPickerAdd-back-r270-dark",
-      "reason": "synthetic tap centre maps outside the window under this rotation"
-    },
-    {
-      "id": "tap-pack-picker-packPickerAdd-settingsBack-r0-dark",
-      "reason": "pack picker control not visible or reopen blocked in fixture"
-    },
-    {
-      "id": "tap-pack-picker-packPickerAdd-settingsBack-r270-dark",
-      "reason": "synthetic tap centre maps outside the window under this rotation"
-    },
-    {
-      "id": "tap-pack-picker-packPickerEditClasses-back-r0-dark",
-      "reason": "pack picker control not visible or reopen blocked in fixture"
-    },
-    {
-      "id": "tap-pack-picker-packPickerEditClasses-back-r270-dark",
-      "reason": "pack picker control not visible or reopen blocked in fixture"
-    },
-    {
-      "id": "tap-pack-picker-packPickerEditClasses-packEditClose-r0-dark",
-      "reason": "pack picker control not visible or reopen blocked in fixture"
-    },
-    {
-      "id": "tap-pack-picker-packPickerEditClasses-packEditClose-r270-dark",
-      "reason": "pack picker control not visible or reopen blocked in fixture"
-    },
-    {
       "id": "tap-photo-annotate-photoDeleteButton-back-r0-dark",
       "reason": "photo chrome control missing or sheet did not open from tap in fixture"
     },
@@ -2006,38 +1910,6 @@
     },
     {
       "id": "tap-send-sheet-openNowRadio-tap-r270-dark",
-      "reason": "SendSheet radios/controls not laid out under software offscreen"
-    },
-    {
-      "id": "tap-send-sheet-whatToSendHelpButton-back-r0-dark",
-      "reason": "SendSheet radios/controls not laid out under software offscreen"
-    },
-    {
-      "id": "tap-send-sheet-whatToSendHelpButton-back-r270-dark",
-      "reason": "SendSheet radios/controls not laid out under software offscreen"
-    },
-    {
-      "id": "tap-send-sheet-whatToSendHelpButton-outside-r0-dark",
-      "reason": "SendSheet radios/controls not laid out under software offscreen"
-    },
-    {
-      "id": "tap-send-sheet-whatToSendHelpButton-outside-r270-dark",
-      "reason": "SendSheet radios/controls not laid out under software offscreen"
-    },
-    {
-      "id": "tap-send-sheet-whereToSendHelpButton-back-r0-dark",
-      "reason": "SendSheet radios/controls not laid out under software offscreen"
-    },
-    {
-      "id": "tap-send-sheet-whereToSendHelpButton-back-r270-dark",
-      "reason": "SendSheet radios/controls not laid out under software offscreen"
-    },
-    {
-      "id": "tap-send-sheet-whereToSendHelpButton-outside-r0-dark",
-      "reason": "SendSheet radios/controls not laid out under software offscreen"
-    },
-    {
-      "id": "tap-send-sheet-whereToSendHelpButton-outside-r270-dark",
       "reason": "SendSheet radios/controls not laid out under software offscreen"
     },
     {
@@ -2149,22 +2021,6 @@
       "reason": "menu row/panel not hittable or not visible in visual fixture (upright Menu vs rotated overlay)"
     },
     {
-      "id": "tap-menu-root-classesItem-back-r0-light",
-      "reason": "menu row/panel not hittable or not visible in visual fixture (upright Menu vs rotated overlay)"
-    },
-    {
-      "id": "tap-menu-root-classesItem-back-r270-light",
-      "reason": "menu row/panel not hittable or not visible in visual fixture (upright Menu vs rotated overlay)"
-    },
-    {
-      "id": "tap-menu-root-classesItem-packEditClose-r0-light",
-      "reason": "menu row/panel not hittable or not visible in visual fixture (upright Menu vs rotated overlay)"
-    },
-    {
-      "id": "tap-menu-root-classesItem-packEditClose-r270-light",
-      "reason": "menu row/panel not hittable or not visible in visual fixture (upright Menu vs rotated overlay)"
-    },
-    {
       "id": "tap-menu-root-clearAnnotationsItem-back-r0-light",
       "reason": "menu row/panel not hittable or not visible in visual fixture (upright Menu vs rotated overlay)"
     },
@@ -2205,38 +2061,6 @@
       "reason": "close path did not hide the opened surface (overlay/wiring)"
     },
     {
-      "id": "tap-pack-picker-packPickerAdd-back-r0-light",
-      "reason": "pack picker control not visible or reopen blocked in fixture"
-    },
-    {
-      "id": "tap-pack-picker-packPickerAdd-back-r270-light",
-      "reason": "synthetic tap centre maps outside the window under this rotation"
-    },
-    {
-      "id": "tap-pack-picker-packPickerAdd-settingsBack-r0-light",
-      "reason": "pack picker control not visible or reopen blocked in fixture"
-    },
-    {
-      "id": "tap-pack-picker-packPickerAdd-settingsBack-r270-light",
-      "reason": "synthetic tap centre maps outside the window under this rotation"
-    },
-    {
-      "id": "tap-pack-picker-packPickerEditClasses-back-r0-light",
-      "reason": "pack picker control not visible or reopen blocked in fixture"
-    },
-    {
-      "id": "tap-pack-picker-packPickerEditClasses-back-r270-light",
-      "reason": "pack picker control not visible or reopen blocked in fixture"
-    },
-    {
-      "id": "tap-pack-picker-packPickerEditClasses-packEditClose-r0-light",
-      "reason": "pack picker control not visible or reopen blocked in fixture"
-    },
-    {
-      "id": "tap-pack-picker-packPickerEditClasses-packEditClose-r270-light",
-      "reason": "pack picker control not visible or reopen blocked in fixture"
-    },
-    {
       "id": "tap-photo-annotate-photoDeleteButton-back-r0-light",
       "reason": "photo chrome control missing or sheet did not open from tap in fixture"
     },
@@ -2274,38 +2098,6 @@
     },
     {
       "id": "tap-send-sheet-openNowRadio-tap-r270-light",
-      "reason": "SendSheet radios/controls not laid out under software offscreen"
-    },
-    {
-      "id": "tap-send-sheet-whatToSendHelpButton-back-r0-light",
-      "reason": "SendSheet radios/controls not laid out under software offscreen"
-    },
-    {
-      "id": "tap-send-sheet-whatToSendHelpButton-back-r270-light",
-      "reason": "SendSheet radios/controls not laid out under software offscreen"
-    },
-    {
-      "id": "tap-send-sheet-whatToSendHelpButton-outside-r0-light",
-      "reason": "SendSheet radios/controls not laid out under software offscreen"
-    },
-    {
-      "id": "tap-send-sheet-whatToSendHelpButton-outside-r270-light",
-      "reason": "SendSheet radios/controls not laid out under software offscreen"
-    },
-    {
-      "id": "tap-send-sheet-whereToSendHelpButton-back-r0-light",
-      "reason": "SendSheet radios/controls not laid out under software offscreen"
-    },
-    {
-      "id": "tap-send-sheet-whereToSendHelpButton-back-r270-light",
-      "reason": "SendSheet radios/controls not laid out under software offscreen"
-    },
-    {
-      "id": "tap-send-sheet-whereToSendHelpButton-outside-r0-light",
-      "reason": "SendSheet radios/controls not laid out under software offscreen"
-    },
-    {
-      "id": "tap-send-sheet-whereToSendHelpButton-outside-r270-light",
       "reason": "SendSheet radios/controls not laid out under software offscreen"
     },
     {
@@ -2421,22 +2213,6 @@
       "reason": "menu row/panel not hittable or not visible in visual fixture (upright Menu vs rotated overlay)"
     },
     {
-      "id": "tap-menu-root-classesItem-back-r180-dark",
-      "reason": "menu row/panel not hittable or not visible in visual fixture (upright Menu vs rotated overlay)"
-    },
-    {
-      "id": "tap-menu-root-classesItem-back-r90-dark",
-      "reason": "menu row/panel not hittable or not visible in visual fixture (upright Menu vs rotated overlay)"
-    },
-    {
-      "id": "tap-menu-root-classesItem-packEditClose-r180-dark",
-      "reason": "menu row/panel not hittable or not visible in visual fixture (upright Menu vs rotated overlay)"
-    },
-    {
-      "id": "tap-menu-root-classesItem-packEditClose-r90-dark",
-      "reason": "menu row/panel not hittable or not visible in visual fixture (upright Menu vs rotated overlay)"
-    },
-    {
       "id": "tap-menu-root-clearAnnotationsItem-back-r180-dark",
       "reason": "menu row/panel not hittable or not visible in visual fixture (upright Menu vs rotated overlay)"
     },
@@ -2473,38 +2249,6 @@
       "reason": "synthetic tap centre maps outside the window under this rotation"
     },
     {
-      "id": "tap-pack-picker-packPickerAdd-back-r180-dark",
-      "reason": "pack picker control not visible or reopen blocked in fixture"
-    },
-    {
-      "id": "tap-pack-picker-packPickerAdd-back-r90-dark",
-      "reason": "synthetic tap centre maps outside the window under this rotation"
-    },
-    {
-      "id": "tap-pack-picker-packPickerAdd-settingsBack-r180-dark",
-      "reason": "pack picker control not visible or reopen blocked in fixture"
-    },
-    {
-      "id": "tap-pack-picker-packPickerAdd-settingsBack-r90-dark",
-      "reason": "synthetic tap centre maps outside the window under this rotation"
-    },
-    {
-      "id": "tap-pack-picker-packPickerEditClasses-back-r180-dark",
-      "reason": "pack picker control not visible or reopen blocked in fixture"
-    },
-    {
-      "id": "tap-pack-picker-packPickerEditClasses-back-r90-dark",
-      "reason": "pack picker control not visible or reopen blocked in fixture"
-    },
-    {
-      "id": "tap-pack-picker-packPickerEditClasses-packEditClose-r180-dark",
-      "reason": "pack picker control not visible or reopen blocked in fixture"
-    },
-    {
-      "id": "tap-pack-picker-packPickerEditClasses-packEditClose-r90-dark",
-      "reason": "pack picker control not visible or reopen blocked in fixture"
-    },
-    {
       "id": "tap-photo-annotate-photoDeleteButton-back-r180-dark",
       "reason": "photo chrome control missing or sheet did not open from tap in fixture"
     },
@@ -2534,38 +2278,6 @@
     },
     {
       "id": "tap-send-sheet-openNowRadio-tap-r90-dark",
-      "reason": "SendSheet radios/controls not laid out under software offscreen"
-    },
-    {
-      "id": "tap-send-sheet-whatToSendHelpButton-back-r180-dark",
-      "reason": "SendSheet radios/controls not laid out under software offscreen"
-    },
-    {
-      "id": "tap-send-sheet-whatToSendHelpButton-back-r90-dark",
-      "reason": "SendSheet radios/controls not laid out under software offscreen"
-    },
-    {
-      "id": "tap-send-sheet-whatToSendHelpButton-outside-r180-dark",
-      "reason": "SendSheet radios/controls not laid out under software offscreen"
-    },
-    {
-      "id": "tap-send-sheet-whatToSendHelpButton-outside-r90-dark",
-      "reason": "SendSheet radios/controls not laid out under software offscreen"
-    },
-    {
-      "id": "tap-send-sheet-whereToSendHelpButton-back-r180-dark",
-      "reason": "SendSheet radios/controls not laid out under software offscreen"
-    },
-    {
-      "id": "tap-send-sheet-whereToSendHelpButton-back-r90-dark",
-      "reason": "SendSheet radios/controls not laid out under software offscreen"
-    },
-    {
-      "id": "tap-send-sheet-whereToSendHelpButton-outside-r180-dark",
-      "reason": "SendSheet radios/controls not laid out under software offscreen"
-    },
-    {
-      "id": "tap-send-sheet-whereToSendHelpButton-outside-r90-dark",
       "reason": "SendSheet radios/controls not laid out under software offscreen"
     },
     {
@@ -2677,22 +2389,6 @@
       "reason": "menu row/panel not hittable or not visible in visual fixture (upright Menu vs rotated overlay)"
     },
     {
-      "id": "tap-menu-root-classesItem-back-r180-light",
-      "reason": "menu row/panel not hittable or not visible in visual fixture (upright Menu vs rotated overlay)"
-    },
-    {
-      "id": "tap-menu-root-classesItem-back-r90-light",
-      "reason": "menu row/panel not hittable or not visible in visual fixture (upright Menu vs rotated overlay)"
-    },
-    {
-      "id": "tap-menu-root-classesItem-packEditClose-r180-light",
-      "reason": "menu row/panel not hittable or not visible in visual fixture (upright Menu vs rotated overlay)"
-    },
-    {
-      "id": "tap-menu-root-classesItem-packEditClose-r90-light",
-      "reason": "menu row/panel not hittable or not visible in visual fixture (upright Menu vs rotated overlay)"
-    },
-    {
       "id": "tap-menu-root-clearAnnotationsItem-back-r180-light",
       "reason": "menu row/panel not hittable or not visible in visual fixture (upright Menu vs rotated overlay)"
     },
@@ -2729,38 +2425,6 @@
       "reason": "synthetic tap centre maps outside the window under this rotation"
     },
     {
-      "id": "tap-pack-picker-packPickerAdd-back-r180-light",
-      "reason": "pack picker control not visible or reopen blocked in fixture"
-    },
-    {
-      "id": "tap-pack-picker-packPickerAdd-back-r90-light",
-      "reason": "synthetic tap centre maps outside the window under this rotation"
-    },
-    {
-      "id": "tap-pack-picker-packPickerAdd-settingsBack-r180-light",
-      "reason": "pack picker control not visible or reopen blocked in fixture"
-    },
-    {
-      "id": "tap-pack-picker-packPickerAdd-settingsBack-r90-light",
-      "reason": "synthetic tap centre maps outside the window under this rotation"
-    },
-    {
-      "id": "tap-pack-picker-packPickerEditClasses-back-r180-light",
-      "reason": "pack picker control not visible or reopen blocked in fixture"
-    },
-    {
-      "id": "tap-pack-picker-packPickerEditClasses-back-r90-light",
-      "reason": "pack picker control not visible or reopen blocked in fixture"
-    },
-    {
-      "id": "tap-pack-picker-packPickerEditClasses-packEditClose-r180-light",
-      "reason": "pack picker control not visible or reopen blocked in fixture"
-    },
-    {
-      "id": "tap-pack-picker-packPickerEditClasses-packEditClose-r90-light",
-      "reason": "pack picker control not visible or reopen blocked in fixture"
-    },
-    {
       "id": "tap-photo-annotate-photoDeleteButton-back-r180-light",
       "reason": "photo chrome control missing or sheet did not open from tap in fixture"
     },
@@ -2790,38 +2454,6 @@
     },
     {
       "id": "tap-send-sheet-openNowRadio-tap-r90-light",
-      "reason": "SendSheet radios/controls not laid out under software offscreen"
-    },
-    {
-      "id": "tap-send-sheet-whatToSendHelpButton-back-r180-light",
-      "reason": "SendSheet radios/controls not laid out under software offscreen"
-    },
-    {
-      "id": "tap-send-sheet-whatToSendHelpButton-back-r90-light",
-      "reason": "SendSheet radios/controls not laid out under software offscreen"
-    },
-    {
-      "id": "tap-send-sheet-whatToSendHelpButton-outside-r180-light",
-      "reason": "SendSheet radios/controls not laid out under software offscreen"
-    },
-    {
-      "id": "tap-send-sheet-whatToSendHelpButton-outside-r90-light",
-      "reason": "SendSheet radios/controls not laid out under software offscreen"
-    },
-    {
-      "id": "tap-send-sheet-whereToSendHelpButton-back-r180-light",
-      "reason": "SendSheet radios/controls not laid out under software offscreen"
-    },
-    {
-      "id": "tap-send-sheet-whereToSendHelpButton-back-r90-light",
-      "reason": "SendSheet radios/controls not laid out under software offscreen"
-    },
-    {
-      "id": "tap-send-sheet-whereToSendHelpButton-outside-r180-light",
-      "reason": "SendSheet radios/controls not laid out under software offscreen"
-    },
-    {
-      "id": "tap-send-sheet-whereToSendHelpButton-outside-r90-light",
       "reason": "SendSheet radios/controls not laid out under software offscreen"
     },
     {

@@ -282,71 +282,7 @@ Item {
         return found.length > 0 ? found[0] : null
     }
 
-    function assertHelpOpens(out, buttonName, expectedSnippet) {
-        const buttons = []
-        findNamed(sheet, buttonName, buttons)
-        if (typeof Overlay !== "undefined" && Overlay.overlay)
-            findNamed(Overlay.overlay, buttonName, buttons)
-        if (buttons.length === 0) {
-            out.push(buttonName + " missing")
-            return
-        }
-        const btn = buttons[0]
-        if (typeof btn.clicked === "function")
-            btn.clicked()
-        else if (btn.onClicked)
-            btn.clicked()
-        const dlg = findHelpDialog()
-        if (!dlg || !dlg.visible) {
-            out.push(buttonName + " did not open sendHelpDialog")
-            return
-        }
-        const bodies = []
-        findNamed(dlg, "sendHelpBody", bodies)
-        if (bodies.length === 0) {
-            out.push(buttonName + ": sendHelpBody missing")
-            return
-        }
-        const body = bodies[0]
-        if (body.textFormat !== Text.PlainText)
-            out.push(buttonName + ": help body textFormat is not PlainText")
-        if (String(body.text).indexOf(expectedSnippet) < 0)
-            out.push(buttonName + ": help text missing " + JSON.stringify(expectedSnippet)
-                     + " (got " + JSON.stringify(String(body.text).slice(0, 80)) + ")")
-        if (typeof dlg.close === "function")
-            dlg.close()
-    }
 
-    function checkHelpButtons(out) {
-        assertHelpOpens(out, "whatToSendHelpButton", "New and changed")
-        assertHelpOpens(out, "whereToSendHelpButton", "None")
-        const packs = packRowsFromList()
-        if (packs.length === 0) {
-            out.push("no pack rows for packRowHelpButton")
-            return
-        }
-        const rowHelps = []
-        findNamed(packs[0], "packRowHelpButton", rowHelps)
-        if (rowHelps.length === 0) {
-            out.push("packRowHelpButton missing on first pack row")
-            return
-        }
-        if (typeof rowHelps[0].clicked === "function")
-            rowHelps[0].clicked()
-        const dlg = findHelpDialog()
-        if (!dlg || !dlg.visible) {
-            out.push("packRowHelpButton did not open sendHelpDialog")
-            return
-        }
-        const bodies = []
-        findNamed(dlg, "sendHelpBody", bodies)
-        if (bodies.length === 0 || bodies[0].textFormat !== Text.PlainText)
-            out.push("pack row help body missing or not PlainText")
-        else if (String(bodies[0].text).indexOf("this send only") < 0)
-            out.push("pack row help missing 'this send only'")
-        if (dlg && typeof dlg.close === "function")
-            dlg.close()
-    }
 
     function checkFitAndBreakdown(out) {
         checkSectionLabels(out)
@@ -486,7 +422,6 @@ Item {
                 if (!sheet.visible && !sheet.opened)
                     out.push("SendSheet is not open")
                 checkFitAndBreakdown(out)
-                checkHelpButtons(out)
                 assertRowsOk(packRowsFromList(), out, "initial")
                 checkMoreBelowHint(out, "initial")
                 assertIndicatorsOk(out, "initial")

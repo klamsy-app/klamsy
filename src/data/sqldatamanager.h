@@ -120,19 +120,22 @@ public slots:
     // send sheet passes onlyBundledPack false and routes per pack instead.
     QList<QPair<QString, QString> > selectUnsentFullImages(const QString &bundledPackId,
                                                            const int limit = maxPhotosPerSync,
-                                                           bool onlyBundledPack = true);
+                                                           bool onlyBundledPack = true,
+                                                           bool withBoxesOnly = false);
     // Every photo that has at least one box, sent before or not: the whole dataset
     QList<QPair<QString, QString>> selectAnnotatedImages();
     // Same selection as selectUnsentFullImages, counted by reason for the send-sheet breakdown.
     UploadDestination::SendBreakdownCounts selectUnsentSendBreakdown(
         const QString &bundledPackId, const int limit = maxPhotosPerSync,
-        bool onlyBundledPack = true);
+        bool onlyBundledPack = true, bool withBoxesOnly = false);
 
 private:
     std::optional<int> m_project;
     // The rows of the chosen project; without one, those of no project a person made: its boxes
     // and history are reached only while it is open
     QString projectCondition() const;
+    // Photos that have a box, or whose boxes the server already has and must hear of
+    QString withBoxesCondition() const;
     QString outsidePersonsProjects(const QString &column) const;
     QString sendRowsCondition() const;
     QString sendTable() const;

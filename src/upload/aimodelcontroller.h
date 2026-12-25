@@ -136,7 +136,8 @@ public slots:
 
     // Photos with at least one box; the sheet offers to send all of them ("allAnnotated")
     Q_INVOKABLE int annotatedPhotoCount() const;
-    // Send sheet: mode "newChanged" (DB queue), "openNow" (opened photos) or "allAnnotated". Pack rows for the
+    // Send sheet: mode "newChanged" (DB queue; "newChangedBoxed" leaves out photos without
+    // boxes), "openNow" (opened photos) or "allAnnotated". Pack rows for the
     // sheet; startSendFromSheet sends checked packs that have a set-up destination (own or
     // per-send override) and stops on fatal errors for the chosen destination.
     // Virtual so tests can count calls without a production counter.
@@ -258,6 +259,8 @@ private:
     qint64 m_uploadTransferElapsedOverrideMs = -1;
     // One selectUnsentSendBreakdown per sheet refresh (count + breakdown share it).
     mutable std::optional<UploadDestination::SendBreakdownCounts> m_sheetBreakdownCache;
+    // The breakdown counts the same photos as the last rows asked for
+    mutable bool m_breakdownWithBoxesOnly = false;
 
     QVariantMap extractImageMetadata(const QString &filePathHash);
 

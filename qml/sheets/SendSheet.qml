@@ -91,6 +91,10 @@ Dialog {
 
     property string mode: "newChanged" // newChanged | openNow | allAnnotated
     property var packRows: []
+    // Photos waiting that have no box stay on the phone unless asked for
+    property bool includeUnboxed: false
+    property int unboxedCount: 0
+    readonly property string sendMode: mode === "newChanged" && !includeUnboxed ? "newChangedBoxed" : mode
     // Classes of the project with boxes that the cloud does not have
     property var cloudLeftOut: []
     readonly property bool sendsToCloud: (packRows || []).some(row => row.destinationId === "gcp")
@@ -112,7 +116,9 @@ Dialog {
     property var pendingRegistration: null // { resumeSend: bool, mode, ids, owners }
     // Gap between a radio/check indicator and its label
     readonly property int labelGap: 12
-    readonly property int packListMaxHeight: Math.max(120, Math.floor((parent ? parent.height : 640) * 0.35))
+    // On a page the whole body scrolls, so the list of packs does not scroll within it
+    readonly property int packListMaxHeight: asPage ? 100000
+            : Math.max(120, Math.floor((parent ? parent.height : 640) * 0.35))
 
     // Photos that can send now (excludes ticked GCP rows that still need registration).
     readonly property int selectedPhotoCount: {
@@ -150,6 +156,8 @@ Dialog {
             return qsTr("Tick at least one model pack to send.")
         if (selectedPhotoCount > 0 || hasRegistrationPending)
             return ""
+        if (mode === "newChanged" && unboxedCount > 0 && newChangedCount === 0)
+            return qsTr("No photo with boxes is waiting to be sent.")
         // Ticked rows have nowhere to send — surface the first cannot-send reason when available.
         const uploads = resolvedUploadManager()
         if (uploads && typeof uploads.cannotSendPackStatus === "function") {
@@ -327,7 +335,7 @@ Dialog {
     function requestRegistration(resumeSend, mode, ids, owners) {
         pendingRegistration = {
             resumeSend: !!resumeSend,
-            mode: mode || sheet.mode,
+            mode: mode || sheet.sendMode,
             ids: ids || sheet.checkedPackIds(),
             owners: owners || sheet.destinationOwners()
         }
@@ -398,7 +406,7 @@ Dialog {
 
     function refresh() {
         const ctrl = resolvedController()
-        const rows = ctrl.sendSheetPackRows(mode)
+        const rows = ctrl.sendSheetPackRows(sendMode)
         // Prefer the pack's display name from PackManager when available
         const pm = resolvedPackManager()
         for (let i = 0; i < rows.length; ++i) {
@@ -415,6 +423,9 @@ Dialog {
         // Count-only for the other mode's radio — does not build destination choices.
         if (mode === "newChanged") {
             newChangedCount = modeCount
+            unboxedCount = ctrl.sendSheetPhotoCount
+                    ? ctrl.sendSheetPhotoCount("newChanged") - ctrl.sendSheetPhotoCount("newChangedBoxed")
+                    : 0
             openNowCount = ctrl.sendSheetPhotoCount
                     ? ctrl.sendSheetPhotoCount("openNow")
                     : countForMode("openNow")
@@ -422,9 +433,11 @@ Dialog {
             openNowCount = mode === "openNow" ? modeCount
                     : ctrl.sendSheetPhotoCount ? ctrl.sendSheetPhotoCount("openNow")
                                                : countForMode("openNow")
+            const queue = includeUnboxed ? "newChanged" : "newChangedBoxed"
             newChangedCount = ctrl.sendSheetPhotoCount
-                    ? ctrl.sendSheetPhotoCount("newChanged")
-                    : countForMode("newChanged")
+                    ? ctrl.sendSheetPhotoCount(queue)
+                    : countForMode(queue)
+            unboxedCount = 0
         }
         // Seed ticked state from the rows (active pack only); notifies selectedPhotoCount.
         const ids = []
@@ -476,6 +489,7 @@ Dialog {
 
     function openSheet() {
         mode = "newChanged"
+        includeUnboxed = false
         refresh()
         open()
     }
@@ -503,57 +517,49 @@ Dialog {
         return n
     }
 
-    // Help copy for the "?" buttons; PlainText in the help dialog.
-    readonly property string whatToSendHelp: qsTr(
-        "\"New and changed\" counts photos that are new (never sent), failed earlier, or have boxes that have not been sent yet, from every photo this app has taken or opened, not only the ones open now. \"All photos open now\" sends every photo in the thumbnail row, not only the one on screen.")
-    readonly property string whereToSendHelp: qsTr(
-        "Each row is a model pack that has photos in this send. Pick where its photos go. \"None\" skips that pack. Photo size and JPEG quality below apply to this send only and do not change the pack's Settings.")
-    readonly property string packRowHelp: qsTr(
-        "Choose where this pack's photos go. Photo size and JPEG quality default to this pack's send settings; changing them here applies to this send only.")
-
-    function showHelp(title, body) {
-        helpDialog.title = title
-        helpDialog.bodyText = body
-        helpDialog.open()
-    }
-
-    Dialog {
-        id: helpDialog
-        objectName: "sendHelpDialog"
-        property string bodyText: ""
-        modal: true
-        anchors.centerIn: parent
-        width: parent ? Math.min(360, parent.width * 0.92) : 360
-        standardButtons: Dialog.Ok
-        Label {
-            objectName: "sendHelpBody"
-            width: parent.width
-            wrapMode: Text.WordWrap
-            textFormat: Text.PlainText
-            text: helpDialog.bodyText
+    contentItem: Flickable {
+        id: body
+        objectName: "sendBodyFlick"
+        implicitHeight: bodyColumn.implicitHeight
+        clip: true
+        boundsBehavior: Flickable.StopAtBounds
+        contentWidth: width
+        contentHeight: bodyColumn.implicitHeight
+        interactive: contentHeight > height + 1
+        ScrollBar.vertical: KScrollBar {
+            policy: body.interactive ? ScrollBar.AsNeeded : ScrollBar.AlwaysOff
         }
-    }
 
     ColumnLayout {
-        anchors.fill: parent
+        id: bodyColumn
+        width: body.width
         spacing: 8
 
-        RowLayout {
+        Label {
+            objectName: "sendProjectName"
             Layout.fillWidth: true
-            spacing: 4
-            Label {
-                id: whatToSendLabel
-                objectName: "whatToSendLabel"
-                text: qsTr("What to send")
-                font.bold: true
-            }
-            ToolButton {
-                objectName: "whatToSendHelpButton"
-                text: qsTr("?")
-                flat: true
-                onClicked: sheet.showHelp(whatToSendLabel.text, sheet.whatToSendHelp)
-            }
-            Item { Layout.fillWidth: true }
+            visible: text !== ""
+            text: typeof dataController !== "undefined" && dataController
+                  && dataController.currentProject > 0
+                  ? qsTr("Project: %1").arg(dataController.currentProjectName) : ""
+            textFormat: Text.PlainText
+            wrapMode: Text.WordWrap
+            font.bold: true
+        }
+
+        Label {
+            id: whatToSendLabel
+            objectName: "whatToSendLabel"
+            text: qsTr("What to send")
+            font.bold: true
+        }
+
+        Label {
+            objectName: "whatToSendHint"
+            Layout.fillWidth: true
+            text: qsTr("New and changed: never sent, failed earlier, or with boxes not sent yet.")
+            wrapMode: Text.WordWrap
+            opacity: 0.7
         }
 
         ButtonGroup { id: modeGroup }
@@ -594,6 +600,24 @@ Dialog {
                     opacity: 0.7
                     font.pixelSize: newChangedRadio.font.pixelSize - 1
                 }
+            }
+        }
+        Label {
+            objectName: "sendUnboxedNote"
+            Layout.fillWidth: true
+            visible: sheet.mode === "newChanged" && sheet.unboxedCount > 0 && !sheet.includeUnboxed
+            text: qsTr("%n photo(s) without boxes stay on the phone.", "", sheet.unboxedCount)
+            wrapMode: Text.WordWrap
+        }
+        Switch {
+            objectName: "sendUnboxedSwitch"
+            Layout.fillWidth: true
+            visible: sheet.mode === "newChanged" && sheet.unboxedCount > 0
+            text: qsTr("Send photos without boxes too")
+            checked: sheet.includeUnboxed
+            onToggled: {
+                sheet.includeUnboxed = checked
+                sheet.refresh()
             }
         }
         RadioButton {
@@ -638,23 +662,20 @@ Dialog {
             }
         }
 
-        RowLayout {
-            Layout.fillWidth: true
+        Label {
+            id: whereToSendLabel
+            objectName: "whereToSendLabel"
             Layout.topMargin: 4
-            spacing: 4
-            Label {
-                id: whereToSendLabel
-                objectName: "whereToSendLabel"
-                text: qsTr("Where to send it")
-                font.bold: true
-            }
-            ToolButton {
-                objectName: "whereToSendHelpButton"
-                text: qsTr("?")
-                flat: true
-                onClicked: sheet.showHelp(whereToSendLabel.text, sheet.whereToSendHelp)
-            }
-            Item { Layout.fillWidth: true }
+            text: qsTr("Where to send it")
+            font.bold: true
+        }
+
+        Label {
+            objectName: "whereToSendHint"
+            Layout.fillWidth: true
+            text: qsTr("What you choose here is for this send only.")
+            wrapMode: Text.WordWrap
+            opacity: 0.7
         }
 
         Label {
@@ -734,26 +755,13 @@ Dialog {
                             anchors.leftMargin: packCheck.indicator.x + packCheck.indicator.width + sheet.labelGap
                             anchors.verticalCenter: parent.verticalCenter
                             spacing: 2
-                            RowLayout {
+                            Label {
+                                objectName: "packNameLabel"
                                 width: parent.width
-                                spacing: 4
-                                Label {
-                                    objectName: "packNameLabel"
-                                    Layout.maximumWidth: parent.width
-                                            - (packRowHelpButton.implicitWidth + 8)
-                                    text: packCheck.text
-                                    wrapMode: Text.WordWrap
-                                    elide: Text.ElideRight
-                                    maximumLineCount: 2
-                                }
-                                ToolButton {
-                                    id: packRowHelpButton
-                                    objectName: "packRowHelpButton"
-                                    text: qsTr("?")
-                                    flat: true
-                                    onClicked: sheet.showHelp(packCheck.text, sheet.packRowHelp)
-                                }
-                                Item { Layout.fillWidth: true }
+                                text: packCheck.text
+                                wrapMode: Text.WordWrap
+                                elide: Text.ElideRight
+                                maximumLineCount: 2
                             }
                             ComboBox {
                                 id: destCombo
@@ -873,30 +881,33 @@ Dialog {
             opacity: 0.8
             text: sheet.sendDisabledReason
         }
+    }
+    }
 
-        RowLayout {
-            Layout.fillWidth: true
-            Button {
-                objectName: "sendCancelButton"
-                text: qsTr("Cancel")
-                onClicked: sheet.close()
-            }
-            Item { Layout.fillWidth: true }
-            Button {
-                objectName: "sendButton"
-                text: qsTr("Send")
-                enabled: sheet.sendEnabled
-                onClicked: {
-                    const ids = sheet.checkedPackIds()
-                    const owners = sheet.destinationOwners()
-                    if (sheet.hasRegistrationPending) {
-                        // Keep the sheet open; dialog resume/cancel finishes the send.
-                        sheet.requestRegistration(true, mode, ids, owners)
-                        return
-                    }
-                    // ActionsMenu closes the sheet, then starts the run via Qt.callLater.
-                    sheet.sendRequested(mode, ids, owners)
+    footer: RowLayout {
+        Layout.fillWidth: true
+        Button {
+            objectName: "sendCancelButton"
+            Layout.margins: Theme.space3
+            text: qsTr("Cancel")
+            onClicked: sheet.close()
+        }
+        Item { Layout.fillWidth: true }
+        Button {
+            objectName: "sendButton"
+            Layout.margins: Theme.space3
+            text: qsTr("Send")
+            enabled: sheet.sendEnabled
+            onClicked: {
+                const ids = sheet.checkedPackIds()
+                const owners = sheet.destinationOwners()
+                if (sheet.hasRegistrationPending) {
+                    // Keep the sheet open; dialog resume/cancel finishes the send.
+                    sheet.requestRegistration(true, sheet.sendMode, ids, owners)
+                    return
                 }
+                // ActionsMenu closes the sheet, then starts the run via Qt.callLater.
+                sheet.sendRequested(sheet.sendMode, ids, owners)
             }
         }
     }

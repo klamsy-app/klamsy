@@ -1758,7 +1758,8 @@ QVariantList AiModelController::sendSheetPhotos(const QString &mode) const
     // Default: new and changed (status-based DB queue). Do not filter to the bundled pack —
     // the sheet routes per pack and shows "not set up" instead of dropping silently.
     const auto unsent = sqlManager->selectUnsentFullImages(dataController.bundledPackId(),
-                                                           maxPhotosPerSync, false);
+                                                           maxPhotosPerSync, false,
+                                                           mode == QLatin1String("newChangedBoxed"));
     for (const auto &image : unsent) {
         photos.append(QVariantMap{{QStringLiteral("fileName"), image.first},
                                   {QStringLiteral("fileHash"), image.second},
@@ -1802,7 +1803,8 @@ UploadDestination::SendBreakdownCounts AiModelController::sheetBreakdownCounts()
     UploadDestination::SendBreakdownCounts counts;
     if (sqlManager) {
         counts = sqlManager->selectUnsentSendBreakdown(dataController.bundledPackId(),
-                                                       maxPhotosPerSync, false);
+                                                       maxPhotosPerSync, false,
+                                                       m_breakdownWithBoxesOnly);
     }
     m_sheetBreakdownCache = counts;
     return counts;
@@ -1812,6 +1814,7 @@ QVariantList AiModelController::sendSheetPackRows(const QString &mode) const
 {
     // Fresh sheet refresh: clear the shared count/breakdown cache.
     m_sheetBreakdownCache.reset();
+    m_breakdownWithBoxesOnly = mode == QLatin1String("newChangedBoxed");
     if (!m_uploadManager)
         return {};
     const QVariantList photos = sendSheetPhotos(mode);

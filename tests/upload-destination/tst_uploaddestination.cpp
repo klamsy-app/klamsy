@@ -3147,6 +3147,21 @@ private slots:
         QCOMPARE(breakdown.total(), 4);
         QCOMPARE(UploadDestination::formatSendBreakdown(breakdown),
                  QStringLiteral("1 new · 1 failed earlier · 1 boxes not sent · 1 boxes changed"));
+
+        // Photos without boxes stay behind, but not one whose boxes were removed after a send
+        insertPhoto(QStringLiteral("cleared1"), QStringLiteral("cleared.jpg"), tOpen,
+                    sendStatus::succeeded, sendStatus::succeeded, tSend, tSend, {}, false);
+        QSqlQuery cleared(sql.database());
+        cleared.prepare(QStringLiteral("INSERT INTO Annotations (FileID, AnnotationXML, UpdateDate) "
+                                       "SELECT FileID, '<annotation/>', ? FROM Files WHERE FileHash = 'cleared1'"));
+        cleared.addBindValue(tBoxesNew);
+        QVERIFY(cleared.exec());
+        QSet<QString> boxed;
+        for (const auto &row : sql.selectUnsentFullImages(QStringLiteral("birds"), 100, false, true))
+            boxed.insert(row.second);
+        QCOMPARE(boxed, QSet<QString>({QStringLiteral("fail1"), QStringLiteral("edit1"),
+                                       QStringLiteral("cleared1")}));
+        QCOMPARE(sql.selectUnsentSendBreakdown(QStringLiteral("birds"), 100, false, true).total(), 3);
     }
 
     // photoNeedsSend is the bool form of classifySendReason; both are production predicates.
