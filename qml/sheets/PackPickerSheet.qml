@@ -39,6 +39,8 @@ Item {
     signal addPackRequested()
     signal editClassesRequested()
     signal projectsRequested()
+    // A model was tapped that would leave the project while its photos are being sent
+    signal refusedWhileSending()
     // While a project of one's own is open no pack row is the current work
     readonly property int openProject: (typeof dataController !== "undefined" && dataController)
                                        ? (dataController.currentProject || 0) : 0
@@ -363,6 +365,7 @@ Item {
                                         // Choosing a model leaves one's own project for the model's work
                                         if (sheet.openProject > 0 && dataController.projectLocked) {
                                             sheet.close()
+                                            sheet.refusedWhileSending()
                                             return
                                         }
                                         if (sheet.openProject > 0)

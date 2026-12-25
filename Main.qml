@@ -4704,6 +4704,7 @@ ApplicationWindow {
                 mainWindow.endSelectionEdit()
         }
         onProjectsRequested: mainWindow.showProjects()
+        onRefusedWhileSending: mainWindow.showMessageWithTimer(qsTr("Wait until the photos are sent"))
         onEditClassesRequested: {
             if (packManager.activeId)
                 annotatePackEdit.openFor(packManager.activeId)
