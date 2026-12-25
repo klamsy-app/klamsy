@@ -10,6 +10,9 @@ Item {
     width: 390
     height: 844
     property string variant: "settings-0"
+    // Screen per number in a settings variant
+    readonly property var settingsScreens: ["models", "look", "account", "list", "send",
+                                            "photos", "camera", "diagnostics"]
     property string colorScheme: "Light"
     property bool ready: false
     readonly property string targetObjectName: {
@@ -58,12 +61,18 @@ Item {
     }
 
     function fieldNamesForVariant() {
-        if (variant === "settings-0")
-            return ["settingsTabModel", "addCloudPackButton", "settingsOk"]
-        if (variant === "settings-1")
-            return ["colorSchemeSegments", "usePreviewCheck", "useFlashCheck", "enableLoggingCheck"]
-        if (variant === "settings-2")
-            return ["settingsUserNameField"]
+        const settingsFields = {
+            "settings-0": ["addCloudPackButton", "settingsOk"],
+            "settings-1": ["colorSchemeSegments"],
+            "settings-2": ["settingsUserNameField"],
+            "settings-3": ["settingsSection-models", "settingsOk"],
+            "settings-4": ["settingsBack", "settingsOk"],
+            "settings-5": ["showConfidenceCheck"],
+            "settings-6": ["usePreviewCheck", "useFlashCheck"],
+            "settings-7": ["enableLoggingCheck"]
+        }
+        if (settingsFields[variant])
+            return settingsFields[variant]
         if (variant === "pack-edit")
             return ["packEditClassChip", "packEditClose"]
         if (variant === "class-props")
@@ -214,8 +223,7 @@ Item {
         }
         // Tabs / footer / model-tab actions often report 0×0 under software/offscreen.
         const extras = [
-            "settingsTabModel", "settingsTabDisplay", "settingsTabUser",
-            "addCloudPackButton", "addZipPackButton", "settingsOk", "settingsCancel",
+            "settingsBack", "settingsSection-models", "addCloudPackButton", "addZipPackButton", "settingsOk", "settingsCancel",
             "wizardNext", "wizardBack", "wizardCancel", "wizardSave",
             "packEditClose", "classPropsSave", "classPropsCancel", "popupMessageOk",
             "replayMascotTourRow"
@@ -228,13 +236,13 @@ Item {
         const rot = (typeof deviceOrientation !== "undefined" && deviceOrientation)
                     ? deviceOrientation.rotation : 0
         if (variant.indexOf("settings-") === 0) {
-            const tab = Number(variant.split("-")[1] || 0)
-            // Re-apply the tab after open settles (same pattern as wizard step): a
-            // pre-open currentTab can be overwritten when the Dialog first shows.
-            settingsDialog.currentTab = tab
+            const screen = settingsScreens[Number(variant.split("-")[1] || 0)]
+            // Re-apply the screen after open settles (same pattern as wizard step): a
+            // pre-open currentSection can be overwritten when the Dialog first shows.
+            settingsDialog.currentSection = screen
             settingsDialog.open()
             Qt.callLater(function () {
-                settingsDialog.currentTab = tab
+                settingsDialog.currentSection = screen
                 if (rot === 0)
                     forcePortraitChrome(settingsDialog)
                 resetSettingsScroll()
@@ -313,9 +321,9 @@ Item {
         onTriggered: {
             ticks += 1
             if (variant.indexOf("settings-") === 0) {
-                const tab = Number(variant.split("-")[1] || 0)
-                if (settingsDialog.currentTab !== tab)
-                    settingsDialog.currentTab = tab
+                const screen = settingsScreens[Number(variant.split("-")[1] || 0)]
+                if (settingsDialog.currentSection !== screen)
+                    settingsDialog.currentSection = screen
                 resetSettingsScroll()
             }
             polishKnownFields()

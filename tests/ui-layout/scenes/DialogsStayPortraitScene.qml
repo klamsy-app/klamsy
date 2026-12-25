@@ -39,6 +39,7 @@ Item {
         id: settingsDialog
         parent: frame
         objectName: "settingsDialog"
+        currentSection: "account" // a screen with text fields
     }
 
     PackEditDialog {

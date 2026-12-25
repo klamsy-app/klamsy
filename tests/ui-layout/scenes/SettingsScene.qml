@@ -6,6 +6,8 @@ import "Checks.js" as Checks
 Item {
     id: frame
     property int tab: 0
+    // Screen per row number of the test table
+    readonly property var screens: ["send", "look", "account", "list", "models", "photos"]
     property var collectedProblems: []
     property bool ready: tab !== 0
 
@@ -42,39 +44,32 @@ Item {
             return ["SettingsScene pack-destination check not finished"]
         const base = Checks.problems(frame, [dlg])
         const out = base.concat(collectedProblems)
-        // Tab titles must wrap fully at phone width (no "Model pac..." / "Display Op...").
-        const tabs = []
-        findNamed(dlg, "settingsTabModel", tabs)
-        findNamed(dlg, "settingsTabDisplay", tabs)
-        findNamed(dlg, "settingsTabUser", tabs)
-        const seen = []
-        for (let i = 0; i < tabs.length; ++i) {
-            const btn = tabs[i]
-            if (seen.indexOf(btn) >= 0)
-                continue
-            seen.push(btn)
-            const label = btn.contentItem
-            if (!label || label.text === undefined)
-                continue
-            const title = String(label.text)
-            if (label.truncated === true)
-                out.push("settings tab \"" + title + "\" is truncated")
-            // WordWrap (1) or WrapAnywhere (3); NoWrap (0) elides on a narrow tab.
-            if (label.wrapMode === 0 || label.wrapMode === undefined)
-                out.push("settings tab \"" + title + "\" does not wrap")
-            if (typeof label.lineCount === "number" && label.lineCount > 2)
-                out.push("settings tab \"" + title + "\" wraps past two lines")
-            if (title.indexOf("…") >= 0 || title.indexOf("...") >= 0)
-                out.push("settings tab title looks elided: \"" + title + "\"")
+        // The list names every section and each row stays readable
+        if (tab === 3) {
+            for (const section of dlg.sections) {
+                const rows = []
+                findNamed(dlg, "settingsSection-" + section.id, rows)
+                if (rows.length === 0 || !rows[0].visible)
+                    out.push("settings list has no row for " + section.id)
+            }
         }
-        if (frame.width <= 360 && seen.length !== 3)
-            out.push("expected 3 settings tab buttons at 360 dp, found " + seen.length)
-        // Cloud brands show the Account sign-in row on the User Info tab.
+        // A tall window shows a short screen whole, with nothing to scroll
+        if ((tab === 3 || tab === 5) && frame.height >= 800) {
+            const flicks = []
+            findNamed(dlg, "settingsPagesFlick", flicks)
+            const flick = flicks[0]
+            if (flick.contentHeight > flick.height + 1)
+                out.push(dlg.currentSection + " scrolls in a tall window: content "
+                         + Math.round(flick.contentHeight) + " in " + Math.round(flick.height)
+                         + ", dialog " + Math.round(dlg.height)
+                         + ", implicit " + Math.round(flick.implicitHeight))
+        }
+        // Cloud brands show the Account sign-in row on the Account screen.
         if (tab === 2 && AppFeatures.cloudSync) {
             const account = []
             findNamed(dlg, "settingsAccountRow", account)
             if (account.length === 0)
-                out.push("settingsAccountRow missing on User Info tab")
+                out.push("settingsAccountRow missing on the Account screen")
         }
         if (tab === 2 && !AppFeatures.cloudSync) {
             const account = []
@@ -83,7 +78,7 @@ Item {
                 out.push("settingsAccountRow shown without our cloud")
         }
         // Original sends raw bytes — quality controls stay hidden until a resize size is chosen.
-        if (tab === 0 && AppFeatures.sending) {
+        if (tab === 5 && AppFeatures.sending) {
             const qualitySliders = []
             findNamed(dlg, "imageQualitySlider", qualitySliders)
             if (qualitySliders.length === 0)
@@ -100,7 +95,7 @@ Item {
         return out
     }
 
-    // Without a way to send, no upload settings show on the Model packs tab.
+    // Without a way to send, no upload settings show anywhere.
     function assertUploadHidden(out) {
         const titles = []
         findNamed(dlg, "packDestinationTitle", titles)
@@ -194,7 +189,7 @@ Item {
 
     SettingsPage {
         id: dlg
-        currentTab: frame.tab
+        currentSection: frame.screens[frame.tab]
     }
     Component.onCompleted: dlg.open()
 }

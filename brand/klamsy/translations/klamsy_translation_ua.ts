@@ -1651,6 +1651,34 @@ to return click Back button</source>
         <source>Cancel</source>
         <translation>Скасувати</translation>
     </message>
+    <message>
+        <source>Back</source>
+        <translation>Назад</translation>
+    </message>
+    <message>
+        <source>Camera</source>
+        <translation>Камера</translation>
+    </message>
+    <message>
+        <source>Diagnostics</source>
+        <translation>Діагностика</translation>
+    </message>
+    <message>
+        <source>Look</source>
+        <translation>Вигляд</translation>
+    </message>
+    <message>
+        <source>Models and classes</source>
+        <translation>Моделі та класи</translation>
+    </message>
+    <message>
+        <source>Photos and boxes</source>
+        <translation>Фото й рамки</translation>
+    </message>
+    <message>
+        <source>Where to send</source>
+        <translation>Куди надсилати</translation>
+    </message>
 </context>
 <context>
     <name>CloudPackWizard</name>

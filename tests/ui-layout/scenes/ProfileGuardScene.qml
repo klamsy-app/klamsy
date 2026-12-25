@@ -150,22 +150,22 @@ Item {
             prevSep = sep
         }
 
-        // Model packs tab: Edit/Delete follow packEditing (user-installed rows in the mock)
-        settingsDialog.currentTab = 0
+        // Models screen: Edit/Delete follow packEditing (user-installed rows in the mock)
+        settingsDialog.currentSection = "models"
         expectVisible("packEditButton", AppFeatures.packEditing, out)
         expectVisible("packDeleteButton", AppFeatures.packEditing, out)
         expectVisible("addZipPackButton", AppFeatures.packAdding, out)
         expectVisible("addCloudPackButton", AppFeatures.cloudPackAdding, out)
 
-        // Enable Logging is on Display Options (tab 1)
-        settingsDialog.currentTab = 1
+        // Enable Logging is on the Diagnostics screen
+        settingsDialog.currentSection = "diagnostics"
         expectVisible("enableLoggingCheck", AppFeatures.logging, out)
         return out
     }
 
     SettingsPage {
         id: settingsDialog
-        currentTab: 0
+        currentSection: "models"
     }
 
     ActionsMenu {

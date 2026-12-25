@@ -3247,6 +3247,378 @@
       "coverageScreen": "send-sheet"
     },
     {
+      "id": "settings-camera-land-dark",
+      "group": "settings",
+      "scene": "VisualDialogScene",
+      "width": 844,
+      "height": 390,
+      "rotation": 0,
+      "theme": "dark",
+      "variant": "settings-6",
+      "steps": [],
+      "target": "settingsVisualBox",
+      "props": {
+        "windowMode": "landscape"
+      },
+      "maxDiffShare": 0.02,
+      "requireFields": [
+        "usePreviewCheck",
+        "settingsOk"
+      ],
+      "coverageScreen": "settings-camera"
+    },
+    {
+      "id": "settings-camera-land-light",
+      "group": "settings",
+      "scene": "VisualDialogScene",
+      "width": 844,
+      "height": 390,
+      "rotation": 0,
+      "theme": "light",
+      "variant": "settings-6",
+      "steps": [],
+      "target": "settingsVisualBox",
+      "props": {
+        "windowMode": "landscape"
+      },
+      "maxDiffShare": 0.02,
+      "requireFields": [
+        "usePreviewCheck",
+        "settingsOk"
+      ],
+      "coverageScreen": "settings-camera"
+    },
+    {
+      "id": "settings-camera-r0-dark",
+      "group": "settings",
+      "scene": "VisualDialogScene",
+      "width": 390,
+      "height": 844,
+      "rotation": 0,
+      "theme": "dark",
+      "variant": "settings-6",
+      "steps": [],
+      "target": "settingsVisualBox",
+      "maxDiffShare": 0.02,
+      "requireFields": [
+        "usePreviewCheck",
+        "settingsOk"
+      ],
+      "coverageScreen": "settings-camera"
+    },
+    {
+      "id": "settings-camera-r0-light",
+      "group": "settings",
+      "scene": "VisualDialogScene",
+      "width": 390,
+      "height": 844,
+      "rotation": 0,
+      "theme": "light",
+      "variant": "settings-6",
+      "steps": [],
+      "target": "settingsVisualBox",
+      "maxDiffShare": 0.02,
+      "requireFields": [
+        "usePreviewCheck",
+        "settingsOk"
+      ],
+      "coverageScreen": "settings-camera"
+    },
+    {
+      "id": "settings-camera-r180-dark",
+      "group": "settings",
+      "scene": "VisualDialogScene",
+      "width": 390,
+      "height": 844,
+      "rotation": 180,
+      "theme": "dark",
+      "variant": "settings-6",
+      "steps": [],
+      "target": "settingsVisualBox",
+      "maxDiffShare": 0.02,
+      "requireFields": [
+        "usePreviewCheck",
+        "settingsOk"
+      ],
+      "coverageScreen": "settings-camera"
+    },
+    {
+      "id": "settings-camera-r180-light",
+      "group": "settings",
+      "scene": "VisualDialogScene",
+      "width": 390,
+      "height": 844,
+      "rotation": 180,
+      "theme": "light",
+      "variant": "settings-6",
+      "steps": [],
+      "target": "settingsVisualBox",
+      "maxDiffShare": 0.02,
+      "requireFields": [
+        "usePreviewCheck",
+        "settingsOk"
+      ],
+      "coverageScreen": "settings-camera"
+    },
+    {
+      "id": "settings-camera-r270-dark",
+      "group": "settings",
+      "scene": "VisualDialogScene",
+      "width": 390,
+      "height": 844,
+      "rotation": 270,
+      "theme": "dark",
+      "variant": "settings-6",
+      "steps": [],
+      "target": "settingsVisualBox",
+      "maxDiffShare": 0.02,
+      "requireFields": [
+        "usePreviewCheck",
+        "settingsOk"
+      ],
+      "coverageScreen": "settings-camera"
+    },
+    {
+      "id": "settings-camera-r270-light",
+      "group": "settings",
+      "scene": "VisualDialogScene",
+      "width": 390,
+      "height": 844,
+      "rotation": 270,
+      "theme": "light",
+      "variant": "settings-6",
+      "steps": [],
+      "target": "settingsVisualBox",
+      "maxDiffShare": 0.02,
+      "requireFields": [
+        "usePreviewCheck",
+        "settingsOk"
+      ],
+      "coverageScreen": "settings-camera"
+    },
+    {
+      "id": "settings-camera-r90-dark",
+      "group": "settings",
+      "scene": "VisualDialogScene",
+      "width": 390,
+      "height": 844,
+      "rotation": 90,
+      "theme": "dark",
+      "variant": "settings-6",
+      "steps": [],
+      "target": "settingsVisualBox",
+      "maxDiffShare": 0.02,
+      "requireFields": [
+        "usePreviewCheck",
+        "settingsOk"
+      ],
+      "coverageScreen": "settings-camera"
+    },
+    {
+      "id": "settings-camera-r90-light",
+      "group": "settings",
+      "scene": "VisualDialogScene",
+      "width": 390,
+      "height": 844,
+      "rotation": 90,
+      "theme": "light",
+      "variant": "settings-6",
+      "steps": [],
+      "target": "settingsVisualBox",
+      "maxDiffShare": 0.02,
+      "requireFields": [
+        "usePreviewCheck",
+        "settingsOk"
+      ],
+      "coverageScreen": "settings-camera"
+    },
+    {
+      "id": "settings-diagnostics-land-dark",
+      "group": "settings",
+      "scene": "VisualDialogScene",
+      "width": 844,
+      "height": 390,
+      "rotation": 0,
+      "theme": "dark",
+      "variant": "settings-7",
+      "steps": [],
+      "target": "settingsVisualBox",
+      "props": {
+        "windowMode": "landscape"
+      },
+      "maxDiffShare": 0.02,
+      "requireFields": [
+        "enableLoggingCheck",
+        "settingsOk"
+      ],
+      "coverageScreen": "settings-diagnostics"
+    },
+    {
+      "id": "settings-diagnostics-land-light",
+      "group": "settings",
+      "scene": "VisualDialogScene",
+      "width": 844,
+      "height": 390,
+      "rotation": 0,
+      "theme": "light",
+      "variant": "settings-7",
+      "steps": [],
+      "target": "settingsVisualBox",
+      "props": {
+        "windowMode": "landscape"
+      },
+      "maxDiffShare": 0.02,
+      "requireFields": [
+        "enableLoggingCheck",
+        "settingsOk"
+      ],
+      "coverageScreen": "settings-diagnostics"
+    },
+    {
+      "id": "settings-diagnostics-r0-dark",
+      "group": "settings",
+      "scene": "VisualDialogScene",
+      "width": 390,
+      "height": 844,
+      "rotation": 0,
+      "theme": "dark",
+      "variant": "settings-7",
+      "steps": [],
+      "target": "settingsVisualBox",
+      "maxDiffShare": 0.02,
+      "requireFields": [
+        "enableLoggingCheck",
+        "settingsOk"
+      ],
+      "coverageScreen": "settings-diagnostics"
+    },
+    {
+      "id": "settings-diagnostics-r0-light",
+      "group": "settings",
+      "scene": "VisualDialogScene",
+      "width": 390,
+      "height": 844,
+      "rotation": 0,
+      "theme": "light",
+      "variant": "settings-7",
+      "steps": [],
+      "target": "settingsVisualBox",
+      "maxDiffShare": 0.02,
+      "requireFields": [
+        "enableLoggingCheck",
+        "settingsOk"
+      ],
+      "coverageScreen": "settings-diagnostics"
+    },
+    {
+      "id": "settings-diagnostics-r180-dark",
+      "group": "settings",
+      "scene": "VisualDialogScene",
+      "width": 390,
+      "height": 844,
+      "rotation": 180,
+      "theme": "dark",
+      "variant": "settings-7",
+      "steps": [],
+      "target": "settingsVisualBox",
+      "maxDiffShare": 0.02,
+      "requireFields": [
+        "enableLoggingCheck",
+        "settingsOk"
+      ],
+      "coverageScreen": "settings-diagnostics"
+    },
+    {
+      "id": "settings-diagnostics-r180-light",
+      "group": "settings",
+      "scene": "VisualDialogScene",
+      "width": 390,
+      "height": 844,
+      "rotation": 180,
+      "theme": "light",
+      "variant": "settings-7",
+      "steps": [],
+      "target": "settingsVisualBox",
+      "maxDiffShare": 0.02,
+      "requireFields": [
+        "enableLoggingCheck",
+        "settingsOk"
+      ],
+      "coverageScreen": "settings-diagnostics"
+    },
+    {
+      "id": "settings-diagnostics-r270-dark",
+      "group": "settings",
+      "scene": "VisualDialogScene",
+      "width": 390,
+      "height": 844,
+      "rotation": 270,
+      "theme": "dark",
+      "variant": "settings-7",
+      "steps": [],
+      "target": "settingsVisualBox",
+      "maxDiffShare": 0.02,
+      "requireFields": [
+        "enableLoggingCheck",
+        "settingsOk"
+      ],
+      "coverageScreen": "settings-diagnostics"
+    },
+    {
+      "id": "settings-diagnostics-r270-light",
+      "group": "settings",
+      "scene": "VisualDialogScene",
+      "width": 390,
+      "height": 844,
+      "rotation": 270,
+      "theme": "light",
+      "variant": "settings-7",
+      "steps": [],
+      "target": "settingsVisualBox",
+      "maxDiffShare": 0.02,
+      "requireFields": [
+        "enableLoggingCheck",
+        "settingsOk"
+      ],
+      "coverageScreen": "settings-diagnostics"
+    },
+    {
+      "id": "settings-diagnostics-r90-dark",
+      "group": "settings",
+      "scene": "VisualDialogScene",
+      "width": 390,
+      "height": 844,
+      "rotation": 90,
+      "theme": "dark",
+      "variant": "settings-7",
+      "steps": [],
+      "target": "settingsVisualBox",
+      "maxDiffShare": 0.02,
+      "requireFields": [
+        "enableLoggingCheck",
+        "settingsOk"
+      ],
+      "coverageScreen": "settings-diagnostics"
+    },
+    {
+      "id": "settings-diagnostics-r90-light",
+      "group": "settings",
+      "scene": "VisualDialogScene",
+      "width": 390,
+      "height": 844,
+      "rotation": 90,
+      "theme": "light",
+      "variant": "settings-7",
+      "steps": [],
+      "target": "settingsVisualBox",
+      "maxDiffShare": 0.02,
+      "requireFields": [
+        "enableLoggingCheck",
+        "settingsOk"
+      ],
+      "coverageScreen": "settings-diagnostics"
+    },
+    {
       "id": "settings-display-land-dark",
       "group": "settings",
       "scene": "VisualDialogScene",
@@ -3262,7 +3634,6 @@
       },
       "maxDiffShare": 0.02,
       "requireFields": [
-        "settingsTabDisplay",
         "colorSchemeSegments",
         "settingsOk"
       ],
@@ -3284,7 +3655,6 @@
       },
       "maxDiffShare": 0.02,
       "requireFields": [
-        "settingsTabDisplay",
         "colorSchemeSegments",
         "settingsOk"
       ],
@@ -3303,7 +3673,6 @@
       "target": "settingsVisualBox",
       "maxDiffShare": 0.02,
       "requireFields": [
-        "settingsTabDisplay",
         "colorSchemeSegments",
         "settingsOk"
       ],
@@ -3322,7 +3691,6 @@
       "target": "settingsVisualBox",
       "maxDiffShare": 0.02,
       "requireFields": [
-        "settingsTabDisplay",
         "colorSchemeSegments",
         "settingsOk"
       ],
@@ -3341,7 +3709,6 @@
       "target": "settingsVisualBox",
       "maxDiffShare": 0.02,
       "requireFields": [
-        "settingsTabDisplay",
         "colorSchemeSegments",
         "settingsOk"
       ],
@@ -3360,7 +3727,6 @@
       "target": "settingsVisualBox",
       "maxDiffShare": 0.02,
       "requireFields": [
-        "settingsTabDisplay",
         "colorSchemeSegments",
         "settingsOk"
       ],
@@ -3379,7 +3745,6 @@
       "target": "settingsVisualBox",
       "maxDiffShare": 0.02,
       "requireFields": [
-        "settingsTabDisplay",
         "colorSchemeSegments",
         "settingsOk"
       ],
@@ -3398,7 +3763,6 @@
       "target": "settingsVisualBox",
       "maxDiffShare": 0.02,
       "requireFields": [
-        "settingsTabDisplay",
         "colorSchemeSegments",
         "settingsOk"
       ],
@@ -3417,7 +3781,6 @@
       "target": "settingsVisualBox",
       "maxDiffShare": 0.02,
       "requireFields": [
-        "settingsTabDisplay",
         "colorSchemeSegments",
         "settingsOk"
       ],
@@ -3436,11 +3799,52 @@
       "target": "settingsVisualBox",
       "maxDiffShare": 0.02,
       "requireFields": [
-        "settingsTabDisplay",
         "colorSchemeSegments",
         "settingsOk"
       ],
       "coverageScreen": "settings-display"
+    },
+    {
+      "id": "settings-land-dark",
+      "group": "settings",
+      "scene": "VisualDialogScene",
+      "width": 844,
+      "height": 390,
+      "rotation": 0,
+      "theme": "dark",
+      "variant": "settings-3",
+      "steps": [],
+      "target": "settingsVisualBox",
+      "props": {
+        "windowMode": "landscape"
+      },
+      "maxDiffShare": 0.02,
+      "requireFields": [
+        "settingsSection-models",
+        "settingsOk"
+      ],
+      "coverageScreen": "settings"
+    },
+    {
+      "id": "settings-land-light",
+      "group": "settings",
+      "scene": "VisualDialogScene",
+      "width": 844,
+      "height": 390,
+      "rotation": 0,
+      "theme": "light",
+      "variant": "settings-3",
+      "steps": [],
+      "target": "settingsVisualBox",
+      "props": {
+        "windowMode": "landscape"
+      },
+      "maxDiffShare": 0.02,
+      "requireFields": [
+        "settingsSection-models",
+        "settingsOk"
+      ],
+      "coverageScreen": "settings"
     },
     {
       "id": "settings-model-land-dark",
@@ -3458,7 +3862,6 @@
       },
       "maxDiffShare": 0.02,
       "requireFields": [
-        "settingsTabModel",
         "settingsOk",
         "addCloudPackButton"
       ],
@@ -3480,7 +3883,6 @@
       },
       "maxDiffShare": 0.02,
       "requireFields": [
-        "settingsTabModel",
         "settingsOk",
         "addCloudPackButton"
       ],
@@ -3499,7 +3901,6 @@
       "target": "settingsVisualBox",
       "maxDiffShare": 0.02,
       "requireFields": [
-        "settingsTabModel",
         "settingsOk",
         "addCloudPackButton"
       ],
@@ -3518,7 +3919,6 @@
       "target": "settingsVisualBox",
       "maxDiffShare": 0.02,
       "requireFields": [
-        "settingsTabModel",
         "settingsOk",
         "addCloudPackButton"
       ],
@@ -3537,7 +3937,6 @@
       "target": "settingsVisualBox",
       "maxDiffShare": 0.02,
       "requireFields": [
-        "settingsTabModel",
         "settingsOk",
         "addCloudPackButton"
       ],
@@ -3556,7 +3955,6 @@
       "target": "settingsVisualBox",
       "maxDiffShare": 0.02,
       "requireFields": [
-        "settingsTabModel",
         "settingsOk",
         "addCloudPackButton"
       ],
@@ -3575,7 +3973,6 @@
       "target": "settingsVisualBox",
       "maxDiffShare": 0.02,
       "requireFields": [
-        "settingsTabModel",
         "settingsOk",
         "addCloudPackButton"
       ],
@@ -3594,7 +3991,6 @@
       "target": "settingsVisualBox",
       "maxDiffShare": 0.02,
       "requireFields": [
-        "settingsTabModel",
         "settingsOk",
         "addCloudPackButton"
       ],
@@ -3613,7 +4009,6 @@
       "target": "settingsVisualBox",
       "maxDiffShare": 0.02,
       "requireFields": [
-        "settingsTabModel",
         "settingsOk",
         "addCloudPackButton"
       ],
@@ -3632,11 +4027,526 @@
       "target": "settingsVisualBox",
       "maxDiffShare": 0.02,
       "requireFields": [
-        "settingsTabModel",
         "settingsOk",
         "addCloudPackButton"
       ],
       "coverageScreen": "settings-model"
+    },
+    {
+      "id": "settings-photos-land-dark",
+      "group": "settings",
+      "scene": "VisualDialogScene",
+      "width": 844,
+      "height": 390,
+      "rotation": 0,
+      "theme": "dark",
+      "variant": "settings-5",
+      "steps": [],
+      "target": "settingsVisualBox",
+      "props": {
+        "windowMode": "landscape"
+      },
+      "maxDiffShare": 0.02,
+      "requireFields": [
+        "showConfidenceCheck",
+        "settingsOk"
+      ],
+      "coverageScreen": "settings-photos"
+    },
+    {
+      "id": "settings-photos-land-light",
+      "group": "settings",
+      "scene": "VisualDialogScene",
+      "width": 844,
+      "height": 390,
+      "rotation": 0,
+      "theme": "light",
+      "variant": "settings-5",
+      "steps": [],
+      "target": "settingsVisualBox",
+      "props": {
+        "windowMode": "landscape"
+      },
+      "maxDiffShare": 0.02,
+      "requireFields": [
+        "showConfidenceCheck",
+        "settingsOk"
+      ],
+      "coverageScreen": "settings-photos"
+    },
+    {
+      "id": "settings-photos-r0-dark",
+      "group": "settings",
+      "scene": "VisualDialogScene",
+      "width": 390,
+      "height": 844,
+      "rotation": 0,
+      "theme": "dark",
+      "variant": "settings-5",
+      "steps": [],
+      "target": "settingsVisualBox",
+      "maxDiffShare": 0.02,
+      "requireFields": [
+        "showConfidenceCheck",
+        "settingsOk"
+      ],
+      "coverageScreen": "settings-photos"
+    },
+    {
+      "id": "settings-photos-r0-light",
+      "group": "settings",
+      "scene": "VisualDialogScene",
+      "width": 390,
+      "height": 844,
+      "rotation": 0,
+      "theme": "light",
+      "variant": "settings-5",
+      "steps": [],
+      "target": "settingsVisualBox",
+      "maxDiffShare": 0.02,
+      "requireFields": [
+        "showConfidenceCheck",
+        "settingsOk"
+      ],
+      "coverageScreen": "settings-photos"
+    },
+    {
+      "id": "settings-photos-r180-dark",
+      "group": "settings",
+      "scene": "VisualDialogScene",
+      "width": 390,
+      "height": 844,
+      "rotation": 180,
+      "theme": "dark",
+      "variant": "settings-5",
+      "steps": [],
+      "target": "settingsVisualBox",
+      "maxDiffShare": 0.02,
+      "requireFields": [
+        "showConfidenceCheck",
+        "settingsOk"
+      ],
+      "coverageScreen": "settings-photos"
+    },
+    {
+      "id": "settings-photos-r180-light",
+      "group": "settings",
+      "scene": "VisualDialogScene",
+      "width": 390,
+      "height": 844,
+      "rotation": 180,
+      "theme": "light",
+      "variant": "settings-5",
+      "steps": [],
+      "target": "settingsVisualBox",
+      "maxDiffShare": 0.02,
+      "requireFields": [
+        "showConfidenceCheck",
+        "settingsOk"
+      ],
+      "coverageScreen": "settings-photos"
+    },
+    {
+      "id": "settings-photos-r270-dark",
+      "group": "settings",
+      "scene": "VisualDialogScene",
+      "width": 390,
+      "height": 844,
+      "rotation": 270,
+      "theme": "dark",
+      "variant": "settings-5",
+      "steps": [],
+      "target": "settingsVisualBox",
+      "maxDiffShare": 0.02,
+      "requireFields": [
+        "showConfidenceCheck",
+        "settingsOk"
+      ],
+      "coverageScreen": "settings-photos"
+    },
+    {
+      "id": "settings-photos-r270-light",
+      "group": "settings",
+      "scene": "VisualDialogScene",
+      "width": 390,
+      "height": 844,
+      "rotation": 270,
+      "theme": "light",
+      "variant": "settings-5",
+      "steps": [],
+      "target": "settingsVisualBox",
+      "maxDiffShare": 0.02,
+      "requireFields": [
+        "showConfidenceCheck",
+        "settingsOk"
+      ],
+      "coverageScreen": "settings-photos"
+    },
+    {
+      "id": "settings-photos-r90-dark",
+      "group": "settings",
+      "scene": "VisualDialogScene",
+      "width": 390,
+      "height": 844,
+      "rotation": 90,
+      "theme": "dark",
+      "variant": "settings-5",
+      "steps": [],
+      "target": "settingsVisualBox",
+      "maxDiffShare": 0.02,
+      "requireFields": [
+        "showConfidenceCheck",
+        "settingsOk"
+      ],
+      "coverageScreen": "settings-photos"
+    },
+    {
+      "id": "settings-photos-r90-light",
+      "group": "settings",
+      "scene": "VisualDialogScene",
+      "width": 390,
+      "height": 844,
+      "rotation": 90,
+      "theme": "light",
+      "variant": "settings-5",
+      "steps": [],
+      "target": "settingsVisualBox",
+      "maxDiffShare": 0.02,
+      "requireFields": [
+        "showConfidenceCheck",
+        "settingsOk"
+      ],
+      "coverageScreen": "settings-photos"
+    },
+    {
+      "id": "settings-r0-dark",
+      "group": "settings",
+      "scene": "VisualDialogScene",
+      "width": 390,
+      "height": 844,
+      "rotation": 0,
+      "theme": "dark",
+      "variant": "settings-3",
+      "steps": [],
+      "target": "settingsVisualBox",
+      "maxDiffShare": 0.02,
+      "requireFields": [
+        "settingsSection-models",
+        "settingsOk"
+      ],
+      "coverageScreen": "settings"
+    },
+    {
+      "id": "settings-r0-light",
+      "group": "settings",
+      "scene": "VisualDialogScene",
+      "width": 390,
+      "height": 844,
+      "rotation": 0,
+      "theme": "light",
+      "variant": "settings-3",
+      "steps": [],
+      "target": "settingsVisualBox",
+      "maxDiffShare": 0.02,
+      "requireFields": [
+        "settingsSection-models",
+        "settingsOk"
+      ],
+      "coverageScreen": "settings"
+    },
+    {
+      "id": "settings-r180-dark",
+      "group": "settings",
+      "scene": "VisualDialogScene",
+      "width": 390,
+      "height": 844,
+      "rotation": 180,
+      "theme": "dark",
+      "variant": "settings-3",
+      "steps": [],
+      "target": "settingsVisualBox",
+      "maxDiffShare": 0.02,
+      "requireFields": [
+        "settingsSection-models",
+        "settingsOk"
+      ],
+      "coverageScreen": "settings"
+    },
+    {
+      "id": "settings-r180-light",
+      "group": "settings",
+      "scene": "VisualDialogScene",
+      "width": 390,
+      "height": 844,
+      "rotation": 180,
+      "theme": "light",
+      "variant": "settings-3",
+      "steps": [],
+      "target": "settingsVisualBox",
+      "maxDiffShare": 0.02,
+      "requireFields": [
+        "settingsSection-models",
+        "settingsOk"
+      ],
+      "coverageScreen": "settings"
+    },
+    {
+      "id": "settings-r270-dark",
+      "group": "settings",
+      "scene": "VisualDialogScene",
+      "width": 390,
+      "height": 844,
+      "rotation": 270,
+      "theme": "dark",
+      "variant": "settings-3",
+      "steps": [],
+      "target": "settingsVisualBox",
+      "maxDiffShare": 0.02,
+      "requireFields": [
+        "settingsSection-models",
+        "settingsOk"
+      ],
+      "coverageScreen": "settings"
+    },
+    {
+      "id": "settings-r270-light",
+      "group": "settings",
+      "scene": "VisualDialogScene",
+      "width": 390,
+      "height": 844,
+      "rotation": 270,
+      "theme": "light",
+      "variant": "settings-3",
+      "steps": [],
+      "target": "settingsVisualBox",
+      "maxDiffShare": 0.02,
+      "requireFields": [
+        "settingsSection-models",
+        "settingsOk"
+      ],
+      "coverageScreen": "settings"
+    },
+    {
+      "id": "settings-r90-dark",
+      "group": "settings",
+      "scene": "VisualDialogScene",
+      "width": 390,
+      "height": 844,
+      "rotation": 90,
+      "theme": "dark",
+      "variant": "settings-3",
+      "steps": [],
+      "target": "settingsVisualBox",
+      "maxDiffShare": 0.02,
+      "requireFields": [
+        "settingsSection-models",
+        "settingsOk"
+      ],
+      "coverageScreen": "settings"
+    },
+    {
+      "id": "settings-r90-light",
+      "group": "settings",
+      "scene": "VisualDialogScene",
+      "width": 390,
+      "height": 844,
+      "rotation": 90,
+      "theme": "light",
+      "variant": "settings-3",
+      "steps": [],
+      "target": "settingsVisualBox",
+      "maxDiffShare": 0.02,
+      "requireFields": [
+        "settingsSection-models",
+        "settingsOk"
+      ],
+      "coverageScreen": "settings"
+    },
+    {
+      "id": "settings-send-land-dark",
+      "group": "settings",
+      "scene": "VisualDialogScene",
+      "width": 844,
+      "height": 390,
+      "rotation": 0,
+      "theme": "dark",
+      "variant": "settings-4",
+      "steps": [],
+      "target": "settingsVisualBox",
+      "props": {
+        "windowMode": "landscape"
+      },
+      "maxDiffShare": 0.02,
+      "requireFields": [
+        "settingsBack",
+        "settingsOk"
+      ],
+      "coverageScreen": "settings-send"
+    },
+    {
+      "id": "settings-send-land-light",
+      "group": "settings",
+      "scene": "VisualDialogScene",
+      "width": 844,
+      "height": 390,
+      "rotation": 0,
+      "theme": "light",
+      "variant": "settings-4",
+      "steps": [],
+      "target": "settingsVisualBox",
+      "props": {
+        "windowMode": "landscape"
+      },
+      "maxDiffShare": 0.02,
+      "requireFields": [
+        "settingsBack",
+        "settingsOk"
+      ],
+      "coverageScreen": "settings-send"
+    },
+    {
+      "id": "settings-send-r0-dark",
+      "group": "settings",
+      "scene": "VisualDialogScene",
+      "width": 390,
+      "height": 844,
+      "rotation": 0,
+      "theme": "dark",
+      "variant": "settings-4",
+      "steps": [],
+      "target": "settingsVisualBox",
+      "maxDiffShare": 0.02,
+      "requireFields": [
+        "settingsBack",
+        "settingsOk"
+      ],
+      "coverageScreen": "settings-send"
+    },
+    {
+      "id": "settings-send-r0-light",
+      "group": "settings",
+      "scene": "VisualDialogScene",
+      "width": 390,
+      "height": 844,
+      "rotation": 0,
+      "theme": "light",
+      "variant": "settings-4",
+      "steps": [],
+      "target": "settingsVisualBox",
+      "maxDiffShare": 0.02,
+      "requireFields": [
+        "settingsBack",
+        "settingsOk"
+      ],
+      "coverageScreen": "settings-send"
+    },
+    {
+      "id": "settings-send-r180-dark",
+      "group": "settings",
+      "scene": "VisualDialogScene",
+      "width": 390,
+      "height": 844,
+      "rotation": 180,
+      "theme": "dark",
+      "variant": "settings-4",
+      "steps": [],
+      "target": "settingsVisualBox",
+      "maxDiffShare": 0.02,
+      "requireFields": [
+        "settingsBack",
+        "settingsOk"
+      ],
+      "coverageScreen": "settings-send"
+    },
+    {
+      "id": "settings-send-r180-light",
+      "group": "settings",
+      "scene": "VisualDialogScene",
+      "width": 390,
+      "height": 844,
+      "rotation": 180,
+      "theme": "light",
+      "variant": "settings-4",
+      "steps": [],
+      "target": "settingsVisualBox",
+      "maxDiffShare": 0.02,
+      "requireFields": [
+        "settingsBack",
+        "settingsOk"
+      ],
+      "coverageScreen": "settings-send"
+    },
+    {
+      "id": "settings-send-r270-dark",
+      "group": "settings",
+      "scene": "VisualDialogScene",
+      "width": 390,
+      "height": 844,
+      "rotation": 270,
+      "theme": "dark",
+      "variant": "settings-4",
+      "steps": [],
+      "target": "settingsVisualBox",
+      "maxDiffShare": 0.02,
+      "requireFields": [
+        "settingsBack",
+        "settingsOk"
+      ],
+      "coverageScreen": "settings-send"
+    },
+    {
+      "id": "settings-send-r270-light",
+      "group": "settings",
+      "scene": "VisualDialogScene",
+      "width": 390,
+      "height": 844,
+      "rotation": 270,
+      "theme": "light",
+      "variant": "settings-4",
+      "steps": [],
+      "target": "settingsVisualBox",
+      "maxDiffShare": 0.02,
+      "requireFields": [
+        "settingsBack",
+        "settingsOk"
+      ],
+      "coverageScreen": "settings-send"
+    },
+    {
+      "id": "settings-send-r90-dark",
+      "group": "settings",
+      "scene": "VisualDialogScene",
+      "width": 390,
+      "height": 844,
+      "rotation": 90,
+      "theme": "dark",
+      "variant": "settings-4",
+      "steps": [],
+      "target": "settingsVisualBox",
+      "maxDiffShare": 0.02,
+      "requireFields": [
+        "settingsBack",
+        "settingsOk"
+      ],
+      "coverageScreen": "settings-send"
+    },
+    {
+      "id": "settings-send-r90-light",
+      "group": "settings",
+      "scene": "VisualDialogScene",
+      "width": 390,
+      "height": 844,
+      "rotation": 90,
+      "theme": "light",
+      "variant": "settings-4",
+      "steps": [],
+      "target": "settingsVisualBox",
+      "maxDiffShare": 0.02,
+      "requireFields": [
+        "settingsBack",
+        "settingsOk"
+      ],
+      "coverageScreen": "settings-send"
     },
     {
       "id": "settings-user-land-dark",
@@ -3654,7 +4564,6 @@
       },
       "maxDiffShare": 0.02,
       "requireFields": [
-        "settingsTabUser",
         "settingsUserNameField",
         "settingsOk"
       ],
@@ -3676,7 +4585,6 @@
       },
       "maxDiffShare": 0.02,
       "requireFields": [
-        "settingsTabUser",
         "settingsUserNameField",
         "settingsOk"
       ],
@@ -3695,7 +4603,6 @@
       "target": "settingsVisualBox",
       "maxDiffShare": 0.02,
       "requireFields": [
-        "settingsTabUser",
         "settingsUserNameField",
         "settingsOk"
       ],
@@ -3714,7 +4621,6 @@
       "target": "settingsVisualBox",
       "maxDiffShare": 0.02,
       "requireFields": [
-        "settingsTabUser",
         "settingsUserNameField",
         "settingsOk"
       ],
@@ -3733,7 +4639,6 @@
       "target": "settingsVisualBox",
       "maxDiffShare": 0.02,
       "requireFields": [
-        "settingsTabUser",
         "settingsUserNameField",
         "settingsOk"
       ],
@@ -3752,7 +4657,6 @@
       "target": "settingsVisualBox",
       "maxDiffShare": 0.02,
       "requireFields": [
-        "settingsTabUser",
         "settingsUserNameField",
         "settingsOk"
       ],
@@ -3771,7 +4675,6 @@
       "target": "settingsVisualBox",
       "maxDiffShare": 0.02,
       "requireFields": [
-        "settingsTabUser",
         "settingsUserNameField",
         "settingsOk"
       ],
@@ -3790,7 +4693,6 @@
       "target": "settingsVisualBox",
       "maxDiffShare": 0.02,
       "requireFields": [
-        "settingsTabUser",
         "settingsUserNameField",
         "settingsOk"
       ],
@@ -3809,7 +4711,6 @@
       "target": "settingsVisualBox",
       "maxDiffShare": 0.02,
       "requireFields": [
-        "settingsTabUser",
         "settingsUserNameField",
         "settingsOk"
       ],
@@ -3828,7 +4729,6 @@
       "target": "settingsVisualBox",
       "maxDiffShare": 0.02,
       "requireFields": [
-        "settingsTabUser",
         "settingsUserNameField",
         "settingsOk"
       ],
@@ -30607,6 +31507,1234 @@
       "coverageControl": "whereToSendHelpButton"
     },
     {
+      "id": "tap-settings-camera-settingsBack-tap-r0-dark",
+      "group": "tap",
+      "scene": "VisualDialogScene",
+      "width": 390,
+      "height": 844,
+      "rotation": 0,
+      "theme": "dark",
+      "variant": "settings-6",
+      "steps": [
+        {
+          "golden": "start",
+          "assertVisible": "settingsBack"
+        },
+        {
+          "tap": "settingsBack"
+        },
+        {
+          "waitMs": 160
+        },
+        {
+          "golden": "after-tap"
+        }
+      ],
+      "target": "settingsVisualBox",
+      "requireFields": [
+        "usePreviewCheck",
+        "useFlashCheck"
+      ],
+      "coverageControl": "settingsBack"
+    },
+    {
+      "id": "tap-settings-camera-settingsBack-tap-r0-light",
+      "group": "tap",
+      "scene": "VisualDialogScene",
+      "width": 390,
+      "height": 844,
+      "rotation": 0,
+      "theme": "light",
+      "variant": "settings-6",
+      "steps": [
+        {
+          "golden": "start",
+          "assertVisible": "settingsBack"
+        },
+        {
+          "tap": "settingsBack"
+        },
+        {
+          "waitMs": 160
+        },
+        {
+          "golden": "after-tap"
+        }
+      ],
+      "target": "settingsVisualBox",
+      "requireFields": [
+        "usePreviewCheck",
+        "useFlashCheck"
+      ],
+      "coverageControl": "settingsBack"
+    },
+    {
+      "id": "tap-settings-camera-settingsBack-tap-r180-dark",
+      "group": "tap",
+      "scene": "VisualDialogScene",
+      "width": 390,
+      "height": 844,
+      "rotation": 180,
+      "theme": "dark",
+      "variant": "settings-6",
+      "steps": [
+        {
+          "golden": "start",
+          "assertVisible": "settingsBack"
+        },
+        {
+          "tap": "settingsBack"
+        },
+        {
+          "waitMs": 160
+        },
+        {
+          "golden": "after-tap"
+        }
+      ],
+      "target": "settingsVisualBox",
+      "requireFields": [
+        "usePreviewCheck",
+        "useFlashCheck"
+      ],
+      "coverageControl": "settingsBack"
+    },
+    {
+      "id": "tap-settings-camera-settingsBack-tap-r180-light",
+      "group": "tap",
+      "scene": "VisualDialogScene",
+      "width": 390,
+      "height": 844,
+      "rotation": 180,
+      "theme": "light",
+      "variant": "settings-6",
+      "steps": [
+        {
+          "golden": "start",
+          "assertVisible": "settingsBack"
+        },
+        {
+          "tap": "settingsBack"
+        },
+        {
+          "waitMs": 160
+        },
+        {
+          "golden": "after-tap"
+        }
+      ],
+      "target": "settingsVisualBox",
+      "requireFields": [
+        "usePreviewCheck",
+        "useFlashCheck"
+      ],
+      "coverageControl": "settingsBack"
+    },
+    {
+      "id": "tap-settings-camera-settingsBack-tap-r270-dark",
+      "group": "tap",
+      "scene": "VisualDialogScene",
+      "width": 390,
+      "height": 844,
+      "rotation": 270,
+      "theme": "dark",
+      "variant": "settings-6",
+      "steps": [
+        {
+          "golden": "start",
+          "assertVisible": "settingsBack"
+        },
+        {
+          "tap": "settingsBack"
+        },
+        {
+          "waitMs": 160
+        },
+        {
+          "golden": "after-tap"
+        }
+      ],
+      "target": "settingsVisualBox",
+      "requireFields": [
+        "usePreviewCheck",
+        "useFlashCheck"
+      ],
+      "coverageControl": "settingsBack"
+    },
+    {
+      "id": "tap-settings-camera-settingsBack-tap-r270-light",
+      "group": "tap",
+      "scene": "VisualDialogScene",
+      "width": 390,
+      "height": 844,
+      "rotation": 270,
+      "theme": "light",
+      "variant": "settings-6",
+      "steps": [
+        {
+          "golden": "start",
+          "assertVisible": "settingsBack"
+        },
+        {
+          "tap": "settingsBack"
+        },
+        {
+          "waitMs": 160
+        },
+        {
+          "golden": "after-tap"
+        }
+      ],
+      "target": "settingsVisualBox",
+      "requireFields": [
+        "usePreviewCheck",
+        "useFlashCheck"
+      ],
+      "coverageControl": "settingsBack"
+    },
+    {
+      "id": "tap-settings-camera-settingsBack-tap-r90-dark",
+      "group": "tap",
+      "scene": "VisualDialogScene",
+      "width": 390,
+      "height": 844,
+      "rotation": 90,
+      "theme": "dark",
+      "variant": "settings-6",
+      "steps": [
+        {
+          "golden": "start",
+          "assertVisible": "settingsBack"
+        },
+        {
+          "tap": "settingsBack"
+        },
+        {
+          "waitMs": 160
+        },
+        {
+          "golden": "after-tap"
+        }
+      ],
+      "target": "settingsVisualBox",
+      "requireFields": [
+        "usePreviewCheck",
+        "useFlashCheck"
+      ],
+      "coverageControl": "settingsBack"
+    },
+    {
+      "id": "tap-settings-camera-settingsBack-tap-r90-light",
+      "group": "tap",
+      "scene": "VisualDialogScene",
+      "width": 390,
+      "height": 844,
+      "rotation": 90,
+      "theme": "light",
+      "variant": "settings-6",
+      "steps": [
+        {
+          "golden": "start",
+          "assertVisible": "settingsBack"
+        },
+        {
+          "tap": "settingsBack"
+        },
+        {
+          "waitMs": 160
+        },
+        {
+          "golden": "after-tap"
+        }
+      ],
+      "target": "settingsVisualBox",
+      "requireFields": [
+        "usePreviewCheck",
+        "useFlashCheck"
+      ],
+      "coverageControl": "settingsBack"
+    },
+    {
+      "id": "tap-settings-camera-useFlashCheck-tap-r0-dark",
+      "group": "tap",
+      "scene": "VisualDialogScene",
+      "width": 390,
+      "height": 844,
+      "rotation": 0,
+      "theme": "dark",
+      "variant": "settings-6",
+      "steps": [
+        {
+          "golden": "start",
+          "assertVisible": "useFlashCheck"
+        },
+        {
+          "tap": "useFlashCheck"
+        },
+        {
+          "waitMs": 160
+        },
+        {
+          "golden": "after-tap"
+        }
+      ],
+      "target": "settingsVisualBox",
+      "requireFields": [
+        "usePreviewCheck",
+        "useFlashCheck"
+      ],
+      "coverageControl": "useFlashCheck"
+    },
+    {
+      "id": "tap-settings-camera-useFlashCheck-tap-r0-light",
+      "group": "tap",
+      "scene": "VisualDialogScene",
+      "width": 390,
+      "height": 844,
+      "rotation": 0,
+      "theme": "light",
+      "variant": "settings-6",
+      "steps": [
+        {
+          "golden": "start",
+          "assertVisible": "useFlashCheck"
+        },
+        {
+          "tap": "useFlashCheck"
+        },
+        {
+          "waitMs": 160
+        },
+        {
+          "golden": "after-tap"
+        }
+      ],
+      "target": "settingsVisualBox",
+      "requireFields": [
+        "usePreviewCheck",
+        "useFlashCheck"
+      ],
+      "coverageControl": "useFlashCheck"
+    },
+    {
+      "id": "tap-settings-camera-useFlashCheck-tap-r180-dark",
+      "group": "tap",
+      "scene": "VisualDialogScene",
+      "width": 390,
+      "height": 844,
+      "rotation": 180,
+      "theme": "dark",
+      "variant": "settings-6",
+      "steps": [
+        {
+          "golden": "start",
+          "assertVisible": "useFlashCheck"
+        },
+        {
+          "tap": "useFlashCheck"
+        },
+        {
+          "waitMs": 160
+        },
+        {
+          "golden": "after-tap"
+        }
+      ],
+      "target": "settingsVisualBox",
+      "requireFields": [
+        "usePreviewCheck",
+        "useFlashCheck"
+      ],
+      "coverageControl": "useFlashCheck"
+    },
+    {
+      "id": "tap-settings-camera-useFlashCheck-tap-r180-light",
+      "group": "tap",
+      "scene": "VisualDialogScene",
+      "width": 390,
+      "height": 844,
+      "rotation": 180,
+      "theme": "light",
+      "variant": "settings-6",
+      "steps": [
+        {
+          "golden": "start",
+          "assertVisible": "useFlashCheck"
+        },
+        {
+          "tap": "useFlashCheck"
+        },
+        {
+          "waitMs": 160
+        },
+        {
+          "golden": "after-tap"
+        }
+      ],
+      "target": "settingsVisualBox",
+      "requireFields": [
+        "usePreviewCheck",
+        "useFlashCheck"
+      ],
+      "coverageControl": "useFlashCheck"
+    },
+    {
+      "id": "tap-settings-camera-useFlashCheck-tap-r270-dark",
+      "group": "tap",
+      "scene": "VisualDialogScene",
+      "width": 390,
+      "height": 844,
+      "rotation": 270,
+      "theme": "dark",
+      "variant": "settings-6",
+      "steps": [
+        {
+          "golden": "start",
+          "assertVisible": "useFlashCheck"
+        },
+        {
+          "tap": "useFlashCheck"
+        },
+        {
+          "waitMs": 160
+        },
+        {
+          "golden": "after-tap"
+        }
+      ],
+      "target": "settingsVisualBox",
+      "requireFields": [
+        "usePreviewCheck",
+        "useFlashCheck"
+      ],
+      "coverageControl": "useFlashCheck"
+    },
+    {
+      "id": "tap-settings-camera-useFlashCheck-tap-r270-light",
+      "group": "tap",
+      "scene": "VisualDialogScene",
+      "width": 390,
+      "height": 844,
+      "rotation": 270,
+      "theme": "light",
+      "variant": "settings-6",
+      "steps": [
+        {
+          "golden": "start",
+          "assertVisible": "useFlashCheck"
+        },
+        {
+          "tap": "useFlashCheck"
+        },
+        {
+          "waitMs": 160
+        },
+        {
+          "golden": "after-tap"
+        }
+      ],
+      "target": "settingsVisualBox",
+      "requireFields": [
+        "usePreviewCheck",
+        "useFlashCheck"
+      ],
+      "coverageControl": "useFlashCheck"
+    },
+    {
+      "id": "tap-settings-camera-useFlashCheck-tap-r90-dark",
+      "group": "tap",
+      "scene": "VisualDialogScene",
+      "width": 390,
+      "height": 844,
+      "rotation": 90,
+      "theme": "dark",
+      "variant": "settings-6",
+      "steps": [
+        {
+          "golden": "start",
+          "assertVisible": "useFlashCheck"
+        },
+        {
+          "tap": "useFlashCheck"
+        },
+        {
+          "waitMs": 160
+        },
+        {
+          "golden": "after-tap"
+        }
+      ],
+      "target": "settingsVisualBox",
+      "requireFields": [
+        "usePreviewCheck",
+        "useFlashCheck"
+      ],
+      "coverageControl": "useFlashCheck"
+    },
+    {
+      "id": "tap-settings-camera-useFlashCheck-tap-r90-light",
+      "group": "tap",
+      "scene": "VisualDialogScene",
+      "width": 390,
+      "height": 844,
+      "rotation": 90,
+      "theme": "light",
+      "variant": "settings-6",
+      "steps": [
+        {
+          "golden": "start",
+          "assertVisible": "useFlashCheck"
+        },
+        {
+          "tap": "useFlashCheck"
+        },
+        {
+          "waitMs": 160
+        },
+        {
+          "golden": "after-tap"
+        }
+      ],
+      "target": "settingsVisualBox",
+      "requireFields": [
+        "usePreviewCheck",
+        "useFlashCheck"
+      ],
+      "coverageControl": "useFlashCheck"
+    },
+    {
+      "id": "tap-settings-camera-usePreviewCheck-tap-r0-dark",
+      "group": "tap",
+      "scene": "VisualDialogScene",
+      "width": 390,
+      "height": 844,
+      "rotation": 0,
+      "theme": "dark",
+      "variant": "settings-6",
+      "steps": [
+        {
+          "golden": "start",
+          "assertVisible": "usePreviewCheck"
+        },
+        {
+          "tap": "usePreviewCheck"
+        },
+        {
+          "waitMs": 160
+        },
+        {
+          "golden": "after-tap"
+        }
+      ],
+      "target": "settingsVisualBox",
+      "requireFields": [
+        "usePreviewCheck",
+        "useFlashCheck"
+      ],
+      "coverageControl": "usePreviewCheck"
+    },
+    {
+      "id": "tap-settings-camera-usePreviewCheck-tap-r0-light",
+      "group": "tap",
+      "scene": "VisualDialogScene",
+      "width": 390,
+      "height": 844,
+      "rotation": 0,
+      "theme": "light",
+      "variant": "settings-6",
+      "steps": [
+        {
+          "golden": "start",
+          "assertVisible": "usePreviewCheck"
+        },
+        {
+          "tap": "usePreviewCheck"
+        },
+        {
+          "waitMs": 160
+        },
+        {
+          "golden": "after-tap"
+        }
+      ],
+      "target": "settingsVisualBox",
+      "requireFields": [
+        "usePreviewCheck",
+        "useFlashCheck"
+      ],
+      "coverageControl": "usePreviewCheck"
+    },
+    {
+      "id": "tap-settings-camera-usePreviewCheck-tap-r180-dark",
+      "group": "tap",
+      "scene": "VisualDialogScene",
+      "width": 390,
+      "height": 844,
+      "rotation": 180,
+      "theme": "dark",
+      "variant": "settings-6",
+      "steps": [
+        {
+          "golden": "start",
+          "assertVisible": "usePreviewCheck"
+        },
+        {
+          "tap": "usePreviewCheck"
+        },
+        {
+          "waitMs": 160
+        },
+        {
+          "golden": "after-tap"
+        }
+      ],
+      "target": "settingsVisualBox",
+      "requireFields": [
+        "usePreviewCheck",
+        "useFlashCheck"
+      ],
+      "coverageControl": "usePreviewCheck"
+    },
+    {
+      "id": "tap-settings-camera-usePreviewCheck-tap-r180-light",
+      "group": "tap",
+      "scene": "VisualDialogScene",
+      "width": 390,
+      "height": 844,
+      "rotation": 180,
+      "theme": "light",
+      "variant": "settings-6",
+      "steps": [
+        {
+          "golden": "start",
+          "assertVisible": "usePreviewCheck"
+        },
+        {
+          "tap": "usePreviewCheck"
+        },
+        {
+          "waitMs": 160
+        },
+        {
+          "golden": "after-tap"
+        }
+      ],
+      "target": "settingsVisualBox",
+      "requireFields": [
+        "usePreviewCheck",
+        "useFlashCheck"
+      ],
+      "coverageControl": "usePreviewCheck"
+    },
+    {
+      "id": "tap-settings-camera-usePreviewCheck-tap-r270-dark",
+      "group": "tap",
+      "scene": "VisualDialogScene",
+      "width": 390,
+      "height": 844,
+      "rotation": 270,
+      "theme": "dark",
+      "variant": "settings-6",
+      "steps": [
+        {
+          "golden": "start",
+          "assertVisible": "usePreviewCheck"
+        },
+        {
+          "tap": "usePreviewCheck"
+        },
+        {
+          "waitMs": 160
+        },
+        {
+          "golden": "after-tap"
+        }
+      ],
+      "target": "settingsVisualBox",
+      "requireFields": [
+        "usePreviewCheck",
+        "useFlashCheck"
+      ],
+      "coverageControl": "usePreviewCheck"
+    },
+    {
+      "id": "tap-settings-camera-usePreviewCheck-tap-r270-light",
+      "group": "tap",
+      "scene": "VisualDialogScene",
+      "width": 390,
+      "height": 844,
+      "rotation": 270,
+      "theme": "light",
+      "variant": "settings-6",
+      "steps": [
+        {
+          "golden": "start",
+          "assertVisible": "usePreviewCheck"
+        },
+        {
+          "tap": "usePreviewCheck"
+        },
+        {
+          "waitMs": 160
+        },
+        {
+          "golden": "after-tap"
+        }
+      ],
+      "target": "settingsVisualBox",
+      "requireFields": [
+        "usePreviewCheck",
+        "useFlashCheck"
+      ],
+      "coverageControl": "usePreviewCheck"
+    },
+    {
+      "id": "tap-settings-camera-usePreviewCheck-tap-r90-dark",
+      "group": "tap",
+      "scene": "VisualDialogScene",
+      "width": 390,
+      "height": 844,
+      "rotation": 90,
+      "theme": "dark",
+      "variant": "settings-6",
+      "steps": [
+        {
+          "golden": "start",
+          "assertVisible": "usePreviewCheck"
+        },
+        {
+          "tap": "usePreviewCheck"
+        },
+        {
+          "waitMs": 160
+        },
+        {
+          "golden": "after-tap"
+        }
+      ],
+      "target": "settingsVisualBox",
+      "requireFields": [
+        "usePreviewCheck",
+        "useFlashCheck"
+      ],
+      "coverageControl": "usePreviewCheck"
+    },
+    {
+      "id": "tap-settings-camera-usePreviewCheck-tap-r90-light",
+      "group": "tap",
+      "scene": "VisualDialogScene",
+      "width": 390,
+      "height": 844,
+      "rotation": 90,
+      "theme": "light",
+      "variant": "settings-6",
+      "steps": [
+        {
+          "golden": "start",
+          "assertVisible": "usePreviewCheck"
+        },
+        {
+          "tap": "usePreviewCheck"
+        },
+        {
+          "waitMs": 160
+        },
+        {
+          "golden": "after-tap"
+        }
+      ],
+      "target": "settingsVisualBox",
+      "requireFields": [
+        "usePreviewCheck",
+        "useFlashCheck"
+      ],
+      "coverageControl": "usePreviewCheck"
+    },
+    {
+      "id": "tap-settings-diagnostics-enableLoggingCheck-tap-r0-dark",
+      "group": "tap",
+      "scene": "VisualDialogScene",
+      "width": 390,
+      "height": 844,
+      "rotation": 0,
+      "theme": "dark",
+      "variant": "settings-7",
+      "steps": [
+        {
+          "golden": "start",
+          "assertVisible": "enableLoggingCheck"
+        },
+        {
+          "tap": "enableLoggingCheck"
+        },
+        {
+          "waitMs": 160
+        },
+        {
+          "golden": "after-tap"
+        }
+      ],
+      "target": "settingsVisualBox",
+      "requireFields": [
+        "enableLoggingCheck"
+      ],
+      "coverageControl": "enableLoggingCheck"
+    },
+    {
+      "id": "tap-settings-diagnostics-enableLoggingCheck-tap-r0-light",
+      "group": "tap",
+      "scene": "VisualDialogScene",
+      "width": 390,
+      "height": 844,
+      "rotation": 0,
+      "theme": "light",
+      "variant": "settings-7",
+      "steps": [
+        {
+          "golden": "start",
+          "assertVisible": "enableLoggingCheck"
+        },
+        {
+          "tap": "enableLoggingCheck"
+        },
+        {
+          "waitMs": 160
+        },
+        {
+          "golden": "after-tap"
+        }
+      ],
+      "target": "settingsVisualBox",
+      "requireFields": [
+        "enableLoggingCheck"
+      ],
+      "coverageControl": "enableLoggingCheck"
+    },
+    {
+      "id": "tap-settings-diagnostics-enableLoggingCheck-tap-r180-dark",
+      "group": "tap",
+      "scene": "VisualDialogScene",
+      "width": 390,
+      "height": 844,
+      "rotation": 180,
+      "theme": "dark",
+      "variant": "settings-7",
+      "steps": [
+        {
+          "golden": "start",
+          "assertVisible": "enableLoggingCheck"
+        },
+        {
+          "tap": "enableLoggingCheck"
+        },
+        {
+          "waitMs": 160
+        },
+        {
+          "golden": "after-tap"
+        }
+      ],
+      "target": "settingsVisualBox",
+      "requireFields": [
+        "enableLoggingCheck"
+      ],
+      "coverageControl": "enableLoggingCheck"
+    },
+    {
+      "id": "tap-settings-diagnostics-enableLoggingCheck-tap-r180-light",
+      "group": "tap",
+      "scene": "VisualDialogScene",
+      "width": 390,
+      "height": 844,
+      "rotation": 180,
+      "theme": "light",
+      "variant": "settings-7",
+      "steps": [
+        {
+          "golden": "start",
+          "assertVisible": "enableLoggingCheck"
+        },
+        {
+          "tap": "enableLoggingCheck"
+        },
+        {
+          "waitMs": 160
+        },
+        {
+          "golden": "after-tap"
+        }
+      ],
+      "target": "settingsVisualBox",
+      "requireFields": [
+        "enableLoggingCheck"
+      ],
+      "coverageControl": "enableLoggingCheck"
+    },
+    {
+      "id": "tap-settings-diagnostics-enableLoggingCheck-tap-r270-dark",
+      "group": "tap",
+      "scene": "VisualDialogScene",
+      "width": 390,
+      "height": 844,
+      "rotation": 270,
+      "theme": "dark",
+      "variant": "settings-7",
+      "steps": [
+        {
+          "golden": "start",
+          "assertVisible": "enableLoggingCheck"
+        },
+        {
+          "tap": "enableLoggingCheck"
+        },
+        {
+          "waitMs": 160
+        },
+        {
+          "golden": "after-tap"
+        }
+      ],
+      "target": "settingsVisualBox",
+      "requireFields": [
+        "enableLoggingCheck"
+      ],
+      "expectedFail": "synthetic tap centre maps outside the window under this rotation",
+      "coverageControl": "enableLoggingCheck"
+    },
+    {
+      "id": "tap-settings-diagnostics-enableLoggingCheck-tap-r270-light",
+      "group": "tap",
+      "scene": "VisualDialogScene",
+      "width": 390,
+      "height": 844,
+      "rotation": 270,
+      "theme": "light",
+      "variant": "settings-7",
+      "steps": [
+        {
+          "golden": "start",
+          "assertVisible": "enableLoggingCheck"
+        },
+        {
+          "tap": "enableLoggingCheck"
+        },
+        {
+          "waitMs": 160
+        },
+        {
+          "golden": "after-tap"
+        }
+      ],
+      "target": "settingsVisualBox",
+      "requireFields": [
+        "enableLoggingCheck"
+      ],
+      "expectedFail": "synthetic tap centre maps outside the window under this rotation",
+      "coverageControl": "enableLoggingCheck"
+    },
+    {
+      "id": "tap-settings-diagnostics-enableLoggingCheck-tap-r90-dark",
+      "group": "tap",
+      "scene": "VisualDialogScene",
+      "width": 390,
+      "height": 844,
+      "rotation": 90,
+      "theme": "dark",
+      "variant": "settings-7",
+      "steps": [
+        {
+          "golden": "start",
+          "assertVisible": "enableLoggingCheck"
+        },
+        {
+          "tap": "enableLoggingCheck"
+        },
+        {
+          "waitMs": 160
+        },
+        {
+          "golden": "after-tap"
+        }
+      ],
+      "target": "settingsVisualBox",
+      "requireFields": [
+        "enableLoggingCheck"
+      ],
+      "expectedFail": "synthetic tap centre maps outside the window under this rotation",
+      "coverageControl": "enableLoggingCheck"
+    },
+    {
+      "id": "tap-settings-diagnostics-enableLoggingCheck-tap-r90-light",
+      "group": "tap",
+      "scene": "VisualDialogScene",
+      "width": 390,
+      "height": 844,
+      "rotation": 90,
+      "theme": "light",
+      "variant": "settings-7",
+      "steps": [
+        {
+          "golden": "start",
+          "assertVisible": "enableLoggingCheck"
+        },
+        {
+          "tap": "enableLoggingCheck"
+        },
+        {
+          "waitMs": 160
+        },
+        {
+          "golden": "after-tap"
+        }
+      ],
+      "target": "settingsVisualBox",
+      "requireFields": [
+        "enableLoggingCheck"
+      ],
+      "expectedFail": "synthetic tap centre maps outside the window under this rotation",
+      "coverageControl": "enableLoggingCheck"
+    },
+    {
+      "id": "tap-settings-diagnostics-settingsBack-tap-r0-dark",
+      "group": "tap",
+      "scene": "VisualDialogScene",
+      "width": 390,
+      "height": 844,
+      "rotation": 0,
+      "theme": "dark",
+      "variant": "settings-7",
+      "steps": [
+        {
+          "golden": "start",
+          "assertVisible": "settingsBack"
+        },
+        {
+          "tap": "settingsBack"
+        },
+        {
+          "waitMs": 160
+        },
+        {
+          "golden": "after-tap"
+        }
+      ],
+      "target": "settingsVisualBox",
+      "requireFields": [
+        "enableLoggingCheck"
+      ],
+      "coverageControl": "settingsBack"
+    },
+    {
+      "id": "tap-settings-diagnostics-settingsBack-tap-r0-light",
+      "group": "tap",
+      "scene": "VisualDialogScene",
+      "width": 390,
+      "height": 844,
+      "rotation": 0,
+      "theme": "light",
+      "variant": "settings-7",
+      "steps": [
+        {
+          "golden": "start",
+          "assertVisible": "settingsBack"
+        },
+        {
+          "tap": "settingsBack"
+        },
+        {
+          "waitMs": 160
+        },
+        {
+          "golden": "after-tap"
+        }
+      ],
+      "target": "settingsVisualBox",
+      "requireFields": [
+        "enableLoggingCheck"
+      ],
+      "coverageControl": "settingsBack"
+    },
+    {
+      "id": "tap-settings-diagnostics-settingsBack-tap-r180-dark",
+      "group": "tap",
+      "scene": "VisualDialogScene",
+      "width": 390,
+      "height": 844,
+      "rotation": 180,
+      "theme": "dark",
+      "variant": "settings-7",
+      "steps": [
+        {
+          "golden": "start",
+          "assertVisible": "settingsBack"
+        },
+        {
+          "tap": "settingsBack"
+        },
+        {
+          "waitMs": 160
+        },
+        {
+          "golden": "after-tap"
+        }
+      ],
+      "target": "settingsVisualBox",
+      "requireFields": [
+        "enableLoggingCheck"
+      ],
+      "coverageControl": "settingsBack"
+    },
+    {
+      "id": "tap-settings-diagnostics-settingsBack-tap-r180-light",
+      "group": "tap",
+      "scene": "VisualDialogScene",
+      "width": 390,
+      "height": 844,
+      "rotation": 180,
+      "theme": "light",
+      "variant": "settings-7",
+      "steps": [
+        {
+          "golden": "start",
+          "assertVisible": "settingsBack"
+        },
+        {
+          "tap": "settingsBack"
+        },
+        {
+          "waitMs": 160
+        },
+        {
+          "golden": "after-tap"
+        }
+      ],
+      "target": "settingsVisualBox",
+      "requireFields": [
+        "enableLoggingCheck"
+      ],
+      "coverageControl": "settingsBack"
+    },
+    {
+      "id": "tap-settings-diagnostics-settingsBack-tap-r270-dark",
+      "group": "tap",
+      "scene": "VisualDialogScene",
+      "width": 390,
+      "height": 844,
+      "rotation": 270,
+      "theme": "dark",
+      "variant": "settings-7",
+      "steps": [
+        {
+          "golden": "start",
+          "assertVisible": "settingsBack"
+        },
+        {
+          "tap": "settingsBack"
+        },
+        {
+          "waitMs": 160
+        },
+        {
+          "golden": "after-tap"
+        }
+      ],
+      "target": "settingsVisualBox",
+      "requireFields": [
+        "enableLoggingCheck"
+      ],
+      "coverageControl": "settingsBack"
+    },
+    {
+      "id": "tap-settings-diagnostics-settingsBack-tap-r270-light",
+      "group": "tap",
+      "scene": "VisualDialogScene",
+      "width": 390,
+      "height": 844,
+      "rotation": 270,
+      "theme": "light",
+      "variant": "settings-7",
+      "steps": [
+        {
+          "golden": "start",
+          "assertVisible": "settingsBack"
+        },
+        {
+          "tap": "settingsBack"
+        },
+        {
+          "waitMs": 160
+        },
+        {
+          "golden": "after-tap"
+        }
+      ],
+      "target": "settingsVisualBox",
+      "requireFields": [
+        "enableLoggingCheck"
+      ],
+      "coverageControl": "settingsBack"
+    },
+    {
+      "id": "tap-settings-diagnostics-settingsBack-tap-r90-dark",
+      "group": "tap",
+      "scene": "VisualDialogScene",
+      "width": 390,
+      "height": 844,
+      "rotation": 90,
+      "theme": "dark",
+      "variant": "settings-7",
+      "steps": [
+        {
+          "golden": "start",
+          "assertVisible": "settingsBack"
+        },
+        {
+          "tap": "settingsBack"
+        },
+        {
+          "waitMs": 160
+        },
+        {
+          "golden": "after-tap"
+        }
+      ],
+      "target": "settingsVisualBox",
+      "requireFields": [
+        "enableLoggingCheck"
+      ],
+      "coverageControl": "settingsBack"
+    },
+    {
+      "id": "tap-settings-diagnostics-settingsBack-tap-r90-light",
+      "group": "tap",
+      "scene": "VisualDialogScene",
+      "width": 390,
+      "height": 844,
+      "rotation": 90,
+      "theme": "light",
+      "variant": "settings-7",
+      "steps": [
+        {
+          "golden": "start",
+          "assertVisible": "settingsBack"
+        },
+        {
+          "tap": "settingsBack"
+        },
+        {
+          "waitMs": 160
+        },
+        {
+          "golden": "after-tap"
+        }
+      ],
+      "target": "settingsVisualBox",
+      "requireFields": [
+        "enableLoggingCheck"
+      ],
+      "coverageControl": "settingsBack"
+    },
+    {
       "id": "tap-settings-display-colorSchemeSegments-tap-r0-dark",
       "group": "tap",
       "scene": "VisualDialogScene",
@@ -30632,10 +32760,7 @@
       ],
       "target": "settingsVisualBox",
       "requireFields": [
-        "colorSchemeSegments",
-        "showConfidenceCheck",
-        "usePreviewCheck",
-        "useFlashCheck"
+        "colorSchemeSegments"
       ],
       "coverageControl": "colorSchemeSegments",
       "maxDiffShare": 0.005
@@ -30666,10 +32791,7 @@
       ],
       "target": "settingsVisualBox",
       "requireFields": [
-        "colorSchemeSegments",
-        "showConfidenceCheck",
-        "usePreviewCheck",
-        "useFlashCheck"
+        "colorSchemeSegments"
       ],
       "coverageControl": "colorSchemeSegments",
       "maxDiffShare": 0.005
@@ -30700,10 +32822,7 @@
       ],
       "target": "settingsVisualBox",
       "requireFields": [
-        "colorSchemeSegments",
-        "showConfidenceCheck",
-        "usePreviewCheck",
-        "useFlashCheck"
+        "colorSchemeSegments"
       ],
       "coverageControl": "colorSchemeSegments",
       "maxDiffShare": 0.005
@@ -30734,10 +32853,7 @@
       ],
       "target": "settingsVisualBox",
       "requireFields": [
-        "colorSchemeSegments",
-        "showConfidenceCheck",
-        "usePreviewCheck",
-        "useFlashCheck"
+        "colorSchemeSegments"
       ],
       "coverageControl": "colorSchemeSegments",
       "maxDiffShare": 0.005
@@ -30768,10 +32884,7 @@
       ],
       "target": "settingsVisualBox",
       "requireFields": [
-        "colorSchemeSegments",
-        "showConfidenceCheck",
-        "usePreviewCheck",
-        "useFlashCheck"
+        "colorSchemeSegments"
       ],
       "coverageControl": "colorSchemeSegments",
       "maxDiffShare": 0.005
@@ -30802,10 +32915,7 @@
       ],
       "target": "settingsVisualBox",
       "requireFields": [
-        "colorSchemeSegments",
-        "showConfidenceCheck",
-        "usePreviewCheck",
-        "useFlashCheck"
+        "colorSchemeSegments"
       ],
       "coverageControl": "colorSchemeSegments",
       "maxDiffShare": 0.005
@@ -30836,10 +32946,7 @@
       ],
       "target": "settingsVisualBox",
       "requireFields": [
-        "colorSchemeSegments",
-        "showConfidenceCheck",
-        "usePreviewCheck",
-        "useFlashCheck"
+        "colorSchemeSegments"
       ],
       "coverageControl": "colorSchemeSegments",
       "maxDiffShare": 0.005
@@ -30870,281 +32977,10 @@
       ],
       "target": "settingsVisualBox",
       "requireFields": [
-        "colorSchemeSegments",
-        "showConfidenceCheck",
-        "usePreviewCheck",
-        "useFlashCheck"
+        "colorSchemeSegments"
       ],
       "coverageControl": "colorSchemeSegments",
       "maxDiffShare": 0.005
-    },
-    {
-      "id": "tap-settings-display-enableLoggingCheck-tap-r0-dark",
-      "group": "tap",
-      "scene": "VisualDialogScene",
-      "width": 390,
-      "height": 844,
-      "rotation": 0,
-      "theme": "dark",
-      "variant": "settings-1",
-      "steps": [
-        {
-          "golden": "start",
-          "assertVisible": "enableLoggingCheck"
-        },
-        {
-          "tap": "enableLoggingCheck"
-        },
-        {
-          "waitMs": 160
-        },
-        {
-          "golden": "after-tap"
-        }
-      ],
-      "target": "settingsVisualBox",
-      "requireFields": [
-        "colorSchemeSegments",
-        "showConfidenceCheck",
-        "usePreviewCheck",
-        "useFlashCheck"
-      ],
-      "coverageControl": "enableLoggingCheck"
-    },
-    {
-      "id": "tap-settings-display-enableLoggingCheck-tap-r0-light",
-      "group": "tap",
-      "scene": "VisualDialogScene",
-      "width": 390,
-      "height": 844,
-      "rotation": 0,
-      "theme": "light",
-      "variant": "settings-1",
-      "steps": [
-        {
-          "golden": "start",
-          "assertVisible": "enableLoggingCheck"
-        },
-        {
-          "tap": "enableLoggingCheck"
-        },
-        {
-          "waitMs": 160
-        },
-        {
-          "golden": "after-tap"
-        }
-      ],
-      "target": "settingsVisualBox",
-      "requireFields": [
-        "colorSchemeSegments",
-        "showConfidenceCheck",
-        "usePreviewCheck",
-        "useFlashCheck"
-      ],
-      "coverageControl": "enableLoggingCheck"
-    },
-    {
-      "id": "tap-settings-display-enableLoggingCheck-tap-r180-dark",
-      "group": "tap",
-      "scene": "VisualDialogScene",
-      "width": 390,
-      "height": 844,
-      "rotation": 180,
-      "theme": "dark",
-      "variant": "settings-1",
-      "steps": [
-        {
-          "golden": "start",
-          "assertVisible": "enableLoggingCheck"
-        },
-        {
-          "tap": "enableLoggingCheck"
-        },
-        {
-          "waitMs": 160
-        },
-        {
-          "golden": "after-tap"
-        }
-      ],
-      "target": "settingsVisualBox",
-      "requireFields": [
-        "colorSchemeSegments",
-        "showConfidenceCheck",
-        "usePreviewCheck",
-        "useFlashCheck"
-      ],
-      "coverageControl": "enableLoggingCheck"
-    },
-    {
-      "id": "tap-settings-display-enableLoggingCheck-tap-r180-light",
-      "group": "tap",
-      "scene": "VisualDialogScene",
-      "width": 390,
-      "height": 844,
-      "rotation": 180,
-      "theme": "light",
-      "variant": "settings-1",
-      "steps": [
-        {
-          "golden": "start",
-          "assertVisible": "enableLoggingCheck"
-        },
-        {
-          "tap": "enableLoggingCheck"
-        },
-        {
-          "waitMs": 160
-        },
-        {
-          "golden": "after-tap"
-        }
-      ],
-      "target": "settingsVisualBox",
-      "requireFields": [
-        "colorSchemeSegments",
-        "showConfidenceCheck",
-        "usePreviewCheck",
-        "useFlashCheck"
-      ],
-      "coverageControl": "enableLoggingCheck"
-    },
-    {
-      "id": "tap-settings-display-enableLoggingCheck-tap-r270-dark",
-      "group": "tap",
-      "scene": "VisualDialogScene",
-      "width": 390,
-      "height": 844,
-      "rotation": 270,
-      "theme": "dark",
-      "variant": "settings-1",
-      "steps": [
-        {
-          "golden": "start",
-          "assertVisible": "enableLoggingCheck"
-        },
-        {
-          "tap": "enableLoggingCheck"
-        },
-        {
-          "waitMs": 160
-        },
-        {
-          "golden": "after-tap"
-        }
-      ],
-      "target": "settingsVisualBox",
-      "requireFields": [
-        "colorSchemeSegments",
-        "showConfidenceCheck",
-        "usePreviewCheck",
-        "useFlashCheck"
-      ],
-      "expectedFail": "synthetic tap centre maps outside the window under this rotation",
-      "coverageControl": "enableLoggingCheck"
-    },
-    {
-      "id": "tap-settings-display-enableLoggingCheck-tap-r270-light",
-      "group": "tap",
-      "scene": "VisualDialogScene",
-      "width": 390,
-      "height": 844,
-      "rotation": 270,
-      "theme": "light",
-      "variant": "settings-1",
-      "steps": [
-        {
-          "golden": "start",
-          "assertVisible": "enableLoggingCheck"
-        },
-        {
-          "tap": "enableLoggingCheck"
-        },
-        {
-          "waitMs": 160
-        },
-        {
-          "golden": "after-tap"
-        }
-      ],
-      "target": "settingsVisualBox",
-      "requireFields": [
-        "colorSchemeSegments",
-        "showConfidenceCheck",
-        "usePreviewCheck",
-        "useFlashCheck"
-      ],
-      "expectedFail": "synthetic tap centre maps outside the window under this rotation",
-      "coverageControl": "enableLoggingCheck"
-    },
-    {
-      "id": "tap-settings-display-enableLoggingCheck-tap-r90-dark",
-      "group": "tap",
-      "scene": "VisualDialogScene",
-      "width": 390,
-      "height": 844,
-      "rotation": 90,
-      "theme": "dark",
-      "variant": "settings-1",
-      "steps": [
-        {
-          "golden": "start",
-          "assertVisible": "enableLoggingCheck"
-        },
-        {
-          "tap": "enableLoggingCheck"
-        },
-        {
-          "waitMs": 160
-        },
-        {
-          "golden": "after-tap"
-        }
-      ],
-      "target": "settingsVisualBox",
-      "requireFields": [
-        "colorSchemeSegments",
-        "showConfidenceCheck",
-        "usePreviewCheck",
-        "useFlashCheck"
-      ],
-      "expectedFail": "synthetic tap centre maps outside the window under this rotation",
-      "coverageControl": "enableLoggingCheck"
-    },
-    {
-      "id": "tap-settings-display-enableLoggingCheck-tap-r90-light",
-      "group": "tap",
-      "scene": "VisualDialogScene",
-      "width": 390,
-      "height": 844,
-      "rotation": 90,
-      "theme": "light",
-      "variant": "settings-1",
-      "steps": [
-        {
-          "golden": "start",
-          "assertVisible": "enableLoggingCheck"
-        },
-        {
-          "tap": "enableLoggingCheck"
-        },
-        {
-          "waitMs": 160
-        },
-        {
-          "golden": "after-tap"
-        }
-      ],
-      "target": "settingsVisualBox",
-      "requireFields": [
-        "colorSchemeSegments",
-        "showConfidenceCheck",
-        "usePreviewCheck",
-        "useFlashCheck"
-      ],
-      "expectedFail": "synthetic tap centre maps outside the window under this rotation",
-      "coverageControl": "enableLoggingCheck"
     },
     {
       "id": "tap-settings-display-replayMascotTourRow-mascotTourSkip-r0-dark",
@@ -31194,10 +33030,7 @@
       ],
       "target": "settingsVisualBox",
       "requireFields": [
-        "colorSchemeSegments",
-        "showConfidenceCheck",
-        "usePreviewCheck",
-        "useFlashCheck"
+        "colorSchemeSegments"
       ],
       "expectedFail": "dialog control not visible or close/reopen path incomplete under software offscreen",
       "coverageControl": "replayMascotTourRow"
@@ -31250,10 +33083,7 @@
       ],
       "target": "settingsVisualBox",
       "requireFields": [
-        "colorSchemeSegments",
-        "showConfidenceCheck",
-        "usePreviewCheck",
-        "useFlashCheck"
+        "colorSchemeSegments"
       ],
       "expectedFail": "dialog control not visible or close/reopen path incomplete under software offscreen",
       "coverageControl": "replayMascotTourRow"
@@ -31306,10 +33136,7 @@
       ],
       "target": "settingsVisualBox",
       "requireFields": [
-        "colorSchemeSegments",
-        "showConfidenceCheck",
-        "usePreviewCheck",
-        "useFlashCheck"
+        "colorSchemeSegments"
       ],
       "expectedFail": "dialog control not visible or close/reopen path incomplete under software offscreen",
       "coverageControl": "replayMascotTourRow"
@@ -31362,10 +33189,7 @@
       ],
       "target": "settingsVisualBox",
       "requireFields": [
-        "colorSchemeSegments",
-        "showConfidenceCheck",
-        "usePreviewCheck",
-        "useFlashCheck"
+        "colorSchemeSegments"
       ],
       "expectedFail": "dialog control not visible or close/reopen path incomplete under software offscreen",
       "coverageControl": "replayMascotTourRow"
@@ -31418,10 +33242,7 @@
       ],
       "target": "settingsVisualBox",
       "requireFields": [
-        "colorSchemeSegments",
-        "showConfidenceCheck",
-        "usePreviewCheck",
-        "useFlashCheck"
+        "colorSchemeSegments"
       ],
       "expectedFail": "dialog control not visible or close/reopen path incomplete under software offscreen",
       "coverageControl": "replayMascotTourRow"
@@ -31474,10 +33295,7 @@
       ],
       "target": "settingsVisualBox",
       "requireFields": [
-        "colorSchemeSegments",
-        "showConfidenceCheck",
-        "usePreviewCheck",
-        "useFlashCheck"
+        "colorSchemeSegments"
       ],
       "expectedFail": "dialog control not visible or close/reopen path incomplete under software offscreen",
       "coverageControl": "replayMascotTourRow"
@@ -31530,10 +33348,7 @@
       ],
       "target": "settingsVisualBox",
       "requireFields": [
-        "colorSchemeSegments",
-        "showConfidenceCheck",
-        "usePreviewCheck",
-        "useFlashCheck"
+        "colorSchemeSegments"
       ],
       "expectedFail": "dialog control not visible or close/reopen path incomplete under software offscreen",
       "coverageControl": "replayMascotTourRow"
@@ -31586,16 +33401,13 @@
       ],
       "target": "settingsVisualBox",
       "requireFields": [
-        "colorSchemeSegments",
-        "showConfidenceCheck",
-        "usePreviewCheck",
-        "useFlashCheck"
+        "colorSchemeSegments"
       ],
       "expectedFail": "dialog control not visible or close/reopen path incomplete under software offscreen",
       "coverageControl": "replayMascotTourRow"
     },
     {
-      "id": "tap-settings-display-showConfidenceCheck-tap-r0-dark",
+      "id": "tap-settings-display-settingsBack-tap-r0-dark",
       "group": "tap",
       "scene": "VisualDialogScene",
       "width": 390,
@@ -31606,10 +33418,10 @@
       "steps": [
         {
           "golden": "start",
-          "assertVisible": "showConfidenceCheck"
+          "assertVisible": "settingsBack"
         },
         {
-          "tap": "showConfidenceCheck"
+          "tap": "settingsBack"
         },
         {
           "waitMs": 160
@@ -31620,16 +33432,12 @@
       ],
       "target": "settingsVisualBox",
       "requireFields": [
-        "colorSchemeSegments",
-        "showConfidenceCheck",
-        "usePreviewCheck",
-        "useFlashCheck"
+        "colorSchemeSegments"
       ],
-      "expectedFail": "dialog control not visible or close/reopen path incomplete under software offscreen",
-      "coverageControl": "showConfidenceCheck"
+      "coverageControl": "settingsBack"
     },
     {
-      "id": "tap-settings-display-showConfidenceCheck-tap-r0-light",
+      "id": "tap-settings-display-settingsBack-tap-r0-light",
       "group": "tap",
       "scene": "VisualDialogScene",
       "width": 390,
@@ -31640,10 +33448,10 @@
       "steps": [
         {
           "golden": "start",
-          "assertVisible": "showConfidenceCheck"
+          "assertVisible": "settingsBack"
         },
         {
-          "tap": "showConfidenceCheck"
+          "tap": "settingsBack"
         },
         {
           "waitMs": 160
@@ -31654,16 +33462,12 @@
       ],
       "target": "settingsVisualBox",
       "requireFields": [
-        "colorSchemeSegments",
-        "showConfidenceCheck",
-        "usePreviewCheck",
-        "useFlashCheck"
+        "colorSchemeSegments"
       ],
-      "expectedFail": "dialog control not visible or close/reopen path incomplete under software offscreen",
-      "coverageControl": "showConfidenceCheck"
+      "coverageControl": "settingsBack"
     },
     {
-      "id": "tap-settings-display-showConfidenceCheck-tap-r180-dark",
+      "id": "tap-settings-display-settingsBack-tap-r180-dark",
       "group": "tap",
       "scene": "VisualDialogScene",
       "width": 390,
@@ -31674,10 +33478,10 @@
       "steps": [
         {
           "golden": "start",
-          "assertVisible": "showConfidenceCheck"
+          "assertVisible": "settingsBack"
         },
         {
-          "tap": "showConfidenceCheck"
+          "tap": "settingsBack"
         },
         {
           "waitMs": 160
@@ -31688,16 +33492,12 @@
       ],
       "target": "settingsVisualBox",
       "requireFields": [
-        "colorSchemeSegments",
-        "showConfidenceCheck",
-        "usePreviewCheck",
-        "useFlashCheck"
+        "colorSchemeSegments"
       ],
-      "expectedFail": "dialog control not visible or close/reopen path incomplete under software offscreen",
-      "coverageControl": "showConfidenceCheck"
+      "coverageControl": "settingsBack"
     },
     {
-      "id": "tap-settings-display-showConfidenceCheck-tap-r180-light",
+      "id": "tap-settings-display-settingsBack-tap-r180-light",
       "group": "tap",
       "scene": "VisualDialogScene",
       "width": 390,
@@ -31708,10 +33508,10 @@
       "steps": [
         {
           "golden": "start",
-          "assertVisible": "showConfidenceCheck"
+          "assertVisible": "settingsBack"
         },
         {
-          "tap": "showConfidenceCheck"
+          "tap": "settingsBack"
         },
         {
           "waitMs": 160
@@ -31722,16 +33522,12 @@
       ],
       "target": "settingsVisualBox",
       "requireFields": [
-        "colorSchemeSegments",
-        "showConfidenceCheck",
-        "usePreviewCheck",
-        "useFlashCheck"
+        "colorSchemeSegments"
       ],
-      "expectedFail": "dialog control not visible or close/reopen path incomplete under software offscreen",
-      "coverageControl": "showConfidenceCheck"
+      "coverageControl": "settingsBack"
     },
     {
-      "id": "tap-settings-display-showConfidenceCheck-tap-r270-dark",
+      "id": "tap-settings-display-settingsBack-tap-r270-dark",
       "group": "tap",
       "scene": "VisualDialogScene",
       "width": 390,
@@ -31742,10 +33538,10 @@
       "steps": [
         {
           "golden": "start",
-          "assertVisible": "showConfidenceCheck"
+          "assertVisible": "settingsBack"
         },
         {
-          "tap": "showConfidenceCheck"
+          "tap": "settingsBack"
         },
         {
           "waitMs": 160
@@ -31756,16 +33552,12 @@
       ],
       "target": "settingsVisualBox",
       "requireFields": [
-        "colorSchemeSegments",
-        "showConfidenceCheck",
-        "usePreviewCheck",
-        "useFlashCheck"
+        "colorSchemeSegments"
       ],
-      "expectedFail": "dialog control not visible or close/reopen path incomplete under software offscreen",
-      "coverageControl": "showConfidenceCheck"
+      "coverageControl": "settingsBack"
     },
     {
-      "id": "tap-settings-display-showConfidenceCheck-tap-r270-light",
+      "id": "tap-settings-display-settingsBack-tap-r270-light",
       "group": "tap",
       "scene": "VisualDialogScene",
       "width": 390,
@@ -31776,10 +33568,10 @@
       "steps": [
         {
           "golden": "start",
-          "assertVisible": "showConfidenceCheck"
+          "assertVisible": "settingsBack"
         },
         {
-          "tap": "showConfidenceCheck"
+          "tap": "settingsBack"
         },
         {
           "waitMs": 160
@@ -31790,16 +33582,12 @@
       ],
       "target": "settingsVisualBox",
       "requireFields": [
-        "colorSchemeSegments",
-        "showConfidenceCheck",
-        "usePreviewCheck",
-        "useFlashCheck"
+        "colorSchemeSegments"
       ],
-      "expectedFail": "dialog control not visible or close/reopen path incomplete under software offscreen",
-      "coverageControl": "showConfidenceCheck"
+      "coverageControl": "settingsBack"
     },
     {
-      "id": "tap-settings-display-showConfidenceCheck-tap-r90-dark",
+      "id": "tap-settings-display-settingsBack-tap-r90-dark",
       "group": "tap",
       "scene": "VisualDialogScene",
       "width": 390,
@@ -31810,10 +33598,10 @@
       "steps": [
         {
           "golden": "start",
-          "assertVisible": "showConfidenceCheck"
+          "assertVisible": "settingsBack"
         },
         {
-          "tap": "showConfidenceCheck"
+          "tap": "settingsBack"
         },
         {
           "waitMs": 160
@@ -31824,16 +33612,12 @@
       ],
       "target": "settingsVisualBox",
       "requireFields": [
-        "colorSchemeSegments",
-        "showConfidenceCheck",
-        "usePreviewCheck",
-        "useFlashCheck"
+        "colorSchemeSegments"
       ],
-      "expectedFail": "dialog control not visible or close/reopen path incomplete under software offscreen",
-      "coverageControl": "showConfidenceCheck"
+      "coverageControl": "settingsBack"
     },
     {
-      "id": "tap-settings-display-showConfidenceCheck-tap-r90-light",
+      "id": "tap-settings-display-settingsBack-tap-r90-light",
       "group": "tap",
       "scene": "VisualDialogScene",
       "width": 390,
@@ -31844,44 +33628,10 @@
       "steps": [
         {
           "golden": "start",
-          "assertVisible": "showConfidenceCheck"
+          "assertVisible": "settingsBack"
         },
         {
-          "tap": "showConfidenceCheck"
-        },
-        {
-          "waitMs": 160
-        },
-        {
-          "golden": "after-tap"
-        }
-      ],
-      "target": "settingsVisualBox",
-      "requireFields": [
-        "colorSchemeSegments",
-        "showConfidenceCheck",
-        "usePreviewCheck",
-        "useFlashCheck"
-      ],
-      "expectedFail": "dialog control not visible or close/reopen path incomplete under software offscreen",
-      "coverageControl": "showConfidenceCheck"
-    },
-    {
-      "id": "tap-settings-display-useFlashCheck-tap-r0-dark",
-      "group": "tap",
-      "scene": "VisualDialogScene",
-      "width": 390,
-      "height": 844,
-      "rotation": 0,
-      "theme": "dark",
-      "variant": "settings-1",
-      "steps": [
-        {
-          "golden": "start",
-          "assertVisible": "useFlashCheck"
-        },
-        {
-          "tap": "useFlashCheck"
+          "tap": "settingsBack"
         },
         {
           "waitMs": 160
@@ -31892,507 +33642,9 @@
       ],
       "target": "settingsVisualBox",
       "requireFields": [
-        "colorSchemeSegments",
-        "showConfidenceCheck",
-        "usePreviewCheck",
-        "useFlashCheck"
+        "colorSchemeSegments"
       ],
-      "coverageControl": "useFlashCheck"
-    },
-    {
-      "id": "tap-settings-display-useFlashCheck-tap-r0-light",
-      "group": "tap",
-      "scene": "VisualDialogScene",
-      "width": 390,
-      "height": 844,
-      "rotation": 0,
-      "theme": "light",
-      "variant": "settings-1",
-      "steps": [
-        {
-          "golden": "start",
-          "assertVisible": "useFlashCheck"
-        },
-        {
-          "tap": "useFlashCheck"
-        },
-        {
-          "waitMs": 160
-        },
-        {
-          "golden": "after-tap"
-        }
-      ],
-      "target": "settingsVisualBox",
-      "requireFields": [
-        "colorSchemeSegments",
-        "showConfidenceCheck",
-        "usePreviewCheck",
-        "useFlashCheck"
-      ],
-      "coverageControl": "useFlashCheck"
-    },
-    {
-      "id": "tap-settings-display-useFlashCheck-tap-r180-dark",
-      "group": "tap",
-      "scene": "VisualDialogScene",
-      "width": 390,
-      "height": 844,
-      "rotation": 180,
-      "theme": "dark",
-      "variant": "settings-1",
-      "steps": [
-        {
-          "golden": "start",
-          "assertVisible": "useFlashCheck"
-        },
-        {
-          "tap": "useFlashCheck"
-        },
-        {
-          "waitMs": 160
-        },
-        {
-          "golden": "after-tap"
-        }
-      ],
-      "target": "settingsVisualBox",
-      "requireFields": [
-        "colorSchemeSegments",
-        "showConfidenceCheck",
-        "usePreviewCheck",
-        "useFlashCheck"
-      ],
-      "coverageControl": "useFlashCheck"
-    },
-    {
-      "id": "tap-settings-display-useFlashCheck-tap-r180-light",
-      "group": "tap",
-      "scene": "VisualDialogScene",
-      "width": 390,
-      "height": 844,
-      "rotation": 180,
-      "theme": "light",
-      "variant": "settings-1",
-      "steps": [
-        {
-          "golden": "start",
-          "assertVisible": "useFlashCheck"
-        },
-        {
-          "tap": "useFlashCheck"
-        },
-        {
-          "waitMs": 160
-        },
-        {
-          "golden": "after-tap"
-        }
-      ],
-      "target": "settingsVisualBox",
-      "requireFields": [
-        "colorSchemeSegments",
-        "showConfidenceCheck",
-        "usePreviewCheck",
-        "useFlashCheck"
-      ],
-      "coverageControl": "useFlashCheck"
-    },
-    {
-      "id": "tap-settings-display-useFlashCheck-tap-r270-dark",
-      "group": "tap",
-      "scene": "VisualDialogScene",
-      "width": 390,
-      "height": 844,
-      "rotation": 270,
-      "theme": "dark",
-      "variant": "settings-1",
-      "steps": [
-        {
-          "golden": "start",
-          "assertVisible": "useFlashCheck"
-        },
-        {
-          "tap": "useFlashCheck"
-        },
-        {
-          "waitMs": 160
-        },
-        {
-          "golden": "after-tap"
-        }
-      ],
-      "target": "settingsVisualBox",
-      "requireFields": [
-        "colorSchemeSegments",
-        "showConfidenceCheck",
-        "usePreviewCheck",
-        "useFlashCheck"
-      ],
-      "coverageControl": "useFlashCheck"
-    },
-    {
-      "id": "tap-settings-display-useFlashCheck-tap-r270-light",
-      "group": "tap",
-      "scene": "VisualDialogScene",
-      "width": 390,
-      "height": 844,
-      "rotation": 270,
-      "theme": "light",
-      "variant": "settings-1",
-      "steps": [
-        {
-          "golden": "start",
-          "assertVisible": "useFlashCheck"
-        },
-        {
-          "tap": "useFlashCheck"
-        },
-        {
-          "waitMs": 160
-        },
-        {
-          "golden": "after-tap"
-        }
-      ],
-      "target": "settingsVisualBox",
-      "requireFields": [
-        "colorSchemeSegments",
-        "showConfidenceCheck",
-        "usePreviewCheck",
-        "useFlashCheck"
-      ],
-      "coverageControl": "useFlashCheck"
-    },
-    {
-      "id": "tap-settings-display-useFlashCheck-tap-r90-dark",
-      "group": "tap",
-      "scene": "VisualDialogScene",
-      "width": 390,
-      "height": 844,
-      "rotation": 90,
-      "theme": "dark",
-      "variant": "settings-1",
-      "steps": [
-        {
-          "golden": "start",
-          "assertVisible": "useFlashCheck"
-        },
-        {
-          "tap": "useFlashCheck"
-        },
-        {
-          "waitMs": 160
-        },
-        {
-          "golden": "after-tap"
-        }
-      ],
-      "target": "settingsVisualBox",
-      "requireFields": [
-        "colorSchemeSegments",
-        "showConfidenceCheck",
-        "usePreviewCheck",
-        "useFlashCheck"
-      ],
-      "coverageControl": "useFlashCheck"
-    },
-    {
-      "id": "tap-settings-display-useFlashCheck-tap-r90-light",
-      "group": "tap",
-      "scene": "VisualDialogScene",
-      "width": 390,
-      "height": 844,
-      "rotation": 90,
-      "theme": "light",
-      "variant": "settings-1",
-      "steps": [
-        {
-          "golden": "start",
-          "assertVisible": "useFlashCheck"
-        },
-        {
-          "tap": "useFlashCheck"
-        },
-        {
-          "waitMs": 160
-        },
-        {
-          "golden": "after-tap"
-        }
-      ],
-      "target": "settingsVisualBox",
-      "requireFields": [
-        "colorSchemeSegments",
-        "showConfidenceCheck",
-        "usePreviewCheck",
-        "useFlashCheck"
-      ],
-      "coverageControl": "useFlashCheck"
-    },
-    {
-      "id": "tap-settings-display-usePreviewCheck-tap-r0-dark",
-      "group": "tap",
-      "scene": "VisualDialogScene",
-      "width": 390,
-      "height": 844,
-      "rotation": 0,
-      "theme": "dark",
-      "variant": "settings-1",
-      "steps": [
-        {
-          "golden": "start",
-          "assertVisible": "usePreviewCheck"
-        },
-        {
-          "tap": "usePreviewCheck"
-        },
-        {
-          "waitMs": 160
-        },
-        {
-          "golden": "after-tap"
-        }
-      ],
-      "target": "settingsVisualBox",
-      "requireFields": [
-        "colorSchemeSegments",
-        "showConfidenceCheck",
-        "usePreviewCheck",
-        "useFlashCheck"
-      ],
-      "coverageControl": "usePreviewCheck"
-    },
-    {
-      "id": "tap-settings-display-usePreviewCheck-tap-r0-light",
-      "group": "tap",
-      "scene": "VisualDialogScene",
-      "width": 390,
-      "height": 844,
-      "rotation": 0,
-      "theme": "light",
-      "variant": "settings-1",
-      "steps": [
-        {
-          "golden": "start",
-          "assertVisible": "usePreviewCheck"
-        },
-        {
-          "tap": "usePreviewCheck"
-        },
-        {
-          "waitMs": 160
-        },
-        {
-          "golden": "after-tap"
-        }
-      ],
-      "target": "settingsVisualBox",
-      "requireFields": [
-        "colorSchemeSegments",
-        "showConfidenceCheck",
-        "usePreviewCheck",
-        "useFlashCheck"
-      ],
-      "coverageControl": "usePreviewCheck"
-    },
-    {
-      "id": "tap-settings-display-usePreviewCheck-tap-r180-dark",
-      "group": "tap",
-      "scene": "VisualDialogScene",
-      "width": 390,
-      "height": 844,
-      "rotation": 180,
-      "theme": "dark",
-      "variant": "settings-1",
-      "steps": [
-        {
-          "golden": "start",
-          "assertVisible": "usePreviewCheck"
-        },
-        {
-          "tap": "usePreviewCheck"
-        },
-        {
-          "waitMs": 160
-        },
-        {
-          "golden": "after-tap"
-        }
-      ],
-      "target": "settingsVisualBox",
-      "requireFields": [
-        "colorSchemeSegments",
-        "showConfidenceCheck",
-        "usePreviewCheck",
-        "useFlashCheck"
-      ],
-      "coverageControl": "usePreviewCheck"
-    },
-    {
-      "id": "tap-settings-display-usePreviewCheck-tap-r180-light",
-      "group": "tap",
-      "scene": "VisualDialogScene",
-      "width": 390,
-      "height": 844,
-      "rotation": 180,
-      "theme": "light",
-      "variant": "settings-1",
-      "steps": [
-        {
-          "golden": "start",
-          "assertVisible": "usePreviewCheck"
-        },
-        {
-          "tap": "usePreviewCheck"
-        },
-        {
-          "waitMs": 160
-        },
-        {
-          "golden": "after-tap"
-        }
-      ],
-      "target": "settingsVisualBox",
-      "requireFields": [
-        "colorSchemeSegments",
-        "showConfidenceCheck",
-        "usePreviewCheck",
-        "useFlashCheck"
-      ],
-      "coverageControl": "usePreviewCheck"
-    },
-    {
-      "id": "tap-settings-display-usePreviewCheck-tap-r270-dark",
-      "group": "tap",
-      "scene": "VisualDialogScene",
-      "width": 390,
-      "height": 844,
-      "rotation": 270,
-      "theme": "dark",
-      "variant": "settings-1",
-      "steps": [
-        {
-          "golden": "start",
-          "assertVisible": "usePreviewCheck"
-        },
-        {
-          "tap": "usePreviewCheck"
-        },
-        {
-          "waitMs": 160
-        },
-        {
-          "golden": "after-tap"
-        }
-      ],
-      "target": "settingsVisualBox",
-      "requireFields": [
-        "colorSchemeSegments",
-        "showConfidenceCheck",
-        "usePreviewCheck",
-        "useFlashCheck"
-      ],
-      "coverageControl": "usePreviewCheck"
-    },
-    {
-      "id": "tap-settings-display-usePreviewCheck-tap-r270-light",
-      "group": "tap",
-      "scene": "VisualDialogScene",
-      "width": 390,
-      "height": 844,
-      "rotation": 270,
-      "theme": "light",
-      "variant": "settings-1",
-      "steps": [
-        {
-          "golden": "start",
-          "assertVisible": "usePreviewCheck"
-        },
-        {
-          "tap": "usePreviewCheck"
-        },
-        {
-          "waitMs": 160
-        },
-        {
-          "golden": "after-tap"
-        }
-      ],
-      "target": "settingsVisualBox",
-      "requireFields": [
-        "colorSchemeSegments",
-        "showConfidenceCheck",
-        "usePreviewCheck",
-        "useFlashCheck"
-      ],
-      "coverageControl": "usePreviewCheck"
-    },
-    {
-      "id": "tap-settings-display-usePreviewCheck-tap-r90-dark",
-      "group": "tap",
-      "scene": "VisualDialogScene",
-      "width": 390,
-      "height": 844,
-      "rotation": 90,
-      "theme": "dark",
-      "variant": "settings-1",
-      "steps": [
-        {
-          "golden": "start",
-          "assertVisible": "usePreviewCheck"
-        },
-        {
-          "tap": "usePreviewCheck"
-        },
-        {
-          "waitMs": 160
-        },
-        {
-          "golden": "after-tap"
-        }
-      ],
-      "target": "settingsVisualBox",
-      "requireFields": [
-        "colorSchemeSegments",
-        "showConfidenceCheck",
-        "usePreviewCheck",
-        "useFlashCheck"
-      ],
-      "coverageControl": "usePreviewCheck"
-    },
-    {
-      "id": "tap-settings-display-usePreviewCheck-tap-r90-light",
-      "group": "tap",
-      "scene": "VisualDialogScene",
-      "width": 390,
-      "height": 844,
-      "rotation": 90,
-      "theme": "light",
-      "variant": "settings-1",
-      "steps": [
-        {
-          "golden": "start",
-          "assertVisible": "usePreviewCheck"
-        },
-        {
-          "tap": "usePreviewCheck"
-        },
-        {
-          "waitMs": 160
-        },
-        {
-          "golden": "after-tap"
-        }
-      ],
-      "target": "settingsVisualBox",
-      "requireFields": [
-        "colorSchemeSegments",
-        "showConfidenceCheck",
-        "usePreviewCheck",
-        "useFlashCheck"
-      ],
-      "coverageControl": "usePreviewCheck"
+      "coverageControl": "settingsBack"
     },
     {
       "id": "tap-settings-model-addCloudPackButton-back-r0-dark",
@@ -32442,7 +33694,6 @@
       ],
       "target": "settingsVisualBox",
       "requireFields": [
-        "settingsTabModel",
         "addCloudPackButton",
         "settingsOk",
         "settingsCancel"
@@ -32497,7 +33748,6 @@
       ],
       "target": "settingsVisualBox",
       "requireFields": [
-        "settingsTabModel",
         "addCloudPackButton",
         "settingsOk",
         "settingsCancel"
@@ -32552,7 +33802,6 @@
       ],
       "target": "settingsVisualBox",
       "requireFields": [
-        "settingsTabModel",
         "addCloudPackButton",
         "settingsOk",
         "settingsCancel"
@@ -32607,7 +33856,6 @@
       ],
       "target": "settingsVisualBox",
       "requireFields": [
-        "settingsTabModel",
         "addCloudPackButton",
         "settingsOk",
         "settingsCancel"
@@ -32662,7 +33910,6 @@
       ],
       "target": "settingsVisualBox",
       "requireFields": [
-        "settingsTabModel",
         "addCloudPackButton",
         "settingsOk",
         "settingsCancel"
@@ -32717,7 +33964,6 @@
       ],
       "target": "settingsVisualBox",
       "requireFields": [
-        "settingsTabModel",
         "addCloudPackButton",
         "settingsOk",
         "settingsCancel"
@@ -32772,7 +34018,6 @@
       ],
       "target": "settingsVisualBox",
       "requireFields": [
-        "settingsTabModel",
         "addCloudPackButton",
         "settingsOk",
         "settingsCancel"
@@ -32827,7 +34072,6 @@
       ],
       "target": "settingsVisualBox",
       "requireFields": [
-        "settingsTabModel",
         "addCloudPackButton",
         "settingsOk",
         "settingsCancel"
@@ -32882,7 +34126,6 @@
       ],
       "target": "settingsVisualBox",
       "requireFields": [
-        "settingsTabModel",
         "addCloudPackButton",
         "settingsOk",
         "settingsCancel"
@@ -32938,7 +34181,6 @@
       ],
       "target": "settingsVisualBox",
       "requireFields": [
-        "settingsTabModel",
         "addCloudPackButton",
         "settingsOk",
         "settingsCancel"
@@ -32994,7 +34236,6 @@
       ],
       "target": "settingsVisualBox",
       "requireFields": [
-        "settingsTabModel",
         "addCloudPackButton",
         "settingsOk",
         "settingsCancel"
@@ -33049,7 +34290,6 @@
       ],
       "target": "settingsVisualBox",
       "requireFields": [
-        "settingsTabModel",
         "addCloudPackButton",
         "settingsOk",
         "settingsCancel"
@@ -33104,7 +34344,6 @@
       ],
       "target": "settingsVisualBox",
       "requireFields": [
-        "settingsTabModel",
         "addCloudPackButton",
         "settingsOk",
         "settingsCancel"
@@ -33159,7 +34398,6 @@
       ],
       "target": "settingsVisualBox",
       "requireFields": [
-        "settingsTabModel",
         "addCloudPackButton",
         "settingsOk",
         "settingsCancel"
@@ -33214,7 +34452,6 @@
       ],
       "target": "settingsVisualBox",
       "requireFields": [
-        "settingsTabModel",
         "addCloudPackButton",
         "settingsOk",
         "settingsCancel"
@@ -33269,7 +34506,6 @@
       ],
       "target": "settingsVisualBox",
       "requireFields": [
-        "settingsTabModel",
         "addCloudPackButton",
         "settingsOk",
         "settingsCancel"
@@ -33302,7 +34538,6 @@
       ],
       "target": "settingsVisualBox",
       "requireFields": [
-        "settingsTabModel",
         "addCloudPackButton",
         "settingsOk",
         "settingsCancel"
@@ -33336,7 +34571,6 @@
       ],
       "target": "settingsVisualBox",
       "requireFields": [
-        "settingsTabModel",
         "addCloudPackButton",
         "settingsOk",
         "settingsCancel"
@@ -33370,7 +34604,6 @@
       ],
       "target": "settingsVisualBox",
       "requireFields": [
-        "settingsTabModel",
         "addCloudPackButton",
         "settingsOk",
         "settingsCancel"
@@ -33404,7 +34637,6 @@
       ],
       "target": "settingsVisualBox",
       "requireFields": [
-        "settingsTabModel",
         "addCloudPackButton",
         "settingsOk",
         "settingsCancel"
@@ -33438,7 +34670,6 @@
       ],
       "target": "settingsVisualBox",
       "requireFields": [
-        "settingsTabModel",
         "addCloudPackButton",
         "settingsOk",
         "settingsCancel"
@@ -33472,7 +34703,6 @@
       ],
       "target": "settingsVisualBox",
       "requireFields": [
-        "settingsTabModel",
         "addCloudPackButton",
         "settingsOk",
         "settingsCancel"
@@ -33506,7 +34736,6 @@
       ],
       "target": "settingsVisualBox",
       "requireFields": [
-        "settingsTabModel",
         "addCloudPackButton",
         "settingsOk",
         "settingsCancel"
@@ -33540,13 +34769,268 @@
       ],
       "target": "settingsVisualBox",
       "requireFields": [
-        "settingsTabModel",
         "addCloudPackButton",
         "settingsOk",
         "settingsCancel"
       ],
       "coverageControl": "addZipPackButton",
       "maxDiffShare": 0.015
+    },
+    {
+      "id": "tap-settings-model-settingsBack-tap-r0-dark",
+      "group": "tap",
+      "scene": "VisualDialogScene",
+      "width": 390,
+      "height": 844,
+      "rotation": 0,
+      "theme": "dark",
+      "variant": "settings-0",
+      "steps": [
+        {
+          "golden": "start",
+          "assertVisible": "settingsBack"
+        },
+        {
+          "tap": "settingsBack"
+        },
+        {
+          "waitMs": 160
+        },
+        {
+          "golden": "after-tap"
+        }
+      ],
+      "target": "settingsVisualBox",
+      "requireFields": [
+        "addCloudPackButton",
+        "settingsOk",
+        "settingsCancel"
+      ],
+      "coverageControl": "settingsBack"
+    },
+    {
+      "id": "tap-settings-model-settingsBack-tap-r0-light",
+      "group": "tap",
+      "scene": "VisualDialogScene",
+      "width": 390,
+      "height": 844,
+      "rotation": 0,
+      "theme": "light",
+      "variant": "settings-0",
+      "steps": [
+        {
+          "golden": "start",
+          "assertVisible": "settingsBack"
+        },
+        {
+          "tap": "settingsBack"
+        },
+        {
+          "waitMs": 160
+        },
+        {
+          "golden": "after-tap"
+        }
+      ],
+      "target": "settingsVisualBox",
+      "requireFields": [
+        "addCloudPackButton",
+        "settingsOk",
+        "settingsCancel"
+      ],
+      "coverageControl": "settingsBack"
+    },
+    {
+      "id": "tap-settings-model-settingsBack-tap-r180-dark",
+      "group": "tap",
+      "scene": "VisualDialogScene",
+      "width": 390,
+      "height": 844,
+      "rotation": 180,
+      "theme": "dark",
+      "variant": "settings-0",
+      "steps": [
+        {
+          "golden": "start",
+          "assertVisible": "settingsBack"
+        },
+        {
+          "tap": "settingsBack"
+        },
+        {
+          "waitMs": 160
+        },
+        {
+          "golden": "after-tap"
+        }
+      ],
+      "target": "settingsVisualBox",
+      "requireFields": [
+        "addCloudPackButton",
+        "settingsOk",
+        "settingsCancel"
+      ],
+      "coverageControl": "settingsBack"
+    },
+    {
+      "id": "tap-settings-model-settingsBack-tap-r180-light",
+      "group": "tap",
+      "scene": "VisualDialogScene",
+      "width": 390,
+      "height": 844,
+      "rotation": 180,
+      "theme": "light",
+      "variant": "settings-0",
+      "steps": [
+        {
+          "golden": "start",
+          "assertVisible": "settingsBack"
+        },
+        {
+          "tap": "settingsBack"
+        },
+        {
+          "waitMs": 160
+        },
+        {
+          "golden": "after-tap"
+        }
+      ],
+      "target": "settingsVisualBox",
+      "requireFields": [
+        "addCloudPackButton",
+        "settingsOk",
+        "settingsCancel"
+      ],
+      "coverageControl": "settingsBack"
+    },
+    {
+      "id": "tap-settings-model-settingsBack-tap-r270-dark",
+      "group": "tap",
+      "scene": "VisualDialogScene",
+      "width": 390,
+      "height": 844,
+      "rotation": 270,
+      "theme": "dark",
+      "variant": "settings-0",
+      "steps": [
+        {
+          "golden": "start",
+          "assertVisible": "settingsBack"
+        },
+        {
+          "tap": "settingsBack"
+        },
+        {
+          "waitMs": 160
+        },
+        {
+          "golden": "after-tap"
+        }
+      ],
+      "target": "settingsVisualBox",
+      "requireFields": [
+        "addCloudPackButton",
+        "settingsOk",
+        "settingsCancel"
+      ],
+      "coverageControl": "settingsBack"
+    },
+    {
+      "id": "tap-settings-model-settingsBack-tap-r270-light",
+      "group": "tap",
+      "scene": "VisualDialogScene",
+      "width": 390,
+      "height": 844,
+      "rotation": 270,
+      "theme": "light",
+      "variant": "settings-0",
+      "steps": [
+        {
+          "golden": "start",
+          "assertVisible": "settingsBack"
+        },
+        {
+          "tap": "settingsBack"
+        },
+        {
+          "waitMs": 160
+        },
+        {
+          "golden": "after-tap"
+        }
+      ],
+      "target": "settingsVisualBox",
+      "requireFields": [
+        "addCloudPackButton",
+        "settingsOk",
+        "settingsCancel"
+      ],
+      "coverageControl": "settingsBack"
+    },
+    {
+      "id": "tap-settings-model-settingsBack-tap-r90-dark",
+      "group": "tap",
+      "scene": "VisualDialogScene",
+      "width": 390,
+      "height": 844,
+      "rotation": 90,
+      "theme": "dark",
+      "variant": "settings-0",
+      "steps": [
+        {
+          "golden": "start",
+          "assertVisible": "settingsBack"
+        },
+        {
+          "tap": "settingsBack"
+        },
+        {
+          "waitMs": 160
+        },
+        {
+          "golden": "after-tap"
+        }
+      ],
+      "target": "settingsVisualBox",
+      "requireFields": [
+        "addCloudPackButton",
+        "settingsOk",
+        "settingsCancel"
+      ],
+      "coverageControl": "settingsBack"
+    },
+    {
+      "id": "tap-settings-model-settingsBack-tap-r90-light",
+      "group": "tap",
+      "scene": "VisualDialogScene",
+      "width": 390,
+      "height": 844,
+      "rotation": 90,
+      "theme": "light",
+      "variant": "settings-0",
+      "steps": [
+        {
+          "golden": "start",
+          "assertVisible": "settingsBack"
+        },
+        {
+          "tap": "settingsBack"
+        },
+        {
+          "waitMs": 160
+        },
+        {
+          "golden": "after-tap"
+        }
+      ],
+      "target": "settingsVisualBox",
+      "requireFields": [
+        "addCloudPackButton",
+        "settingsOk",
+        "settingsCancel"
+      ],
+      "coverageControl": "settingsBack"
     },
     {
       "id": "tap-settings-model-settingsCancel-tap-r0-dark",
@@ -33574,7 +35058,6 @@
       ],
       "target": "settingsVisualBox",
       "requireFields": [
-        "settingsTabModel",
         "addCloudPackButton",
         "settingsOk",
         "settingsCancel"
@@ -33607,7 +35090,6 @@
       ],
       "target": "settingsVisualBox",
       "requireFields": [
-        "settingsTabModel",
         "addCloudPackButton",
         "settingsOk",
         "settingsCancel"
@@ -33640,7 +35122,6 @@
       ],
       "target": "settingsVisualBox",
       "requireFields": [
-        "settingsTabModel",
         "addCloudPackButton",
         "settingsOk",
         "settingsCancel"
@@ -33673,7 +35154,6 @@
       ],
       "target": "settingsVisualBox",
       "requireFields": [
-        "settingsTabModel",
         "addCloudPackButton",
         "settingsOk",
         "settingsCancel"
@@ -33706,7 +35186,6 @@
       ],
       "target": "settingsVisualBox",
       "requireFields": [
-        "settingsTabModel",
         "addCloudPackButton",
         "settingsOk",
         "settingsCancel"
@@ -33739,7 +35218,6 @@
       ],
       "target": "settingsVisualBox",
       "requireFields": [
-        "settingsTabModel",
         "addCloudPackButton",
         "settingsOk",
         "settingsCancel"
@@ -33772,7 +35250,6 @@
       ],
       "target": "settingsVisualBox",
       "requireFields": [
-        "settingsTabModel",
         "addCloudPackButton",
         "settingsOk",
         "settingsCancel"
@@ -33805,7 +35282,6 @@
       ],
       "target": "settingsVisualBox",
       "requireFields": [
-        "settingsTabModel",
         "addCloudPackButton",
         "settingsOk",
         "settingsCancel"
@@ -33838,7 +35314,6 @@
       ],
       "target": "settingsVisualBox",
       "requireFields": [
-        "settingsTabModel",
         "addCloudPackButton",
         "settingsOk",
         "settingsCancel"
@@ -33871,7 +35346,6 @@
       ],
       "target": "settingsVisualBox",
       "requireFields": [
-        "settingsTabModel",
         "addCloudPackButton",
         "settingsOk",
         "settingsCancel"
@@ -33904,7 +35378,6 @@
       ],
       "target": "settingsVisualBox",
       "requireFields": [
-        "settingsTabModel",
         "addCloudPackButton",
         "settingsOk",
         "settingsCancel"
@@ -33937,7 +35410,6 @@
       ],
       "target": "settingsVisualBox",
       "requireFields": [
-        "settingsTabModel",
         "addCloudPackButton",
         "settingsOk",
         "settingsCancel"
@@ -33970,7 +35442,6 @@
       ],
       "target": "settingsVisualBox",
       "requireFields": [
-        "settingsTabModel",
         "addCloudPackButton",
         "settingsOk",
         "settingsCancel"
@@ -34003,7 +35474,6 @@
       ],
       "target": "settingsVisualBox",
       "requireFields": [
-        "settingsTabModel",
         "addCloudPackButton",
         "settingsOk",
         "settingsCancel"
@@ -34036,7 +35506,6 @@
       ],
       "target": "settingsVisualBox",
       "requireFields": [
-        "settingsTabModel",
         "addCloudPackButton",
         "settingsOk",
         "settingsCancel"
@@ -34069,7 +35538,6 @@
       ],
       "target": "settingsVisualBox",
       "requireFields": [
-        "settingsTabModel",
         "addCloudPackButton",
         "settingsOk",
         "settingsCancel"
@@ -34077,21 +35545,21 @@
       "coverageControl": "settingsOk"
     },
     {
-      "id": "tap-settings-model-settingsTabDisplay-tap-r0-dark",
+      "id": "tap-settings-photos-settingsBack-tap-r0-dark",
       "group": "tap",
       "scene": "VisualDialogScene",
       "width": 390,
       "height": 844,
       "rotation": 0,
       "theme": "dark",
-      "variant": "settings-0",
+      "variant": "settings-5",
       "steps": [
         {
           "golden": "start",
-          "assertVisible": "settingsTabDisplay"
+          "assertVisible": "settingsBack"
         },
         {
-          "tap": "settingsTabDisplay"
+          "tap": "settingsBack"
         },
         {
           "waitMs": 160
@@ -34102,29 +35570,26 @@
       ],
       "target": "settingsVisualBox",
       "requireFields": [
-        "settingsTabModel",
-        "addCloudPackButton",
-        "settingsOk",
-        "settingsCancel"
+        "showConfidenceCheck"
       ],
-      "coverageControl": "settingsTabDisplay"
+      "coverageControl": "settingsBack"
     },
     {
-      "id": "tap-settings-model-settingsTabDisplay-tap-r0-light",
+      "id": "tap-settings-photos-settingsBack-tap-r0-light",
       "group": "tap",
       "scene": "VisualDialogScene",
       "width": 390,
       "height": 844,
       "rotation": 0,
       "theme": "light",
-      "variant": "settings-0",
+      "variant": "settings-5",
       "steps": [
         {
           "golden": "start",
-          "assertVisible": "settingsTabDisplay"
+          "assertVisible": "settingsBack"
         },
         {
-          "tap": "settingsTabDisplay"
+          "tap": "settingsBack"
         },
         {
           "waitMs": 160
@@ -34135,29 +35600,26 @@
       ],
       "target": "settingsVisualBox",
       "requireFields": [
-        "settingsTabModel",
-        "addCloudPackButton",
-        "settingsOk",
-        "settingsCancel"
+        "showConfidenceCheck"
       ],
-      "coverageControl": "settingsTabDisplay"
+      "coverageControl": "settingsBack"
     },
     {
-      "id": "tap-settings-model-settingsTabDisplay-tap-r180-dark",
+      "id": "tap-settings-photos-settingsBack-tap-r180-dark",
       "group": "tap",
       "scene": "VisualDialogScene",
       "width": 390,
       "height": 844,
       "rotation": 180,
       "theme": "dark",
-      "variant": "settings-0",
+      "variant": "settings-5",
       "steps": [
         {
           "golden": "start",
-          "assertVisible": "settingsTabDisplay"
+          "assertVisible": "settingsBack"
         },
         {
-          "tap": "settingsTabDisplay"
+          "tap": "settingsBack"
         },
         {
           "waitMs": 160
@@ -34168,29 +35630,26 @@
       ],
       "target": "settingsVisualBox",
       "requireFields": [
-        "settingsTabModel",
-        "addCloudPackButton",
-        "settingsOk",
-        "settingsCancel"
+        "showConfidenceCheck"
       ],
-      "coverageControl": "settingsTabDisplay"
+      "coverageControl": "settingsBack"
     },
     {
-      "id": "tap-settings-model-settingsTabDisplay-tap-r180-light",
+      "id": "tap-settings-photos-settingsBack-tap-r180-light",
       "group": "tap",
       "scene": "VisualDialogScene",
       "width": 390,
       "height": 844,
       "rotation": 180,
       "theme": "light",
-      "variant": "settings-0",
+      "variant": "settings-5",
       "steps": [
         {
           "golden": "start",
-          "assertVisible": "settingsTabDisplay"
+          "assertVisible": "settingsBack"
         },
         {
-          "tap": "settingsTabDisplay"
+          "tap": "settingsBack"
         },
         {
           "waitMs": 160
@@ -34201,29 +35660,26 @@
       ],
       "target": "settingsVisualBox",
       "requireFields": [
-        "settingsTabModel",
-        "addCloudPackButton",
-        "settingsOk",
-        "settingsCancel"
+        "showConfidenceCheck"
       ],
-      "coverageControl": "settingsTabDisplay"
+      "coverageControl": "settingsBack"
     },
     {
-      "id": "tap-settings-model-settingsTabDisplay-tap-r270-dark",
+      "id": "tap-settings-photos-settingsBack-tap-r270-dark",
       "group": "tap",
       "scene": "VisualDialogScene",
       "width": 390,
       "height": 844,
       "rotation": 270,
       "theme": "dark",
-      "variant": "settings-0",
+      "variant": "settings-5",
       "steps": [
         {
           "golden": "start",
-          "assertVisible": "settingsTabDisplay"
+          "assertVisible": "settingsBack"
         },
         {
-          "tap": "settingsTabDisplay"
+          "tap": "settingsBack"
         },
         {
           "waitMs": 160
@@ -34234,29 +35690,26 @@
       ],
       "target": "settingsVisualBox",
       "requireFields": [
-        "settingsTabModel",
-        "addCloudPackButton",
-        "settingsOk",
-        "settingsCancel"
+        "showConfidenceCheck"
       ],
-      "coverageControl": "settingsTabDisplay"
+      "coverageControl": "settingsBack"
     },
     {
-      "id": "tap-settings-model-settingsTabDisplay-tap-r270-light",
+      "id": "tap-settings-photos-settingsBack-tap-r270-light",
       "group": "tap",
       "scene": "VisualDialogScene",
       "width": 390,
       "height": 844,
       "rotation": 270,
       "theme": "light",
-      "variant": "settings-0",
+      "variant": "settings-5",
       "steps": [
         {
           "golden": "start",
-          "assertVisible": "settingsTabDisplay"
+          "assertVisible": "settingsBack"
         },
         {
-          "tap": "settingsTabDisplay"
+          "tap": "settingsBack"
         },
         {
           "waitMs": 160
@@ -34267,29 +35720,26 @@
       ],
       "target": "settingsVisualBox",
       "requireFields": [
-        "settingsTabModel",
-        "addCloudPackButton",
-        "settingsOk",
-        "settingsCancel"
+        "showConfidenceCheck"
       ],
-      "coverageControl": "settingsTabDisplay"
+      "coverageControl": "settingsBack"
     },
     {
-      "id": "tap-settings-model-settingsTabDisplay-tap-r90-dark",
+      "id": "tap-settings-photos-settingsBack-tap-r90-dark",
       "group": "tap",
       "scene": "VisualDialogScene",
       "width": 390,
       "height": 844,
       "rotation": 90,
       "theme": "dark",
-      "variant": "settings-0",
+      "variant": "settings-5",
       "steps": [
         {
           "golden": "start",
-          "assertVisible": "settingsTabDisplay"
+          "assertVisible": "settingsBack"
         },
         {
-          "tap": "settingsTabDisplay"
+          "tap": "settingsBack"
         },
         {
           "waitMs": 160
@@ -34300,29 +35750,26 @@
       ],
       "target": "settingsVisualBox",
       "requireFields": [
-        "settingsTabModel",
-        "addCloudPackButton",
-        "settingsOk",
-        "settingsCancel"
+        "showConfidenceCheck"
       ],
-      "coverageControl": "settingsTabDisplay"
+      "coverageControl": "settingsBack"
     },
     {
-      "id": "tap-settings-model-settingsTabDisplay-tap-r90-light",
+      "id": "tap-settings-photos-settingsBack-tap-r90-light",
       "group": "tap",
       "scene": "VisualDialogScene",
       "width": 390,
       "height": 844,
       "rotation": 90,
       "theme": "light",
-      "variant": "settings-0",
+      "variant": "settings-5",
       "steps": [
         {
           "golden": "start",
-          "assertVisible": "settingsTabDisplay"
+          "assertVisible": "settingsBack"
         },
         {
-          "tap": "settingsTabDisplay"
+          "tap": "settingsBack"
         },
         {
           "waitMs": 160
@@ -34333,29 +35780,26 @@
       ],
       "target": "settingsVisualBox",
       "requireFields": [
-        "settingsTabModel",
-        "addCloudPackButton",
-        "settingsOk",
-        "settingsCancel"
+        "showConfidenceCheck"
       ],
-      "coverageControl": "settingsTabDisplay"
+      "coverageControl": "settingsBack"
     },
     {
-      "id": "tap-settings-model-settingsTabModel-tap-r0-dark",
+      "id": "tap-settings-photos-showConfidenceCheck-tap-r0-dark",
       "group": "tap",
       "scene": "VisualDialogScene",
       "width": 390,
       "height": 844,
       "rotation": 0,
       "theme": "dark",
-      "variant": "settings-0",
+      "variant": "settings-5",
       "steps": [
         {
           "golden": "start",
-          "assertVisible": "settingsTabModel"
+          "assertVisible": "showConfidenceCheck"
         },
         {
-          "tap": "settingsTabModel"
+          "tap": "showConfidenceCheck"
         },
         {
           "waitMs": 160
@@ -34366,29 +35810,27 @@
       ],
       "target": "settingsVisualBox",
       "requireFields": [
-        "settingsTabModel",
-        "addCloudPackButton",
-        "settingsOk",
-        "settingsCancel"
+        "showConfidenceCheck"
       ],
-      "coverageControl": "settingsTabModel"
+      "expectedFail": "dialog control not visible or close/reopen path incomplete under software offscreen",
+      "coverageControl": "showConfidenceCheck"
     },
     {
-      "id": "tap-settings-model-settingsTabModel-tap-r0-light",
+      "id": "tap-settings-photos-showConfidenceCheck-tap-r0-light",
       "group": "tap",
       "scene": "VisualDialogScene",
       "width": 390,
       "height": 844,
       "rotation": 0,
       "theme": "light",
-      "variant": "settings-0",
+      "variant": "settings-5",
       "steps": [
         {
           "golden": "start",
-          "assertVisible": "settingsTabModel"
+          "assertVisible": "showConfidenceCheck"
         },
         {
-          "tap": "settingsTabModel"
+          "tap": "showConfidenceCheck"
         },
         {
           "waitMs": 160
@@ -34399,29 +35841,27 @@
       ],
       "target": "settingsVisualBox",
       "requireFields": [
-        "settingsTabModel",
-        "addCloudPackButton",
-        "settingsOk",
-        "settingsCancel"
+        "showConfidenceCheck"
       ],
-      "coverageControl": "settingsTabModel"
+      "expectedFail": "dialog control not visible or close/reopen path incomplete under software offscreen",
+      "coverageControl": "showConfidenceCheck"
     },
     {
-      "id": "tap-settings-model-settingsTabModel-tap-r180-dark",
+      "id": "tap-settings-photos-showConfidenceCheck-tap-r180-dark",
       "group": "tap",
       "scene": "VisualDialogScene",
       "width": 390,
       "height": 844,
       "rotation": 180,
       "theme": "dark",
-      "variant": "settings-0",
+      "variant": "settings-5",
       "steps": [
         {
           "golden": "start",
-          "assertVisible": "settingsTabModel"
+          "assertVisible": "showConfidenceCheck"
         },
         {
-          "tap": "settingsTabModel"
+          "tap": "showConfidenceCheck"
         },
         {
           "waitMs": 160
@@ -34432,29 +35872,27 @@
       ],
       "target": "settingsVisualBox",
       "requireFields": [
-        "settingsTabModel",
-        "addCloudPackButton",
-        "settingsOk",
-        "settingsCancel"
+        "showConfidenceCheck"
       ],
-      "coverageControl": "settingsTabModel"
+      "expectedFail": "dialog control not visible or close/reopen path incomplete under software offscreen",
+      "coverageControl": "showConfidenceCheck"
     },
     {
-      "id": "tap-settings-model-settingsTabModel-tap-r180-light",
+      "id": "tap-settings-photos-showConfidenceCheck-tap-r180-light",
       "group": "tap",
       "scene": "VisualDialogScene",
       "width": 390,
       "height": 844,
       "rotation": 180,
       "theme": "light",
-      "variant": "settings-0",
+      "variant": "settings-5",
       "steps": [
         {
           "golden": "start",
-          "assertVisible": "settingsTabModel"
+          "assertVisible": "showConfidenceCheck"
         },
         {
-          "tap": "settingsTabModel"
+          "tap": "showConfidenceCheck"
         },
         {
           "waitMs": 160
@@ -34465,29 +35903,27 @@
       ],
       "target": "settingsVisualBox",
       "requireFields": [
-        "settingsTabModel",
-        "addCloudPackButton",
-        "settingsOk",
-        "settingsCancel"
+        "showConfidenceCheck"
       ],
-      "coverageControl": "settingsTabModel"
+      "expectedFail": "dialog control not visible or close/reopen path incomplete under software offscreen",
+      "coverageControl": "showConfidenceCheck"
     },
     {
-      "id": "tap-settings-model-settingsTabModel-tap-r270-dark",
+      "id": "tap-settings-photos-showConfidenceCheck-tap-r270-dark",
       "group": "tap",
       "scene": "VisualDialogScene",
       "width": 390,
       "height": 844,
       "rotation": 270,
       "theme": "dark",
-      "variant": "settings-0",
+      "variant": "settings-5",
       "steps": [
         {
           "golden": "start",
-          "assertVisible": "settingsTabModel"
+          "assertVisible": "showConfidenceCheck"
         },
         {
-          "tap": "settingsTabModel"
+          "tap": "showConfidenceCheck"
         },
         {
           "waitMs": 160
@@ -34498,29 +35934,27 @@
       ],
       "target": "settingsVisualBox",
       "requireFields": [
-        "settingsTabModel",
-        "addCloudPackButton",
-        "settingsOk",
-        "settingsCancel"
+        "showConfidenceCheck"
       ],
-      "coverageControl": "settingsTabModel"
+      "expectedFail": "dialog control not visible or close/reopen path incomplete under software offscreen",
+      "coverageControl": "showConfidenceCheck"
     },
     {
-      "id": "tap-settings-model-settingsTabModel-tap-r270-light",
+      "id": "tap-settings-photos-showConfidenceCheck-tap-r270-light",
       "group": "tap",
       "scene": "VisualDialogScene",
       "width": 390,
       "height": 844,
       "rotation": 270,
       "theme": "light",
-      "variant": "settings-0",
+      "variant": "settings-5",
       "steps": [
         {
           "golden": "start",
-          "assertVisible": "settingsTabModel"
+          "assertVisible": "showConfidenceCheck"
         },
         {
-          "tap": "settingsTabModel"
+          "tap": "showConfidenceCheck"
         },
         {
           "waitMs": 160
@@ -34531,29 +35965,27 @@
       ],
       "target": "settingsVisualBox",
       "requireFields": [
-        "settingsTabModel",
-        "addCloudPackButton",
-        "settingsOk",
-        "settingsCancel"
+        "showConfidenceCheck"
       ],
-      "coverageControl": "settingsTabModel"
+      "expectedFail": "dialog control not visible or close/reopen path incomplete under software offscreen",
+      "coverageControl": "showConfidenceCheck"
     },
     {
-      "id": "tap-settings-model-settingsTabModel-tap-r90-dark",
+      "id": "tap-settings-photos-showConfidenceCheck-tap-r90-dark",
       "group": "tap",
       "scene": "VisualDialogScene",
       "width": 390,
       "height": 844,
       "rotation": 90,
       "theme": "dark",
-      "variant": "settings-0",
+      "variant": "settings-5",
       "steps": [
         {
           "golden": "start",
-          "assertVisible": "settingsTabModel"
+          "assertVisible": "showConfidenceCheck"
         },
         {
-          "tap": "settingsTabModel"
+          "tap": "showConfidenceCheck"
         },
         {
           "waitMs": 160
@@ -34564,29 +35996,27 @@
       ],
       "target": "settingsVisualBox",
       "requireFields": [
-        "settingsTabModel",
-        "addCloudPackButton",
-        "settingsOk",
-        "settingsCancel"
+        "showConfidenceCheck"
       ],
-      "coverageControl": "settingsTabModel"
+      "expectedFail": "dialog control not visible or close/reopen path incomplete under software offscreen",
+      "coverageControl": "showConfidenceCheck"
     },
     {
-      "id": "tap-settings-model-settingsTabModel-tap-r90-light",
+      "id": "tap-settings-photos-showConfidenceCheck-tap-r90-light",
       "group": "tap",
       "scene": "VisualDialogScene",
       "width": 390,
       "height": 844,
       "rotation": 90,
       "theme": "light",
-      "variant": "settings-0",
+      "variant": "settings-5",
       "steps": [
         {
           "golden": "start",
-          "assertVisible": "settingsTabModel"
+          "assertVisible": "showConfidenceCheck"
         },
         {
-          "tap": "settingsTabModel"
+          "tap": "showConfidenceCheck"
         },
         {
           "waitMs": 160
@@ -34597,29 +36027,27 @@
       ],
       "target": "settingsVisualBox",
       "requireFields": [
-        "settingsTabModel",
-        "addCloudPackButton",
-        "settingsOk",
-        "settingsCancel"
+        "showConfidenceCheck"
       ],
-      "coverageControl": "settingsTabModel"
+      "expectedFail": "dialog control not visible or close/reopen path incomplete under software offscreen",
+      "coverageControl": "showConfidenceCheck"
     },
     {
-      "id": "tap-settings-model-settingsTabUser-tap-r0-dark",
+      "id": "tap-settings-send-settingsBack-tap-r0-dark",
       "group": "tap",
       "scene": "VisualDialogScene",
       "width": 390,
       "height": 844,
       "rotation": 0,
       "theme": "dark",
-      "variant": "settings-0",
+      "variant": "settings-4",
       "steps": [
         {
           "golden": "start",
-          "assertVisible": "settingsTabUser"
+          "assertVisible": "settingsBack"
         },
         {
-          "tap": "settingsTabUser"
+          "tap": "settingsBack"
         },
         {
           "waitMs": 160
@@ -34630,29 +36058,26 @@
       ],
       "target": "settingsVisualBox",
       "requireFields": [
-        "settingsTabModel",
-        "addCloudPackButton",
-        "settingsOk",
-        "settingsCancel"
+        "settingsBack"
       ],
-      "coverageControl": "settingsTabUser"
+      "coverageControl": "settingsBack"
     },
     {
-      "id": "tap-settings-model-settingsTabUser-tap-r0-light",
+      "id": "tap-settings-send-settingsBack-tap-r0-light",
       "group": "tap",
       "scene": "VisualDialogScene",
       "width": 390,
       "height": 844,
       "rotation": 0,
       "theme": "light",
-      "variant": "settings-0",
+      "variant": "settings-4",
       "steps": [
         {
           "golden": "start",
-          "assertVisible": "settingsTabUser"
+          "assertVisible": "settingsBack"
         },
         {
-          "tap": "settingsTabUser"
+          "tap": "settingsBack"
         },
         {
           "waitMs": 160
@@ -34663,29 +36088,26 @@
       ],
       "target": "settingsVisualBox",
       "requireFields": [
-        "settingsTabModel",
-        "addCloudPackButton",
-        "settingsOk",
-        "settingsCancel"
+        "settingsBack"
       ],
-      "coverageControl": "settingsTabUser"
+      "coverageControl": "settingsBack"
     },
     {
-      "id": "tap-settings-model-settingsTabUser-tap-r180-dark",
+      "id": "tap-settings-send-settingsBack-tap-r180-dark",
       "group": "tap",
       "scene": "VisualDialogScene",
       "width": 390,
       "height": 844,
       "rotation": 180,
       "theme": "dark",
-      "variant": "settings-0",
+      "variant": "settings-4",
       "steps": [
         {
           "golden": "start",
-          "assertVisible": "settingsTabUser"
+          "assertVisible": "settingsBack"
         },
         {
-          "tap": "settingsTabUser"
+          "tap": "settingsBack"
         },
         {
           "waitMs": 160
@@ -34696,29 +36118,26 @@
       ],
       "target": "settingsVisualBox",
       "requireFields": [
-        "settingsTabModel",
-        "addCloudPackButton",
-        "settingsOk",
-        "settingsCancel"
+        "settingsBack"
       ],
-      "coverageControl": "settingsTabUser"
+      "coverageControl": "settingsBack"
     },
     {
-      "id": "tap-settings-model-settingsTabUser-tap-r180-light",
+      "id": "tap-settings-send-settingsBack-tap-r180-light",
       "group": "tap",
       "scene": "VisualDialogScene",
       "width": 390,
       "height": 844,
       "rotation": 180,
       "theme": "light",
-      "variant": "settings-0",
+      "variant": "settings-4",
       "steps": [
         {
           "golden": "start",
-          "assertVisible": "settingsTabUser"
+          "assertVisible": "settingsBack"
         },
         {
-          "tap": "settingsTabUser"
+          "tap": "settingsBack"
         },
         {
           "waitMs": 160
@@ -34729,29 +36148,26 @@
       ],
       "target": "settingsVisualBox",
       "requireFields": [
-        "settingsTabModel",
-        "addCloudPackButton",
-        "settingsOk",
-        "settingsCancel"
+        "settingsBack"
       ],
-      "coverageControl": "settingsTabUser"
+      "coverageControl": "settingsBack"
     },
     {
-      "id": "tap-settings-model-settingsTabUser-tap-r270-dark",
+      "id": "tap-settings-send-settingsBack-tap-r270-dark",
       "group": "tap",
       "scene": "VisualDialogScene",
       "width": 390,
       "height": 844,
       "rotation": 270,
       "theme": "dark",
-      "variant": "settings-0",
+      "variant": "settings-4",
       "steps": [
         {
           "golden": "start",
-          "assertVisible": "settingsTabUser"
+          "assertVisible": "settingsBack"
         },
         {
-          "tap": "settingsTabUser"
+          "tap": "settingsBack"
         },
         {
           "waitMs": 160
@@ -34762,29 +36178,26 @@
       ],
       "target": "settingsVisualBox",
       "requireFields": [
-        "settingsTabModel",
-        "addCloudPackButton",
-        "settingsOk",
-        "settingsCancel"
+        "settingsBack"
       ],
-      "coverageControl": "settingsTabUser"
+      "coverageControl": "settingsBack"
     },
     {
-      "id": "tap-settings-model-settingsTabUser-tap-r270-light",
+      "id": "tap-settings-send-settingsBack-tap-r270-light",
       "group": "tap",
       "scene": "VisualDialogScene",
       "width": 390,
       "height": 844,
       "rotation": 270,
       "theme": "light",
-      "variant": "settings-0",
+      "variant": "settings-4",
       "steps": [
         {
           "golden": "start",
-          "assertVisible": "settingsTabUser"
+          "assertVisible": "settingsBack"
         },
         {
-          "tap": "settingsTabUser"
+          "tap": "settingsBack"
         },
         {
           "waitMs": 160
@@ -34795,29 +36208,26 @@
       ],
       "target": "settingsVisualBox",
       "requireFields": [
-        "settingsTabModel",
-        "addCloudPackButton",
-        "settingsOk",
-        "settingsCancel"
+        "settingsBack"
       ],
-      "coverageControl": "settingsTabUser"
+      "coverageControl": "settingsBack"
     },
     {
-      "id": "tap-settings-model-settingsTabUser-tap-r90-dark",
+      "id": "tap-settings-send-settingsBack-tap-r90-dark",
       "group": "tap",
       "scene": "VisualDialogScene",
       "width": 390,
       "height": 844,
       "rotation": 90,
       "theme": "dark",
-      "variant": "settings-0",
+      "variant": "settings-4",
       "steps": [
         {
           "golden": "start",
-          "assertVisible": "settingsTabUser"
+          "assertVisible": "settingsBack"
         },
         {
-          "tap": "settingsTabUser"
+          "tap": "settingsBack"
         },
         {
           "waitMs": 160
@@ -34828,29 +36238,26 @@
       ],
       "target": "settingsVisualBox",
       "requireFields": [
-        "settingsTabModel",
-        "addCloudPackButton",
-        "settingsOk",
-        "settingsCancel"
+        "settingsBack"
       ],
-      "coverageControl": "settingsTabUser"
+      "coverageControl": "settingsBack"
     },
     {
-      "id": "tap-settings-model-settingsTabUser-tap-r90-light",
+      "id": "tap-settings-send-settingsBack-tap-r90-light",
       "group": "tap",
       "scene": "VisualDialogScene",
       "width": 390,
       "height": 844,
       "rotation": 90,
       "theme": "light",
-      "variant": "settings-0",
+      "variant": "settings-4",
       "steps": [
         {
           "golden": "start",
-          "assertVisible": "settingsTabUser"
+          "assertVisible": "settingsBack"
         },
         {
-          "tap": "settingsTabUser"
+          "tap": "settingsBack"
         },
         {
           "waitMs": 160
@@ -34861,12 +36268,2345 @@
       ],
       "target": "settingsVisualBox",
       "requireFields": [
-        "settingsTabModel",
-        "addCloudPackButton",
-        "settingsOk",
-        "settingsCancel"
+        "settingsBack"
       ],
-      "coverageControl": "settingsTabUser"
+      "coverageControl": "settingsBack"
+    },
+    {
+      "id": "tap-settings-settingsSection-account-tap-r0-dark",
+      "group": "tap",
+      "scene": "VisualDialogScene",
+      "width": 390,
+      "height": 844,
+      "rotation": 0,
+      "theme": "dark",
+      "variant": "settings-3",
+      "steps": [
+        {
+          "golden": "start",
+          "assertVisible": "settingsSection-account"
+        },
+        {
+          "tap": "settingsSection-account"
+        },
+        {
+          "waitMs": 160
+        },
+        {
+          "golden": "after-tap"
+        }
+      ],
+      "target": "settingsVisualBox",
+      "requireFields": [
+        "settingsSection-models",
+        "settingsOk"
+      ],
+      "coverageControl": "settingsSection-account"
+    },
+    {
+      "id": "tap-settings-settingsSection-account-tap-r0-light",
+      "group": "tap",
+      "scene": "VisualDialogScene",
+      "width": 390,
+      "height": 844,
+      "rotation": 0,
+      "theme": "light",
+      "variant": "settings-3",
+      "steps": [
+        {
+          "golden": "start",
+          "assertVisible": "settingsSection-account"
+        },
+        {
+          "tap": "settingsSection-account"
+        },
+        {
+          "waitMs": 160
+        },
+        {
+          "golden": "after-tap"
+        }
+      ],
+      "target": "settingsVisualBox",
+      "requireFields": [
+        "settingsSection-models",
+        "settingsOk"
+      ],
+      "coverageControl": "settingsSection-account"
+    },
+    {
+      "id": "tap-settings-settingsSection-account-tap-r180-dark",
+      "group": "tap",
+      "scene": "VisualDialogScene",
+      "width": 390,
+      "height": 844,
+      "rotation": 180,
+      "theme": "dark",
+      "variant": "settings-3",
+      "steps": [
+        {
+          "golden": "start",
+          "assertVisible": "settingsSection-account"
+        },
+        {
+          "tap": "settingsSection-account"
+        },
+        {
+          "waitMs": 160
+        },
+        {
+          "golden": "after-tap"
+        }
+      ],
+      "target": "settingsVisualBox",
+      "requireFields": [
+        "settingsSection-models",
+        "settingsOk"
+      ],
+      "coverageControl": "settingsSection-account"
+    },
+    {
+      "id": "tap-settings-settingsSection-account-tap-r180-light",
+      "group": "tap",
+      "scene": "VisualDialogScene",
+      "width": 390,
+      "height": 844,
+      "rotation": 180,
+      "theme": "light",
+      "variant": "settings-3",
+      "steps": [
+        {
+          "golden": "start",
+          "assertVisible": "settingsSection-account"
+        },
+        {
+          "tap": "settingsSection-account"
+        },
+        {
+          "waitMs": 160
+        },
+        {
+          "golden": "after-tap"
+        }
+      ],
+      "target": "settingsVisualBox",
+      "requireFields": [
+        "settingsSection-models",
+        "settingsOk"
+      ],
+      "coverageControl": "settingsSection-account"
+    },
+    {
+      "id": "tap-settings-settingsSection-account-tap-r270-dark",
+      "group": "tap",
+      "scene": "VisualDialogScene",
+      "width": 390,
+      "height": 844,
+      "rotation": 270,
+      "theme": "dark",
+      "variant": "settings-3",
+      "steps": [
+        {
+          "golden": "start",
+          "assertVisible": "settingsSection-account"
+        },
+        {
+          "tap": "settingsSection-account"
+        },
+        {
+          "waitMs": 160
+        },
+        {
+          "golden": "after-tap"
+        }
+      ],
+      "target": "settingsVisualBox",
+      "requireFields": [
+        "settingsSection-models",
+        "settingsOk"
+      ],
+      "coverageControl": "settingsSection-account"
+    },
+    {
+      "id": "tap-settings-settingsSection-account-tap-r270-light",
+      "group": "tap",
+      "scene": "VisualDialogScene",
+      "width": 390,
+      "height": 844,
+      "rotation": 270,
+      "theme": "light",
+      "variant": "settings-3",
+      "steps": [
+        {
+          "golden": "start",
+          "assertVisible": "settingsSection-account"
+        },
+        {
+          "tap": "settingsSection-account"
+        },
+        {
+          "waitMs": 160
+        },
+        {
+          "golden": "after-tap"
+        }
+      ],
+      "target": "settingsVisualBox",
+      "requireFields": [
+        "settingsSection-models",
+        "settingsOk"
+      ],
+      "coverageControl": "settingsSection-account"
+    },
+    {
+      "id": "tap-settings-settingsSection-account-tap-r90-dark",
+      "group": "tap",
+      "scene": "VisualDialogScene",
+      "width": 390,
+      "height": 844,
+      "rotation": 90,
+      "theme": "dark",
+      "variant": "settings-3",
+      "steps": [
+        {
+          "golden": "start",
+          "assertVisible": "settingsSection-account"
+        },
+        {
+          "tap": "settingsSection-account"
+        },
+        {
+          "waitMs": 160
+        },
+        {
+          "golden": "after-tap"
+        }
+      ],
+      "target": "settingsVisualBox",
+      "requireFields": [
+        "settingsSection-models",
+        "settingsOk"
+      ],
+      "coverageControl": "settingsSection-account"
+    },
+    {
+      "id": "tap-settings-settingsSection-account-tap-r90-light",
+      "group": "tap",
+      "scene": "VisualDialogScene",
+      "width": 390,
+      "height": 844,
+      "rotation": 90,
+      "theme": "light",
+      "variant": "settings-3",
+      "steps": [
+        {
+          "golden": "start",
+          "assertVisible": "settingsSection-account"
+        },
+        {
+          "tap": "settingsSection-account"
+        },
+        {
+          "waitMs": 160
+        },
+        {
+          "golden": "after-tap"
+        }
+      ],
+      "target": "settingsVisualBox",
+      "requireFields": [
+        "settingsSection-models",
+        "settingsOk"
+      ],
+      "coverageControl": "settingsSection-account"
+    },
+    {
+      "id": "tap-settings-settingsSection-camera-tap-r0-dark",
+      "group": "tap",
+      "scene": "VisualDialogScene",
+      "width": 390,
+      "height": 844,
+      "rotation": 0,
+      "theme": "dark",
+      "variant": "settings-3",
+      "steps": [
+        {
+          "golden": "start",
+          "assertVisible": "settingsSection-camera"
+        },
+        {
+          "tap": "settingsSection-camera"
+        },
+        {
+          "waitMs": 160
+        },
+        {
+          "golden": "after-tap"
+        }
+      ],
+      "target": "settingsVisualBox",
+      "requireFields": [
+        "settingsSection-models",
+        "settingsOk"
+      ],
+      "coverageControl": "settingsSection-camera"
+    },
+    {
+      "id": "tap-settings-settingsSection-camera-tap-r0-light",
+      "group": "tap",
+      "scene": "VisualDialogScene",
+      "width": 390,
+      "height": 844,
+      "rotation": 0,
+      "theme": "light",
+      "variant": "settings-3",
+      "steps": [
+        {
+          "golden": "start",
+          "assertVisible": "settingsSection-camera"
+        },
+        {
+          "tap": "settingsSection-camera"
+        },
+        {
+          "waitMs": 160
+        },
+        {
+          "golden": "after-tap"
+        }
+      ],
+      "target": "settingsVisualBox",
+      "requireFields": [
+        "settingsSection-models",
+        "settingsOk"
+      ],
+      "coverageControl": "settingsSection-camera"
+    },
+    {
+      "id": "tap-settings-settingsSection-camera-tap-r180-dark",
+      "group": "tap",
+      "scene": "VisualDialogScene",
+      "width": 390,
+      "height": 844,
+      "rotation": 180,
+      "theme": "dark",
+      "variant": "settings-3",
+      "steps": [
+        {
+          "golden": "start",
+          "assertVisible": "settingsSection-camera"
+        },
+        {
+          "tap": "settingsSection-camera"
+        },
+        {
+          "waitMs": 160
+        },
+        {
+          "golden": "after-tap"
+        }
+      ],
+      "target": "settingsVisualBox",
+      "requireFields": [
+        "settingsSection-models",
+        "settingsOk"
+      ],
+      "coverageControl": "settingsSection-camera"
+    },
+    {
+      "id": "tap-settings-settingsSection-camera-tap-r180-light",
+      "group": "tap",
+      "scene": "VisualDialogScene",
+      "width": 390,
+      "height": 844,
+      "rotation": 180,
+      "theme": "light",
+      "variant": "settings-3",
+      "steps": [
+        {
+          "golden": "start",
+          "assertVisible": "settingsSection-camera"
+        },
+        {
+          "tap": "settingsSection-camera"
+        },
+        {
+          "waitMs": 160
+        },
+        {
+          "golden": "after-tap"
+        }
+      ],
+      "target": "settingsVisualBox",
+      "requireFields": [
+        "settingsSection-models",
+        "settingsOk"
+      ],
+      "coverageControl": "settingsSection-camera"
+    },
+    {
+      "id": "tap-settings-settingsSection-camera-tap-r270-dark",
+      "group": "tap",
+      "scene": "VisualDialogScene",
+      "width": 390,
+      "height": 844,
+      "rotation": 270,
+      "theme": "dark",
+      "variant": "settings-3",
+      "steps": [
+        {
+          "golden": "start",
+          "assertVisible": "settingsSection-camera"
+        },
+        {
+          "tap": "settingsSection-camera"
+        },
+        {
+          "waitMs": 160
+        },
+        {
+          "golden": "after-tap"
+        }
+      ],
+      "target": "settingsVisualBox",
+      "requireFields": [
+        "settingsSection-models",
+        "settingsOk"
+      ],
+      "coverageControl": "settingsSection-camera"
+    },
+    {
+      "id": "tap-settings-settingsSection-camera-tap-r270-light",
+      "group": "tap",
+      "scene": "VisualDialogScene",
+      "width": 390,
+      "height": 844,
+      "rotation": 270,
+      "theme": "light",
+      "variant": "settings-3",
+      "steps": [
+        {
+          "golden": "start",
+          "assertVisible": "settingsSection-camera"
+        },
+        {
+          "tap": "settingsSection-camera"
+        },
+        {
+          "waitMs": 160
+        },
+        {
+          "golden": "after-tap"
+        }
+      ],
+      "target": "settingsVisualBox",
+      "requireFields": [
+        "settingsSection-models",
+        "settingsOk"
+      ],
+      "coverageControl": "settingsSection-camera"
+    },
+    {
+      "id": "tap-settings-settingsSection-camera-tap-r90-dark",
+      "group": "tap",
+      "scene": "VisualDialogScene",
+      "width": 390,
+      "height": 844,
+      "rotation": 90,
+      "theme": "dark",
+      "variant": "settings-3",
+      "steps": [
+        {
+          "golden": "start",
+          "assertVisible": "settingsSection-camera"
+        },
+        {
+          "tap": "settingsSection-camera"
+        },
+        {
+          "waitMs": 160
+        },
+        {
+          "golden": "after-tap"
+        }
+      ],
+      "target": "settingsVisualBox",
+      "requireFields": [
+        "settingsSection-models",
+        "settingsOk"
+      ],
+      "coverageControl": "settingsSection-camera"
+    },
+    {
+      "id": "tap-settings-settingsSection-camera-tap-r90-light",
+      "group": "tap",
+      "scene": "VisualDialogScene",
+      "width": 390,
+      "height": 844,
+      "rotation": 90,
+      "theme": "light",
+      "variant": "settings-3",
+      "steps": [
+        {
+          "golden": "start",
+          "assertVisible": "settingsSection-camera"
+        },
+        {
+          "tap": "settingsSection-camera"
+        },
+        {
+          "waitMs": 160
+        },
+        {
+          "golden": "after-tap"
+        }
+      ],
+      "target": "settingsVisualBox",
+      "requireFields": [
+        "settingsSection-models",
+        "settingsOk"
+      ],
+      "coverageControl": "settingsSection-camera"
+    },
+    {
+      "id": "tap-settings-settingsSection-diagnostics-tap-r0-dark",
+      "group": "tap",
+      "scene": "VisualDialogScene",
+      "width": 390,
+      "height": 844,
+      "rotation": 0,
+      "theme": "dark",
+      "variant": "settings-3",
+      "steps": [
+        {
+          "golden": "start",
+          "assertVisible": "settingsSection-diagnostics"
+        },
+        {
+          "tap": "settingsSection-diagnostics"
+        },
+        {
+          "waitMs": 160
+        },
+        {
+          "golden": "after-tap"
+        }
+      ],
+      "target": "settingsVisualBox",
+      "requireFields": [
+        "settingsSection-models",
+        "settingsOk"
+      ],
+      "coverageControl": "settingsSection-diagnostics"
+    },
+    {
+      "id": "tap-settings-settingsSection-diagnostics-tap-r0-light",
+      "group": "tap",
+      "scene": "VisualDialogScene",
+      "width": 390,
+      "height": 844,
+      "rotation": 0,
+      "theme": "light",
+      "variant": "settings-3",
+      "steps": [
+        {
+          "golden": "start",
+          "assertVisible": "settingsSection-diagnostics"
+        },
+        {
+          "tap": "settingsSection-diagnostics"
+        },
+        {
+          "waitMs": 160
+        },
+        {
+          "golden": "after-tap"
+        }
+      ],
+      "target": "settingsVisualBox",
+      "requireFields": [
+        "settingsSection-models",
+        "settingsOk"
+      ],
+      "coverageControl": "settingsSection-diagnostics"
+    },
+    {
+      "id": "tap-settings-settingsSection-diagnostics-tap-r180-dark",
+      "group": "tap",
+      "scene": "VisualDialogScene",
+      "width": 390,
+      "height": 844,
+      "rotation": 180,
+      "theme": "dark",
+      "variant": "settings-3",
+      "steps": [
+        {
+          "golden": "start",
+          "assertVisible": "settingsSection-diagnostics"
+        },
+        {
+          "tap": "settingsSection-diagnostics"
+        },
+        {
+          "waitMs": 160
+        },
+        {
+          "golden": "after-tap"
+        }
+      ],
+      "target": "settingsVisualBox",
+      "requireFields": [
+        "settingsSection-models",
+        "settingsOk"
+      ],
+      "coverageControl": "settingsSection-diagnostics"
+    },
+    {
+      "id": "tap-settings-settingsSection-diagnostics-tap-r180-light",
+      "group": "tap",
+      "scene": "VisualDialogScene",
+      "width": 390,
+      "height": 844,
+      "rotation": 180,
+      "theme": "light",
+      "variant": "settings-3",
+      "steps": [
+        {
+          "golden": "start",
+          "assertVisible": "settingsSection-diagnostics"
+        },
+        {
+          "tap": "settingsSection-diagnostics"
+        },
+        {
+          "waitMs": 160
+        },
+        {
+          "golden": "after-tap"
+        }
+      ],
+      "target": "settingsVisualBox",
+      "requireFields": [
+        "settingsSection-models",
+        "settingsOk"
+      ],
+      "coverageControl": "settingsSection-diagnostics"
+    },
+    {
+      "id": "tap-settings-settingsSection-diagnostics-tap-r270-dark",
+      "group": "tap",
+      "scene": "VisualDialogScene",
+      "width": 390,
+      "height": 844,
+      "rotation": 270,
+      "theme": "dark",
+      "variant": "settings-3",
+      "steps": [
+        {
+          "golden": "start",
+          "assertVisible": "settingsSection-diagnostics"
+        },
+        {
+          "tap": "settingsSection-diagnostics"
+        },
+        {
+          "waitMs": 160
+        },
+        {
+          "golden": "after-tap"
+        }
+      ],
+      "target": "settingsVisualBox",
+      "requireFields": [
+        "settingsSection-models",
+        "settingsOk"
+      ],
+      "coverageControl": "settingsSection-diagnostics"
+    },
+    {
+      "id": "tap-settings-settingsSection-diagnostics-tap-r270-light",
+      "group": "tap",
+      "scene": "VisualDialogScene",
+      "width": 390,
+      "height": 844,
+      "rotation": 270,
+      "theme": "light",
+      "variant": "settings-3",
+      "steps": [
+        {
+          "golden": "start",
+          "assertVisible": "settingsSection-diagnostics"
+        },
+        {
+          "tap": "settingsSection-diagnostics"
+        },
+        {
+          "waitMs": 160
+        },
+        {
+          "golden": "after-tap"
+        }
+      ],
+      "target": "settingsVisualBox",
+      "requireFields": [
+        "settingsSection-models",
+        "settingsOk"
+      ],
+      "coverageControl": "settingsSection-diagnostics"
+    },
+    {
+      "id": "tap-settings-settingsSection-diagnostics-tap-r90-dark",
+      "group": "tap",
+      "scene": "VisualDialogScene",
+      "width": 390,
+      "height": 844,
+      "rotation": 90,
+      "theme": "dark",
+      "variant": "settings-3",
+      "steps": [
+        {
+          "golden": "start",
+          "assertVisible": "settingsSection-diagnostics"
+        },
+        {
+          "tap": "settingsSection-diagnostics"
+        },
+        {
+          "waitMs": 160
+        },
+        {
+          "golden": "after-tap"
+        }
+      ],
+      "target": "settingsVisualBox",
+      "requireFields": [
+        "settingsSection-models",
+        "settingsOk"
+      ],
+      "coverageControl": "settingsSection-diagnostics"
+    },
+    {
+      "id": "tap-settings-settingsSection-diagnostics-tap-r90-light",
+      "group": "tap",
+      "scene": "VisualDialogScene",
+      "width": 390,
+      "height": 844,
+      "rotation": 90,
+      "theme": "light",
+      "variant": "settings-3",
+      "steps": [
+        {
+          "golden": "start",
+          "assertVisible": "settingsSection-diagnostics"
+        },
+        {
+          "tap": "settingsSection-diagnostics"
+        },
+        {
+          "waitMs": 160
+        },
+        {
+          "golden": "after-tap"
+        }
+      ],
+      "target": "settingsVisualBox",
+      "requireFields": [
+        "settingsSection-models",
+        "settingsOk"
+      ],
+      "coverageControl": "settingsSection-diagnostics"
+    },
+    {
+      "id": "tap-settings-settingsSection-look-back-r0-dark",
+      "group": "tap",
+      "scene": "VisualDialogScene",
+      "width": 390,
+      "height": 844,
+      "rotation": 0,
+      "theme": "dark",
+      "variant": "settings-3",
+      "steps": [
+        {
+          "golden": "start",
+          "assertVisible": "settingsSection-look"
+        },
+        {
+          "tap": "settingsSection-look"
+        },
+        {
+          "waitMs": 240
+        },
+        {
+          "golden": "open",
+          "assertVisible": "colorSchemeSegments"
+        },
+        {
+          "back": true
+        },
+        {
+          "waitMs": 240
+        },
+        {
+          "golden": "closed",
+          "assertHidden": "colorSchemeSegments",
+          "assertVisible": "settingsSection-look"
+        },
+        {
+          "tap": "settingsSection-look"
+        },
+        {
+          "waitMs": 240
+        },
+        {
+          "golden": "reopen",
+          "assertVisible": "colorSchemeSegments"
+        }
+      ],
+      "target": "settingsVisualBox",
+      "requireFields": [
+        "settingsSection-models",
+        "settingsOk"
+      ],
+      "coverageControl": "settingsSection-look"
+    },
+    {
+      "id": "tap-settings-settingsSection-look-back-r0-light",
+      "group": "tap",
+      "scene": "VisualDialogScene",
+      "width": 390,
+      "height": 844,
+      "rotation": 0,
+      "theme": "light",
+      "variant": "settings-3",
+      "steps": [
+        {
+          "golden": "start",
+          "assertVisible": "settingsSection-look"
+        },
+        {
+          "tap": "settingsSection-look"
+        },
+        {
+          "waitMs": 240
+        },
+        {
+          "golden": "open",
+          "assertVisible": "colorSchemeSegments"
+        },
+        {
+          "back": true
+        },
+        {
+          "waitMs": 240
+        },
+        {
+          "golden": "closed",
+          "assertHidden": "colorSchemeSegments",
+          "assertVisible": "settingsSection-look"
+        },
+        {
+          "tap": "settingsSection-look"
+        },
+        {
+          "waitMs": 240
+        },
+        {
+          "golden": "reopen",
+          "assertVisible": "colorSchemeSegments"
+        }
+      ],
+      "target": "settingsVisualBox",
+      "requireFields": [
+        "settingsSection-models",
+        "settingsOk"
+      ],
+      "coverageControl": "settingsSection-look"
+    },
+    {
+      "id": "tap-settings-settingsSection-look-back-r180-dark",
+      "group": "tap",
+      "scene": "VisualDialogScene",
+      "width": 390,
+      "height": 844,
+      "rotation": 180,
+      "theme": "dark",
+      "variant": "settings-3",
+      "steps": [
+        {
+          "golden": "start",
+          "assertVisible": "settingsSection-look"
+        },
+        {
+          "tap": "settingsSection-look"
+        },
+        {
+          "waitMs": 240
+        },
+        {
+          "golden": "open",
+          "assertVisible": "colorSchemeSegments"
+        },
+        {
+          "back": true
+        },
+        {
+          "waitMs": 240
+        },
+        {
+          "golden": "closed",
+          "assertHidden": "colorSchemeSegments",
+          "assertVisible": "settingsSection-look"
+        },
+        {
+          "tap": "settingsSection-look"
+        },
+        {
+          "waitMs": 240
+        },
+        {
+          "golden": "reopen",
+          "assertVisible": "colorSchemeSegments"
+        }
+      ],
+      "target": "settingsVisualBox",
+      "requireFields": [
+        "settingsSection-models",
+        "settingsOk"
+      ],
+      "coverageControl": "settingsSection-look"
+    },
+    {
+      "id": "tap-settings-settingsSection-look-back-r180-light",
+      "group": "tap",
+      "scene": "VisualDialogScene",
+      "width": 390,
+      "height": 844,
+      "rotation": 180,
+      "theme": "light",
+      "variant": "settings-3",
+      "steps": [
+        {
+          "golden": "start",
+          "assertVisible": "settingsSection-look"
+        },
+        {
+          "tap": "settingsSection-look"
+        },
+        {
+          "waitMs": 240
+        },
+        {
+          "golden": "open",
+          "assertVisible": "colorSchemeSegments"
+        },
+        {
+          "back": true
+        },
+        {
+          "waitMs": 240
+        },
+        {
+          "golden": "closed",
+          "assertHidden": "colorSchemeSegments",
+          "assertVisible": "settingsSection-look"
+        },
+        {
+          "tap": "settingsSection-look"
+        },
+        {
+          "waitMs": 240
+        },
+        {
+          "golden": "reopen",
+          "assertVisible": "colorSchemeSegments"
+        }
+      ],
+      "target": "settingsVisualBox",
+      "requireFields": [
+        "settingsSection-models",
+        "settingsOk"
+      ],
+      "coverageControl": "settingsSection-look"
+    },
+    {
+      "id": "tap-settings-settingsSection-look-back-r270-dark",
+      "group": "tap",
+      "scene": "VisualDialogScene",
+      "width": 390,
+      "height": 844,
+      "rotation": 270,
+      "theme": "dark",
+      "variant": "settings-3",
+      "steps": [
+        {
+          "golden": "start",
+          "assertVisible": "settingsSection-look"
+        },
+        {
+          "tap": "settingsSection-look"
+        },
+        {
+          "waitMs": 240
+        },
+        {
+          "golden": "open",
+          "assertVisible": "colorSchemeSegments"
+        },
+        {
+          "back": true
+        },
+        {
+          "waitMs": 240
+        },
+        {
+          "golden": "closed",
+          "assertHidden": "colorSchemeSegments",
+          "assertVisible": "settingsSection-look"
+        },
+        {
+          "tap": "settingsSection-look"
+        },
+        {
+          "waitMs": 240
+        },
+        {
+          "golden": "reopen",
+          "assertVisible": "colorSchemeSegments"
+        }
+      ],
+      "target": "settingsVisualBox",
+      "requireFields": [
+        "settingsSection-models",
+        "settingsOk"
+      ],
+      "coverageControl": "settingsSection-look"
+    },
+    {
+      "id": "tap-settings-settingsSection-look-back-r270-light",
+      "group": "tap",
+      "scene": "VisualDialogScene",
+      "width": 390,
+      "height": 844,
+      "rotation": 270,
+      "theme": "light",
+      "variant": "settings-3",
+      "steps": [
+        {
+          "golden": "start",
+          "assertVisible": "settingsSection-look"
+        },
+        {
+          "tap": "settingsSection-look"
+        },
+        {
+          "waitMs": 240
+        },
+        {
+          "golden": "open",
+          "assertVisible": "colorSchemeSegments"
+        },
+        {
+          "back": true
+        },
+        {
+          "waitMs": 240
+        },
+        {
+          "golden": "closed",
+          "assertHidden": "colorSchemeSegments",
+          "assertVisible": "settingsSection-look"
+        },
+        {
+          "tap": "settingsSection-look"
+        },
+        {
+          "waitMs": 240
+        },
+        {
+          "golden": "reopen",
+          "assertVisible": "colorSchemeSegments"
+        }
+      ],
+      "target": "settingsVisualBox",
+      "requireFields": [
+        "settingsSection-models",
+        "settingsOk"
+      ],
+      "coverageControl": "settingsSection-look"
+    },
+    {
+      "id": "tap-settings-settingsSection-look-back-r90-dark",
+      "group": "tap",
+      "scene": "VisualDialogScene",
+      "width": 390,
+      "height": 844,
+      "rotation": 90,
+      "theme": "dark",
+      "variant": "settings-3",
+      "steps": [
+        {
+          "golden": "start",
+          "assertVisible": "settingsSection-look"
+        },
+        {
+          "tap": "settingsSection-look"
+        },
+        {
+          "waitMs": 240
+        },
+        {
+          "golden": "open",
+          "assertVisible": "colorSchemeSegments"
+        },
+        {
+          "back": true
+        },
+        {
+          "waitMs": 240
+        },
+        {
+          "golden": "closed",
+          "assertHidden": "colorSchemeSegments",
+          "assertVisible": "settingsSection-look"
+        },
+        {
+          "tap": "settingsSection-look"
+        },
+        {
+          "waitMs": 240
+        },
+        {
+          "golden": "reopen",
+          "assertVisible": "colorSchemeSegments"
+        }
+      ],
+      "target": "settingsVisualBox",
+      "requireFields": [
+        "settingsSection-models",
+        "settingsOk"
+      ],
+      "coverageControl": "settingsSection-look"
+    },
+    {
+      "id": "tap-settings-settingsSection-look-back-r90-light",
+      "group": "tap",
+      "scene": "VisualDialogScene",
+      "width": 390,
+      "height": 844,
+      "rotation": 90,
+      "theme": "light",
+      "variant": "settings-3",
+      "steps": [
+        {
+          "golden": "start",
+          "assertVisible": "settingsSection-look"
+        },
+        {
+          "tap": "settingsSection-look"
+        },
+        {
+          "waitMs": 240
+        },
+        {
+          "golden": "open",
+          "assertVisible": "colorSchemeSegments"
+        },
+        {
+          "back": true
+        },
+        {
+          "waitMs": 240
+        },
+        {
+          "golden": "closed",
+          "assertHidden": "colorSchemeSegments",
+          "assertVisible": "settingsSection-look"
+        },
+        {
+          "tap": "settingsSection-look"
+        },
+        {
+          "waitMs": 240
+        },
+        {
+          "golden": "reopen",
+          "assertVisible": "colorSchemeSegments"
+        }
+      ],
+      "target": "settingsVisualBox",
+      "requireFields": [
+        "settingsSection-models",
+        "settingsOk"
+      ],
+      "coverageControl": "settingsSection-look"
+    },
+    {
+      "id": "tap-settings-settingsSection-look-settingsBack-r0-dark",
+      "group": "tap",
+      "scene": "VisualDialogScene",
+      "width": 390,
+      "height": 844,
+      "rotation": 0,
+      "theme": "dark",
+      "variant": "settings-3",
+      "steps": [
+        {
+          "golden": "start",
+          "assertVisible": "settingsSection-look"
+        },
+        {
+          "tap": "settingsSection-look"
+        },
+        {
+          "waitMs": 240
+        },
+        {
+          "golden": "open",
+          "assertVisible": "colorSchemeSegments"
+        },
+        {
+          "tap": "settingsBack"
+        },
+        {
+          "waitMs": 240
+        },
+        {
+          "golden": "closed",
+          "assertHidden": "colorSchemeSegments",
+          "assertVisible": "settingsSection-look"
+        },
+        {
+          "tap": "settingsSection-look"
+        },
+        {
+          "waitMs": 240
+        },
+        {
+          "golden": "reopen",
+          "assertVisible": "colorSchemeSegments"
+        }
+      ],
+      "target": "settingsVisualBox",
+      "requireFields": [
+        "settingsSection-models",
+        "settingsOk"
+      ],
+      "coverageControl": "settingsSection-look"
+    },
+    {
+      "id": "tap-settings-settingsSection-look-settingsBack-r0-light",
+      "group": "tap",
+      "scene": "VisualDialogScene",
+      "width": 390,
+      "height": 844,
+      "rotation": 0,
+      "theme": "light",
+      "variant": "settings-3",
+      "steps": [
+        {
+          "golden": "start",
+          "assertVisible": "settingsSection-look"
+        },
+        {
+          "tap": "settingsSection-look"
+        },
+        {
+          "waitMs": 240
+        },
+        {
+          "golden": "open",
+          "assertVisible": "colorSchemeSegments"
+        },
+        {
+          "tap": "settingsBack"
+        },
+        {
+          "waitMs": 240
+        },
+        {
+          "golden": "closed",
+          "assertHidden": "colorSchemeSegments",
+          "assertVisible": "settingsSection-look"
+        },
+        {
+          "tap": "settingsSection-look"
+        },
+        {
+          "waitMs": 240
+        },
+        {
+          "golden": "reopen",
+          "assertVisible": "colorSchemeSegments"
+        }
+      ],
+      "target": "settingsVisualBox",
+      "requireFields": [
+        "settingsSection-models",
+        "settingsOk"
+      ],
+      "coverageControl": "settingsSection-look"
+    },
+    {
+      "id": "tap-settings-settingsSection-look-settingsBack-r180-dark",
+      "group": "tap",
+      "scene": "VisualDialogScene",
+      "width": 390,
+      "height": 844,
+      "rotation": 180,
+      "theme": "dark",
+      "variant": "settings-3",
+      "steps": [
+        {
+          "golden": "start",
+          "assertVisible": "settingsSection-look"
+        },
+        {
+          "tap": "settingsSection-look"
+        },
+        {
+          "waitMs": 240
+        },
+        {
+          "golden": "open",
+          "assertVisible": "colorSchemeSegments"
+        },
+        {
+          "tap": "settingsBack"
+        },
+        {
+          "waitMs": 240
+        },
+        {
+          "golden": "closed",
+          "assertHidden": "colorSchemeSegments",
+          "assertVisible": "settingsSection-look"
+        },
+        {
+          "tap": "settingsSection-look"
+        },
+        {
+          "waitMs": 240
+        },
+        {
+          "golden": "reopen",
+          "assertVisible": "colorSchemeSegments"
+        }
+      ],
+      "target": "settingsVisualBox",
+      "requireFields": [
+        "settingsSection-models",
+        "settingsOk"
+      ],
+      "coverageControl": "settingsSection-look"
+    },
+    {
+      "id": "tap-settings-settingsSection-look-settingsBack-r180-light",
+      "group": "tap",
+      "scene": "VisualDialogScene",
+      "width": 390,
+      "height": 844,
+      "rotation": 180,
+      "theme": "light",
+      "variant": "settings-3",
+      "steps": [
+        {
+          "golden": "start",
+          "assertVisible": "settingsSection-look"
+        },
+        {
+          "tap": "settingsSection-look"
+        },
+        {
+          "waitMs": 240
+        },
+        {
+          "golden": "open",
+          "assertVisible": "colorSchemeSegments"
+        },
+        {
+          "tap": "settingsBack"
+        },
+        {
+          "waitMs": 240
+        },
+        {
+          "golden": "closed",
+          "assertHidden": "colorSchemeSegments",
+          "assertVisible": "settingsSection-look"
+        },
+        {
+          "tap": "settingsSection-look"
+        },
+        {
+          "waitMs": 240
+        },
+        {
+          "golden": "reopen",
+          "assertVisible": "colorSchemeSegments"
+        }
+      ],
+      "target": "settingsVisualBox",
+      "requireFields": [
+        "settingsSection-models",
+        "settingsOk"
+      ],
+      "coverageControl": "settingsSection-look"
+    },
+    {
+      "id": "tap-settings-settingsSection-look-settingsBack-r270-dark",
+      "group": "tap",
+      "scene": "VisualDialogScene",
+      "width": 390,
+      "height": 844,
+      "rotation": 270,
+      "theme": "dark",
+      "variant": "settings-3",
+      "steps": [
+        {
+          "golden": "start",
+          "assertVisible": "settingsSection-look"
+        },
+        {
+          "tap": "settingsSection-look"
+        },
+        {
+          "waitMs": 240
+        },
+        {
+          "golden": "open",
+          "assertVisible": "colorSchemeSegments"
+        },
+        {
+          "tap": "settingsBack"
+        },
+        {
+          "waitMs": 240
+        },
+        {
+          "golden": "closed",
+          "assertHidden": "colorSchemeSegments",
+          "assertVisible": "settingsSection-look"
+        },
+        {
+          "tap": "settingsSection-look"
+        },
+        {
+          "waitMs": 240
+        },
+        {
+          "golden": "reopen",
+          "assertVisible": "colorSchemeSegments"
+        }
+      ],
+      "target": "settingsVisualBox",
+      "requireFields": [
+        "settingsSection-models",
+        "settingsOk"
+      ],
+      "coverageControl": "settingsSection-look"
+    },
+    {
+      "id": "tap-settings-settingsSection-look-settingsBack-r270-light",
+      "group": "tap",
+      "scene": "VisualDialogScene",
+      "width": 390,
+      "height": 844,
+      "rotation": 270,
+      "theme": "light",
+      "variant": "settings-3",
+      "steps": [
+        {
+          "golden": "start",
+          "assertVisible": "settingsSection-look"
+        },
+        {
+          "tap": "settingsSection-look"
+        },
+        {
+          "waitMs": 240
+        },
+        {
+          "golden": "open",
+          "assertVisible": "colorSchemeSegments"
+        },
+        {
+          "tap": "settingsBack"
+        },
+        {
+          "waitMs": 240
+        },
+        {
+          "golden": "closed",
+          "assertHidden": "colorSchemeSegments",
+          "assertVisible": "settingsSection-look"
+        },
+        {
+          "tap": "settingsSection-look"
+        },
+        {
+          "waitMs": 240
+        },
+        {
+          "golden": "reopen",
+          "assertVisible": "colorSchemeSegments"
+        }
+      ],
+      "target": "settingsVisualBox",
+      "requireFields": [
+        "settingsSection-models",
+        "settingsOk"
+      ],
+      "coverageControl": "settingsSection-look"
+    },
+    {
+      "id": "tap-settings-settingsSection-look-settingsBack-r90-dark",
+      "group": "tap",
+      "scene": "VisualDialogScene",
+      "width": 390,
+      "height": 844,
+      "rotation": 90,
+      "theme": "dark",
+      "variant": "settings-3",
+      "steps": [
+        {
+          "golden": "start",
+          "assertVisible": "settingsSection-look"
+        },
+        {
+          "tap": "settingsSection-look"
+        },
+        {
+          "waitMs": 240
+        },
+        {
+          "golden": "open",
+          "assertVisible": "colorSchemeSegments"
+        },
+        {
+          "tap": "settingsBack"
+        },
+        {
+          "waitMs": 240
+        },
+        {
+          "golden": "closed",
+          "assertHidden": "colorSchemeSegments",
+          "assertVisible": "settingsSection-look"
+        },
+        {
+          "tap": "settingsSection-look"
+        },
+        {
+          "waitMs": 240
+        },
+        {
+          "golden": "reopen",
+          "assertVisible": "colorSchemeSegments"
+        }
+      ],
+      "target": "settingsVisualBox",
+      "requireFields": [
+        "settingsSection-models",
+        "settingsOk"
+      ],
+      "coverageControl": "settingsSection-look"
+    },
+    {
+      "id": "tap-settings-settingsSection-look-settingsBack-r90-light",
+      "group": "tap",
+      "scene": "VisualDialogScene",
+      "width": 390,
+      "height": 844,
+      "rotation": 90,
+      "theme": "light",
+      "variant": "settings-3",
+      "steps": [
+        {
+          "golden": "start",
+          "assertVisible": "settingsSection-look"
+        },
+        {
+          "tap": "settingsSection-look"
+        },
+        {
+          "waitMs": 240
+        },
+        {
+          "golden": "open",
+          "assertVisible": "colorSchemeSegments"
+        },
+        {
+          "tap": "settingsBack"
+        },
+        {
+          "waitMs": 240
+        },
+        {
+          "golden": "closed",
+          "assertHidden": "colorSchemeSegments",
+          "assertVisible": "settingsSection-look"
+        },
+        {
+          "tap": "settingsSection-look"
+        },
+        {
+          "waitMs": 240
+        },
+        {
+          "golden": "reopen",
+          "assertVisible": "colorSchemeSegments"
+        }
+      ],
+      "target": "settingsVisualBox",
+      "requireFields": [
+        "settingsSection-models",
+        "settingsOk"
+      ],
+      "coverageControl": "settingsSection-look"
+    },
+    {
+      "id": "tap-settings-settingsSection-models-tap-r0-dark",
+      "group": "tap",
+      "scene": "VisualDialogScene",
+      "width": 390,
+      "height": 844,
+      "rotation": 0,
+      "theme": "dark",
+      "variant": "settings-3",
+      "steps": [
+        {
+          "golden": "start",
+          "assertVisible": "settingsSection-models"
+        },
+        {
+          "tap": "settingsSection-models"
+        },
+        {
+          "waitMs": 160
+        },
+        {
+          "golden": "after-tap"
+        }
+      ],
+      "target": "settingsVisualBox",
+      "requireFields": [
+        "settingsSection-models",
+        "settingsOk"
+      ],
+      "coverageControl": "settingsSection-models"
+    },
+    {
+      "id": "tap-settings-settingsSection-models-tap-r0-light",
+      "group": "tap",
+      "scene": "VisualDialogScene",
+      "width": 390,
+      "height": 844,
+      "rotation": 0,
+      "theme": "light",
+      "variant": "settings-3",
+      "steps": [
+        {
+          "golden": "start",
+          "assertVisible": "settingsSection-models"
+        },
+        {
+          "tap": "settingsSection-models"
+        },
+        {
+          "waitMs": 160
+        },
+        {
+          "golden": "after-tap"
+        }
+      ],
+      "target": "settingsVisualBox",
+      "requireFields": [
+        "settingsSection-models",
+        "settingsOk"
+      ],
+      "coverageControl": "settingsSection-models"
+    },
+    {
+      "id": "tap-settings-settingsSection-models-tap-r180-dark",
+      "group": "tap",
+      "scene": "VisualDialogScene",
+      "width": 390,
+      "height": 844,
+      "rotation": 180,
+      "theme": "dark",
+      "variant": "settings-3",
+      "steps": [
+        {
+          "golden": "start",
+          "assertVisible": "settingsSection-models"
+        },
+        {
+          "tap": "settingsSection-models"
+        },
+        {
+          "waitMs": 160
+        },
+        {
+          "golden": "after-tap"
+        }
+      ],
+      "target": "settingsVisualBox",
+      "requireFields": [
+        "settingsSection-models",
+        "settingsOk"
+      ],
+      "coverageControl": "settingsSection-models"
+    },
+    {
+      "id": "tap-settings-settingsSection-models-tap-r180-light",
+      "group": "tap",
+      "scene": "VisualDialogScene",
+      "width": 390,
+      "height": 844,
+      "rotation": 180,
+      "theme": "light",
+      "variant": "settings-3",
+      "steps": [
+        {
+          "golden": "start",
+          "assertVisible": "settingsSection-models"
+        },
+        {
+          "tap": "settingsSection-models"
+        },
+        {
+          "waitMs": 160
+        },
+        {
+          "golden": "after-tap"
+        }
+      ],
+      "target": "settingsVisualBox",
+      "requireFields": [
+        "settingsSection-models",
+        "settingsOk"
+      ],
+      "coverageControl": "settingsSection-models"
+    },
+    {
+      "id": "tap-settings-settingsSection-models-tap-r270-dark",
+      "group": "tap",
+      "scene": "VisualDialogScene",
+      "width": 390,
+      "height": 844,
+      "rotation": 270,
+      "theme": "dark",
+      "variant": "settings-3",
+      "steps": [
+        {
+          "golden": "start",
+          "assertVisible": "settingsSection-models"
+        },
+        {
+          "tap": "settingsSection-models"
+        },
+        {
+          "waitMs": 160
+        },
+        {
+          "golden": "after-tap"
+        }
+      ],
+      "target": "settingsVisualBox",
+      "requireFields": [
+        "settingsSection-models",
+        "settingsOk"
+      ],
+      "coverageControl": "settingsSection-models"
+    },
+    {
+      "id": "tap-settings-settingsSection-models-tap-r270-light",
+      "group": "tap",
+      "scene": "VisualDialogScene",
+      "width": 390,
+      "height": 844,
+      "rotation": 270,
+      "theme": "light",
+      "variant": "settings-3",
+      "steps": [
+        {
+          "golden": "start",
+          "assertVisible": "settingsSection-models"
+        },
+        {
+          "tap": "settingsSection-models"
+        },
+        {
+          "waitMs": 160
+        },
+        {
+          "golden": "after-tap"
+        }
+      ],
+      "target": "settingsVisualBox",
+      "requireFields": [
+        "settingsSection-models",
+        "settingsOk"
+      ],
+      "coverageControl": "settingsSection-models"
+    },
+    {
+      "id": "tap-settings-settingsSection-models-tap-r90-dark",
+      "group": "tap",
+      "scene": "VisualDialogScene",
+      "width": 390,
+      "height": 844,
+      "rotation": 90,
+      "theme": "dark",
+      "variant": "settings-3",
+      "steps": [
+        {
+          "golden": "start",
+          "assertVisible": "settingsSection-models"
+        },
+        {
+          "tap": "settingsSection-models"
+        },
+        {
+          "waitMs": 160
+        },
+        {
+          "golden": "after-tap"
+        }
+      ],
+      "target": "settingsVisualBox",
+      "requireFields": [
+        "settingsSection-models",
+        "settingsOk"
+      ],
+      "coverageControl": "settingsSection-models"
+    },
+    {
+      "id": "tap-settings-settingsSection-models-tap-r90-light",
+      "group": "tap",
+      "scene": "VisualDialogScene",
+      "width": 390,
+      "height": 844,
+      "rotation": 90,
+      "theme": "light",
+      "variant": "settings-3",
+      "steps": [
+        {
+          "golden": "start",
+          "assertVisible": "settingsSection-models"
+        },
+        {
+          "tap": "settingsSection-models"
+        },
+        {
+          "waitMs": 160
+        },
+        {
+          "golden": "after-tap"
+        }
+      ],
+      "target": "settingsVisualBox",
+      "requireFields": [
+        "settingsSection-models",
+        "settingsOk"
+      ],
+      "coverageControl": "settingsSection-models"
+    },
+    {
+      "id": "tap-settings-settingsSection-photos-tap-r0-dark",
+      "group": "tap",
+      "scene": "VisualDialogScene",
+      "width": 390,
+      "height": 844,
+      "rotation": 0,
+      "theme": "dark",
+      "variant": "settings-3",
+      "steps": [
+        {
+          "golden": "start",
+          "assertVisible": "settingsSection-photos"
+        },
+        {
+          "tap": "settingsSection-photos"
+        },
+        {
+          "waitMs": 160
+        },
+        {
+          "golden": "after-tap"
+        }
+      ],
+      "target": "settingsVisualBox",
+      "requireFields": [
+        "settingsSection-models",
+        "settingsOk"
+      ],
+      "coverageControl": "settingsSection-photos"
+    },
+    {
+      "id": "tap-settings-settingsSection-photos-tap-r0-light",
+      "group": "tap",
+      "scene": "VisualDialogScene",
+      "width": 390,
+      "height": 844,
+      "rotation": 0,
+      "theme": "light",
+      "variant": "settings-3",
+      "steps": [
+        {
+          "golden": "start",
+          "assertVisible": "settingsSection-photos"
+        },
+        {
+          "tap": "settingsSection-photos"
+        },
+        {
+          "waitMs": 160
+        },
+        {
+          "golden": "after-tap"
+        }
+      ],
+      "target": "settingsVisualBox",
+      "requireFields": [
+        "settingsSection-models",
+        "settingsOk"
+      ],
+      "coverageControl": "settingsSection-photos"
+    },
+    {
+      "id": "tap-settings-settingsSection-photos-tap-r180-dark",
+      "group": "tap",
+      "scene": "VisualDialogScene",
+      "width": 390,
+      "height": 844,
+      "rotation": 180,
+      "theme": "dark",
+      "variant": "settings-3",
+      "steps": [
+        {
+          "golden": "start",
+          "assertVisible": "settingsSection-photos"
+        },
+        {
+          "tap": "settingsSection-photos"
+        },
+        {
+          "waitMs": 160
+        },
+        {
+          "golden": "after-tap"
+        }
+      ],
+      "target": "settingsVisualBox",
+      "requireFields": [
+        "settingsSection-models",
+        "settingsOk"
+      ],
+      "coverageControl": "settingsSection-photos"
+    },
+    {
+      "id": "tap-settings-settingsSection-photos-tap-r180-light",
+      "group": "tap",
+      "scene": "VisualDialogScene",
+      "width": 390,
+      "height": 844,
+      "rotation": 180,
+      "theme": "light",
+      "variant": "settings-3",
+      "steps": [
+        {
+          "golden": "start",
+          "assertVisible": "settingsSection-photos"
+        },
+        {
+          "tap": "settingsSection-photos"
+        },
+        {
+          "waitMs": 160
+        },
+        {
+          "golden": "after-tap"
+        }
+      ],
+      "target": "settingsVisualBox",
+      "requireFields": [
+        "settingsSection-models",
+        "settingsOk"
+      ],
+      "coverageControl": "settingsSection-photos"
+    },
+    {
+      "id": "tap-settings-settingsSection-photos-tap-r270-dark",
+      "group": "tap",
+      "scene": "VisualDialogScene",
+      "width": 390,
+      "height": 844,
+      "rotation": 270,
+      "theme": "dark",
+      "variant": "settings-3",
+      "steps": [
+        {
+          "golden": "start",
+          "assertVisible": "settingsSection-photos"
+        },
+        {
+          "tap": "settingsSection-photos"
+        },
+        {
+          "waitMs": 160
+        },
+        {
+          "golden": "after-tap"
+        }
+      ],
+      "target": "settingsVisualBox",
+      "requireFields": [
+        "settingsSection-models",
+        "settingsOk"
+      ],
+      "coverageControl": "settingsSection-photos"
+    },
+    {
+      "id": "tap-settings-settingsSection-photos-tap-r270-light",
+      "group": "tap",
+      "scene": "VisualDialogScene",
+      "width": 390,
+      "height": 844,
+      "rotation": 270,
+      "theme": "light",
+      "variant": "settings-3",
+      "steps": [
+        {
+          "golden": "start",
+          "assertVisible": "settingsSection-photos"
+        },
+        {
+          "tap": "settingsSection-photos"
+        },
+        {
+          "waitMs": 160
+        },
+        {
+          "golden": "after-tap"
+        }
+      ],
+      "target": "settingsVisualBox",
+      "requireFields": [
+        "settingsSection-models",
+        "settingsOk"
+      ],
+      "coverageControl": "settingsSection-photos"
+    },
+    {
+      "id": "tap-settings-settingsSection-photos-tap-r90-dark",
+      "group": "tap",
+      "scene": "VisualDialogScene",
+      "width": 390,
+      "height": 844,
+      "rotation": 90,
+      "theme": "dark",
+      "variant": "settings-3",
+      "steps": [
+        {
+          "golden": "start",
+          "assertVisible": "settingsSection-photos"
+        },
+        {
+          "tap": "settingsSection-photos"
+        },
+        {
+          "waitMs": 160
+        },
+        {
+          "golden": "after-tap"
+        }
+      ],
+      "target": "settingsVisualBox",
+      "requireFields": [
+        "settingsSection-models",
+        "settingsOk"
+      ],
+      "coverageControl": "settingsSection-photos"
+    },
+    {
+      "id": "tap-settings-settingsSection-photos-tap-r90-light",
+      "group": "tap",
+      "scene": "VisualDialogScene",
+      "width": 390,
+      "height": 844,
+      "rotation": 90,
+      "theme": "light",
+      "variant": "settings-3",
+      "steps": [
+        {
+          "golden": "start",
+          "assertVisible": "settingsSection-photos"
+        },
+        {
+          "tap": "settingsSection-photos"
+        },
+        {
+          "waitMs": 160
+        },
+        {
+          "golden": "after-tap"
+        }
+      ],
+      "target": "settingsVisualBox",
+      "requireFields": [
+        "settingsSection-models",
+        "settingsOk"
+      ],
+      "coverageControl": "settingsSection-photos"
+    },
+    {
+      "id": "tap-settings-settingsSection-send-tap-r0-dark",
+      "group": "tap",
+      "scene": "VisualDialogScene",
+      "width": 390,
+      "height": 844,
+      "rotation": 0,
+      "theme": "dark",
+      "variant": "settings-3",
+      "steps": [
+        {
+          "golden": "start",
+          "assertVisible": "settingsSection-send"
+        },
+        {
+          "tap": "settingsSection-send"
+        },
+        {
+          "waitMs": 160
+        },
+        {
+          "golden": "after-tap"
+        }
+      ],
+      "target": "settingsVisualBox",
+      "requireFields": [
+        "settingsSection-models",
+        "settingsOk"
+      ],
+      "coverageControl": "settingsSection-send"
+    },
+    {
+      "id": "tap-settings-settingsSection-send-tap-r0-light",
+      "group": "tap",
+      "scene": "VisualDialogScene",
+      "width": 390,
+      "height": 844,
+      "rotation": 0,
+      "theme": "light",
+      "variant": "settings-3",
+      "steps": [
+        {
+          "golden": "start",
+          "assertVisible": "settingsSection-send"
+        },
+        {
+          "tap": "settingsSection-send"
+        },
+        {
+          "waitMs": 160
+        },
+        {
+          "golden": "after-tap"
+        }
+      ],
+      "target": "settingsVisualBox",
+      "requireFields": [
+        "settingsSection-models",
+        "settingsOk"
+      ],
+      "coverageControl": "settingsSection-send"
+    },
+    {
+      "id": "tap-settings-settingsSection-send-tap-r180-dark",
+      "group": "tap",
+      "scene": "VisualDialogScene",
+      "width": 390,
+      "height": 844,
+      "rotation": 180,
+      "theme": "dark",
+      "variant": "settings-3",
+      "steps": [
+        {
+          "golden": "start",
+          "assertVisible": "settingsSection-send"
+        },
+        {
+          "tap": "settingsSection-send"
+        },
+        {
+          "waitMs": 160
+        },
+        {
+          "golden": "after-tap"
+        }
+      ],
+      "target": "settingsVisualBox",
+      "requireFields": [
+        "settingsSection-models",
+        "settingsOk"
+      ],
+      "coverageControl": "settingsSection-send"
+    },
+    {
+      "id": "tap-settings-settingsSection-send-tap-r180-light",
+      "group": "tap",
+      "scene": "VisualDialogScene",
+      "width": 390,
+      "height": 844,
+      "rotation": 180,
+      "theme": "light",
+      "variant": "settings-3",
+      "steps": [
+        {
+          "golden": "start",
+          "assertVisible": "settingsSection-send"
+        },
+        {
+          "tap": "settingsSection-send"
+        },
+        {
+          "waitMs": 160
+        },
+        {
+          "golden": "after-tap"
+        }
+      ],
+      "target": "settingsVisualBox",
+      "requireFields": [
+        "settingsSection-models",
+        "settingsOk"
+      ],
+      "coverageControl": "settingsSection-send"
+    },
+    {
+      "id": "tap-settings-settingsSection-send-tap-r270-dark",
+      "group": "tap",
+      "scene": "VisualDialogScene",
+      "width": 390,
+      "height": 844,
+      "rotation": 270,
+      "theme": "dark",
+      "variant": "settings-3",
+      "steps": [
+        {
+          "golden": "start",
+          "assertVisible": "settingsSection-send"
+        },
+        {
+          "tap": "settingsSection-send"
+        },
+        {
+          "waitMs": 160
+        },
+        {
+          "golden": "after-tap"
+        }
+      ],
+      "target": "settingsVisualBox",
+      "requireFields": [
+        "settingsSection-models",
+        "settingsOk"
+      ],
+      "coverageControl": "settingsSection-send"
+    },
+    {
+      "id": "tap-settings-settingsSection-send-tap-r270-light",
+      "group": "tap",
+      "scene": "VisualDialogScene",
+      "width": 390,
+      "height": 844,
+      "rotation": 270,
+      "theme": "light",
+      "variant": "settings-3",
+      "steps": [
+        {
+          "golden": "start",
+          "assertVisible": "settingsSection-send"
+        },
+        {
+          "tap": "settingsSection-send"
+        },
+        {
+          "waitMs": 160
+        },
+        {
+          "golden": "after-tap"
+        }
+      ],
+      "target": "settingsVisualBox",
+      "requireFields": [
+        "settingsSection-models",
+        "settingsOk"
+      ],
+      "coverageControl": "settingsSection-send"
+    },
+    {
+      "id": "tap-settings-settingsSection-send-tap-r90-dark",
+      "group": "tap",
+      "scene": "VisualDialogScene",
+      "width": 390,
+      "height": 844,
+      "rotation": 90,
+      "theme": "dark",
+      "variant": "settings-3",
+      "steps": [
+        {
+          "golden": "start",
+          "assertVisible": "settingsSection-send"
+        },
+        {
+          "tap": "settingsSection-send"
+        },
+        {
+          "waitMs": 160
+        },
+        {
+          "golden": "after-tap"
+        }
+      ],
+      "target": "settingsVisualBox",
+      "requireFields": [
+        "settingsSection-models",
+        "settingsOk"
+      ],
+      "coverageControl": "settingsSection-send"
+    },
+    {
+      "id": "tap-settings-settingsSection-send-tap-r90-light",
+      "group": "tap",
+      "scene": "VisualDialogScene",
+      "width": 390,
+      "height": 844,
+      "rotation": 90,
+      "theme": "light",
+      "variant": "settings-3",
+      "steps": [
+        {
+          "golden": "start",
+          "assertVisible": "settingsSection-send"
+        },
+        {
+          "tap": "settingsSection-send"
+        },
+        {
+          "waitMs": 160
+        },
+        {
+          "golden": "after-tap"
+        }
+      ],
+      "target": "settingsVisualBox",
+      "requireFields": [
+        "settingsSection-models",
+        "settingsOk"
+      ],
+      "coverageControl": "settingsSection-send"
     },
     {
       "id": "tap-settings-user-settingsAccountRow-tap-r0-dark",
@@ -35115,6 +38855,254 @@
         "settingsAccountRow"
       ],
       "coverageControl": "settingsAccountRow"
+    },
+    {
+      "id": "tap-settings-user-settingsBack-tap-r0-dark",
+      "group": "tap",
+      "scene": "VisualDialogScene",
+      "width": 390,
+      "height": 844,
+      "rotation": 0,
+      "theme": "dark",
+      "variant": "settings-2",
+      "steps": [
+        {
+          "golden": "start",
+          "assertVisible": "settingsBack"
+        },
+        {
+          "tap": "settingsBack"
+        },
+        {
+          "waitMs": 160
+        },
+        {
+          "golden": "after-tap"
+        }
+      ],
+      "target": "settingsVisualBox",
+      "requireFields": [
+        "settingsUserNameField",
+        "settingsAccountRow"
+      ],
+      "coverageControl": "settingsBack"
+    },
+    {
+      "id": "tap-settings-user-settingsBack-tap-r0-light",
+      "group": "tap",
+      "scene": "VisualDialogScene",
+      "width": 390,
+      "height": 844,
+      "rotation": 0,
+      "theme": "light",
+      "variant": "settings-2",
+      "steps": [
+        {
+          "golden": "start",
+          "assertVisible": "settingsBack"
+        },
+        {
+          "tap": "settingsBack"
+        },
+        {
+          "waitMs": 160
+        },
+        {
+          "golden": "after-tap"
+        }
+      ],
+      "target": "settingsVisualBox",
+      "requireFields": [
+        "settingsUserNameField",
+        "settingsAccountRow"
+      ],
+      "coverageControl": "settingsBack"
+    },
+    {
+      "id": "tap-settings-user-settingsBack-tap-r180-dark",
+      "group": "tap",
+      "scene": "VisualDialogScene",
+      "width": 390,
+      "height": 844,
+      "rotation": 180,
+      "theme": "dark",
+      "variant": "settings-2",
+      "steps": [
+        {
+          "golden": "start",
+          "assertVisible": "settingsBack"
+        },
+        {
+          "tap": "settingsBack"
+        },
+        {
+          "waitMs": 160
+        },
+        {
+          "golden": "after-tap"
+        }
+      ],
+      "target": "settingsVisualBox",
+      "requireFields": [
+        "settingsUserNameField",
+        "settingsAccountRow"
+      ],
+      "coverageControl": "settingsBack"
+    },
+    {
+      "id": "tap-settings-user-settingsBack-tap-r180-light",
+      "group": "tap",
+      "scene": "VisualDialogScene",
+      "width": 390,
+      "height": 844,
+      "rotation": 180,
+      "theme": "light",
+      "variant": "settings-2",
+      "steps": [
+        {
+          "golden": "start",
+          "assertVisible": "settingsBack"
+        },
+        {
+          "tap": "settingsBack"
+        },
+        {
+          "waitMs": 160
+        },
+        {
+          "golden": "after-tap"
+        }
+      ],
+      "target": "settingsVisualBox",
+      "requireFields": [
+        "settingsUserNameField",
+        "settingsAccountRow"
+      ],
+      "coverageControl": "settingsBack"
+    },
+    {
+      "id": "tap-settings-user-settingsBack-tap-r270-dark",
+      "group": "tap",
+      "scene": "VisualDialogScene",
+      "width": 390,
+      "height": 844,
+      "rotation": 270,
+      "theme": "dark",
+      "variant": "settings-2",
+      "steps": [
+        {
+          "golden": "start",
+          "assertVisible": "settingsBack"
+        },
+        {
+          "tap": "settingsBack"
+        },
+        {
+          "waitMs": 160
+        },
+        {
+          "golden": "after-tap"
+        }
+      ],
+      "target": "settingsVisualBox",
+      "requireFields": [
+        "settingsUserNameField",
+        "settingsAccountRow"
+      ],
+      "coverageControl": "settingsBack"
+    },
+    {
+      "id": "tap-settings-user-settingsBack-tap-r270-light",
+      "group": "tap",
+      "scene": "VisualDialogScene",
+      "width": 390,
+      "height": 844,
+      "rotation": 270,
+      "theme": "light",
+      "variant": "settings-2",
+      "steps": [
+        {
+          "golden": "start",
+          "assertVisible": "settingsBack"
+        },
+        {
+          "tap": "settingsBack"
+        },
+        {
+          "waitMs": 160
+        },
+        {
+          "golden": "after-tap"
+        }
+      ],
+      "target": "settingsVisualBox",
+      "requireFields": [
+        "settingsUserNameField",
+        "settingsAccountRow"
+      ],
+      "coverageControl": "settingsBack"
+    },
+    {
+      "id": "tap-settings-user-settingsBack-tap-r90-dark",
+      "group": "tap",
+      "scene": "VisualDialogScene",
+      "width": 390,
+      "height": 844,
+      "rotation": 90,
+      "theme": "dark",
+      "variant": "settings-2",
+      "steps": [
+        {
+          "golden": "start",
+          "assertVisible": "settingsBack"
+        },
+        {
+          "tap": "settingsBack"
+        },
+        {
+          "waitMs": 160
+        },
+        {
+          "golden": "after-tap"
+        }
+      ],
+      "target": "settingsVisualBox",
+      "requireFields": [
+        "settingsUserNameField",
+        "settingsAccountRow"
+      ],
+      "coverageControl": "settingsBack"
+    },
+    {
+      "id": "tap-settings-user-settingsBack-tap-r90-light",
+      "group": "tap",
+      "scene": "VisualDialogScene",
+      "width": 390,
+      "height": 844,
+      "rotation": 90,
+      "theme": "light",
+      "variant": "settings-2",
+      "steps": [
+        {
+          "golden": "start",
+          "assertVisible": "settingsBack"
+        },
+        {
+          "tap": "settingsBack"
+        },
+        {
+          "waitMs": 160
+        },
+        {
+          "golden": "after-tap"
+        }
+      ],
+      "target": "settingsVisualBox",
+      "requireFields": [
+        "settingsUserNameField",
+        "settingsAccountRow"
+      ],
+      "coverageControl": "settingsBack"
     },
     {
       "id": "tap-settings-user-settingsUserNameField-tap-r0-dark",

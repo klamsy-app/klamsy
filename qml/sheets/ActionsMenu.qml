@@ -1196,15 +1196,15 @@ Controls.Menu {
         }
     }
 
-    function openSettings(tab) {
+    function openSettings(section) {
         settingsOpenCount += 1
         if (!openSettingsUi)
             return
         const component = Qt.createComponent("../settings/SettingsPage.qml")
         if (component.status === Component.Ready) {
             const page = component.createObject(frame)
-            if (tab !== undefined)
-                page.currentTab = tab
+            if (section !== undefined)
+                page.currentSection = section
             page.open()
         }
         else

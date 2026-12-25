@@ -771,40 +771,187 @@
       ]
     },
     {
+      "id": "settings",
+      "scene": "VisualDialogScene",
+      "startVariant": "settings-3",
+      "target": "settingsVisualBox",
+      "requireFields": [
+        "settingsSection-models",
+        "settingsOk"
+      ],
+      "controls": [
+        {
+          "objectName": "settingsSection-models",
+          "opens": null,
+          "closes": [],
+          "visibleWhen": "always",
+          "tapOnly": true
+        },
+        {
+          "objectName": "settingsSection-send",
+          "opens": null,
+          "closes": [],
+          "visibleWhen": "always",
+          "tapOnly": true
+        },
+        {
+          "objectName": "settingsSection-photos",
+          "opens": null,
+          "closes": [],
+          "visibleWhen": "always",
+          "tapOnly": true
+        },
+        {
+          "objectName": "settingsSection-look",
+          "opens": "colorSchemeSegments",
+          "closes": [
+            "back",
+            "tap:settingsBack"
+          ],
+          "visibleWhen": "always",
+          "note": "Back returns to the list and leaves Settings open"
+        },
+        {
+          "objectName": "settingsSection-camera",
+          "opens": null,
+          "closes": [],
+          "visibleWhen": "always",
+          "tapOnly": true
+        },
+        {
+          "objectName": "settingsSection-account",
+          "opens": null,
+          "closes": [],
+          "visibleWhen": "always",
+          "tapOnly": true
+        },
+        {
+          "objectName": "settingsSection-diagnostics",
+          "opens": null,
+          "closes": [],
+          "visibleWhen": "always",
+          "tapOnly": true
+        }
+      ]
+    },
+    {
+      "id": "settings-send",
+      "scene": "VisualDialogScene",
+      "startVariant": "settings-4",
+      "target": "settingsVisualBox",
+      "requireFields": [
+        "settingsBack"
+      ],
+      "controls": [
+        {
+          "objectName": "settingsBack",
+          "opens": null,
+          "closes": [],
+          "visibleWhen": "always",
+          "tapOnly": true
+        }
+      ]
+    },
+    {
+      "id": "settings-photos",
+      "scene": "VisualDialogScene",
+      "startVariant": "settings-5",
+      "target": "settingsVisualBox",
+      "requireFields": [
+        "showConfidenceCheck"
+      ],
+      "controls": [
+        {
+          "objectName": "settingsBack",
+          "opens": null,
+          "closes": [],
+          "visibleWhen": "always",
+          "tapOnly": true
+        },
+        {
+          "objectName": "showConfidenceCheck",
+          "opens": null,
+          "closes": [],
+          "visibleWhen": "always",
+          "tapOnly": true
+        }
+      ]
+    },
+    {
+      "id": "settings-camera",
+      "scene": "VisualDialogScene",
+      "startVariant": "settings-6",
+      "target": "settingsVisualBox",
+      "requireFields": [
+        "usePreviewCheck",
+        "useFlashCheck"
+      ],
+      "controls": [
+        {
+          "objectName": "settingsBack",
+          "opens": null,
+          "closes": [],
+          "visibleWhen": "always",
+          "tapOnly": true
+        },
+        {
+          "objectName": "usePreviewCheck",
+          "opens": null,
+          "closes": [],
+          "visibleWhen": "always",
+          "tapOnly": true
+        },
+        {
+          "objectName": "useFlashCheck",
+          "opens": null,
+          "closes": [],
+          "visibleWhen": "always",
+          "tapOnly": true
+        }
+      ]
+    },
+    {
+      "id": "settings-diagnostics",
+      "scene": "VisualDialogScene",
+      "startVariant": "settings-7",
+      "target": "settingsVisualBox",
+      "requireFields": [
+        "enableLoggingCheck"
+      ],
+      "controls": [
+        {
+          "objectName": "settingsBack",
+          "opens": null,
+          "closes": [],
+          "visibleWhen": "always",
+          "tapOnly": true
+        },
+        {
+          "objectName": "enableLoggingCheck",
+          "opens": null,
+          "closes": [],
+          "visibleWhen": "always",
+          "tapOnly": true
+        }
+      ]
+    },
+    {
       "id": "settings-model",
       "scene": "VisualDialogScene",
       "startVariant": "settings-0",
       "target": "settingsVisualBox",
       "requireFields": [
-        "settingsTabModel",
         "addCloudPackButton",
         "settingsOk",
         "settingsCancel"
       ],
       "controls": [
         {
-          "objectName": "settingsTabDisplay",
+          "objectName": "settingsBack",
           "opens": null,
           "closes": [],
           "visibleWhen": "always",
-          "tapOnly": true,
-          "note": "Switches Settings tab; display fields are covered by settings-display baselines"
-        },
-        {
-          "objectName": "settingsTabUser",
-          "opens": null,
-          "closes": [],
-          "visibleWhen": "always",
-          "tapOnly": true,
-          "note": "Switches Settings tab; user fields are covered by settings-user baselines"
-        },
-        {
-          "objectName": "settingsTabModel",
-          "opens": null,
-          "closes": [],
-          "visibleWhen": "always",
-          "tapOnly": true,
-          "note": "Switches Settings tab; model fields are covered by settings-model baselines"
+          "tapOnly": true
         },
         {
           "objectName": "addCloudPackButton",
@@ -857,35 +1004,18 @@
       "startVariant": "settings-1",
       "target": "settingsVisualBox",
       "requireFields": [
-        "colorSchemeSegments",
-        "showConfidenceCheck",
-        "usePreviewCheck",
-        "useFlashCheck"
+        "colorSchemeSegments"
       ],
       "controls": [
         {
+          "objectName": "settingsBack",
+          "opens": null,
+          "closes": [],
+          "visibleWhen": "always",
+          "tapOnly": true
+        },
+        {
           "objectName": "colorSchemeSegments",
-          "opens": null,
-          "closes": [],
-          "visibleWhen": "always",
-          "tapOnly": true
-        },
-        {
-          "objectName": "showConfidenceCheck",
-          "opens": null,
-          "closes": [],
-          "visibleWhen": "always",
-          "tapOnly": true
-        },
-        {
-          "objectName": "usePreviewCheck",
-          "opens": null,
-          "closes": [],
-          "visibleWhen": "always",
-          "tapOnly": true
-        },
-        {
-          "objectName": "useFlashCheck",
           "opens": null,
           "closes": [],
           "visibleWhen": "always",
@@ -898,13 +1028,6 @@
             "tap:mascotTourSkip"
           ],
           "visibleWhen": "always"
-        },
-        {
-          "objectName": "enableLoggingCheck",
-          "opens": null,
-          "closes": [],
-          "visibleWhen": "always",
-          "tapOnly": true
         }
       ]
     },
@@ -918,6 +1041,13 @@
         "settingsAccountRow"
       ],
       "controls": [
+        {
+          "objectName": "settingsBack",
+          "opens": null,
+          "closes": [],
+          "visibleWhen": "always",
+          "tapOnly": true
+        },
         {
           "objectName": "settingsUserNameField",
           "opens": null,
@@ -1524,6 +1654,66 @@
       "maxDiffShare": 0.015
     },
     {
+      "id": "settings",
+      "scene": "VisualDialogScene",
+      "variant": "settings-3",
+      "group": "settings",
+      "target": "settingsVisualBox",
+      "maxDiffShare": 0.02,
+      "requireFields": [
+        "settingsSection-models",
+        "settingsOk"
+      ]
+    },
+    {
+      "id": "settings-send",
+      "scene": "VisualDialogScene",
+      "variant": "settings-4",
+      "group": "settings",
+      "target": "settingsVisualBox",
+      "maxDiffShare": 0.02,
+      "requireFields": [
+        "settingsBack",
+        "settingsOk"
+      ]
+    },
+    {
+      "id": "settings-photos",
+      "scene": "VisualDialogScene",
+      "variant": "settings-5",
+      "group": "settings",
+      "target": "settingsVisualBox",
+      "maxDiffShare": 0.02,
+      "requireFields": [
+        "showConfidenceCheck",
+        "settingsOk"
+      ]
+    },
+    {
+      "id": "settings-camera",
+      "scene": "VisualDialogScene",
+      "variant": "settings-6",
+      "group": "settings",
+      "target": "settingsVisualBox",
+      "maxDiffShare": 0.02,
+      "requireFields": [
+        "usePreviewCheck",
+        "settingsOk"
+      ]
+    },
+    {
+      "id": "settings-diagnostics",
+      "scene": "VisualDialogScene",
+      "variant": "settings-7",
+      "group": "settings",
+      "target": "settingsVisualBox",
+      "maxDiffShare": 0.02,
+      "requireFields": [
+        "enableLoggingCheck",
+        "settingsOk"
+      ]
+    },
+    {
       "id": "settings-model",
       "scene": "VisualDialogScene",
       "variant": "settings-0",
@@ -1531,7 +1721,6 @@
       "target": "settingsVisualBox",
       "maxDiffShare": 0.02,
       "requireFields": [
-        "settingsTabModel",
         "settingsOk",
         "addCloudPackButton"
       ]
@@ -1544,7 +1733,6 @@
       "target": "settingsVisualBox",
       "maxDiffShare": 0.02,
       "requireFields": [
-        "settingsTabDisplay",
         "colorSchemeSegments",
         "settingsOk"
       ]
@@ -1557,7 +1745,6 @@
       "target": "settingsVisualBox",
       "maxDiffShare": 0.02,
       "requireFields": [
-        "settingsTabUser",
         "settingsUserNameField",
         "settingsOk"
       ]
@@ -1910,7 +2097,7 @@
       "reason": "SendSheet radios/controls not laid out under software offscreen"
     },
     {
-      "id": "tap-settings-display-enableLoggingCheck-tap-r270-dark",
+      "id": "tap-settings-diagnostics-enableLoggingCheck-tap-r270-dark",
       "reason": "synthetic tap centre maps outside the window under this rotation"
     },
     {
@@ -1922,11 +2109,11 @@
       "reason": "dialog control not visible or close/reopen path incomplete under software offscreen"
     },
     {
-      "id": "tap-settings-display-showConfidenceCheck-tap-r0-dark",
+      "id": "tap-settings-photos-showConfidenceCheck-tap-r0-dark",
       "reason": "dialog control not visible or close/reopen path incomplete under software offscreen"
     },
     {
-      "id": "tap-settings-display-showConfidenceCheck-tap-r270-dark",
+      "id": "tap-settings-photos-showConfidenceCheck-tap-r270-dark",
       "reason": "dialog control not visible or close/reopen path incomplete under software offscreen"
     },
     {
@@ -2178,7 +2365,7 @@
       "reason": "SendSheet radios/controls not laid out under software offscreen"
     },
     {
-      "id": "tap-settings-display-enableLoggingCheck-tap-r270-light",
+      "id": "tap-settings-diagnostics-enableLoggingCheck-tap-r270-light",
       "reason": "synthetic tap centre maps outside the window under this rotation"
     },
     {
@@ -2190,11 +2377,11 @@
       "reason": "dialog control not visible or close/reopen path incomplete under software offscreen"
     },
     {
-      "id": "tap-settings-display-showConfidenceCheck-tap-r0-light",
+      "id": "tap-settings-photos-showConfidenceCheck-tap-r0-light",
       "reason": "dialog control not visible or close/reopen path incomplete under software offscreen"
     },
     {
-      "id": "tap-settings-display-showConfidenceCheck-tap-r270-light",
+      "id": "tap-settings-photos-showConfidenceCheck-tap-r270-light",
       "reason": "dialog control not visible or close/reopen path incomplete under software offscreen"
     },
     {
@@ -2438,7 +2625,7 @@
       "reason": "SendSheet radios/controls not laid out under software offscreen"
     },
     {
-      "id": "tap-settings-display-enableLoggingCheck-tap-r90-dark",
+      "id": "tap-settings-diagnostics-enableLoggingCheck-tap-r90-dark",
       "reason": "synthetic tap centre maps outside the window under this rotation"
     },
     {
@@ -2450,11 +2637,11 @@
       "reason": "dialog control not visible or close/reopen path incomplete under software offscreen"
     },
     {
-      "id": "tap-settings-display-showConfidenceCheck-tap-r180-dark",
+      "id": "tap-settings-photos-showConfidenceCheck-tap-r180-dark",
       "reason": "dialog control not visible or close/reopen path incomplete under software offscreen"
     },
     {
-      "id": "tap-settings-display-showConfidenceCheck-tap-r90-dark",
+      "id": "tap-settings-photos-showConfidenceCheck-tap-r90-dark",
       "reason": "dialog control not visible or close/reopen path incomplete under software offscreen"
     },
     {
@@ -2694,7 +2881,7 @@
       "reason": "SendSheet radios/controls not laid out under software offscreen"
     },
     {
-      "id": "tap-settings-display-enableLoggingCheck-tap-r90-light",
+      "id": "tap-settings-diagnostics-enableLoggingCheck-tap-r90-light",
       "reason": "synthetic tap centre maps outside the window under this rotation"
     },
     {
@@ -2706,11 +2893,11 @@
       "reason": "dialog control not visible or close/reopen path incomplete under software offscreen"
     },
     {
-      "id": "tap-settings-display-showConfidenceCheck-tap-r180-light",
+      "id": "tap-settings-photos-showConfidenceCheck-tap-r180-light",
       "reason": "dialog control not visible or close/reopen path incomplete under software offscreen"
     },
     {
-      "id": "tap-settings-display-showConfidenceCheck-tap-r90-light",
+      "id": "tap-settings-photos-showConfidenceCheck-tap-r90-light",
       "reason": "dialog control not visible or close/reopen path incomplete under software offscreen"
     },
     {

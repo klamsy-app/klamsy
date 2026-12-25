@@ -4700,7 +4700,7 @@ ApplicationWindow {
             if (packManager.activeId)
                 annotatePackEdit.openFor(packManager.activeId)
         }
-        onAddPackRequested: actionsMenu.openSettings(0)
+        onAddPackRequested: actionsMenu.openSettings("models")
     }
 
     PhotoInfoSheet {

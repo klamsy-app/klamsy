@@ -15,7 +15,7 @@ Dialog {
     bottomMargin: useTurnedLayout ? 0 : systemBarsInsets.bottom
     leftMargin: useTurnedLayout ? 0 : systemBarsInsets.left
     rightMargin: useTurnedLayout ? 0 : systemBarsInsets.right
-    title: useTurnedLayout ? "" : qsTr("Settings")
+    title: ""
     padding: 0
     modal: true
     dim: true
@@ -31,7 +31,35 @@ Dialog {
     readonly property real maxWidth: 720
     readonly property int turnedPreferredWidth: 720
     readonly property int scrollBarReserve: Theme.space5
-    property alias currentTab: tabBar.currentIndex // 0 Model packs, 1 Display, 2 User Info
+    // "list", or the id of the section whose screen is open
+    property string currentSection: "list"
+    readonly property var pageIds: ["list", "models", "send", "photos", "look", "camera",
+                                    "account", "diagnostics"]
+    readonly property var sections: {
+        const all = [
+            { id: "models", title: qsTr("Models and classes"), shown: true,
+              note: packManager && packManager.activeId
+                    ? (packManager.active.name || packManager.activeId) : "" },
+            { id: "send", title: qsTr("Where to send"),
+              shown: AppFeatures.sending && !!packManager && !!packManager.activeId, note: "" },
+            { id: "photos", title: qsTr("Photos and boxes"), shown: true, note: "" },
+            { id: "look", title: qsTr("Look"), shown: true, note: "" },
+            { id: "camera", title: qsTr("Camera"), shown: true, note: "" },
+            { id: "account", title: qsTr("Account"), shown: true,
+              note: SettingsManager && SettingsManager.userName
+                    ? SettingsManager.userName : qsTr("Not signed in") },
+            { id: "diagnostics", title: qsTr("Diagnostics"), shown: AppFeatures.logging, note: "" }
+        ]
+        return all.filter(section => section.shown)
+    }
+    readonly property string sectionTitle: {
+        for (const section of sections) {
+            if (section.id === currentSection)
+                return section.title
+        }
+        return qsTr("Settings")
+    }
+    onCurrentSectionChanged: pagesFlick.contentY = 0
 
     property int openRotation: 0
     property real laidBoxX: 0
@@ -129,6 +157,13 @@ Dialog {
         laidPanelRotation = 0
     }
 
+    // Back leaves a section before it leaves Settings
+    Shortcut {
+        sequences: ["Back", "Esc"]
+        enabled: settingsDialog.opened && settingsDialog.currentSection !== "list"
+        onActivated: settingsDialog.currentSection = "list"
+    }
+
     contentItem: Item {
         id: settingsHost
         implicitWidth: useTurnedLayout ? laidPanelW : settingsColumn.implicitWidth
@@ -182,70 +217,28 @@ Dialog {
         anchors.topMargin: useTurnedLayout ? Theme.space3 : 0
         anchors.bottomMargin: useTurnedLayout ? Theme.space3 : 0
 
-        Label {
-            visible: useTurnedLayout
+        // The screen's title, with the way back to the list
+        RowLayout {
             Layout.fillWidth: true
-            text: qsTr("Settings")
-            font.pixelSize: Theme.fontTitle
-            font.weight: Font.ExtraBold
-            color: Theme.ink
-        }
+            Layout.topMargin: useTurnedLayout ? 0 : Theme.space3
+            spacing: Theme.space2
 
-        TabBar {
-            id: tabBar
-            Layout.fillWidth: true
-            // Room for two-line titles so "Model packs" / "Display Options" fit at 360 dp.
-            height: 48
-
-            /*TabButton {
-                implicitHeight: 48
-                text: qsTr("Connections")
-                visible: false; // Not used for now
-            }*/
-            TabButton {
-                implicitHeight: 48
-                objectName: "settingsTabModel"
-                text: qsTr("Model packs")
-                contentItem: Label {
-                    text: parent.text
-                    font: parent.font
-                    color: parent.checked ? Theme.primary : Theme.ink2
-                    horizontalAlignment: Text.AlignHCenter
-                    verticalAlignment: Text.AlignVCenter
-                    wrapMode: Text.WordWrap
-                    elide: Text.ElideNone
-                    width: parent.width
-                }
+            KButton {
+                objectName: "settingsBack"
+                visible: settingsDialog.currentSection !== "list"
+                variant: "outline"
+                iconSource: "qrc:/icons/material/arrow_back.svg"
+                Accessible.name: qsTr("Back")
+                onClicked: settingsDialog.currentSection = "list"
             }
-            TabButton {
-                implicitHeight: 48
-                objectName: "settingsTabDisplay"
-                text: qsTr("Display Options")
-                contentItem: Label {
-                    text: parent.text
-                    font: parent.font
-                    color: parent.checked ? Theme.primary : Theme.ink2
-                    horizontalAlignment: Text.AlignHCenter
-                    verticalAlignment: Text.AlignVCenter
-                    wrapMode: Text.WordWrap
-                    elide: Text.ElideNone
-                    width: parent.width
-                }
-            }
-            TabButton {
-                implicitHeight: 48
-                objectName: "settingsTabUser"
-                text: qsTr("User Info")
-                contentItem: Label {
-                    text: parent.text
-                    font: parent.font
-                    color: parent.checked ? Theme.primary : Theme.ink2
-                    horizontalAlignment: Text.AlignHCenter
-                    verticalAlignment: Text.AlignVCenter
-                    wrapMode: Text.WordWrap
-                    elide: Text.ElideNone
-                    width: parent.width
-                }
+            Label {
+                objectName: "settingsTitle"
+                Layout.fillWidth: true
+                wrapMode: Text.WordWrap
+                text: settingsDialog.sectionTitle
+                font.pixelSize: Theme.fontTitle
+                font.weight: Font.ExtraBold
+                color: Theme.ink
             }
         }
 
@@ -259,65 +252,52 @@ Dialog {
             objectName: "settingsPagesFlick"
             Layout.fillWidth: true
             Layout.fillHeight: true
-            // Every tab gets the tallest tab's height, so the sheet does not jump or clip
-            // when the user switches tabs.
-            implicitHeight: Math.max(modelPage.implicitHeight, displayPage.implicitHeight,
-                                     userPage.implicitHeight)
+            implicitHeight: screens.currentPage ? screens.currentPage.implicitHeight : 0
             clip: true
             contentWidth: width
-            contentHeight: stackLayout.height
+            contentHeight: screens.height
             boundsBehavior: Flickable.StopAtBounds
 
-        StackLayout {
-            id: stackLayout
+        // Not a StackLayout: that is as tall as its tallest page, and a short screen would scroll
+        Item {
+            id: screens
             width: pagesFlick.width
-            height: Math.max(implicitHeight, pagesFlick.height)
+            height: Math.max(currentPage.implicitHeight, pagesFlick.height)
 
-            currentIndex: tabBar.currentIndex
+            readonly property var pages: [listPage, modelPage, sendPage, photosPage, lookPage,
+                                          cameraPage, userPage, diagnosticsPage]
+            readonly property int currentIndex:
+                Math.max(0, settingsDialog.pageIds.indexOf(settingsDialog.currentSection))
+            readonly property Item currentPage: pages[currentIndex]
 
-            // StackLayout sizes only the current page. Give every page the stack's width, so the
-            // hidden pages wrap their text as they would when shown and report the right height.
-            function matchPageWidths() {
-                for (const page of [modelPage, displayPage, userPage])
-                    page.width = width
+            // Hidden pages get the width too, so their text is wrapped when they open
+            Component.onCompleted: {
+                pages.forEach((page, index) => {
+                    page.width = Qt.binding(() => screens.width)
+                    page.visible = Qt.binding(() => screens.currentIndex === index)
+                })
             }
-            onWidthChanged: matchPageWidths()
-            Component.onCompleted: matchPageWidths()
 
-            // Connections Tab
-            /*ColumnLayout {
-                // Roboflow Settings
-                Label {
-                    text: qsTr("Roboflow")
-                    font.bold: true
-                }
-                Label { text: qsTr("API Key") }
-                TextField {
-                    text: SettingsManager ? SettingsManager.roboflowApiKey : ""
-                    onEditingFinished: SettingsManager ? SettingsManager.setRoboflowApiKey(text) : ""
-                }
-                Label { text: qsTr("URL") }
-                TextField {
-                    text: SettingsManager ? SettingsManager.roboflowUrl : ""
-                    onEditingFinished: SettingsManager ? SettingsManager.setRoboflowUrl(text) : ""
-                }
+            // The sections; each opens as its own screen
+            GridLayout {
+                id: listPage
+                // A turned phone is wide and low: two columns keep every section in view
+                columns: settingsDialog.useTurnedLayout ? 2 : 1
+                rowSpacing: 0
+                columnSpacing: Theme.space3
 
-                // Google Cloud Settings
-                Label {
-                    text: qsTr("Google Cloud")
-                    font.bold: true
+                Repeater {
+                    model: settingsDialog.sections
+                    KListRow {
+                        required property var modelData
+                        objectName: "settingsSection-" + modelData.id
+                        Layout.fillWidth: true
+                        text: modelData.title
+                        note: modelData.note
+                        onClicked: settingsDialog.currentSection = modelData.id
+                    }
                 }
-                Label { text: qsTr("API Key") }
-                TextField {
-                    text: SettingsManager ? SettingsManager.googleApiKey : ""
-                    onEditingFinished: SettingsManager ? SettingsManager.setGoogleApiKey(text) : ""
-                }
-                Label { text: qsTr("URL") }
-                TextField {
-                    text: SettingsManager ? SettingsManager.googleUrl : ""
-                    onEditingFinished: SettingsManager ? SettingsManager.setGoogleUrl(text) : ""
-                }
-            }*/
+            }
 
             // Model packs Tab: switching or adding a pack takes effect at once, without OK
             ColumnLayout {
@@ -424,7 +404,56 @@ Dialog {
                     text: packManager.importing ? qsTr("Adding the pack...") : result
                 }
 
-                // Settings of the pack selected above (not global): upload destination and duplicate boxes.
+                Item { Layout.fillHeight: true }
+
+                FileDialog {
+                    id: packFileDialog
+                    title: qsTr("Choose a model pack")
+                    fileMode: FileDialog.OpenFile
+                    nameFilters: [ qsTr("Model pack (*.zip)") ]
+                    onAccepted: packManager.importZip(selectedFile.toString())
+                }
+
+                CloudPackWizard {
+                    id: cloudWizard
+                    parent: Overlay.overlay
+                    onPackAdded: message => packMessage.result = message
+                }
+
+                PackEditDialog {
+                    id: packEdit
+                    parent: Overlay.overlay
+                }
+
+                Dialog {
+                    id: deleteConfirm
+                    property string packId
+                    property string packName
+                    parent: settingsDialog.contentItem
+                    anchors.centerIn: parent
+                    modal: true
+                    title: qsTr("Delete the pack?")
+                    Label {
+                        width: parent.width
+                        wrapMode: Text.WordWrap
+                        text: qsTr("\"%1\" is deleted from this device. Photos annotated with it keep their boxes.")
+                              .arg(deleteConfirm.packName)
+                    }
+                    standardButtons: Dialog.Yes | Dialog.No
+                    onAccepted: packMessage.result = packManager.removePack(packId)
+                }
+
+                Connections {
+                    target: packManager
+                    function onImportFinished(success, message) {
+                        packMessage.result = message
+                    }
+                }
+            }
+
+            // Where to send: takes effect at once, like the pack it belongs to
+            ColumnLayout {
+                id: sendPage
                 ColumnLayout {
                     id: packDestinationEditor
                     objectName: "packDestinationEditor"
@@ -677,45 +706,94 @@ Dialog {
                                 onToggled: uploadManager.setHostAllowed(modelData, checked)
                             }
                         }
-                        Label {
-                            Layout.fillWidth: true
-                            wrapMode: Text.WordWrap
-                            text: qsTr("Photo size")
-                        }
-                        ComboBox {
-                            id: photoSizeBox
-                            Layout.fillWidth: true
-                            Layout.preferredHeight: Theme.tapTarget
-                            readonly property var sizeIds: ["original", "2048", "1024"]
-                            model: [qsTr("Original"), qsTr("2048 px"), qsTr("1024 px")]
-                            function syncFromManager() {
-                                const i = sizeIds.indexOf(uploadManager.photoSize)
-                                currentIndex = i >= 0 ? i : 0
-                            }
-                            Component.onCompleted: syncFromManager()
-                            onActivated: (index) => { uploadManager.photoSize = sizeIds[index] }
-                        }
-
-                        // Original sends the file's own bytes; quality only applies to resized copies.
-                        Label {
-                            objectName: "imageQualityLabel"
-                            visible: uploadManager && uploadManager.photoSize !== "original"
-                            Layout.fillWidth: true
-                            wrapMode: Text.WordWrap
-                            text: qsTr("Image Quality: ") + (uploadManager ? uploadManager.imageQuality + "%" : "100%")
-                        }
-                        Slider {
-                            objectName: "imageQualitySlider"
-                            visible: uploadManager && uploadManager.photoSize !== "original"
-                            Layout.fillWidth: true
-                            Layout.preferredHeight: Theme.tapTarget
-                            from: 10
-                            to: 100
-                            stepSize: 1
-                            value: uploadManager ? uploadManager.imageQuality : 100
-                            onMoved: if (uploadManager) uploadManager.imageQuality = Math.round(value)
-                        }
                     }
+                }
+            }
+
+            // Photos and boxes
+            ColumnLayout {
+                id: photosPage
+                spacing: Theme.space3
+
+                // Moved here from the photo toolbar (PhotoV2.dc.html)
+                CheckBox {
+                    objectName: "showConfidenceCheck"
+                    Layout.fillWidth: true
+                    visible: typeof mainWindow !== "undefined" && !!mainWindow
+                    text: qsTr("Show confidence % on boxes")
+                    checked: visible && mainWindow.showConfidence
+                    onToggled: mainWindow.showConfidence = checked
+                }
+
+                CheckBox {
+                    objectName: "snapBoxesCheck"
+                    Layout.fillWidth: true
+                    visible: typeof mainWindow !== "undefined" && !!mainWindow
+                    text: qsTr("Tighten boxes and suggest the class")
+                    checked: visible && mainWindow.snapBoxes
+                    onToggled: mainWindow.snapBoxes = checked
+                }
+                Label {
+                    objectName: "snapBoxesNote"
+                    Layout.fillWidth: true
+                    Layout.leftMargin: Theme.space6
+                    wrapMode: Text.WordWrap
+                    visible: typeof mainWindow !== "undefined" && !!mainWindow
+                    text: qsTr("Only around objects the model recognises.")
+                    font.pixelSize: Theme.fontCaption
+                    color: Theme.ink2
+                }
+
+                // The sizes photos are sent in, for the pack in use
+                ColumnLayout {
+                    visible: AppFeatures.sending && !!packManager.activeId
+                    Layout.fillWidth: true
+                    spacing: 6
+
+                    Label {
+                        Layout.fillWidth: true
+                        wrapMode: Text.WordWrap
+                        text: qsTr("Photo size")
+                    }
+                    ComboBox {
+                        id: photoSizeBox
+                        Layout.fillWidth: true
+                        Layout.preferredHeight: Theme.tapTarget
+                        readonly property var sizeIds: ["original", "2048", "1024"]
+                        model: [qsTr("Original"), qsTr("2048 px"), qsTr("1024 px")]
+                        function syncFromManager() {
+                            const i = sizeIds.indexOf(uploadManager.photoSize)
+                            currentIndex = i >= 0 ? i : 0
+                        }
+                        Component.onCompleted: syncFromManager()
+                        onActivated: (index) => { uploadManager.photoSize = sizeIds[index] }
+                    }
+
+                    // Original sends the file's own bytes; quality only applies to resized copies.
+                    Label {
+                        objectName: "imageQualityLabel"
+                        visible: uploadManager && uploadManager.photoSize !== "original"
+                        Layout.fillWidth: true
+                        wrapMode: Text.WordWrap
+                        text: qsTr("Image Quality: ") + (uploadManager ? uploadManager.imageQuality + "%" : "100%")
+                    }
+                    Slider {
+                        objectName: "imageQualitySlider"
+                        visible: uploadManager && uploadManager.photoSize !== "original"
+                        Layout.fillWidth: true
+                        Layout.preferredHeight: Theme.tapTarget
+                        from: 10
+                        to: 100
+                        stepSize: 1
+                        value: uploadManager ? uploadManager.imageQuality : 100
+                        onMoved: if (uploadManager) uploadManager.imageQuality = Math.round(value)
+                    }
+                }
+
+                ColumnLayout {
+                    visible: !!packManager.activeId
+                    Layout.fillWidth: true
+                    spacing: 6
 
                     Label {
                         visible: duplicateBoxesSlider.mergesDuplicates
@@ -748,8 +826,8 @@ Dialog {
                         readonly property var packInfo: uploadManager && packManager
                                                         ? packManager.packInfo(uploadManager.editingPackId) : null
                         // Packs that keep every box (no overlap merge) ignore this setting. The labels
-                        // bind to this, not to visible: on a hidden tab visible reads false, which
-                        // would drop them from the tab's height.
+                        // bind to this, not to visible: on a hidden page visible reads false, which
+                        // would drop them from the page's height.
                         readonly property bool mergesDuplicates: !packInfo || packInfo.mergesDuplicates !== false
                         visible: mergesDuplicates
                         readonly property bool usesPackIou: !uploadManager
@@ -789,73 +867,28 @@ Dialog {
                     }
 
 
-                    Connections {
-                        target: uploadManager
-                        function onEditingPackChanged() {
-                            httpBodyBox.syncFromManager()
-                            roboflowSplitBox.syncFromManager()
-                            photoSizeBox.syncFromManager()
-                            duplicateBoxesSlider.syncFromManager()
-                        }
-                        function onDestinationChanged() {
-                            httpBodyBox.syncFromManager()
-                            roboflowSplitBox.syncFromManager()
-                            photoSizeBox.syncFromManager()
-                            duplicateBoxesSlider.syncFromManager()
-                        }
-                    }
-                }
-
-                Item { Layout.fillHeight: true }
-
-                FileDialog {
-                    id: packFileDialog
-                    title: qsTr("Choose a model pack")
-                    fileMode: FileDialog.OpenFile
-                    nameFilters: [ qsTr("Model pack (*.zip)") ]
-                    onAccepted: packManager.importZip(selectedFile.toString())
-                }
-
-                CloudPackWizard {
-                    id: cloudWizard
-                    parent: Overlay.overlay
-                    onPackAdded: message => packMessage.result = message
-                }
-
-                PackEditDialog {
-                    id: packEdit
-                    parent: Overlay.overlay
-                }
-
-                Dialog {
-                    id: deleteConfirm
-                    property string packId
-                    property string packName
-                    parent: settingsDialog.contentItem
-                    anchors.centerIn: parent
-                    modal: true
-                    title: qsTr("Delete the pack?")
-                    Label {
-                        width: parent.width
-                        wrapMode: Text.WordWrap
-                        text: qsTr("\"%1\" is deleted from this device. Photos annotated with it keep their boxes.")
-                              .arg(deleteConfirm.packName)
-                    }
-                    standardButtons: Dialog.Yes | Dialog.No
-                    onAccepted: packMessage.result = packManager.removePack(packId)
                 }
 
                 Connections {
-                    target: packManager
-                    function onImportFinished(success, message) {
-                        packMessage.result = message
+                    target: uploadManager
+                    function onEditingPackChanged() {
+                        httpBodyBox.syncFromManager()
+                        roboflowSplitBox.syncFromManager()
+                        photoSizeBox.syncFromManager()
+                        duplicateBoxesSlider.syncFromManager()
+                    }
+                    function onDestinationChanged() {
+                        httpBodyBox.syncFromManager()
+                        roboflowSplitBox.syncFromManager()
+                        photoSizeBox.syncFromManager()
+                        duplicateBoxesSlider.syncFromManager()
                     }
                 }
             }
 
-            // Display Options Tab
+            // Look
             ColumnLayout {
-                id: displayPage
+                id: lookPage
                 spacing: Theme.space3
 
                 Label {
@@ -895,34 +928,12 @@ Dialog {
                     }
                 }
 
-                // Moved here from the photo toolbar (PhotoV2.dc.html)
-                CheckBox {
-                    objectName: "showConfidenceCheck"
-                    Layout.fillWidth: true
-                    visible: typeof mainWindow !== "undefined" && !!mainWindow
-                    text: qsTr("Show confidence % on boxes")
-                    checked: visible && mainWindow.showConfidence
-                    onToggled: mainWindow.showConfidence = checked
-                }
+            }
 
-                CheckBox {
-                    objectName: "snapBoxesCheck"
-                    Layout.fillWidth: true
-                    visible: typeof mainWindow !== "undefined" && !!mainWindow
-                    text: qsTr("Tighten boxes and suggest the class")
-                    checked: visible && mainWindow.snapBoxes
-                    onToggled: mainWindow.snapBoxes = checked
-                }
-                Label {
-                    objectName: "snapBoxesNote"
-                    Layout.fillWidth: true
-                    Layout.leftMargin: Theme.space6
-                    wrapMode: Text.WordWrap
-                    visible: typeof mainWindow !== "undefined" && !!mainWindow
-                    text: qsTr("Only around objects the model recognises.")
-                    font.pixelSize: Theme.fontCaption
-                    color: Theme.ink2
-                }
+            // Camera
+            ColumnLayout {
+                id: cameraPage
+                spacing: Theme.space3
 
                 CheckBox {
                     objectName: "usePreviewCheck"
@@ -940,31 +951,8 @@ Dialog {
                     onCheckedChanged: SettingsManager ? SettingsManager.setUseFlash(checked) : ""
                 }
 
-                // Logging toggle — off the feature table in simple
-                CheckBox {
-                    objectName: "enableLoggingCheck"
-                    Layout.fillWidth: true
-                    text: qsTr("Enable Logging")
-                    visible: AppFeatures.logging
-                    checked: SettingsManager ? SettingsManager.loggingEnabled : false
-                    onCheckedChanged: {
-                        if (SettingsManager && SettingsManager.loggingEnabled !== checked) {
-                            SettingsManager.setLoggingEnabled(checked);
-                        }
-                    }
-                }
-
-                // Various service jobs if needed to launch on site
-                /*CheckBox {
-                    text: qsTr("Service Mode")
-                    checked: SettingsManager ? SettingsManager.serviceMode : false
-                    onCheckedChanged: {
-                        if (SettingsManager && SettingsManager.serviceMode !== checked) {
-                            SettingsManager.setServiceMode(checked);
-                        }
-                    }
-                }*/
             }
+
             // User Info Tab
             ColumnLayout {
                 id: userPage
@@ -1128,6 +1116,28 @@ Dialog {
                     onEditingFinished: SettingsManager ? SettingsManager.setLastName(text) : ""
                 }
             }
+
+            // Diagnostics
+            ColumnLayout {
+                id: diagnosticsPage
+                spacing: Theme.space3
+
+                // Logging toggle — off the feature table in simple
+                CheckBox {
+                    objectName: "enableLoggingCheck"
+                    Layout.fillWidth: true
+                    text: qsTr("Enable Logging")
+                    visible: AppFeatures.logging
+                    checked: SettingsManager ? SettingsManager.loggingEnabled : false
+                    onCheckedChanged: {
+                        if (SettingsManager && SettingsManager.loggingEnabled !== checked) {
+                            SettingsManager.setLoggingEnabled(checked);
+                        }
+                    }
+                }
+
+            }
+
         }
         }
 

@@ -60,7 +60,7 @@ Item {
 
     SettingsPage {
         id: dlg
-        currentTab: 0
+        currentSection: "send"
     }
 
     Timer {

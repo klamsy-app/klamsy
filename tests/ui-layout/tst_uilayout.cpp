@@ -320,7 +320,7 @@ private slots:
             {"portrait", portrait}, {"landscape", landscape}, {"small", small}};
         for (const auto &s : sizes) {
             const QString suffix = QStringLiteral("-") + QLatin1String(s.label);
-            for (int tab = 0; tab < 3; ++tab)
+            for (int tab = 0; tab < 6; ++tab)
                 add(QStringLiteral("settings-tab%1").arg(tab) + suffix, "SettingsScene", s.size, tab);
             add("pack-edit" + suffix, "PackEditScene", s.size);
             add("settings-huggingface" + suffix, "HuggingFaceSettingsScene", s.size);

@@ -107,7 +107,7 @@ Item {
                 console.warn("pack edit create failed:", component.errorString())
             }
         }
-        onAddPackRequested: actionsMenu.openSettings(0)
+        onAddPackRequested: actionsMenu.openSettings("models")
     }
 
     function findNamed(root, name) {
