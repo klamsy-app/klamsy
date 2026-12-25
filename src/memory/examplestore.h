@@ -62,6 +62,18 @@ public:
         Fingerprint fingerprint; // of length 1
     };
 
+    // A saved box: the photo, the project and the rectangle it was saved with
+    struct SavedBox {
+        int projectId = 0;
+        QString photoHash;
+        QRectF rect;
+    };
+    // Where the boxes of a deleted project went
+    struct ProjectMove {
+        int projectId = 0;
+        QHash<int, int> classNumbers; // {class of the deleted project: its class there}
+    };
+
     ExampleStore();
     ~ExampleStore();
     ExampleStore(const ExampleStore &) = delete;
@@ -89,8 +101,16 @@ public:
     // linked to keep what was said about it being a different object.
     bool forgetClass(const ClassRef &owner, std::optional<int> moveTo, QString *error);
 
-    // Every example of the model, the oldest first
-    std::optional<QList<Example>> examples(const QString &modelId, QString *error) const;
+    // The project was deleted. Its examples follow its boxes, or go when there is no moveTo; those
+    // of a class that classNumbers leaves out go too. A box the other project remembers already
+    // keeps the example it has there. Links and "different objects" answers are treated as in
+    // forgetClass(): the classes the boxes went to are not linked by this.
+    bool forgetProject(int projectId, const std::optional<ProjectMove> &moveTo, QString *error);
+
+    // Every example of the model, the oldest first. To suggest a name for a box that is saved
+    // already, leave it out: else it is compared with itself and gets the name it has.
+    std::optional<QList<Example>> examples(const QString &modelId, QString *error,
+                                           const std::optional<SavedBox> &leaveOut = std::nullopt) const;
 
     // {class: the entry it points to}, also of classes that have no example now
     std::optional<QHash<ClassRef, int>> classObjects(QString *error) const;
@@ -126,6 +146,8 @@ public:
 private:
     bool change(const std::function<bool()> &steps, QString *error);
     std::optional<int> ensureObject(const ClassRef &ref, QString *error);
+    bool moveExamples(int projectId, const ProjectMove &moveTo, QString *error);
+    bool dropClass(const ClassRef &owner, QString *error);
     bool dropUnusedObjects(QString *error);
     std::optional<bool> saidDifferent(const ClassRef &first, const ClassRef &second) const;
     bool markDifferent(const ClassRef &first, const ClassRef &second, QString *error);

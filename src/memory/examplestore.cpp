@@ -4,6 +4,7 @@
 #include <cmath>
 
 #include <QFile>
+#include <QSet>
 #include <QSqlError>
 #include <QSqlQuery>
 #include <QUuid>
@@ -358,23 +359,8 @@ bool ExampleStore::forgetClass(const ClassRef &owner, std::optional<int> moveTo,
         *error = QStringLiteral("a deleted class cannot take its own examples");
         return false;
     }
-    const auto linked = linkedTo(owner, error);
-    if (!linked)
-        return false;
     return change([&] {
         const QVariantList key{owner.projectId, owner.classId};
-        // What a person said about this class was about the object, which the others still are
-        for (const ClassRef &member : *linked) {
-            if (!run(m_db, QStringLiteral("INSERT OR IGNORE INTO DifferentClasses "
-                                          "SELECT ?, ?, OtherProjectID, OtherClassID FROM DifferentClasses "
-                                          "WHERE ProjectID = ? AND ClassID = ?"),
-                     QVariantList{member.projectId, member.classId} + key, error)
-                || !run(m_db, QStringLiteral("INSERT OR IGNORE INTO DifferentClasses "
-                                             "SELECT ProjectID, ClassID, ?, ? FROM DifferentClasses "
-                                             "WHERE OtherProjectID = ? AND OtherClassID = ?"),
-                        QVariantList{member.projectId, member.classId} + key, error))
-                return false;
-        }
         if (moveTo) {
             const ClassRef target{owner.projectId, *moveTo};
             QSqlQuery query(m_db);
@@ -396,25 +382,130 @@ bool ExampleStore::forgetClass(const ClassRef &owner, std::optional<int> moveTo,
                     return false;
             }
         }
-        return run(m_db, QStringLiteral("DELETE FROM Examples WHERE ProjectID = ? AND ClassID = ?"), key, error)
-               && run(m_db, QStringLiteral("DELETE FROM ClassObjects WHERE ProjectID = ? AND ClassID = ?"), key, error)
-               && run(m_db, QStringLiteral("DELETE FROM DifferentClasses WHERE ProjectID = ? AND ClassID = ?"), key, error)
-               && run(m_db, QStringLiteral("DELETE FROM DifferentClasses WHERE OtherProjectID = ? AND OtherClassID = ?"),
-                      key, error)
-               && dropUnusedObjects(error);
+        return dropClass(owner, error) && dropUnusedObjects(error);
     }, error);
 }
 
-std::optional<QList<ExampleStore::Example>> ExampleStore::examples(const QString &modelId, QString *error) const
+// Removes everything known about a class, inside a change
+bool ExampleStore::dropClass(const ClassRef &owner, QString *error)
+{
+    const auto linked = linkedTo(owner, error);
+    if (!linked)
+        return false;
+    const QVariantList key{owner.projectId, owner.classId};
+    // What a person said about this class was about the object, which the others still are
+    for (const ClassRef &member : *linked) {
+        if (!run(m_db, QStringLiteral("INSERT OR IGNORE INTO DifferentClasses "
+                                      "SELECT ?, ?, OtherProjectID, OtherClassID FROM DifferentClasses "
+                                      "WHERE ProjectID = ? AND ClassID = ?"),
+                 QVariantList{member.projectId, member.classId} + key, error)
+            || !run(m_db, QStringLiteral("INSERT OR IGNORE INTO DifferentClasses "
+                                         "SELECT ProjectID, ClassID, ?, ? FROM DifferentClasses "
+                                         "WHERE OtherProjectID = ? AND OtherClassID = ?"),
+                    QVariantList{member.projectId, member.classId} + key, error))
+            return false;
+    }
+    return run(m_db, QStringLiteral("DELETE FROM Examples WHERE ProjectID = ? AND ClassID = ?"), key, error)
+           && run(m_db, QStringLiteral("DELETE FROM ClassObjects WHERE ProjectID = ? AND ClassID = ?"), key, error)
+           && run(m_db, QStringLiteral("DELETE FROM DifferentClasses WHERE ProjectID = ? AND ClassID = ?"), key, error)
+           && run(m_db, QStringLiteral("DELETE FROM DifferentClasses WHERE OtherProjectID = ? AND OtherClassID = ?"),
+                  key, error);
+}
+
+bool ExampleStore::forgetProject(int projectId, const std::optional<ProjectMove> &moveTo, QString *error)
+{
+    if (moveTo && moveTo->projectId == projectId) {
+        *error = QStringLiteral("a deleted project cannot take its own examples");
+        return false;
+    }
+    return change([&] {
+        if (moveTo && !moveExamples(projectId, *moveTo, error))
+            return false;
+        QSqlQuery query(m_db);
+        if (!run(query, QStringLiteral("SELECT ClassID FROM ClassObjects WHERE ProjectID = ? "
+                                       "UNION SELECT ClassID FROM DifferentClasses WHERE ProjectID = ?"),
+                 {projectId, projectId}, error))
+            return false;
+        QList<int> classIds;
+        while (query.next())
+            classIds.append(query.value(0).toInt());
+        if (!readToTheEnd(query, error))
+            return false;
+        for (const int classId : std::as_const(classIds)) {
+            if (!dropClass({projectId, classId}, error))
+                return false;
+        }
+        return dropUnusedObjects(error);
+    }, error);
+}
+
+// Gives the examples of a project to the classes their boxes got in another, inside a change.
+// Those that find no place there stay.
+bool ExampleStore::moveExamples(int projectId, const ProjectMove &moveTo, QString *error)
+{
+    struct Stored {
+        QVariant id;
+        int classId = 0;
+        QRectF rect;
+        QString photoHash;
+        QString modelId;
+    };
+    const auto ofProject = [&](int id) -> std::optional<QList<Stored>> {
+        QSqlQuery query(m_db);
+        if (!run(query, QStringLiteral("SELECT ExampleID, ClassID, X, Y, Width, Height, PhotoHash, ModelID "
+                                       "FROM Examples WHERE ProjectID = ? ORDER BY ExampleID"),
+                 {id}, error))
+            return std::nullopt;
+        QList<Stored> stored;
+        while (query.next()) {
+            stored.append({query.value(0), query.value(1).toInt(), rectAt(query, 2), query.value(6).toString(),
+                           query.value(7).toString()});
+        }
+        if (!readToTheEnd(query, error))
+            return std::nullopt;
+        return stored;
+    };
+    const auto moving = ofProject(projectId);
+    const auto present = ofProject(moveTo.projectId);
+    if (!moving || !present)
+        return false;
+    QHash<std::pair<QString, QString>, QList<QRectF>> remembered; // {photo, model}: boxes
+    for (const Stored &example : *present)
+        remembered[{example.photoHash, example.modelId}].append(example.rect);
+
+    QSet<std::pair<int, QString>> grown; // {class, model}
+    for (const Stored &example : *moving) {
+        const auto number = moveTo.classNumbers.constFind(example.classId);
+        const QList<QRectF> boxes = remembered.value({example.photoHash, example.modelId});
+        const bool known = std::any_of(boxes.cbegin(), boxes.cend(),
+                                       [&](const QRectF &rect) { return sameBox(rect, example.rect); });
+        if (number == moveTo.classNumbers.cend() || known)
+            continue;
+        if (!ensureObject({moveTo.projectId, *number}, error)
+            || !run(m_db, QStringLiteral("UPDATE Examples SET ProjectID = ?, ClassID = ? WHERE ExampleID = ?"),
+                    {moveTo.projectId, *number, example.id}, error))
+            return false;
+        grown.insert({*number, example.modelId});
+    }
+    return std::all_of(grown.cbegin(), grown.cend(), [&](const std::pair<int, QString> &entry) {
+        return trim({moveTo.projectId, entry.first}, entry.second, error);
+    });
+}
+
+std::optional<QList<ExampleStore::Example>> ExampleStore::examples(const QString &modelId, QString *error,
+                                                                  const std::optional<SavedBox> &leaveOut) const
 {
     QSqlQuery query(m_db);
     query.setForwardOnly(true);
-    if (!run(query, QStringLiteral("SELECT ProjectID, ClassID, Fingerprint FROM Examples "
-                                   "WHERE ModelID = ? ORDER BY ExampleID"),
+    if (!run(query, QStringLiteral("SELECT ProjectID, ClassID, Fingerprint, X, Y, Width, Height, PhotoHash "
+                                   "FROM Examples WHERE ModelID = ? ORDER BY ExampleID"),
              {modelId}, error))
         return std::nullopt;
     QList<Example> found;
     while (query.next()) {
+        if (leaveOut && query.value(0).toInt() == leaveOut->projectId
+            && query.value(7).toString() == leaveOut->photoHash && sameBox(rectAt(query, 3), leaveOut->rect))
+            continue;
         found.append({{query.value(0).toInt(), query.value(1).toInt()},
                       unpacked(query.value(2).toByteArray())});
     }

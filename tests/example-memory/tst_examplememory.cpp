@@ -201,6 +201,111 @@ private slots:
         QCOMPARE(owners(), QList<ClassRef>(most, {1, 3}));
     }
 
+    void examplesOfADeletedProjectGo()
+    {
+        QVERIFY(add({1, 1}, 1, at(0)));
+        QVERIFY(add({1, 2}, 2, at(10)));
+        QVERIFY(add({2, 1}, 1, at(20)));
+        QVERIFY(store->setDifferent({1, 7}, {2, 1}, &error)); // a class without examples
+        QVERIFY(store->forgetProject(1, std::nullopt, &error));
+        QCOMPARE(owners(), QList<ClassRef>({{2, 1}}));
+        QCOMPARE(store->classObjects(&error)->size(), 1);
+        QVERIFY(!store->areDifferent({1, 7}, {2, 1}));
+        QVERIFY(store->forgetProject(9, std::nullopt, &error)); // nothing is known about it
+        QCOMPARE(owners(), QList<ClassRef>({{2, 1}}));
+    }
+
+    void examplesFollowTheBoxesOfADeletedProject()
+    {
+        QVERIFY(add({1, 1}, 1, at(0)));
+        QVERIFY(add({1, 2}, 2, at(10)));
+        QVERIFY(add({1, 3}, 3, at(20))); // its class has no number there
+        QVERIFY(store->add({1, 1}, photo(1), box, otherModel, {1, 0, 0}, &error));
+        QVERIFY(add({2, 1}, 4, at(30)));
+        const QHash<int, int> numbers{{1, 2}, {2, 1}};
+        QVERIFY(!store->forgetProject(1, ExampleStore::ProjectMove{1, numbers}, &error));
+        QCOMPARE(owners().size(), 4);
+        QVERIFY(store->forgetProject(1, ExampleStore::ProjectMove{2, numbers}, &error));
+        // The numbers cross over: 1 became 2 and 2 became 1
+        QCOMPARE(owners(), QList<ClassRef>({{2, 2}, {2, 1}, {2, 1}}));
+        QCOMPARE(examples(otherModel)[0].owner, (ClassRef{2, 2}));
+        QVERIFY(store->objectOf({2, 2}));
+        QVERIFY(!store->objectOf({1, 1}));
+        // They are examples of the photo's boxes there
+        QVERIFY(store->keepOnly(2, photo(1), {{box, 2}}, &error));
+        QCOMPARE(owners().size(), 3);
+        QVERIFY(store->keepOnly(2, photo(1), {}, &error));
+        QCOMPARE(owners(), QList<ClassRef>({{2, 1}, {2, 1}}));
+    }
+
+    void aBoxBothProjectsRememberIsKeptOnce()
+    {
+        QVERIFY(add({1, 1}, 1, at(0)));
+        QVERIFY(store->add({1, 1}, photo(1), box.translated(50, 0), model, at(10), &error));
+        QVERIFY(store->add({2, 5}, photo(1), box.translated(1, 0), model, at(1), &error));
+        QVERIFY(store->forgetProject(1, ExampleStore::ProjectMove{2, {{1, 1}}}, &error));
+        QCOMPARE(owners(), QList<ClassRef>({{2, 1}, {2, 5}}));
+        QVERIFY(closest(at(1)) > 0.99999);
+        QVERIFY(closest(at(0)) < 0.99999);
+    }
+
+    void aClassThatTakesExamplesKeepsNoMoreThanItMay()
+    {
+        const int most = ExampleStore::maxExamplesPerClass;
+        for (int i = 0; i < most; ++i) {
+            QVERIFY(add({1, 1}, i, at(i)));
+            QVERIFY(add({2, 1}, most + i, at(90 + i)));
+        }
+        QVERIFY(store->forgetProject(1, ExampleStore::ProjectMove{2, {{1, 1}}}, &error));
+        QCOMPARE(owners(), QList<ClassRef>(most, {2, 1}));
+    }
+
+    void linksOfADeletedProjectAreNotPassedOn()
+    {
+        QVERIFY(add({1, 1}, 1, at(0)));
+        QVERIFY(add({2, 1}, 2, at(0)));
+        QVERIFY(add({3, 1}, 3, at(0)));
+        QVERIFY(store->link({1, 1}, {3, 1}, &error));
+        QVERIFY(store->setDifferent({1, 1}, {4, 1}, &error));
+        QVERIFY(store->forgetProject(1, ExampleStore::ProjectMove{2, {{1, 1}}}, &error));
+        QVERIFY(linked({2, 1}).isEmpty());
+        QVERIFY(linked({3, 1}).isEmpty());
+        // What was said about the object still holds for the class that was linked to it
+        QVERIFY(store->areDifferent({3, 1}, {4, 1}));
+        QVERIFY(!store->areDifferent({2, 1}, {4, 1}));
+    }
+
+    void aProjectThatCannotBeForgottenStaysWhole()
+    {
+        QVERIFY(add({1, 1}, 1, at(0)));
+        edit(QStringLiteral("DROP TABLE DifferentClasses"));
+        QVERIFY(!store->forgetProject(1, ExampleStore::ProjectMove{2, {{1, 1}}}, &error));
+        QVERIFY(!error.isEmpty());
+        QCOMPARE(owners(), QList<ClassRef>({{1, 1}}));
+    }
+
+    void aSavedBoxIsNotComparedWithItself()
+    {
+        QVERIFY(add({1, 1}, 1, at(0)));
+        QVERIFY(store->add({1, 2}, photo(1), box.translated(50, 0), model, at(1), &error));
+        QVERIFY(add({1, 3}, 2, at(2)));
+        QVERIFY(add({2, 4}, 1, at(3)));
+        const auto left = [&](const ExampleStore::SavedBox &saved) {
+            QList<ClassRef> refs;
+            const auto found = store->examples(model, &error, saved);
+            for (const auto &example : found.value_or(QList<ExampleStore::Example>()))
+                refs.append(example.owner);
+            return refs;
+        };
+        // Another box of the photo, the same place in another photo, and the same box in
+        // another project stay
+        const QList<ClassRef> others{{1, 2}, {1, 3}, {2, 4}};
+        QCOMPARE(left({1, photo(1), box}), others);
+        QCOMPARE(left({1, photo(1), box.translated(1, 0)}), others);
+        QCOMPARE(left({1, photo(1), box.translated(5, 0)}).size(), 4);
+        QCOMPARE(examples().size(), 4);
+    }
+
     void damagedFileIsSetAsideAndMemoryStartsOver_data()
     {
         QTest::addColumn<bool>("wholeFile");
