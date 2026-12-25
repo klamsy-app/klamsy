@@ -240,6 +240,10 @@ bool isUploadTransferTimeout(const QNetworkReply *reply);
 bool isRoboflowAlreadyAnnotated(int httpStatus, const QByteArray &body);
 // True for 3xx: ManualRedirectPolicy leaves the redirect reply unfollowed.
 bool isUploadRedirectStatus(int httpStatus);
+// Scheme, host and port: what a key given for one server may go to
+bool isSameServer(const QUrl &first, const QUrl &second);
+// Network errors quote the whole address, and a query can hold a key
+QString withoutQueries(const QString &text);
 // Per-photo send-history comment for a failed upload reply (timeout / redirect → fixed string).
 QString uploadFailureComment(QNetworkReply::NetworkError error, const QString &errorString,
                              bool transferTimedOut = false, int httpStatus = 0);

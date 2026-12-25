@@ -326,6 +326,11 @@ QString DataController::copyPhotoToProject(const QString &, int)
     return {};
 }
 
+QStringList DataController::otherProjectsUsing(const QString &)
+{
+    return {};
+}
+
 void DataController::useProjectModel() {}
 
 bool DataController::isProjectOfPack(int, const QString &) const

@@ -95,7 +95,7 @@ void AiModelController::postUploadRequest(const UploadDestination::OutgoingReque
                                                                     reply->errorString(),
                                                                     timedOut)) {
                 qDebug() << "Upload transient network error, retrying once:" << reply->error()
-                         << reply->errorString() << "timedOut=" << timedOut;
+                         << UploadDestination::withoutQueries(reply->errorString()) << "timedOut=" << timedOut;
                 reply->deleteLater();
                 (*run)();
                 return;
@@ -494,7 +494,7 @@ void AiModelController::sendImageToGoogleCloud(const QByteArray &base64EncodedIm
     postUploadRequest(*requestData, [this, hash, plan](QNetworkReply *reply) {
         qDebug() << "AiModelController::sendImageToGoogleCloud QNetworkReply::finished, hash = " << hash;
         if (reply->error() != QNetworkReply::NoError) {
-            qDebug() << "Network error occurred:" << reply->errorString();
+            qDebug() << "Network error occurred:" << UploadDestination::withoutQueries(reply->errorString());
             qDebug() << "Error code:" << reply->error();
         }
         onSendImageToSaveGoogleCloudFinish(reply, hash, plan);
@@ -897,7 +897,7 @@ void AiModelController::onSendImageToSaveGoogleCloudFinish(QNetworkReply *rep, c
         const auto networkErrorCode = rep->error();
         const bool networkOk = networkErrorCode == QNetworkReply::NoError && status >= httpSuccessMin
                                && status < httpSuccessMaxExclusive;
-        const QString networkError = rep->errorString();
+        const QString networkError = UploadDestination::withoutQueries(rep->errorString());
         const bool transferTimedOut = UploadDestination::isUploadTransferTimeout(rep);
         const QByteArray raw = rep->readAll();
         rep->deleteLater();
@@ -953,7 +953,7 @@ void AiModelController::onSendImageToSaveGoogleCloudFinish(QNetworkReply *rep, c
     // the server's message (classify-before-parse would turn real 409 duplicates into failures).
     const int gcpStatus = rep->attribute(QNetworkRequest::HttpStatusCodeAttribute).toInt();
     const auto gcpNetworkError = rep->error();
-    const QString gcpNetworkErrorString = rep->errorString();
+    const QString gcpNetworkErrorString = UploadDestination::withoutQueries(rep->errorString());
     const bool gcpTransferTimedOut = UploadDestination::isUploadTransferTimeout(rep);
     const QByteArray gcpRaw = rep->readAll();
     rep->deleteLater();
@@ -1122,7 +1122,7 @@ void AiModelController::onSendAnnotationToGoogleSave(QNetworkReply *rep, const Q
         const bool ok = alreadyThere
                         || (networkErrorCode == QNetworkReply::NoError && status >= httpSuccessMin
                             && status < httpSuccessMaxExclusive);
-        const QString networkError = rep->errorString();
+        const QString networkError = UploadDestination::withoutQueries(rep->errorString());
         const bool transferTimedOut = UploadDestination::isUploadTransferTimeout(rep);
         rep->deleteLater();
         if (!ok)
@@ -1157,7 +1157,7 @@ void AiModelController::onSendAnnotationToGoogleSave(QNetworkReply *rep, const Q
     // HTTP 409 "Annotation with the same hash already exists" (gcp/annotation.py) is success.
     const int status = rep->attribute(QNetworkRequest::HttpStatusCodeAttribute).toInt();
     const auto networkErrorCode = rep->error();
-    const QString networkError = rep->errorString();
+    const QString networkError = UploadDestination::withoutQueries(rep->errorString());
     const bool transferTimedOut = UploadDestination::isUploadTransferTimeout(rep);
     const QByteArray raw = rep->readAll();
     rep->deleteLater();

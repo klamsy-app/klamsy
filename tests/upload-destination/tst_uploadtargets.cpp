@@ -104,6 +104,39 @@ private slots:
         QCOMPARE(mgr.imageQualityForPack(QStringLiteral("project-1")), 100);
     }
 
+    void anHttpKeyFollowsOnlyTheSameServer_data()
+    {
+        QTest::addColumn<QString>("url");
+        QTest::addColumn<QString>("key");
+        QTest::newRow("same server") << "https://keys.example/other/path" << "secret";
+        QTest::newRow("default port written out") << "https://keys.example:443/up" << "secret";
+        QTest::newRow("other port") << "https://keys.example:8443/up" << "";
+        QTest::newRow("other scheme") << "http://keys.example/up" << "";
+        QTest::newRow("other host") << "https://other.example/up" << "";
+    }
+
+    void anHttpKeyFollowsOnlyTheSameServer()
+    {
+        QFETCH(QString, url);
+        QFETCH(QString, key);
+        QSettings().setValue(QStringLiteral("upload/pack/model/destination"), "none");
+        QSettings().setValue(QStringLiteral("upload/pack/model/http/fileUrl"), "https://keys.example/up");
+        QSettings().setValue(QStringLiteral("upload/pack/model/http/apiKey"), "secret");
+        UploadManager mgr;
+        mgr.ensureProjectSettings(QStringLiteral("project-1"), QStringLiteral("model"));
+        QSettings().setValue(QStringLiteral("upload/pack/project-1/http/fileUrl"), url);
+        QCOMPARE(mgr.packSettingsSnapshot(QStringLiteral("project-1")).httpApiKey, key);
+    }
+
+    void aFailureDoesNotKeepTheQueryOfTheAddress()
+    {
+        const QString comment = UploadDestination::uploadFailureComment(
+            QNetworkReply::ContentNotFoundError,
+            QStringLiteral("Error transferring https://api.example/up?api_key=secret&name=a.jpg - server replied: no"),
+            false, 404);
+        QCOMPARE(comment, QStringLiteral("Error transferring https://api.example/up - server replied: no"));
+    }
+
     void settingsOfferOnlyAllowedTargets()
     {
         QStringList shown;

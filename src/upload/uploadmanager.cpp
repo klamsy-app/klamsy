@@ -156,8 +156,9 @@ UploadManager::PackSettings UploadManager::loadPackSettings(const QString &packI
             return settings.value(root + name).toString();
         const QString from = packGroup(keysFrom);
         if (name == QLatin1String("http/apiKey")
-            && QUrl(out.http.fileUrl.trimmed()).host()
-                   != QUrl(settings.value(from + QStringLiteral("http/fileUrl")).toString().trimmed()).host())
+            && !UploadDestination::isSameServer(
+                QUrl(out.http.fileUrl.trimmed()),
+                QUrl(settings.value(from + QStringLiteral("http/fileUrl")).toString().trimmed())))
             return QString();
         return settings.value(from + name).toString();
     };
@@ -279,11 +280,12 @@ UploadManager::makeDestination(const PackSettings &settings) const
         // Key goes to the annotation host only when that host is consented (same host as the
         // photo URL always shares the photo-host consent).
         QString annotationKey = settings.httpApiKey;
-        const QString fileHost = QUrl(settings.http.fileUrl.trimmed(), QUrl::StrictMode).host();
-        const QString annotationHost =
-            QUrl(settings.http.annotationUrl.trimmed(), QUrl::StrictMode).host();
-        if (!annotationHost.isEmpty() && annotationHost != fileHost
-            && !hostAllowed(annotationHost)) {
+        const QUrl file(settings.http.fileUrl.trimmed(), QUrl::StrictMode);
+        const QUrl annotation(settings.http.annotationUrl.trimmed(), QUrl::StrictMode);
+        const bool otherServer = !UploadDestination::isSameServer(file, annotation);
+        // Another scheme or port of the photo's host is another server too
+        if (!annotation.host().isEmpty() && otherServer
+            && (annotation.host() == file.host() || !hostAllowed(annotation.host()))) {
             annotationKey = QStringLiteral(""); // explicit empty: no Authorization on annotation
         }
         return UploadDestination::createHttp(settings.http, settings.httpApiKey, annotationKey);
@@ -444,7 +446,7 @@ void UploadManager::askRoboflow(const QString &packId, const QString &workspace,
         }
         if (reply->error() != QNetworkReply::NoError || UploadDestination::isUploadRedirectStatus(status)) {
             emit roboflowProjectsListed(packId, {}, tr("Could not get the list from Roboflow: %1")
-                                                        .arg(reply->errorString()));
+                                                        .arg(UploadDestination::withoutQueries(reply->errorString())));
             return;
         }
         const QByteArray body = reply->readAll();

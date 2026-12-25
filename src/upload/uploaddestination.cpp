@@ -755,6 +755,20 @@ bool isUploadRedirectStatus(int httpStatus)
     return httpStatus >= httpRedirectMin && httpStatus < httpRedirectMaxExclusive;
 }
 
+bool isSameServer(const QUrl &first, const QUrl &second)
+{
+    const auto port = [](const QUrl &url) {
+        return url.port(url.scheme() == QLatin1String("https") ? 443 : 80);
+    };
+    return first.scheme() == second.scheme() && first.host() == second.host() && port(first) == port(second);
+}
+
+QString withoutQueries(const QString &text)
+{
+    static const QRegularExpression query(QStringLiteral("\\?[^\\s\"'<>]*=[^\\s\"'<>]*"));
+    return QString(text).remove(query);
+}
+
 QString uploadFailureComment(QNetworkReply::NetworkError error, const QString &errorString,
                              bool transferTimedOut, int httpStatus)
 {
@@ -763,7 +777,7 @@ QString uploadFailureComment(QNetworkReply::NetworkError error, const QString &e
     if (transferTimedOut || error == QNetworkReply::TimeoutError)
         return QStringLiteral("Timed out — try again");
     if (!errorString.isEmpty())
-        return errorString;
+        return withoutQueries(errorString);
     return QStringLiteral("Upload failed");
 }
 
