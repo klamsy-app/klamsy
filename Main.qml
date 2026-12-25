@@ -1371,6 +1371,9 @@ ApplicationWindow {
     }
 
     function openGallery() {
+        // A shot still finding its boxes owns the screen: the picker would not open
+        if (captureDetectPending)
+            return
         endSelectionEdit({ redraw: false })
         cleanModel = true
         fileDialog.openFromPhotoCapture()
@@ -2681,19 +2684,11 @@ ApplicationWindow {
                     }
                     onCamera: {
                         firstBoxesCelebration.dismissOnInteraction()
-                        endSelectionEdit()
-                        mainWindow.clearCaptureHandoffFlags()
-                        cameraScreen.visible = true
-                        cameraScreen.state = "PhotoCapture"
+                        mainWindow.openCamera()
                     }
                     onOpenPhoto: {
                         firstBoxesCelebration.dismissOnInteraction()
-                        endSelectionEdit({ redraw: false })
-                        cleanModel = true
-                        fileDialog.openFromPhotoCapture()
-                        mainImage.removeRectangles()
-                        showMessage(qsTr("Processing image(s)"))
-                        startProcessing()
+                        mainWindow.openGallery()
                     }
                     onInfo: function(anchor) {
                         firstBoxesCelebration.dismissOnInteraction()
