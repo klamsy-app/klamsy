@@ -322,6 +322,7 @@ private slots:
             const QString suffix = QStringLiteral("-") + QLatin1String(s.label);
             for (int tab = 0; tab < 6; ++tab)
                 add(QStringLiteral("settings-tab%1").arg(tab) + suffix, "SettingsScene", s.size, tab);
+            add("settings-back" + suffix, "SettingsBackScene", s.size);
             add("pack-edit" + suffix, "PackEditScene", s.size);
             add("settings-huggingface" + suffix, "HuggingFaceSettingsScene", s.size);
             add("class-properties" + suffix, "ClassPropsScene", s.size);
@@ -818,6 +819,7 @@ private slots:
             || scene == QLatin1String("LetterIndexScene")
             || scene == QLatin1String("HuggingFaceSettingsScene")
             || scene == QLatin1String("TurnedSheetFitScene")
+            || scene == QLatin1String("SettingsBackScene")
             || (scene == QLatin1String("SettingsScene") && number == 0);
         if (waitReady) {
             const int deadlineMs =
@@ -832,6 +834,7 @@ private slots:
                         || scene == QLatin1String("WhatIsItLayoutScene")
                         || scene == QLatin1String("LetterIndexScene")
                         || scene == QLatin1String("TurnedSheetFitScene")
+                        || scene == QLatin1String("SettingsBackScene")
                         || scene == QLatin1String("BoxEditTouchScene")
                         || scene == QLatin1String("NestedBoxTapScene")
                     ? 45000
@@ -850,6 +853,10 @@ private slots:
                              qPrintable(touchError));
                     root->setProperty("touchDone", true);
                     root->setProperty("touchPending", false);
+                }
+                if (scene == QLatin1String("SettingsBackScene") && root->property("keyPending").toBool()) {
+                    QTest::keyClick(&view, Qt::Key(root->property("keyRequest").toInt()));
+                    root->setProperty("keyPending", false);
                 }
                 QTest::qWait(20);
             }
