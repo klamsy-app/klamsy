@@ -92,34 +92,35 @@ ApplicationWindow {
     readonly property real photoFreeHeight: Math.max(0, photoFreeBottom - photoFreeTop)
     // Oriented pixel size for placement: autoTransform can disagree with sourceSize, so when
     // the painted aspect is swapped relative to sourceSize use the transposed dimensions.
-    readonly property int photoNaturalWidth: {
+    // Set by hand: the painted size follows the item's size, which follows these numbers, so a
+    // binding on it would be a loop.
+    property bool photoSidesSwapped: false
+    readonly property int photoNaturalWidth: photoSide(mainImage.sourceSize.width,
+                                                       mainImage.sourceSize.height, photoSidesSwapped)
+    readonly property int photoNaturalHeight: photoSide(mainImage.sourceSize.height,
+                                                        mainImage.sourceSize.width, photoSidesSwapped)
+
+    function photoSide(own, other, swapped) {
+        if (!(own > 0) || !(other > 0))
+            return 0
+        return swapped ? other : own
+    }
+
+    function updatePhotoSides() {
         const sw = mainImage.sourceSize.width
         const sh = mainImage.sourceSize.height
-        if (!(sw > 0) || !(sh > 0))
-            return 0
-        if (mainImage.status === Image.Ready && mainImage.paintedWidth > 0
-                && mainImage.paintedHeight > 0) {
-            const paintedLandscape = mainImage.paintedWidth >= mainImage.paintedHeight
-            const sourceLandscape = sw >= sh
-            if (paintedLandscape !== sourceLandscape)
-                return sh
-        }
-        return sw
+        photoSidesSwapped = sw > 0 && sh > 0 && mainImage.status === Image.Ready
+                && mainImage.paintedWidth > 0 && mainImage.paintedHeight > 0
+                && (mainImage.paintedWidth >= mainImage.paintedHeight) !== (sw >= sh)
     }
-    readonly property int photoNaturalHeight: {
-        const sw = mainImage.sourceSize.width
-        const sh = mainImage.sourceSize.height
-        if (!(sw > 0) || !(sh > 0))
-            return 0
-        if (mainImage.status === Image.Ready && mainImage.paintedWidth > 0
-                && mainImage.paintedHeight > 0) {
-            const paintedLandscape = mainImage.paintedWidth >= mainImage.paintedHeight
-            const sourceLandscape = sw >= sh
-            if (paintedLandscape !== sourceLandscape)
-                return sw
-        }
-        return sh
+
+    Connections {
+        target: mainImage
+        function onStatusChanged() { mainWindow.updatePhotoSides() }
+        function onSourceSizeChanged() { mainWindow.updatePhotoSides() }
+        function onPaintedGeometryChanged() { mainWindow.updatePhotoSides() }
     }
+
     // Same frame maths as the camera viewfinder (cameraframe.js). When the phone is
     // turned 90/270 the photo item swaps width/height so a landscape shot fills the long side.
     readonly property var photoFrame: {

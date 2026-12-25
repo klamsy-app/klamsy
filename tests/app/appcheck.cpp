@@ -27,7 +27,8 @@ QStringList qmlErrors;
 void keepQmlErrors(QtMsgType type, const QMessageLogContext &context, const QString &message)
 {
     static const char *const errors[] = {"TypeError", "ReferenceError", "Unable to assign",
-                                         "non-existent", "is not defined"};
+                                         "non-existent", "is not defined",
+                                         "Binding loop", "as a selected file"};
     for (const char *error : errors) {
         if (message.contains(QLatin1String(error))) {
             qmlErrors << message;
@@ -84,7 +85,10 @@ void check(bool passed, const char *what)
 void openEveryPage(QObject *window)
 {
     static const char *const pages[] = {
-        "actionsMenu.open()", "actionsMenu.openSettings(\"models\")", "actionsMenu.openSettings(\"sending\")",
+        "actionsMenu.open()", "actionsMenu.openSettings(\"models\")", "actionsMenu.openSettings(\"send\")",
+        "actionsMenu.openSettings(\"photos\")", "actionsMenu.openSettings(\"boxes\")",
+        "actionsMenu.openSettings(\"model\")", "actionsMenu.openSettings(\"modelClasses\")",
+        "actionsMenu.openSettings(\"project\", dataController.currentProject)",
         "actionsMenu.openSettings(\"look\")",
         "actionsMenu.openSettings(\"\")", "projectsSheet.show()", "packPicker.open()",
     };

@@ -1,5 +1,6 @@
 import "../.."
 import ".."
+import QtCore
 import QtQuick
 import QtQuick.Controls
 import QtQuick.Controls as Controls
@@ -1010,7 +1011,7 @@ Controls.Menu {
         fileMode: FileDialog.SaveFile
         nameFilters: [ "Zip (*.zip)" ]
         defaultSuffix: "zip"
-        currentFile: "annotations.zip"
+        currentFile: StandardPaths.writableLocation(StandardPaths.DocumentsLocation) + "/annotations.zip"
         onAccepted: dataController.exportAnnotations(selectedFile.toString())
     }
 

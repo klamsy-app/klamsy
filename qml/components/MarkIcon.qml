@@ -2,7 +2,7 @@ import QtQuick
 import QtQuick.Shapes
 
 // A tick, cross or pencil drawn as lines, so that no font has to have the character
-Shape {
+Item {
     id: root
     property string mark: "check" // "check", "cross" or "pencil"
     property color color: "black"
@@ -14,18 +14,23 @@ Shape {
 
     implicitWidth: 24
     implicitHeight: 24
-    preferredRendererType: Shape.CurveRenderer
 
-    ShapePath {
-        strokeColor: root.color
-        strokeWidth: Math.max(2, Math.min(root.width, root.height) * 0.12)
-        fillColor: "transparent"
-        capStyle: ShapePath.RoundCap
-        joinStyle: ShapePath.RoundJoin
+    // A shape sizes itself from its lines, which here follow the size: it fills an item instead
+    Shape {
+        anchors.fill: parent
+        preferredRendererType: Shape.CurveRenderer
 
-        PathMultiline {
-            paths: (root.strokes[root.mark] || []).map(
-                       line => line.map(at => Qt.point(at[0] * root.width, at[1] * root.height)))
+        ShapePath {
+            strokeColor: root.color
+            strokeWidth: Math.max(2, Math.min(root.width, root.height) * 0.12)
+            fillColor: "transparent"
+            capStyle: ShapePath.RoundCap
+            joinStyle: ShapePath.RoundJoin
+
+            PathMultiline {
+                paths: (root.strokes[root.mark] || []).map(
+                           line => line.map(at => Qt.point(at[0] * root.width, at[1] * root.height)))
+            }
         }
     }
 }
