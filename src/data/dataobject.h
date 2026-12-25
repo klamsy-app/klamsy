@@ -1084,6 +1084,8 @@ signals:
     void fetchObjectsFinished(bool success, QString message);
     void objectsSyncedSuccessfully();
     void objectsMapReady(const QVariantMap& objectsMap);
+    // A model added to a project uses these classes a person made, under the same names
+    void modelJoinedClasses(const QStringList &names);
     void tightBoxFound(int request, qreal x, qreal y, qreal width, qreal height);
     // The class of the object the box is around, only when the model is sure of it
     void boxClassSeen(int request, int classId, qreal confidence);
@@ -1190,6 +1192,8 @@ private:
     // The content hash of a photo, opened since the start or not
     QString hashOfPhoto(const QString &imagePath);
     QList<RemovedPhoto> m_removed;
+    // Adds a model to a project or takes it out, with its classes
+    bool useModel(int projectId, const QString &packId, bool used);
     static inline const QString currentProjectKey = QStringLiteral("Projects/current");
     void setCurrentProject(int projectId);
     bool m_projectLocked = false;

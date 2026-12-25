@@ -2156,6 +2156,11 @@ ApplicationWindow {
             refreshClasses()
         }
 
+        function onModelJoinedClasses(names) {
+            showPopupMessage(qsTr("Classes of the same name"),
+                             qsTr("The model also has %1. Your class is used for both.").arg(names.join(", ")))
+        }
+
         function onObjectsMapReady(objectsMap) {
                                // Use the objectsMap directly or populate a model
                                console.log("Objects map received:", JSON.stringify(objectsMap));

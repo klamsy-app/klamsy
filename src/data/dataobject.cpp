@@ -1812,7 +1812,7 @@ QVariantList DataController::projectClasses(const QString &packId)
     QHash<int, QString> fromModel;
     if (projectId) {
         for (const ProjectStore::Class &known : ProjectStore::classes(sqlManager->database(), *projectId)) {
-            if (!known.verified && !known.linked && !ProjectStore::isNumberOnly(known))
+            if (!known.verified && !ProjectStore::isNumberOnly(known))
                 ofAPerson.insert(known.id);
             if (known.verified && !known.addedByPack.isEmpty()) {
                 const QString title = packs.title(known.addedByPack);
@@ -1964,8 +1964,8 @@ int DataController::createProject(const QString &name, const QString &classLines
         return 0;
     }
     // The project stands without its model; one can be added to it later
-    if (!modelPackId.isEmpty() && !ProjectStore::setExtraModel(db, *projectId, modelPackId, true, &error))
-        qWarning() << "Model not added to the project:" << error;
+    if (!modelPackId.isEmpty())
+        useModel(*projectId, modelPackId, true);
     openProject(*projectId);
     return *projectId;
 }
@@ -1984,13 +1984,8 @@ bool DataController::isModelOfProject(const QString &packId) const
 bool DataController::addModelToProject(const QString &packId)
 {
     const std::optional<int> project = sqlManager->project();
-    QString error;
-    if (m_projectLocked || !project || !packManager)
+    if (m_projectLocked || !project || !packManager || !useModel(*project, packId, true))
         return false;
-    if (!ProjectStore::setExtraModel(sqlManager->database(), *project, packId, true, &error)) {
-        qWarning() << "Model not added to the project:" << error;
-        return false;
-    }
     const bool used = activePackId() == packId || packManager->activate(packId);
     emit projectModelChanged();
     return used;
@@ -2052,12 +2047,8 @@ QString DataController::saveProject(int projectId, const QString &name, const QS
 
 bool DataController::setModelOfProject(int projectId, const QString &packId, bool used)
 {
-    QString error;
-    if (m_projectLocked
-        || !ProjectStore::setExtraModel(sqlManager->database(), projectId, packId, used, &error)) {
-        qWarning() << "Models of the project not changed:" << error;
+    if (m_projectLocked || !useModel(projectId, packId, used))
         return false;
-    }
     // The open project recognises with one of its models
     if (projectId == currentProject() && packManager && !isModelOfProject(activePackId())) {
         const QString model = used ? packId : firstModelOfProject(projectId);
@@ -2065,6 +2056,7 @@ bool DataController::setModelOfProject(int projectId, const QString &packId, boo
             packManager->activate(model);
     }
     emit projectModelChanged();
+    emit objectsMapReady(classNamesOfPack(activePackId()));
     return true;
 }
 
@@ -2359,10 +2351,23 @@ bool DataController::setProjectModel(const QString &packId, const QString &model
     QString error;
     const auto db = sqlManager->database();
     const auto projectId = ProjectStore::openProjectOfPack(db, projectPacks(), packId, &error);
-    if (projectId && ProjectStore::setExtraModel(db, *projectId, modelPackId, used, &error))
-        return true;
+    if (projectId)
+        return useModel(*projectId, modelPackId, used);
     qWarning() << "Models of the project not changed:" << error;
     return false;
+}
+
+bool DataController::useModel(int projectId, const QString &packId, bool used)
+{
+    QString error;
+    QStringList joined;
+    if (!ProjectStore::useModel(sqlManager->database(), projectPacks(), projectId, packId, used, &joined, &error)) {
+        qWarning() << "Models of the project not changed:" << error;
+        return false;
+    }
+    if (!joined.isEmpty())
+        emit modelJoinedClasses(joined);
+    return true;
 }
 
 QVariantMap DataController::packClassNames(const QString &packId) const

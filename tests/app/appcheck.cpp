@@ -190,6 +190,21 @@ void aProjectWithoutAModel(QObject *window, const QString &url)
     wait(openMs);
 }
 
+// The classes of a model are in the project as soon as it is added, and go with it
+void aModelsClassesComeAndGoWithIt(QObject *window)
+{
+    inWindow(window, QStringLiteral("dataController.createProject(\"with model\", \"\", \"\")"));
+    const auto classes = QStringLiteral(
+        "dataController.ownProjects().find(p => p.name === \"with model\").classes");
+    const auto use = QStringLiteral(
+        "dataController.setModelOfProject(dataController.currentProject, packManager.packs[0].id, %1)");
+    check(inWindow(window, classes).toInt() == 0 && inWindow(window, use.arg(QStringLiteral("true"))).toBool()
+          && inWindow(window, classes).toInt() > 0,
+          "a model brings its classes at once");
+    check(inWindow(window, use.arg(QStringLiteral("false"))).toBool() && inWindow(window, classes).toInt() == 0,
+          "a model taken out takes its unused classes");
+}
+
 void editingAPhoto(QObject *window)
 {
     QImage photo(640, 480, QImage::Format_RGB32);
@@ -210,6 +225,7 @@ void editingAPhoto(QObject *window)
     editedBoxIsSaved(window);
     undoIsDroppedWithTheClasses(window);
     aProjectWithoutAModel(window, url);
+    aModelsClassesComeAndGoWithIt(window);
     inWindow(window, QStringLiteral(
         "dataController.openProject(dataController.ownProjects().find(p => p.name === \"check\").projectId)"));
     check(waitFor(window, QStringLiteral("imageListView.model.count === 1")),

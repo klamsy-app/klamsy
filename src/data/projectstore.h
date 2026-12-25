@@ -99,6 +99,14 @@ QStringList modelsOfProject(QSqlDatabase db, int projectId);
 // brings the same classes back.
 bool setExtraModel(QSqlDatabase db, int projectId, const QString &packId, bool used, QString *error);
 
+// Adds a model to a project, or takes it out, with its classes. Adding links or adds them at
+// once; *joined gets the names of the classes a person made that the model uses from now on.
+// Taking it out removes its classes that have no box, that no person asked for and that no
+// other model in use stands for; they come back under their numbers when it is added again.
+// All or nothing
+bool useModel(QSqlDatabase db, const Packs &packs, int projectId, const QString &packId, bool used,
+              QStringList *joined, QString *error);
+
 // The project's class for a class a model reports. A project numbers its classes itself and
 // links each model class to one of them: the link holds while the model keeps the name, else the
 // name decides. A class of another name keeps its number and the model class gets a new one.

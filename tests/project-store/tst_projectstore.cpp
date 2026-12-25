@@ -702,6 +702,33 @@ private slots:
                  QList<int>({91, 17, 5, -1}));
     }
 
+    void aModelBringsAndTakesItsClassesAtOnce()
+    {
+        QVERIFY2(migrate(), qPrintable(error));
+        const auto own = ProjectStore::createProject(db, "own", std::nullopt, &error, {"Cat", "diduh"});
+        QVERIFY(own);
+        const QString list = QStringLiteral("SELECT ClassID, Name, Verified, Deleted FROM Classes "
+                                            "WHERE ProjectID = %1 ORDER BY ClassID").arg(*own);
+        QStringList joined;
+        QVERIFY2(ProjectStore::useModel(db, packs(), *own, bundled, true, &joined, &error), qPrintable(error));
+        QCOMPARE(rows(list), QStringList({"0|Cat|0|0", "1|diduh|0|0", "2|person|1|0"}));
+        QCOMPARE(joined, QStringList{"Cat"});
+
+        // The person's class stays theirs, the model's one without a box goes
+        QVERIFY2(ProjectStore::useModel(db, packs(), *own, bundled, false, nullptr, &error), qPrintable(error));
+        QCOMPARE(rows(list), QStringList({"0|Cat|0|0", "1|diduh|0|0", "2|person|1|2"}));
+
+        QVERIFY2(ProjectStore::useModel(db, packs(), *own, bundled, true, &joined, &error), qPrintable(error));
+        QCOMPARE(rows(list), QStringList({"0|Cat|0|0", "1|diduh|0|0", "2|person|1|0"}));
+        QVERIFY(joined.isEmpty());
+
+        // One the person deleted stays deleted
+        QVERIFY2(ProjectStore::deleteClass(db, *own, 2, std::nullopt, &error), qPrintable(error));
+        QVERIFY2(ProjectStore::useModel(db, packs(), *own, bundled, false, nullptr, &error), qPrintable(error));
+        QVERIFY2(ProjectStore::useModel(db, packs(), *own, bundled, true, nullptr, &error), qPrintable(error));
+        QCOMPARE(rows(list), QStringList({"0|Cat|0|0", "1|diduh|0|0", "2|person|1|1"}));
+    }
+
     void theServerGetsTheModelsNumberForALinkedClass()
     {
         const QMap<int, QString> server{{1, "person"}, {62, "tv"}, {73, "laptop"}};

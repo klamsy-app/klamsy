@@ -954,6 +954,84 @@ bool setExtraModel(QSqlDatabase db, int projectId, const QString &packId, bool u
                   {used ? 1 : 0, projectId, packId}, error);
 }
 
+// The classes a person made that the model's classes are linked to
+std::optional<QSet<QString>> joinedClasses(const QSqlDatabase &db, int projectId, const QString &packId, QString *error)
+{
+    QSqlQuery query(db);
+    query.prepare(QStringLiteral("SELECT c.ClassID, c.Name FROM Classes c JOIN ModelClassMap m "
+                                 "ON m.ProjectID = c.ProjectID AND m.ClassID = c.ClassID "
+                                 "WHERE c.ProjectID = ? AND m.PackID = ? AND c.Verified = 0 AND c.Deleted <> 1"));
+    query.addBindValue(projectId);
+    query.addBindValue(packId);
+    if (!run(query, error))
+        return std::nullopt;
+    QSet<QString> names;
+    while (query.next()) {
+        if (query.value(1).toString() != numberName(query.value(0).toInt()))
+            names.insert(query.value(1).toString());
+    }
+    return names;
+}
+
+bool useModel(QSqlDatabase db, const Packs &packs, int projectId, const QString &packId, bool used,
+              QStringList *joined, QString *error)
+{
+    // Deleted says who took a class away: a person (1), who alone brings it back, or the model
+    // leaving the project (2)
+    QString ignored;
+    if (!error)
+        error = &ignored;
+    if (!db.transaction()) {
+        *error = db.lastError().text();
+        return false;
+    }
+    bool done = setExtraModel(db, projectId, packId, used, error);
+    if (done && used) {
+        const auto before = joinedClasses(db, projectId, packId, error);
+        done = before && addPackClasses(db, packs, projectId, packId, error)
+               && run(db, QStringLiteral("UPDATE Classes SET Deleted = 0 WHERE ProjectID = ? AND Deleted = 2 "
+                                         "AND ClassID IN (SELECT ClassID FROM ModelClassMap "
+                                         "WHERE ProjectID = ? AND PackID = ?)"),
+                      {projectId, projectId, packId}, error);
+        const auto after = done ? joinedClasses(db, projectId, packId, error) : std::nullopt;
+        done = done && after;
+        if (done && joined) {
+            *joined = QStringList(after->cbegin(), after->cend());
+            for (const QString &name : *before)
+                joined->removeAll(name);
+            joined->sort();
+        }
+    } else if (done) {
+        const QHash<int, BoxCount> counts = boxCounts(db, projectId);
+        QSqlQuery query(db);
+        query.prepare(QStringLiteral(
+            "SELECT ClassID FROM Classes c WHERE ProjectID = ? AND Deleted = 0 AND Verified = 1 AND Kept = 0 "
+            "AND EXISTS (SELECT 1 FROM ModelClassMap m WHERE m.ProjectID = c.ProjectID AND m.ClassID = c.ClassID "
+            "AND m.PackID = ?) "
+            "AND NOT EXISTS (SELECT 1 FROM ModelClassMap m JOIN ProjectModels u ON u.ProjectID = m.ProjectID "
+            "AND u.PackID = m.PackID WHERE m.ProjectID = c.ProjectID AND m.ClassID = c.ClassID AND u.Enabled = 1)"));
+        query.addBindValue(projectId);
+        query.addBindValue(packId);
+        done = run(query, error);
+        QList<int> unused;
+        while (done && query.next()) {
+            if (counts.value(query.value(0).toInt()).boxes == 0)
+                unused.append(query.value(0).toInt());
+        }
+        query.finish();
+        for (const int classId : std::as_const(unused)) {
+            done = done && run(db, QStringLiteral("UPDATE Classes SET Deleted = 2 WHERE ProjectID = ? AND ClassID = ?"),
+                               {projectId, classId}, error);
+        }
+    }
+    if (done && db.commit())
+        return true;
+    if (done)
+        *error = db.lastError().text();
+    db.rollback();
+    return false;
+}
+
 std::optional<int> createProject(QSqlDatabase db, const QString &name, std::optional<int> classesFrom,
                                  QString *error, const QStringList &classNames)
 {

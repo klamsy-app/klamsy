@@ -613,6 +613,14 @@
         <translation>Торкніться порожнього місця, щоб зберегти, або назви класу, щоб видалити.</translation>
     </message>
     <message>
+        <source>Classes of the same name</source>
+        <translation>Класи з однаковою назвою</translation>
+    </message>
+    <message>
+        <source>The model also has %1. Your class is used for both.</source>
+        <translation>Модель теж має %1. Ваш клас використовується для обох.</translation>
+    </message>
+    <message>
         <source>Box deleted</source>
         <translation>Рамку видалено</translation>
     </message>
