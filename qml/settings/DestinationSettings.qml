@@ -84,7 +84,11 @@ ColumnLayout {
             Component.onCompleted: syncFromManager()
             onActivated: (index) => { uploadManager.httpBody = bodyIds[index] }
         }
-        Label { text: qsTr("API key header (empty: Authorization)") }
+        Label {
+            Layout.fillWidth: true
+            wrapMode: Text.WordWrap
+            text: qsTr("API key header (empty: Authorization)")
+        }
         KLineField {
             placeholderTextColor: Theme.ink2
             Layout.fillWidth: true

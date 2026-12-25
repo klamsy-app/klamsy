@@ -484,7 +484,7 @@ Dialog {
                 spacing: Theme.space3
 
                 // Moved here from the photo toolbar (PhotoV2.dc.html)
-                CheckBox {
+                WrappedCheckBox {
                     objectName: "showConfidenceCheck"
                     Layout.fillWidth: true
                     visible: typeof mainWindow !== "undefined" && !!mainWindow
@@ -493,7 +493,7 @@ Dialog {
                     onToggled: mainWindow.showConfidence = checked
                 }
 
-                CheckBox {
+                WrappedCheckBox {
                     objectName: "snapBoxesCheck"
                     Layout.fillWidth: true
                     visible: typeof mainWindow !== "undefined" && !!mainWindow

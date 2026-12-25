@@ -1935,7 +1935,7 @@ to return click Back button</source>
     </message>
     <message>
         <source>Link the info button opens</source>
-        <translation>Посилання, яке відкриває кнопка «i»</translation>
+        <translation>Посилання для кнопки «i»</translation>
     </message>
     <message>
         <source>Remove</source>
@@ -2010,7 +2010,7 @@ to return click Back button</source>
     </message>
     <message>
         <source>Forget the classes the server named</source>
-        <translation>Забути класи, які назвав сервер</translation>
+        <translation>Забути класи сервера</translation>
     </message>
     <message>
         <source>Done. Your own names stay; the list fills again from new photos.</source>
@@ -2038,7 +2038,7 @@ to return click Back button</source>
     </message>
     <message>
         <source>Paste the service&apos;s API key</source>
-        <translation>Вставте ключ API сервісу</translation>
+        <translation>Ключ API сервісу</translation>
     </message>
     <message>
         <source>Save</source>
