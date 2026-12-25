@@ -13,6 +13,18 @@ Cases come from `inventory.json` via `tools/generate_cases.py`: baseline screen 
 gate walks each scene’s item tree and fails if an interactive `objectName` is missing from the
 inventory or has no generated case.
 
+## Settings pages (Qt 6.12)
+
+`settings-cases.json` is a second list, with its own goldens under `golden/qt612/`: the pages of
+Settings in both themes and languages, upright and turned. It leaves the 6.7.3 goldens alone.
+
+```sh
+scripts/visual-settings-test.sh                      # compare
+scripts/visual-settings-test.sh --update <case-id>   # accept an intended change, after looking at it
+```
+
+The list is written by `tools/generate_settings_cases.py`.
+
 ## Run
 
 ```sh

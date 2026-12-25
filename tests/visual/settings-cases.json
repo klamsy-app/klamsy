@@ -1,0 +1,432 @@
+{
+  "defaults": {
+    "width": 390,
+    "height": 844,
+    "channelTolerance": 16,
+    "maxDiffShare": 0.001
+  },
+  "cases": [
+    {
+      "id": "settings-page-list-light-en-r0",
+      "group": "settings-page",
+      "scene": "VisualSettingsPageScene",
+      "variant": "list",
+      "theme": "light",
+      "language": "en",
+      "rotation": 0,
+      "themeProbe": "none"
+    },
+    {
+      "id": "settings-page-list-light-en-r90",
+      "group": "settings-page",
+      "scene": "VisualSettingsPageScene",
+      "variant": "list",
+      "theme": "light",
+      "language": "en",
+      "rotation": 90,
+      "themeProbe": "none"
+    },
+    {
+      "id": "settings-page-list-light-uk-r0",
+      "group": "settings-page",
+      "scene": "VisualSettingsPageScene",
+      "variant": "list",
+      "theme": "light",
+      "language": "uk",
+      "rotation": 0,
+      "themeProbe": "none"
+    },
+    {
+      "id": "settings-page-list-light-uk-r90",
+      "group": "settings-page",
+      "scene": "VisualSettingsPageScene",
+      "variant": "list",
+      "theme": "light",
+      "language": "uk",
+      "rotation": 90,
+      "themeProbe": "none"
+    },
+    {
+      "id": "settings-page-list-dark-en-r0",
+      "group": "settings-page",
+      "scene": "VisualSettingsPageScene",
+      "variant": "list",
+      "theme": "dark",
+      "language": "en",
+      "rotation": 0,
+      "themeProbe": "none"
+    },
+    {
+      "id": "settings-page-list-dark-en-r90",
+      "group": "settings-page",
+      "scene": "VisualSettingsPageScene",
+      "variant": "list",
+      "theme": "dark",
+      "language": "en",
+      "rotation": 90,
+      "themeProbe": "none"
+    },
+    {
+      "id": "settings-page-list-dark-uk-r0",
+      "group": "settings-page",
+      "scene": "VisualSettingsPageScene",
+      "variant": "list",
+      "theme": "dark",
+      "language": "uk",
+      "rotation": 0,
+      "themeProbe": "none"
+    },
+    {
+      "id": "settings-page-list-dark-uk-r90",
+      "group": "settings-page",
+      "scene": "VisualSettingsPageScene",
+      "variant": "list",
+      "theme": "dark",
+      "language": "uk",
+      "rotation": 90,
+      "themeProbe": "none"
+    },
+    {
+      "id": "settings-page-project-light-en-r0",
+      "group": "settings-page",
+      "scene": "VisualSettingsPageScene",
+      "variant": "project",
+      "theme": "light",
+      "language": "en",
+      "rotation": 0,
+      "themeProbe": "none"
+    },
+    {
+      "id": "settings-page-project-light-en-r90",
+      "group": "settings-page",
+      "scene": "VisualSettingsPageScene",
+      "variant": "project",
+      "theme": "light",
+      "language": "en",
+      "rotation": 90,
+      "themeProbe": "none"
+    },
+    {
+      "id": "settings-page-project-light-uk-r0",
+      "group": "settings-page",
+      "scene": "VisualSettingsPageScene",
+      "variant": "project",
+      "theme": "light",
+      "language": "uk",
+      "rotation": 0,
+      "themeProbe": "none"
+    },
+    {
+      "id": "settings-page-project-light-uk-r90",
+      "group": "settings-page",
+      "scene": "VisualSettingsPageScene",
+      "variant": "project",
+      "theme": "light",
+      "language": "uk",
+      "rotation": 90,
+      "themeProbe": "none"
+    },
+    {
+      "id": "settings-page-project-dark-en-r0",
+      "group": "settings-page",
+      "scene": "VisualSettingsPageScene",
+      "variant": "project",
+      "theme": "dark",
+      "language": "en",
+      "rotation": 0,
+      "themeProbe": "none"
+    },
+    {
+      "id": "settings-page-project-dark-en-r90",
+      "group": "settings-page",
+      "scene": "VisualSettingsPageScene",
+      "variant": "project",
+      "theme": "dark",
+      "language": "en",
+      "rotation": 90,
+      "themeProbe": "none"
+    },
+    {
+      "id": "settings-page-project-dark-uk-r0",
+      "group": "settings-page",
+      "scene": "VisualSettingsPageScene",
+      "variant": "project",
+      "theme": "dark",
+      "language": "uk",
+      "rotation": 0,
+      "themeProbe": "none"
+    },
+    {
+      "id": "settings-page-project-dark-uk-r90",
+      "group": "settings-page",
+      "scene": "VisualSettingsPageScene",
+      "variant": "project",
+      "theme": "dark",
+      "language": "uk",
+      "rotation": 90,
+      "themeProbe": "none"
+    },
+    {
+      "id": "settings-page-models-light-en-r0",
+      "group": "settings-page",
+      "scene": "VisualSettingsPageScene",
+      "variant": "models",
+      "theme": "light",
+      "language": "en",
+      "rotation": 0,
+      "themeProbe": "none"
+    },
+    {
+      "id": "settings-page-models-light-en-r90",
+      "group": "settings-page",
+      "scene": "VisualSettingsPageScene",
+      "variant": "models",
+      "theme": "light",
+      "language": "en",
+      "rotation": 90,
+      "themeProbe": "none"
+    },
+    {
+      "id": "settings-page-models-light-uk-r0",
+      "group": "settings-page",
+      "scene": "VisualSettingsPageScene",
+      "variant": "models",
+      "theme": "light",
+      "language": "uk",
+      "rotation": 0,
+      "themeProbe": "none"
+    },
+    {
+      "id": "settings-page-models-light-uk-r90",
+      "group": "settings-page",
+      "scene": "VisualSettingsPageScene",
+      "variant": "models",
+      "theme": "light",
+      "language": "uk",
+      "rotation": 90,
+      "themeProbe": "none"
+    },
+    {
+      "id": "settings-page-models-dark-en-r0",
+      "group": "settings-page",
+      "scene": "VisualSettingsPageScene",
+      "variant": "models",
+      "theme": "dark",
+      "language": "en",
+      "rotation": 0,
+      "themeProbe": "none"
+    },
+    {
+      "id": "settings-page-models-dark-en-r90",
+      "group": "settings-page",
+      "scene": "VisualSettingsPageScene",
+      "variant": "models",
+      "theme": "dark",
+      "language": "en",
+      "rotation": 90,
+      "themeProbe": "none"
+    },
+    {
+      "id": "settings-page-models-dark-uk-r0",
+      "group": "settings-page",
+      "scene": "VisualSettingsPageScene",
+      "variant": "models",
+      "theme": "dark",
+      "language": "uk",
+      "rotation": 0,
+      "themeProbe": "none"
+    },
+    {
+      "id": "settings-page-models-dark-uk-r90",
+      "group": "settings-page",
+      "scene": "VisualSettingsPageScene",
+      "variant": "models",
+      "theme": "dark",
+      "language": "uk",
+      "rotation": 90,
+      "themeProbe": "none"
+    },
+    {
+      "id": "settings-page-model-builtin-light-en-r0",
+      "group": "settings-page",
+      "scene": "VisualSettingsPageScene",
+      "variant": "model-builtin",
+      "theme": "light",
+      "language": "en",
+      "rotation": 0,
+      "themeProbe": "none"
+    },
+    {
+      "id": "settings-page-model-builtin-light-en-r90",
+      "group": "settings-page",
+      "scene": "VisualSettingsPageScene",
+      "variant": "model-builtin",
+      "theme": "light",
+      "language": "en",
+      "rotation": 90,
+      "themeProbe": "none"
+    },
+    {
+      "id": "settings-page-model-builtin-light-uk-r0",
+      "group": "settings-page",
+      "scene": "VisualSettingsPageScene",
+      "variant": "model-builtin",
+      "theme": "light",
+      "language": "uk",
+      "rotation": 0,
+      "themeProbe": "none"
+    },
+    {
+      "id": "settings-page-model-builtin-light-uk-r90",
+      "group": "settings-page",
+      "scene": "VisualSettingsPageScene",
+      "variant": "model-builtin",
+      "theme": "light",
+      "language": "uk",
+      "rotation": 90,
+      "themeProbe": "none"
+    },
+    {
+      "id": "settings-page-model-builtin-dark-en-r0",
+      "group": "settings-page",
+      "scene": "VisualSettingsPageScene",
+      "variant": "model-builtin",
+      "theme": "dark",
+      "language": "en",
+      "rotation": 0,
+      "themeProbe": "none"
+    },
+    {
+      "id": "settings-page-model-builtin-dark-en-r90",
+      "group": "settings-page",
+      "scene": "VisualSettingsPageScene",
+      "variant": "model-builtin",
+      "theme": "dark",
+      "language": "en",
+      "rotation": 90,
+      "themeProbe": "none"
+    },
+    {
+      "id": "settings-page-model-builtin-dark-uk-r0",
+      "group": "settings-page",
+      "scene": "VisualSettingsPageScene",
+      "variant": "model-builtin",
+      "theme": "dark",
+      "language": "uk",
+      "rotation": 0,
+      "themeProbe": "none"
+    },
+    {
+      "id": "settings-page-model-builtin-dark-uk-r90",
+      "group": "settings-page",
+      "scene": "VisualSettingsPageScene",
+      "variant": "model-builtin",
+      "theme": "dark",
+      "language": "uk",
+      "rotation": 90,
+      "themeProbe": "none"
+    },
+    {
+      "id": "settings-page-model-added-light-en-r0",
+      "group": "settings-page",
+      "scene": "VisualSettingsPageScene",
+      "variant": "model-added",
+      "theme": "light",
+      "language": "en",
+      "rotation": 0,
+      "themeProbe": "none"
+    },
+    {
+      "id": "settings-page-model-added-light-en-r90",
+      "group": "settings-page",
+      "scene": "VisualSettingsPageScene",
+      "variant": "model-added",
+      "theme": "light",
+      "language": "en",
+      "rotation": 90,
+      "themeProbe": "none"
+    },
+    {
+      "id": "settings-page-model-added-light-uk-r0",
+      "group": "settings-page",
+      "scene": "VisualSettingsPageScene",
+      "variant": "model-added",
+      "theme": "light",
+      "language": "uk",
+      "rotation": 0,
+      "themeProbe": "none"
+    },
+    {
+      "id": "settings-page-model-added-light-uk-r90",
+      "group": "settings-page",
+      "scene": "VisualSettingsPageScene",
+      "variant": "model-added",
+      "theme": "light",
+      "language": "uk",
+      "rotation": 90,
+      "themeProbe": "none"
+    },
+    {
+      "id": "settings-page-model-added-dark-en-r0",
+      "group": "settings-page",
+      "scene": "VisualSettingsPageScene",
+      "variant": "model-added",
+      "theme": "dark",
+      "language": "en",
+      "rotation": 0,
+      "themeProbe": "none"
+    },
+    {
+      "id": "settings-page-model-added-dark-en-r90",
+      "group": "settings-page",
+      "scene": "VisualSettingsPageScene",
+      "variant": "model-added",
+      "theme": "dark",
+      "language": "en",
+      "rotation": 90,
+      "themeProbe": "none"
+    },
+    {
+      "id": "settings-page-model-added-dark-uk-r0",
+      "group": "settings-page",
+      "scene": "VisualSettingsPageScene",
+      "variant": "model-added",
+      "theme": "dark",
+      "language": "uk",
+      "rotation": 0,
+      "themeProbe": "none"
+    },
+    {
+      "id": "settings-page-model-added-dark-uk-r90",
+      "group": "settings-page",
+      "scene": "VisualSettingsPageScene",
+      "variant": "model-added",
+      "theme": "dark",
+      "language": "uk",
+      "rotation": 90,
+      "themeProbe": "none"
+    },
+    {
+      "id": "settings-page-model-builtin-light-uk-r0-w320",
+      "group": "settings-page",
+      "scene": "VisualSettingsPageScene",
+      "variant": "model-builtin",
+      "theme": "light",
+      "language": "uk",
+      "rotation": 0,
+      "themeProbe": "none",
+      "width": 320
+    },
+    {
+      "id": "settings-page-model-added-light-uk-r0-w320",
+      "group": "settings-page",
+      "scene": "VisualSettingsPageScene",
+      "variant": "model-added",
+      "theme": "light",
+      "language": "uk",
+      "rotation": 0,
+      "themeProbe": "none",
+      "width": 320
+    }
+  ]
+}

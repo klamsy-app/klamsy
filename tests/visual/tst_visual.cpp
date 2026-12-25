@@ -12,6 +12,7 @@
 #include <QGuiApplication>
 #include <QHash>
 #include <QThreadPool>
+#include <QTranslator>
 #include <QImage>
 #include <QJsonArray>
 #include <QJsonDocument>
@@ -205,6 +206,7 @@ struct CaseSpec {
     QString expectedFail;
     QString coverageControl;
     QString coverageScreen;
+    QString language = QStringLiteral("en");
 };
 
 struct CaseResult {
@@ -611,6 +613,7 @@ QList<CaseSpec> loadCases(const QString &path, QString *error)
                              ? o.value(QStringLiteral("maxDiffShare")).toDouble()
                              : defShare;
         c.steps = o.value(QStringLiteral("steps")).toArray();
+        c.language = o.value(QStringLiteral("language")).toString(QStringLiteral("en"));
         c.expectedFail = o.value(QStringLiteral("expectedFail")).toString();
         c.coverageControl = o.value(QStringLiteral("coverageControl")).toString();
         c.coverageScreen = o.value(QStringLiteral("coverageScreen")).toString();
@@ -869,6 +872,7 @@ class TestVisual : public QObject
 public:
     QString updateMode; // empty | all | case id
     QString onlyGlob;
+    QString casesFile; // empty: cases.json, with its coverage gate
     QString reportDir;
     QString goldenDir;
     QString dumpDir; // when set, write each grab PNG here (no compare)
@@ -931,7 +935,8 @@ private slots:
         QVERIFY(QDir::setCurrent(dialogFolder));
 
         QString err;
-        m_cases = loadCases(testDir() + QStringLiteral("/cases.json"), &err);
+        const QString casesName = casesFile.isEmpty() ? QStringLiteral("cases.json") : casesFile;
+        m_cases = loadCases(testDir() + QLatin1Char('/') + casesName, &err);
         QVERIFY2(!m_cases.isEmpty(), qPrintable(err.isEmpty() ? QStringLiteral("no cases") : err));
     }
 
@@ -958,6 +963,15 @@ private slots:
         QFETCH(int, index);
         const CaseSpec spec = m_cases.at(index);
         CaseResult result;
+        // Installed before the scene is made: qsTr is evaluated while it loads
+        QTranslator translator;
+        if (spec.language == QLatin1String("uk")) {
+            QVERIFY2(translator.load(QStringLiteral(VISUAL_UK_QM)), "no Ukrainian translation");
+            QCoreApplication::installTranslator(&translator);
+        }
+        const auto removeTranslator = qScopeGuard([&translator] {
+            QCoreApplication::removeTranslator(&translator);
+        });
         result.id = spec.id;
         result.group = spec.group;
         if (!spec.expectedFail.isEmpty())
@@ -1160,8 +1174,9 @@ private slots:
 
     void coverage()
     {
-        // Shards 2..n skip the gate; shard 1 (or a non-sharded run) owns coverage.
-        if (shardCount > 0 && shardIndex > 1) {
+        // Shards 2..n skip the gate; shard 1 (or a non-sharded run) owns coverage. A list of
+        // one's own covers only what it names
+        if (!casesFile.isEmpty() || (shardCount > 0 && shardIndex > 1)) {
             coverageReport.passed = true;
             return;
         }
@@ -2208,6 +2223,10 @@ int main(int argc, char **argv)
             test.dumpDir = arg.mid(QStringLiteral("--dump-dir=").size());
             continue;
         }
+        if (arg == QLatin1String("--cases") && i + 1 < argc) {
+            test.casesFile = QString::fromLocal8Bit(argv[++i]);
+            continue;
+        }
         if (arg == QLatin1String("--platform") && i + 1 < argc) {
             cliPlatform = QString::fromLocal8Bit(argv[++i]);
             continue;
@@ -2253,7 +2272,7 @@ int main(int argc, char **argv)
     for (int i = 1; i < argc; ++i) {
         const QByteArray a = argv[i];
         if (a == "--update" || a == "--only" || a == "--report-dir" || a == "--dump-dir"
-            || a == "--platform" || a == "--shard") {
+            || a == "--platform" || a == "--shard" || a == "--cases") {
             ++i;
             continue;
         }

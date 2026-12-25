@@ -271,7 +271,16 @@ Item {
         }
         signal projectModelChanged()
         function useProjectModel() {}
-        function isModelOfProject(packId) { return false }
+        function projectDetails(id) {
+            const found = ownProjects().find(p => p.projectId === id)
+            return found ? { projectId: id, name: found.name, description: "",
+                             models: [{ packId: "builtin", name: "Sample pack 2026.10", used: true },
+                                      { packId: "coco", name: "Everyday objects (COCO)",
+                                        used: false }] } : ({})
+        }
+        function projectsToKeepBoxes(id) { return ownProjects().filter(p => p.projectId !== id) }
+        function saveProject(id, name, description) { return "" }
+        function isModelOfProject(packId) { return currentProject > 0 && packId === "builtin" }
         function addModelToProject(packId) { return true }
         function isProjectOfPack(projectId, packId) { return false }
         function createProject(name, classLines, modelPackId) { return name.trim() === "" ? 0 : 3 }
