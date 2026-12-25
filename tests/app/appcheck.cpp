@@ -209,6 +209,10 @@ void editingAPhoto(QObject *window)
                                          " && dataController.getImagesPredictionsByFileName("
                                          "imageListView.model.get(0).originalImage).length > 0")),
           "a copied photo is in the other project with its boxes");
+    inWindow(window, QStringLiteral("removePhotoSheet.open()"));
+    check(waitFor(window, QStringLiteral("removePhotoSheet.opened && removePhotoSheet.others === \"check\"")),
+          "removing a photo names the other projects that use it");
+    inWindow(window, QStringLiteral("removePhotoSheet.close()"));
 }
 
 } // namespace

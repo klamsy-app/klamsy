@@ -2116,6 +2116,13 @@ QString DataController::copyPhotoToProject(const QString &imagePath, int project
     return QString();
 }
 
+QStringList DataController::otherProjectsUsing(const QString &imagePath)
+{
+    const auto [exists, fileId] = sqlManager->isFilesContainsFile(getImageHashByPath(imagePath));
+    return exists ? ProjectStore::otherProjectsOfPhoto(sqlManager->database(), fileId, currentProject())
+                  : QStringList();
+}
+
 bool DataController::openProject(int projectId)
 {
     if (m_projectLocked)

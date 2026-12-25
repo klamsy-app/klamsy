@@ -135,6 +135,9 @@ bool deleteProject(QSqlDatabase db, int projectId, std::optional<int> moveTo, QS
 // project has boxes on the photo already.
 bool copyPhoto(QSqlDatabase db, int fileId, int from, int to, QString *error);
 
+// The names of the projects besides "projectId" that the photo was put into
+QStringList otherProjectsOfPhoto(QSqlDatabase db, int fileId, int projectId);
+
 // Every project, the oldest first
 QList<Project> projects(QSqlDatabase db);
 

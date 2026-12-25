@@ -1060,6 +1060,21 @@ ApplicationWindow {
         stripSelection.end()
     }
 
+    // The other projects that have any of these photos: those they were put into, and those
+    // whose strip shows them. Deleting a file takes the photo from them too
+    function otherProjectsOf(paths) {
+        const names = []
+        const projects = dataController.projectsToKeepBoxes(dataController.currentProject)
+        for (const project of projects) {
+            const strip = String(sessionSettings.value(stripKey(project.projectId), "[]"))
+            const uses = paths.some(path => strip.indexOf(JSON.stringify(path)) >= 0
+                    || dataController.otherProjectsUsing(path).indexOf(project.name) >= 0)
+            if (uses)
+                names.push(project.name)
+        }
+        return names.join(", ")
+    }
+
     // Takes the ticked photos out of this set of photos, like Remove for one photo. The open
     // photo stays open if it was not ticked; otherwise its nearest remaining neighbour opens.
     // With deleteFromDevice, their files are then deleted from the device as well.
@@ -1110,7 +1125,7 @@ ApplicationWindow {
         if (deleteFromDevice)
             deviceFileDeleter.deleteFiles(removedPaths)
         else
-            showMessageWithTimer(qsTr("Removed %n photo(s) from this set", "", removedPaths.length))
+            showMessageWithTimer(qsTr("Removed %n photo(s) from this project", "", removedPaths.length))
     }
 
     property real zoomScale: 1.0
@@ -4917,15 +4932,31 @@ ApplicationWindow {
         parent: Overlay.overlay
         title: qsTr("Remove %n photo(s)?", "", mainWindow.stripSelectedCount)
         anchorMode: "corner"
-        onAboutToShow: removePhotosDeleteFiles.checked = false
+        property string others: ""
+        onAboutToShow: {
+            removePhotosDeleteFiles.checked = false
+            others = mainWindow.otherProjectsOf(Object.keys(mainWindow.stripSelected))
+        }
 
         Text {
             Layout.fillWidth: true
             text: removePhotosDeleteFiles.checked
-                  ? qsTr("%n photo(s) leave this set, and their files are deleted from this device. This cannot be undone.",
+                  ? qsTr("%n photo(s) leave this project, and their files are deleted from this device. This cannot be undone.",
                          "", mainWindow.stripSelectedCount)
-                  : qsTr("They leave this set of photos. The files stay on your phone.")
+                  : qsTr("They leave this project. The files stay on your phone.")
             color: Theme.ink
+            font.pixelSize: Theme.fontBody
+            wrapMode: Text.WordWrap
+        }
+
+        Text {
+            objectName: "removePhotosOthers"
+            Layout.fillWidth: true
+            visible: removePhotosSheet.others !== ""
+            text: removePhotosDeleteFiles.checked
+                  ? qsTr("Deleting the files takes these photos from other projects too: %1").arg(removePhotosSheet.others)
+                  : qsTr("Also used in: %1").arg(removePhotosSheet.others)
+            color: removePhotosDeleteFiles.checked ? Theme.danger : Theme.ink2
             font.pixelSize: Theme.fontBody
             wrapMode: Text.WordWrap
         }
@@ -4969,14 +5000,33 @@ ApplicationWindow {
         parent: Overlay.overlay
         title: qsTr("Remove this photo?")
         anchorMode: "corner"
-        onAboutToShow: removePhotoDeleteFile.checked = false
+        property string others: ""
+        onAboutToShow: {
+            removePhotoDeleteFile.checked = false
+            const index = imageListView.currentIndex
+            others = index >= 0 && index < imageListView.model.count
+                    ? mainWindow.otherProjectsOf([String(imageListView.model.get(index).originalImage)])
+                    : ""
+        }
 
         Text {
             Layout.fillWidth: true
             text: removePhotoDeleteFile.checked
-                  ? qsTr("The photo leaves this set, and its file is deleted from this device. This cannot be undone.")
-                  : qsTr("It leaves this set of photos. The file stays on your phone.")
+                  ? qsTr("The photo leaves this project, and its file is deleted from this device. This cannot be undone.")
+                  : qsTr("It leaves this project. The file stays on your phone.")
             color: Theme.ink
+            font.pixelSize: Theme.fontBody
+            wrapMode: Text.WordWrap
+        }
+
+        Text {
+            objectName: "removePhotoOthers"
+            Layout.fillWidth: true
+            visible: removePhotoSheet.others !== ""
+            text: removePhotoDeleteFile.checked
+                  ? qsTr("Deleting the file takes the photo from other projects too: %1").arg(removePhotoSheet.others)
+                  : qsTr("Also used in: %1").arg(removePhotoSheet.others)
+            color: removePhotoDeleteFile.checked ? Theme.danger : Theme.ink2
             font.pixelSize: Theme.fontBody
             wrapMode: Text.WordWrap
         }

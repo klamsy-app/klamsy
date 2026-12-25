@@ -1131,6 +1131,21 @@ bool copyPhoto(QSqlDatabase db, int fileId, int from, int to, QString *error)
     return false;
 }
 
+QStringList otherProjectsOfPhoto(QSqlDatabase db, int fileId, int projectId)
+{
+    QStringList names;
+    QSqlQuery query(db);
+    query.prepare(QStringLiteral("SELECT p.Name FROM Projects p JOIN ProjectPhotos f ON f.ProjectID = p.ProjectID "
+                                 "WHERE f.FileID = ? AND p.ProjectID <> ? ORDER BY p.ProjectID"));
+    query.addBindValue(fileId);
+    query.addBindValue(projectId);
+    if (!query.exec())
+        return names;
+    while (query.next())
+        names.append(query.value(0).toString());
+    return names;
+}
+
 bool deleteProject(QSqlDatabase db, int projectId, std::optional<int> moveTo, QString *error,
                    QHash<int, int> *classesThere)
 {

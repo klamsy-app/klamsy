@@ -859,16 +859,28 @@ a photo</source>
         <translation>Прибрати це фото?</translation>
     </message>
     <message>
-        <source>It leaves this set of photos. The file stays on your phone.</source>
-        <translation>Фото прибирається з цього набору. Файл залишається на телефоні.</translation>
+        <source>It leaves this project. The file stays on your phone.</source>
+        <translation>Фото прибирається з цього проєкту. Файл залишається на телефоні.</translation>
     </message>
     <message>
-        <source>They leave this set of photos. The files stay on your phone.</source>
-        <translation>Фото прибираються з цього набору. Файли залишаються на телефоні.</translation>
+        <source>They leave this project. The files stay on your phone.</source>
+        <translation>Фото прибираються з цього проєкту. Файли залишаються на телефоні.</translation>
     </message>
     <message>
-        <source>The photo leaves this set, and its file is deleted from this device. This cannot be undone.</source>
-        <translation>Фото прибирається з цього набору, а його файл видаляється з цього пристрою. Це не можна скасувати.</translation>
+        <source>The photo leaves this project, and its file is deleted from this device. This cannot be undone.</source>
+        <translation>Фото прибирається з цього проєкту, а його файл видаляється з цього пристрою. Це не можна скасувати.</translation>
+    </message>
+    <message>
+        <source>Also used in: %1</source>
+        <translation>Є також у: %1</translation>
+    </message>
+    <message>
+        <source>Deleting the file takes the photo from other projects too: %1</source>
+        <translation>Видалення файлу забере фото й з інших проєктів: %1</translation>
+    </message>
+    <message>
+        <source>Deleting the files takes these photos from other projects too: %1</source>
+        <translation>Видалення файлів забере ці фото й з інших проєктів: %1</translation>
     </message>
     <message>
         <source>Also delete the file from this device</source>
@@ -887,12 +899,12 @@ a photo</source>
         <translation><numerusform>Прибрати %n фото?</numerusform><numerusform>Прибрати %n фото?</numerusform><numerusform>Прибрати %n фото?</numerusform></translation>
     </message>
     <message numerus="yes">
-        <source>Removed %n photo(s) from this set</source>
-        <translation><numerusform>Прибрано %n фото з цього набору</numerusform><numerusform>Прибрано %n фото з цього набору</numerusform><numerusform>Прибрано %n фото з цього набору</numerusform></translation>
+        <source>Removed %n photo(s) from this project</source>
+        <translation><numerusform>Прибрано %n фото з цього проєкту</numerusform><numerusform>Прибрано %n фото з цього проєкту</numerusform><numerusform>Прибрано %n фото з цього проєкту</numerusform></translation>
     </message>
     <message numerus="yes">
-        <source>%n photo(s) leave this set, and their files are deleted from this device. This cannot be undone.</source>
-        <translation><numerusform>%n фото прибирається з цього набору, а його файл видаляється з цього пристрою. Це не можна скасувати.</numerusform><numerusform>%n фото прибираються з цього набору, а їхні файли видаляються з цього пристрою. Це не можна скасувати.</numerusform><numerusform>%n фото прибираються з цього набору, а їхні файли видаляються з цього пристрою. Це не можна скасувати.</numerusform></translation>
+        <source>%n photo(s) leave this project, and their files are deleted from this device. This cannot be undone.</source>
+        <translation><numerusform>%n фото прибирається з цього проєкту, а його файл видаляється з цього пристрою. Це не можна скасувати.</numerusform><numerusform>%n фото прибираються з цього проєкту, а їхні файли видаляються з цього пристрою. Це не можна скасувати.</numerusform><numerusform>%n фото прибираються з цього проєкту, а їхні файли видаляються з цього пристрою. Це не можна скасувати.</numerusform></translation>
     </message>
     <message numerus="yes">
         <source>Deleted %n photo(s) from this device</source>
@@ -2391,7 +2403,7 @@ to return click Back button</source>
     </message>
     <message>
         <source>Remove from this set</source>
-        <translation>Прибрати з цього набору</translation>
+        <translation>Прибрати з цього проєкту</translation>
     </message>
 </context>
 <context>

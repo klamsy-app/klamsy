@@ -906,6 +906,8 @@ public:
     // Copies a photo of the open project and its boxes to another. Why it was not copied; empty
     // when it was
     Q_INVOKABLE QString copyPhotoToProject(const QString &imagePath, int projectId);
+    // The other projects the photo was put into, by name
+    Q_INVOKABLE QStringList otherProjectsUsing(const QString &imagePath);
     // The pack a new project's settings are copied from; empty without a model
     QString firstModelOfProject(int projectId) const;
     // While photos are being sent the app stays in its project: the boxes, class names and
