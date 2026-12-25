@@ -297,6 +297,8 @@ ApplicationWindow {
         // without a model searches nothing
         const searching = dataController.projectHasModel
         captureDetectPending = searching
+        // While the person is asked about the photo nothing is being searched for yet
+        const announce = searching && !(SettingsManager && SettingsManager.usePreview)
         captureRestoreUrl = imageUrl
         captureRestoreAnnotations = annotations
         captureRestorePending = true
@@ -305,13 +307,13 @@ ApplicationWindow {
         if (typeof mainImage !== "undefined" && mainImage)
             mainImage.removeRectangles()
         imageUrl = ""
-        if (searching) {
+        if (announce) {
             startProcessing()
             showMessage(findingMessage)
         }
         // Freeze + sink JPEG are started from CameraScreen.captureFromViewfinder (same press).
         if (cameraScreen && typeof cameraScreen.beginShutterFinding === "function")
-            cameraScreen.beginShutterFinding(searching)
+            cameraScreen.beginShutterFinding(announce)
         logCapture("shutter")
     }
 
@@ -517,6 +519,9 @@ ApplicationWindow {
     readonly property string photoFoundTitleText: {
         if (photoFindingActive)
             return findingMessage
+        // Without a model nothing was searched for, so nothing was "found"
+        if (!dataController.projectHasModel)
+            return qsTr("Boxes: %1").arg(photoBoxCount)
         if (photoBoxCount === 1)
             return qsTr("Found 1 thing")
         return qsTr("Found %1 things").arg(photoBoxCount)
@@ -2972,7 +2977,7 @@ ApplicationWindow {
                     readonly property string noticePackId: {
                         if (photoPack.notice && !mainWindow.packNoticeDismissed(photoPack.id))
                             return photoPack.id || ""
-                        if (packManager.active.notice
+                        if (dataController.projectHasModel && packManager.active.notice
                                 && packManager.active.notice !== photoPack.notice
                                 && !mainWindow.packNoticeDismissed(packManager.activeId))
                             return packManager.activeId || ""
@@ -3028,7 +3033,7 @@ ApplicationWindow {
                                 if (photoPack.notice
                                         && !mainWindow.packNoticeDismissed(photoPack.id))
                                     lines.push(photoPack.notice);
-                                if (packManager.active.notice
+                                if (dataController.projectHasModel && packManager.active.notice
                                         && packManager.active.notice !== photoPack.notice
                                         && !mainWindow.packNoticeDismissed(packManager.activeId))
                                     lines.push(packManager.active.notice);

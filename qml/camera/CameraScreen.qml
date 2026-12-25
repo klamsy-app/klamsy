@@ -271,7 +271,9 @@ Rectangle {
 
         capturePipelineActive = true
         pendingAnnotateCameraStop = false
-        findingOverlay.visible = true
+        findingOverlay.visible = !(SettingsManager && SettingsManager.usePreview)
+                && (typeof mainWindow === "undefined" || !mainWindow
+                    || mainWindow.captureDetectPending)
         if (typeof mainWindow !== "undefined" && mainWindow)
             mainWindow.captureHandoff = true
 
@@ -342,7 +344,9 @@ Rectangle {
         // Only reveal the freeze when it points at this capture's preview (or a fresh frame).
         if (captureFreezeSource && captureFreezeSource.toString() !== "")
             capturedStill.visible = true
-        findingOverlay.visible = true
+        findingOverlay.visible = !(SettingsManager && SettingsManager.usePreview)
+                && (typeof mainWindow === "undefined" || !mainWindow
+                    || mainWindow.captureDetectPending)
         if (typeof mainWindow !== "undefined" && mainWindow) {
             mainWindow.captureHandoff = true
             if (typeof mainWindow.logCapture === "function")
@@ -914,6 +918,10 @@ Rectangle {
             cameraUI.dropCurrentCapture()
             cameraUI.state = "PhotoCapture"
         }
-        onAnnotateSelected: cameraUI.state = "PhotoAnnotate"
+        onAnnotateSelected: {
+            findingOverlay.visible = typeof mainWindow !== "undefined" && mainWindow
+                    && mainWindow.captureDetectPending
+            cameraUI.state = "PhotoAnnotate"
+        }
     }
 }

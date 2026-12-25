@@ -990,6 +990,10 @@ a photo</source>
         <source>Wait until the photos are sent</source>
         <translation>Зачекайте, доки фото надішлються</translation>
     </message>
+    <message>
+        <source>Boxes: %1</source>
+        <translation>Рамок: %1</translation>
+    </message>
 </context>
 <context>
     <name>OpenFileButton</name>
