@@ -19,8 +19,20 @@ The app's database keeps copies of what was replaced, but 0.2.0 has no screen to
 - **Upload targets of your own** also work in a build without the cloud.
 - **Language.** Choose English or Ukrainian in Settings, or follow the phone. The change shows
   after you close the app and open it again.
-- **Settings** are a list of sections. The service actions and About moved there from the menu.
+- **Settings** fill the screen: a list of sections, each a page of its own. There is no OK or
+  Cancel: what you change is saved when you leave. The service actions and About moved there from
+  the menu.
+- **Copy a photo and its boxes** to another project.
+- Your photos and boxes from 0.1.x are in a project called "My project" after the update.
 - A cross on a box deletes it, with Undo.
+
+## Fixed
+
+- Deleting a project and keeping its boxes no longer doubles boxes the other project has.
+- Every photo of a project can be sent from it, also a copied or moved one.
+- Removing a photo names the other projects that use it before its file is deleted.
+- Upload keys go only to the server they were given for, and error texts no longer quote the
+  query part of an address.
 
 ## Good to know
 

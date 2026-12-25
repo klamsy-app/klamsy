@@ -1,0 +1,31 @@
+# Changelog
+
+## 0.2.0 (not released)
+
+Read the [release notes](docs/release-notes-0.2.0.md) before updating: going back to 0.1.x is not
+supported once you use projects.
+
+### Added
+
+- Projects, each with its own boxes, classes, models, upload target and photo settings. A project
+  also works with no model.
+- Your own classes: add, rename, hide and delete.
+- Several models in one project.
+- Copying a photo and its boxes to another project.
+- Tighter boxes and class suggestions, off until turned on.
+- Sending annotated photos to a Hugging Face dataset.
+- A choice of language: English, Ukrainian, or the phone's.
+- A cross on a box deletes it, with Undo.
+
+### Changed
+
+- Settings fill the screen, as a list of sections; what you change is saved on the way out. The
+  service actions and About are there.
+- The photos and boxes made with 0.1.x are in the project "My project".
+- A photo is searched only after you keep it.
+
+### Fixed
+
+- Boxes are kept whole when a write or the database update fails; if the update fails, the app
+  says so and leaves the data as it was.
+- A key goes only to the server (scheme, host and port) it was given for.
