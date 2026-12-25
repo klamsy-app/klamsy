@@ -601,6 +601,11 @@ endif()
         "qml/camera/CameraScreen.qml"
 
         "qml/settings/SettingsPage.qml"
+        "qml/settings/DestinationSettings.qml"
+        "qml/settings/PhotoSettings.qml"
+        "qml/settings/ModelDetails.qml"
+        "qml/settings/ModelClasses.qml"
+        "qml/settings/ProjectPage.qml"
         "qml/packs/CloudPackWizard.qml"
         "qml/photo/ClassPropertiesDialog.qml"
         "qml/packs/PackEditDialog.qml"

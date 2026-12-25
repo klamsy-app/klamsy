@@ -1,5 +1,6 @@
 import "../.."
 import ".."
+import "../sheets"
 import QtQuick 2.15
 import QtQuick.Controls 2.15
 import QtQuick.Layouts 1.15
@@ -39,15 +40,29 @@ Dialog {
     // "list", or the id of the section whose screen is open
     property string currentSection: "list"
     readonly property var pageIds: ["list", "models", "send", "photos", "look", "camera",
-                                    "account", "diagnostics"]
+                                    "account", "diagnostics", "boxes", "model", "modelClasses",
+                                    "project"]
+    // The model or the project whose page is open
+    property string modelId: ""
+    property int projectId: 0
+    // Whose "Where to send" and "Photos and boxes" are shown
+    readonly property string targetId: projectId > 0 ? "project-" + projectId
+                                       : modelId || (packManager ? packManager.activeId : "")
+    property string projectName: ""
+    readonly property string targetName: {
+        if (projectId > 0)
+            return projectName
+        if (!packManager || !targetId)
+            return ""
+        const found = packManager.packs.find(pack => pack.id === targetId)
+        return found && found.name ? found.name : targetId
+    }
     readonly property var sections: {
         const all = [
-            { id: "models", title: qsTr("Models and classes"), shown: true,
+            { id: "models", title: qsTr("Models"), shown: true,
               note: packManager && packManager.activeId
                     ? (packManager.active.name || packManager.activeId) : "" },
-            { id: "send", title: qsTr("Where to send"),
-              shown: AppFeatures.sending && !!packManager && !!packManager.activeId, note: "" },
-            { id: "photos", title: qsTr("Photos and boxes"), shown: true, note: "" },
+            { id: "boxes", title: qsTr("Boxes"), shown: true, note: "" },
             { id: "look", title: qsTr("Look and language"), shown: true, note: "" },
             { id: "camera", title: qsTr("Camera"), shown: true, note: "" },
             { id: "account", title: qsTr("Account"), shown: true,
@@ -65,9 +80,53 @@ Dialog {
             if (section.id === currentSection)
                 return section.title
         }
-        return qsTr("Settings")
+        const titles = { send: qsTr("Where to send"), photos: qsTr("Photos and boxes"),
+                         model: targetName, modelClasses: qsTr("Classes"), project: qsTr("Project") }
+        return titles[currentSection] || qsTr("Settings")
     }
-    onCurrentSectionChanged: pagesFlick.contentY = 0
+
+    // One step back: from a setting to the page of its model or project, and from there on
+    function goUp() {
+        const owner = projectId > 0 ? "project" : modelId ? "model" : "list"
+        if (currentSection === "send" || currentSection === "photos")
+            currentSection = owner
+        else if (currentSection === "modelClasses")
+            currentSection = "model"
+        else if (currentSection === "model") {
+            modelId = ""
+            currentSection = "models"
+        } else if (currentSection === "project")
+            close()
+        else
+            currentSection = "list"
+    }
+
+    function openModel(id) {
+        modelId = id
+        currentSection = "model"
+    }
+
+    // A project that does not use the model is asked about, never left in silence
+    function useModel(id) {
+        if (dataController && dataController.currentProject > 0 && !dataController.isModelOfProject(id)) {
+            const pack = packManager.packs.find(candidate => candidate.id === id)
+            projectModelSheet.ask(id, pack && pack.name ? pack.name : id)
+        } else {
+            packManager.activate(id)
+        }
+    }
+
+    function editTarget() {
+        if (typeof uploadManager === "undefined" || !uploadManager || !packManager)
+            return
+        const own = currentSection === "send" || currentSection === "photos"
+        uploadManager.editingPackId = own ? targetId : packManager.activeId
+    }
+    onCurrentSectionChanged: {
+        pagesFlick.contentY = 0
+        editTarget()
+    }
+    Component.onCompleted: editTarget()
 
     property int openRotation: 0
     property real laidBoxX: 0
@@ -170,6 +229,9 @@ Dialog {
     }
 
     onClosed: {
+        projectPage.save()
+        if (typeof uploadManager !== "undefined" && uploadManager && packManager)
+            uploadManager.editingPackId = packManager.activeId
         openRotation = 0
         laidPanelRotation = 0
     }
@@ -178,7 +240,48 @@ Dialog {
     Shortcut {
         sequences: ["Back", "Esc"]
         enabled: settingsDialog.opened && settingsDialog.currentSection !== "list"
-        onActivated: settingsDialog.currentSection = "list"
+        onActivated: settingsDialog.goUp()
+    }
+
+    PackEditDialog {
+        id: packEdit
+        parent: Overlay.overlay
+    }
+
+    Dialog {
+        id: deleteConfirm
+        property string packId
+        property string packName
+        parent: settingsDialog.contentItem
+        anchors.centerIn: parent
+        modal: true
+        title: qsTr("Delete the pack?")
+        Label {
+            width: parent.width
+            wrapMode: Text.WordWrap
+            text: qsTr("\"%1\" is deleted from this device. Photos annotated with it keep their boxes.")
+                  .arg(deleteConfirm.packName)
+        }
+        standardButtons: Dialog.Yes | Dialog.No
+        onAccepted: {
+            packMessage.result = packManager.removePack(packId)
+            if (settingsDialog.modelId === packId) {
+                settingsDialog.modelId = ""
+                settingsDialog.currentSection = "models"
+            }
+        }
+    }
+
+    ClassPropertiesDialog {
+        id: classProperties
+        parent: Overlay.overlay
+        onClosed: modelClassesPage.refresh()
+    }
+
+    ProjectModelSheet {
+        id: projectModelSheet
+        parent: Overlay.overlay
+        onLeftProject: project => packMessage.result = qsTr("Left the project “%1”").arg(project)
     }
 
     contentItem: Item {
@@ -242,11 +345,11 @@ Dialog {
 
             KButton {
                 objectName: "settingsBack"
-                visible: settingsDialog.currentSection !== "list"
+                visible: settingsDialog.currentSection !== "list" && settingsDialog.currentSection !== "project"
                 variant: "outline"
                 iconSource: "qrc:/icons/material/arrow_back.svg"
                 Accessible.name: qsTr("Back")
-                onClicked: settingsDialog.currentSection = "list"
+                onClicked: settingsDialog.goUp()
             }
             Label {
                 objectName: "settingsTitle"
@@ -282,7 +385,8 @@ Dialog {
             height: Math.max(currentPage.implicitHeight, pagesFlick.height)
 
             readonly property var pages: [listPage, modelPage, sendPage, photosPage, lookPage,
-                                          cameraPage, userPage, diagnosticsPage]
+                                          cameraPage, userPage, diagnosticsPage, boxesPage,
+                                          modelDetailsPage, modelClassesPage, projectPage]
             readonly property int currentIndex:
                 Math.max(0, settingsDialog.pageIds.indexOf(settingsDialog.currentSection))
             readonly property Item currentPage: pages[currentIndex]
@@ -333,58 +437,34 @@ Dialog {
                           : qsTr("No model pack: photos are not recognised")
                 }
 
-                ButtonGroup { id: packGroup }
-
                 Repeater {
                     model: packManager.packs
 
                     RowLayout {
+                        id: packRow
                         required property var modelData
+                        readonly property bool used: modelData.id === packManager.activeId
                         Layout.fillWidth: true
+                        spacing: Theme.space2
 
-                        KRadio {
-                            objectName: "settingsPackRadio"
+                        KListRow {
+                            objectName: "settingsPackRow"
                             Layout.fillWidth: true
-                            Layout.minimumWidth: 0 // a long pack name wraps instead of pushing Edit and Delete out
-                            ButtonGroup.group: packGroup
-                            checked: modelData.id === packManager.activeId
-                            enabled: !packManager.importing
-                            text: modelData.name
-                                  + (modelData.version ? " " + modelData.version : "")
-                                  + (modelData.bundled ? " " + qsTr("(built in)") : "")
-                            onClicked: packManager.activate(modelData.id)
+                            Layout.minimumWidth: 0
+                            text: packRow.modelData.name
+                                  + (packRow.modelData.version ? " " + packRow.modelData.version : "")
+                                  + (packRow.modelData.bundled ? " " + qsTr("(built in)") : "")
+                            note: "›"
+                            marked: packRow.used
+                            onClicked: settingsDialog.openModel(packRow.modelData.id)
                         }
-                        // Icon-only buttons keep the row narrow, so the pack name has room in
-                        // every language; the name reaches screen readers and hover tooltips.
                         KButton {
-                            objectName: "packEditButton"
-                            // User-installed packs only; AppFeatures.packEditing is on in simple too
+                            objectName: "settingsPackUse"
+                            visible: !packRow.used
+                            enabled: !packManager.importing
                             variant: "outline"
-                            iconSource: "qrc:/icons/material/pen.svg"
-                            visible: AppFeatures.packEditing && !modelData.bundled
-                            enabled: !packManager.importing
-                            Accessible.name: qsTr("Edit")
-                            ToolTip.text: qsTr("Edit")
-                            ToolTip.visible: hovered
-                            onClicked: packEdit.openFor(modelData.id)
-                        }
-                        KButton {
-                            objectName: "packDeleteButton"
-                            // Filled danger: an outline danger icon is Theme.danger on the dark
-                            // sheet, about 2.5:1. The filled button uses light ink on the danger colour.
-                            variant: "primary"
-                            danger: true
-                            iconSource: "qrc:/icons/material/delete.svg"
-                            visible: AppFeatures.packEditing && !modelData.bundled
-                            enabled: !packManager.importing
-                            Accessible.name: qsTr("Delete")
-                            ToolTip.text: qsTr("Delete")
-                            ToolTip.visible: hovered
-                            onClicked: {
-                                deleteConfirm.packId = modelData.id
-                                deleteConfirm.packName = modelData.name
-                                deleteConfirm.open()
-                            }
+                            text: qsTr("Use")
+                            onClicked: settingsDialog.useModel(packRow.modelData.id)
                         }
                     }
                 }
@@ -441,29 +521,6 @@ Dialog {
                     onPackAdded: message => packMessage.result = message
                 }
 
-                PackEditDialog {
-                    id: packEdit
-                    parent: Overlay.overlay
-                }
-
-                Dialog {
-                    id: deleteConfirm
-                    property string packId
-                    property string packName
-                    parent: settingsDialog.contentItem
-                    anchors.centerIn: parent
-                    modal: true
-                    title: qsTr("Delete the pack?")
-                    Label {
-                        width: parent.width
-                        wrapMode: Text.WordWrap
-                        text: qsTr("\"%1\" is deleted from this device. Photos annotated with it keep their boxes.")
-                              .arg(deleteConfirm.packName)
-                    }
-                    standardButtons: Dialog.Yes | Dialog.No
-                    onAccepted: packMessage.result = packManager.removePack(packId)
-                }
-
                 Connections {
                     target: packManager
                     function onImportFinished(success, message) {
@@ -472,276 +529,42 @@ Dialog {
                 }
             }
 
-            // Where to send: takes effect at once, like the pack it belongs to
+            // Where to send, of the model or project whose page led here
             ColumnLayout {
                 id: sendPage
-                ColumnLayout {
-                    id: packDestinationEditor
+                DestinationSettings {
                     objectName: "packDestinationEditor"
-                    visible: !!packManager.activeId
                     Layout.fillWidth: true
-                    spacing: 6
-
-                    // Where this pack's annotated photos are sent. Shown only where the app can
-                    // send (AppFeatures.sending), the same rule as "Send images" in the menu.
-                    ColumnLayout {
-                        id: packUploadSettings
-                        objectName: "packUploadSettings"
-                        visible: AppFeatures.sending
-                        Layout.fillWidth: true
-                        spacing: 6
-
-                        Label {
-                            objectName: "packDestinationTitle"
-                            Layout.fillWidth: true
-                            wrapMode: Text.WordWrap
-                            font.bold: true
-                            text: qsTr("Upload destination for %1")
-                                  .arg(packManager.active.name || packManager.activeId)
-                        }
-                        Label {
-                            Layout.fillWidth: true
-                            wrapMode: Text.WordWrap
-                            text: qsTr("Where annotated photos of this pack are sent. Recognition on a cloud pack is separate.")
-                        }
-                        ButtonGroup { id: uploadDestinationGroup }
-                        Repeater {
-                            model: uploadManager.destinations
-                            KRadio {
-                                required property var modelData
-                                objectName: "packDestinationRadio"
-                                Layout.fillWidth: true
-                                Layout.minimumWidth: 0
-                                ButtonGroup.group: uploadDestinationGroup
-                                text: modelData.name
-                                      + (modelData.host ? " (" + modelData.host + ")" : "")
-                                checked: modelData.id === uploadManager.destinationId
-                                onClicked: uploadManager.destinationId = modelData.id
-                            }
-                        }
-                        ColumnLayout {
-                            visible: uploadManager.destinationId === "http"
-                            Layout.fillWidth: true
-                            spacing: 6
-                            Label { text: qsTr("Photo URL (https://…)") }
-                            TextField {
-                                placeholderTextColor: Theme.ink2
-                                Layout.fillWidth: true
-                                Layout.preferredHeight: Theme.tapTarget
-                                text: uploadManager.httpFileUrl
-                                placeholderText: "https://example.org/upload"
-                                inputMethodHints: Qt.ImhUrlCharactersOnly | Qt.ImhNoAutoUppercase | Qt.ImhNoPredictiveText
-                                onEditingFinished: uploadManager.httpFileUrl = text
-                            }
-                            Label { text: qsTr("Annotation URL (optional)") }
-                            TextField {
-                                placeholderTextColor: Theme.ink2
-                                Layout.fillWidth: true
-                                Layout.preferredHeight: Theme.tapTarget
-                                text: uploadManager.httpAnnotationUrl
-                                placeholderText: "https://example.org/annotate"
-                                inputMethodHints: Qt.ImhUrlCharactersOnly | Qt.ImhNoAutoUppercase | Qt.ImhNoPredictiveText
-                                onEditingFinished: uploadManager.httpAnnotationUrl = text
-                            }
-                            Label { text: qsTr("How the photo is sent") }
-                            ComboBox {
-                                id: httpBodyBox
-                                Layout.fillWidth: true
-                                Layout.preferredHeight: Theme.tapTarget
-                                readonly property var bodyIds: ["jpeg", "base64", "multipart"]
-                                model: [qsTr("Raw JPEG"), qsTr("Base64 text"), qsTr("Form upload")]
-                                function syncFromManager() {
-                                    const i = bodyIds.indexOf(uploadManager.httpBody)
-                                    currentIndex = i >= 0 ? i : 0
-                                }
-                                Component.onCompleted: syncFromManager()
-                                onActivated: (index) => { uploadManager.httpBody = bodyIds[index] }
-                            }
-                            Label { text: qsTr("API key header (empty: Authorization)") }
-                            TextField {
-                                placeholderTextColor: Theme.ink2
-                                Layout.fillWidth: true
-                                Layout.preferredHeight: Theme.tapTarget
-                                text: uploadManager.httpKeyHeader
-                                onEditingFinished: uploadManager.httpKeyHeader = text
-                            }
-                            Label { text: qsTr("API key") }
-                            TextField {
-                                placeholderTextColor: Theme.ink2
-                                Layout.fillWidth: true
-                                Layout.preferredHeight: Theme.tapTarget
-                                echoMode: TextInput.Password
-                                text: uploadManager.httpApiKey
-                                inputMethodHints: Qt.ImhSensitiveData | Qt.ImhNoAutoUppercase | Qt.ImhNoPredictiveText
-                                onEditingFinished: uploadManager.httpApiKey = text
-                            }
-                        }
-                        ColumnLayout {
-                            visible: uploadManager.destinationId === "roboflow-dataset"
-                            Layout.fillWidth: true
-                            spacing: 6
-                            Label { text: qsTr("Dataset (project name)") }
-                            TextField {
-                                id: roboflowDatasetField
-                                placeholderTextColor: Theme.ink2
-                                Layout.fillWidth: true
-                                Layout.preferredHeight: Theme.tapTarget
-                                text: uploadManager.roboflowDataset
-                                placeholderText: "my-project"
-                                inputMethodHints: Qt.ImhUrlCharactersOnly | Qt.ImhNoAutoUppercase | Qt.ImhNoPredictiveText
-                                onEditingFinished: uploadManager.roboflowDataset = text
-                            }
-                            Label { text: qsTr("Split") }
-                            ComboBox {
-                                id: roboflowSplitBox
-                                Layout.fillWidth: true
-                                Layout.preferredHeight: Theme.tapTarget
-                                readonly property var splitIds: ["train", "valid", "test"]
-                                model: [qsTr("train"), qsTr("valid"), qsTr("test")]
-                                function syncFromManager() {
-                                    const i = splitIds.indexOf(uploadManager.roboflowSplit)
-                                    currentIndex = i >= 0 ? i : 0
-                                }
-                                Component.onCompleted: syncFromManager()
-                                onActivated: (index) => { uploadManager.roboflowSplit = splitIds[index] }
-                            }
-                            Label { text: qsTr("API key") }
-                            TextField {
-                                placeholderTextColor: Theme.ink2
-                                Layout.fillWidth: true
-                                Layout.preferredHeight: Theme.tapTarget
-                                echoMode: TextInput.Password
-                                text: uploadManager.roboflowApiKey
-                                inputMethodHints: Qt.ImhSensitiveData | Qt.ImhNoAutoUppercase | Qt.ImhNoPredictiveText
-                                onEditingFinished: {
-                                    // another key has other projects
-                                    if (text.trim() !== uploadManager.roboflowApiKey)
-                                        roboflowList.clear()
-                                    uploadManager.roboflowApiKey = text
-                                }
-                            }
-                            Label {
-                                Layout.fillWidth: true
-                                wrapMode: Text.WordWrap
-                                visible: uploadManager.isPublishableRoboflowKey(uploadManager.roboflowApiKey)
-                                color: Theme.bracket
-                                text: qsTr("This is a publishable key (rf_…). Uploading needs the Private API Key from app.roboflow.com/settings/api.")
-                            }
-                            // The dataset chosen from the key's own projects instead of typed
-                            ColumnLayout {
-                                id: roboflowList
-                                property var projects: []
-                                property string note: ""
-                                property bool asking: false
-                                function clear() {
-                                    projects = []
-                                    note = ""
-                                    asking = false
-                                }
-                                Layout.fillWidth: true
-                                spacing: 6
-                                KButton {
-                                    objectName: "roboflowListButton"
-                                    Layout.fillWidth: true
-                                    variant: "outline"
-                                    text: qsTr("Choose from my projects")
-                                    enabled: !roboflowList.asking && uploadManager.allowed
-                                             && uploadManager.roboflowApiKey !== ""
-                                    onClicked: {
-                                        roboflowList.clear()
-                                        roboflowList.asking = true
-                                        uploadManager.listRoboflowProjects()
-                                    }
-                                }
-                                Label {
-                                    objectName: "roboflowListNote"
-                                    Layout.fillWidth: true
-                                    wrapMode: Text.WordWrap
-                                    visible: text !== ""
-                                    text: roboflowList.asking ? qsTr("Asking Roboflow…")
-                                          : !uploadManager.allowed
-                                            ? qsTr("To get the list, first tick the box below.")
-                                            : roboflowList.note
-                                }
-                                Repeater {
-                                    model: roboflowList.projects
-                                    KButton {
-                                        required property var modelData
-                                        objectName: "roboflowProject"
-                                        Layout.fillWidth: true
-                                        variant: "outline"
-                                        text: qsTr("%1 (photos: %2)").arg(modelData.name).arg(modelData.images)
-                                        onClicked: {
-                                            uploadManager.roboflowDataset = modelData.dataset
-                                            roboflowDatasetField.text = modelData.dataset
-                                            roboflowList.clear()
-                                        }
-                                    }
-                                }
-                                Connections {
-                                    target: uploadManager
-                                    function onRoboflowProjectsListed(packId, projects, error) {
-                                        if (packId !== uploadManager.editingPackId)
-                                            return
-                                        roboflowList.asking = false
-                                        roboflowList.projects = projects
-                                        roboflowList.note = error
-                                    }
-                                    function onEditingPackChanged() {
-                                        roboflowList.clear()
-                                        roboflowDatasetField.text = uploadManager.roboflowDataset
-                                    }
-                                }
-                            }
-                        }
-                        ColumnLayout {
-                            objectName: "huggingFaceSettings"
-                            visible: uploadManager.destinationId === "huggingface-dataset"
-                            Layout.fillWidth: true
-                            spacing: 6
-                            Label { text: qsTr("Dataset (name/dataset)") }
-                            TextField {
-                                placeholderTextColor: Theme.ink2
-                                Layout.fillWidth: true
-                                Layout.preferredHeight: Theme.tapTarget
-                                text: uploadManager.huggingFaceRepo
-                                placeholderText: "my-name/my-dataset"
-                                inputMethodHints: Qt.ImhUrlCharactersOnly | Qt.ImhNoAutoUppercase | Qt.ImhNoPredictiveText
-                                onEditingFinished: uploadManager.huggingFaceRepo = text
-                            }
-                            Label { text: qsTr("Access token") }
-                            TextField {
-                                placeholderTextColor: Theme.ink2
-                                Layout.fillWidth: true
-                                Layout.preferredHeight: Theme.tapTarget
-                                echoMode: TextInput.Password
-                                text: uploadManager.huggingFaceToken
-                                inputMethodHints: Qt.ImhSensitiveData | Qt.ImhNoAutoUppercase | Qt.ImhNoPredictiveText
-                                onEditingFinished: uploadManager.huggingFaceToken = text
-                            }
-                            Label {
-                                Layout.fillWidth: true
-                                wrapMode: Text.WordWrap
-                                text: qsTr("Use a token with write access from huggingface.co/settings/tokens. A new dataset is created as private. The photos go to Hugging Face’s file storage.")
-                            }
-                        }
-                        Repeater {
-                            model: uploadManager.active.hosts || []
-                            WrappedCheckBox {
-                                required property string modelData
-                                Layout.fillWidth: true
-                                text: qsTr("Send annotated photos to %1").arg(modelData)
-                                checked: uploadManager.hostAllowed(modelData)
-                                onToggled: uploadManager.setHostAllowed(modelData, checked)
-                            }
-                        }
-                    }
+                    visible: AppFeatures.sending && settingsDialog.targetId !== ""
+                    targetName: settingsDialog.targetName
+                    ofProject: settingsDialog.projectId > 0
                 }
             }
 
-            // Photos and boxes
+            // Photos and boxes, of the same
             ColumnLayout {
                 id: photosPage
+                spacing: Theme.space3
+                Label {
+                    objectName: "photosPackName"
+                    visible: settingsDialog.targetId !== ""
+                    Layout.fillWidth: true
+                    wrapMode: Text.WordWrap
+                    text: settingsDialog.projectId > 0
+                          ? qsTr("For the project %1").arg(settingsDialog.targetName)
+                          : qsTr("For the model pack %1").arg(settingsDialog.targetName)
+                    font.weight: Font.Bold
+                    color: Theme.ink
+                }
+                PhotoSettings {
+                    Layout.fillWidth: true
+                    modelId: settingsDialog.projectId > 0 ? packManager.activeId : settingsDialog.targetId
+                }
+            }
+
+            // Boxes: for the whole app
+            ColumnLayout {
+                id: boxesPage
                 spacing: Theme.space3
 
                 // Moved here from the photo toolbar (PhotoV2.dc.html)
@@ -772,161 +595,33 @@ Dialog {
                     font.pixelSize: Theme.fontCaption
                     color: Theme.ink2
                 }
+            }
 
-                // What follows is kept for each pack
-                Label {
-                    objectName: "photosPackName"
-                    visible: !!packManager.activeId
-                             && (AppFeatures.sending || duplicateBoxesSlider.mergesDuplicates)
-                    Layout.fillWidth: true
-                    Layout.topMargin: Theme.space3
-                    wrapMode: Text.WordWrap
-                    text: qsTr("For the model pack %1")
-                          .arg(packManager.active.name || packManager.activeId)
-                    font.weight: Font.Bold
-                    color: Theme.ink
+            ModelDetails {
+                id: modelDetailsPage
+                modelId: settingsDialog.modelId
+                onUseRequested: settingsDialog.useModel(modelId)
+                onSectionRequested: section => settingsDialog.currentSection = section
+                onEditRequested: packEdit.openFor(modelId)
+                onDeleteRequested: {
+                    deleteConfirm.packId = modelId
+                    deleteConfirm.packName = settingsDialog.targetName
+                    deleteConfirm.open()
                 }
+            }
 
-                // The sizes photos are sent in, for the pack in use
-                ColumnLayout {
-                    visible: AppFeatures.sending && !!packManager.activeId
-                    Layout.fillWidth: true
-                    spacing: 6
+            ModelClasses {
+                id: modelClassesPage
+                modelId: settingsDialog.modelId
+                onClassChosen: cls => classProperties.openFor(settingsDialog.modelId, cls)
+            }
 
-                    Label {
-                        Layout.fillWidth: true
-                        wrapMode: Text.WordWrap
-                        text: qsTr("Photo size")
-                    }
-                    ComboBox {
-                        id: photoSizeBox
-                        Layout.fillWidth: true
-                        Layout.preferredHeight: Theme.tapTarget
-                        readonly property var sizeIds: ["original", "2048", "1024"]
-                        model: [qsTr("Original"), qsTr("2048 px"), qsTr("1024 px")]
-                        function syncFromManager() {
-                            const i = sizeIds.indexOf(uploadManager.photoSize)
-                            currentIndex = i >= 0 ? i : 0
-                        }
-                        Component.onCompleted: syncFromManager()
-                        onActivated: (index) => { uploadManager.photoSize = sizeIds[index] }
-                    }
-
-                    // Original sends the file's own bytes; quality only applies to resized copies.
-                    Label {
-                        objectName: "imageQualityLabel"
-                        visible: uploadManager && uploadManager.photoSize !== "original"
-                        Layout.fillWidth: true
-                        wrapMode: Text.WordWrap
-                        text: qsTr("Image Quality: ") + (uploadManager ? uploadManager.imageQuality + "%" : "100%")
-                    }
-                    Slider {
-                        objectName: "imageQualitySlider"
-                        visible: uploadManager && uploadManager.photoSize !== "original"
-                        Layout.fillWidth: true
-                        Layout.preferredHeight: Theme.tapTarget
-                        from: 10
-                        to: 100
-                        stepSize: 1
-                        value: uploadManager ? uploadManager.imageQuality : 100
-                        onMoved: if (uploadManager) uploadManager.imageQuality = Math.round(value)
-                    }
-                }
-
-                ColumnLayout {
-                    visible: !!packManager.activeId
-                    Layout.fillWidth: true
-                    spacing: 6
-
-                    Label {
-                        visible: duplicateBoxesSlider.mergesDuplicates
-                        Layout.fillWidth: true
-                        wrapMode: Text.WordWrap
-                        text: qsTr("Duplicate boxes")
-                    }
-                    Label {
-                        visible: duplicateBoxesSlider.mergesDuplicates
-                        Layout.fillWidth: true
-                        wrapMode: Text.WordWrap
-                        color: Theme.ink2
-                        font.pixelSize: Theme.fontCaption
-                        text: duplicateBoxesSlider.packInfo && duplicateBoxesSlider.packInfo.classAgnostic === true
-                              ? qsTr("Boxes that overlap more than this are merged into the strongest one, whatever their class. Lower merges more.")
-                              : qsTr("Boxes of the same class that overlap more than this are merged into the strongest one. Lower merges more.")
-                    }
-                    Label {
-                        objectName: "duplicateBoxesIouLabel"
-                        visible: duplicateBoxesSlider.mergesDuplicates
-                        Layout.fillWidth: true
-                        wrapMode: Text.WordWrap
-                        text: qsTr("Overlap: %1%").arg(Math.round(duplicateBoxesSlider.effectiveIou * 100))
-                    }
-                    Slider {
-                        id: duplicateBoxesSlider
-                        objectName: "duplicateBoxesIouSlider"
-                        Layout.fillWidth: true
-                        Layout.preferredHeight: Theme.tapTarget
-                        readonly property var packInfo: uploadManager && packManager
-                                                        ? packManager.packInfo(uploadManager.editingPackId) : null
-                        // Packs that keep every box (no overlap merge) ignore this setting. The labels
-                        // bind to this, not to visible: on a hidden page visible reads false, which
-                        // would drop them from the page's height.
-                        readonly property bool mergesDuplicates: !packInfo || packInfo.mergesDuplicates !== false
-                        visible: mergesDuplicates
-                        readonly property bool usesPackIou: !uploadManager
-                                                            || !iouInRange(uploadManager.duplicateBoxesIou)
-                        // What the detector uses: the pack's own value until the slider is moved
-                        readonly property real effectiveIou: usesPackIou && packInfo
-                                                             && packInfo.defaultIou !== undefined
-                                                             ? Number(packInfo.defaultIou) : value
-                        from: uploadManager ? uploadManager.duplicateBoxesMinIou : 0
-                        to: uploadManager ? uploadManager.duplicateBoxesMaxIou : 1
-                        stepSize: uploadManager ? uploadManager.duplicateBoxesIouStep : 0
-                        function iouInRange(v) {
-                            return v >= from && v <= to
-                        }
-                        function packDefaultIou() {
-                            if (!uploadManager || !packManager)
-                                return from
-                            const fallback = uploadManager.duplicateBoxesFallbackIou
-                            const info = packManager.packInfo(uploadManager.editingPackId)
-                            const v = info && info.defaultIou !== undefined ? Number(info.defaultIou)
-                                                                           : fallback
-                            if (!iouInRange(v))
-                                return fallback
-                            return Math.round(v / stepSize) * stepSize
-                        }
-                        function syncFromManager() {
-                            if (!uploadManager)
-                                return
-                            const stored = uploadManager.duplicateBoxesIou
-                            value = iouInRange(stored) ? stored : packDefaultIou()
-                        }
-                        Component.onCompleted: syncFromManager()
-                        onMoved: {
-                            if (uploadManager)
-                                uploadManager.duplicateBoxesIou = value
-                        }
-                    }
-
-
-                }
-
-                Connections {
-                    target: uploadManager
-                    function onEditingPackChanged() {
-                        httpBodyBox.syncFromManager()
-                        roboflowSplitBox.syncFromManager()
-                        photoSizeBox.syncFromManager()
-                        duplicateBoxesSlider.syncFromManager()
-                    }
-                    function onDestinationChanged() {
-                        httpBodyBox.syncFromManager()
-                        roboflowSplitBox.syncFromManager()
-                        photoSizeBox.syncFromManager()
-                        duplicateBoxesSlider.syncFromManager()
-                    }
-                }
+            ProjectPage {
+                id: projectPage
+                projectId: settingsDialog.projectId
+                onSectionRequested: section => settingsDialog.currentSection = section
+                onClassesRequested: settingsDialog.actionRequested("classes")
+                onDeleted: settingsDialog.close()
             }
 
             // Look

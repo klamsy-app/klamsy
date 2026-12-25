@@ -1711,6 +1711,34 @@ to return click Back button</source>
         <source>Close the app and open it again to change the language.</source>
         <translation>Щоб змінити мову, закрийте застосунок і відкрийте знову.</translation>
     </message>
+    <message>
+        <source>Boxes</source>
+        <translation>Рамки</translation>
+    </message>
+    <message>
+        <source>Classes</source>
+        <translation>Класи</translation>
+    </message>
+    <message>
+        <source>For the project %1</source>
+        <translation>Для проєкту %1</translation>
+    </message>
+    <message>
+        <source>Left the project “%1”</source>
+        <translation>Ви вийшли з проєкту «%1»</translation>
+    </message>
+    <message>
+        <source>Models</source>
+        <translation>Моделі</translation>
+    </message>
+    <message>
+        <source>Project</source>
+        <translation>Проєкт</translation>
+    </message>
+    <message>
+        <source>Use</source>
+        <translation>Обрати</translation>
+    </message>
 </context>
 <context>
     <name>CloudPackWizard</name>
@@ -2819,6 +2847,10 @@ to return click Back button</source>
         <source>Create and choose from gallery</source>
         <translation>Створити і вибрати з галереї</translation>
     </message>
+    <message>
+        <source>Edit</source>
+        <translation>Редагувати</translation>
+    </message>
 </context>
 <context>
     <name>ProjectModelSheet</name>
@@ -2837,6 +2869,153 @@ to return click Back button</source>
     <message>
         <source>No, just use the model</source>
         <translation>Ні, лише користуватися моделлю</translation>
+    </message>
+</context>
+<context>
+    <name>DestinationSettings</name>
+    <message>
+        <source>Where annotated photos of this project are sent.</source>
+        <translation>Куди надсилаються розмічені фото цього проєкту.</translation>
+    </message>
+</context>
+<context>
+    <name>ModelDetails</name>
+    <message>
+        <source>In use (version %1)</source>
+        <translation>Використовується (версія %1)</translation>
+    </message>
+    <message>
+        <source>In use</source>
+        <translation>Використовується</translation>
+    </message>
+    <message>
+        <source>Use</source>
+        <translation>Обрати</translation>
+    </message>
+    <message>
+        <source>Classes</source>
+        <translation>Класи</translation>
+    </message>
+    <message>
+        <source>Where to send</source>
+        <translation>Куди надсилати</translation>
+    </message>
+    <message>
+        <source>Photos and boxes</source>
+        <translation>Фото й рамки</translation>
+    </message>
+    <message>
+        <source>Edit</source>
+        <translation>Редагувати</translation>
+    </message>
+    <message>
+        <source>Delete</source>
+        <translation>Видалити</translation>
+    </message>
+</context>
+<context>
+    <name>ModelClasses</name>
+    <message>
+        <source>Find a class</source>
+        <translation>Знайти клас</translation>
+    </message>
+    <message>
+        <source>No classes yet</source>
+        <translation>Класів ще немає</translation>
+    </message>
+</context>
+<context>
+    <name>ProjectPage</name>
+    <message>
+        <source>Name</source>
+        <translation>Назва</translation>
+    </message>
+    <message>
+        <source>Short description (optional)</source>
+        <translation>Короткий опис (необов’язково)</translation>
+    </message>
+    <message>
+        <source>Models</source>
+        <translation>Моделі</translation>
+    </message>
+    <message>
+        <source>No model: photos are not recognised</source>
+        <translation>Без моделі: фото не розпізнаються</translation>
+    </message>
+    <message>
+        <source>The models of the project were not changed</source>
+        <translation>Моделі проєкту не змінено</translation>
+    </message>
+    <message>
+        <source>Classes</source>
+        <translation>Класи</translation>
+    </message>
+    <message>
+        <source>Where to send</source>
+        <translation>Куди надсилати</translation>
+    </message>
+    <message>
+        <source>Photos and boxes</source>
+        <translation>Фото й рамки</translation>
+    </message>
+    <message>
+        <source>Delete the project</source>
+        <translation>Видалити проєкт</translation>
+    </message>
+    <message>
+        <source>Delete the project?</source>
+        <translation>Видалити проєкт?</translation>
+    </message>
+    <message>
+        <source>The project was not deleted</source>
+        <translation>Проєкт не видалено</translation>
+    </message>
+    <message>
+        <source>What happens to the boxes of “%1”? The photos stay on the phone.</source>
+        <translation>Що зробити з рамками проєкту «%1»? Фото залишаться на телефоні.</translation>
+    </message>
+    <message>
+        <source>Keep them in another project</source>
+        <translation>Залишити в іншому проєкті</translation>
+    </message>
+    <message>
+        <source>Delete the boxes</source>
+        <translation>Видалити рамки</translation>
+    </message>
+</context>
+<context>
+    <name>PhotoSettings</name>
+    <message>
+        <source>Photo size</source>
+        <translation>Розмір фото</translation>
+    </message>
+    <message>
+        <source>Original</source>
+        <translation>Оригінал</translation>
+    </message>
+    <message>
+        <source>2048 px</source>
+        <translation>2048 px</translation>
+    </message>
+    <message>
+        <source>1024 px</source>
+        <translation>1024 px</translation>
+    </message>
+    <message>
+        <source>Duplicate boxes</source>
+        <translation>Рамки, що повторюються</translation>
+    </message>
+    <message>
+        <source>Boxes that overlap more than this are merged into the strongest one, whatever their class. Lower merges more.</source>
+        <translation>Рамки, які перекриваються більше за це значення, об&apos;єднуються в найвпевненішу, незалежно від класу. Менше значення об&apos;єднує більше.</translation>
+    </message>
+    <message>
+        <source>Boxes of the same class that overlap more than this are merged into the strongest one. Lower merges more.</source>
+        <translation>Рамки одного класу, які перекриваються більше за це значення, об&apos;єднуються в найвпевненішу. Менше значення об&apos;єднує більше.</translation>
+    </message>
+    <message>
+        <source>Overlap: %1%</source>
+        <translation>Перекриття: %1%</translation>
     </message>
 </context>
 </TS>

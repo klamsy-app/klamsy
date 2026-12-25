@@ -1,0 +1,189 @@
+import "../.."
+import ".."
+import "../components"
+import QtQuick 2.15
+import QtQuick.Controls 2.15
+import QtQuick.Layouts 1.15
+
+// The page of a project a person made
+ColumnLayout {
+    id: root
+    objectName: "projectPage"
+
+    property int projectId: 0
+    property var details: ({ name: "", description: "", models: [] })
+    property var others: [] // the projects that can take the boxes when this one goes
+    property string message: ""
+
+    signal sectionRequested(string section)
+    signal classesRequested()
+    signal deleted()
+
+    function refresh() {
+        const found = projectId > 0 ? dataController.projectDetails(projectId) : ({})
+        details = found.projectId ? found : ({ name: "", description: "", models: [] })
+        nameField.text = details.name
+        descriptionField.text = details.description
+        settingsDialog.projectName = details.name
+    }
+
+    function save() {
+        if (projectId <= 0 || !details.name)
+            return
+        Qt.inputMethod.commit()
+        if (nameField.text === details.name && descriptionField.text === details.description)
+            return
+        message = dataController.saveProject(projectId, nameField.text, descriptionField.text)
+        if (message === "")
+            refresh()
+    }
+
+    function askDelete() {
+        others = dataController.projectsToKeepBoxes(projectId)
+        keepBoxes.checked = others.length > 0
+        dropBoxes.checked = others.length === 0
+        target.currentIndex = 0
+        deleteDialog.open()
+    }
+
+    spacing: Theme.space2
+    onProjectIdChanged: refresh()
+    Component.onCompleted: refresh()
+
+    Label {
+        Layout.fillWidth: true
+        visible: root.message !== ""
+        wrapMode: Text.WordWrap
+        text: root.message
+        color: Theme.danger
+    }
+    KTextField {
+        id: nameField
+        objectName: "projectName"
+        Layout.fillWidth: true
+        label: qsTr("Name")
+        onEditingFinished: root.save()
+    }
+    KTextField {
+        id: descriptionField
+        objectName: "projectDescription"
+        Layout.fillWidth: true
+        label: qsTr("Short description (optional)")
+        onEditingFinished: root.save()
+    }
+
+    Label {
+        Layout.fillWidth: true
+        Layout.topMargin: Theme.space3
+        text: qsTr("Models")
+        font.weight: Font.ExtraBold
+        color: Theme.ink2
+    }
+    Label {
+        Layout.fillWidth: true
+        visible: root.details.models.every(m => !m.used)
+        wrapMode: Text.WordWrap
+        text: qsTr("No model: photos are not recognised")
+        color: Theme.ink2
+    }
+    Repeater {
+        model: root.details.models
+        WrappedCheckBox {
+            required property var modelData
+            objectName: "projectModelCheck"
+            Layout.fillWidth: true
+            text: modelData.name
+            checked: modelData.used
+            onToggled: {
+                root.message = dataController.setModelOfProject(root.projectId, modelData.packId, checked)
+                               ? "" : qsTr("The models of the project were not changed")
+                root.refresh()
+            }
+        }
+    }
+
+    KListRow {
+        objectName: "projectClassesRow"
+        Layout.fillWidth: true
+        text: qsTr("Classes")
+        note: "›"
+        onClicked: root.classesRequested()
+    }
+    KListRow {
+        objectName: "projectSendRow"
+        Layout.fillWidth: true
+        visible: AppFeatures.sending
+        text: qsTr("Where to send")
+        note: "›"
+        onClicked: root.sectionRequested("send")
+    }
+    KListRow {
+        objectName: "projectPhotosRow"
+        Layout.fillWidth: true
+        text: qsTr("Photos and boxes")
+        note: "›"
+        onClicked: root.sectionRequested("photos")
+    }
+    KButton {
+        objectName: "projectDelete"
+        Layout.fillWidth: true
+        Layout.topMargin: Theme.space3
+        danger: true
+        text: qsTr("Delete the project")
+        onClicked: root.askDelete()
+    }
+
+    Dialog {
+        id: deleteDialog
+        objectName: "projectDeleteDialog"
+        parent: Overlay.overlay
+        anchors.centerIn: parent
+        width: Math.min(parent ? parent.width - Theme.space5 : 340, 420)
+        modal: true
+        title: qsTr("Delete the project?")
+        standardButtons: Dialog.Ok | Dialog.Cancel
+        onAccepted: {
+            const moveTo = keepBoxes.checked ? root.others[target.currentIndex].projectId : 0
+            if (dataController.deleteProject(root.projectId, moveTo)) {
+                root.details = { name: "", description: "", models: [] }
+                root.deleted()
+                return
+            }
+            root.message = qsTr("The project was not deleted")
+        }
+
+        ColumnLayout {
+            anchors.left: parent.left
+            anchors.right: parent.right
+            spacing: Theme.space2
+
+            Label {
+                Layout.fillWidth: true
+                wrapMode: Text.WordWrap
+                textFormat: Text.PlainText
+                text: qsTr("What happens to the boxes of “%1”? The photos stay on the phone.").arg(root.details.name)
+            }
+            KRadio {
+                id: keepBoxes
+                objectName: "projectKeepBoxes"
+                Layout.fillWidth: true
+                visible: root.others.length > 0
+                text: qsTr("Keep them in another project")
+            }
+            ComboBox {
+                id: target
+                objectName: "projectKeepTarget"
+                Layout.fillWidth: true
+                visible: keepBoxes.checked
+                model: root.others
+                textRole: "name"
+            }
+            KRadio {
+                id: dropBoxes
+                objectName: "projectDropBoxes"
+                Layout.fillWidth: true
+                text: qsTr("Delete the boxes")
+            }
+        }
+    }
+}

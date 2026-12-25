@@ -32,6 +32,11 @@ SendSheet 1.0 sheets/SendSheet.qml
 SendingPopup 1.0 sheets/SendingPopup.qml
 SendingProgressPopup 1.0 sheets/SendingProgressPopup.qml
 SettingsPage 1.0 settings/SettingsPage.qml
+DestinationSettings 1.0 settings/DestinationSettings.qml
+PhotoSettings 1.0 settings/PhotoSettings.qml
+ModelDetails 1.0 settings/ModelDetails.qml
+ModelClasses 1.0 settings/ModelClasses.qml
+ProjectPage 1.0 settings/ProjectPage.qml
 WrappedCheckBox 1.0 settings/WrappedCheckBox.qml
 KButton 1.0 components/KButton.qml
 KChip 1.0 components/KChip.qml

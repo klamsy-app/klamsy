@@ -2052,8 +2052,11 @@ bool DataController::setModelOfProject(int projectId, const QString &packId, boo
         return false;
     }
     // The open project recognises with one of its models
-    if (projectId == currentProject() && used && packManager && !isModelOfProject(activePackId()))
-        packManager->activate(packId);
+    if (projectId == currentProject() && packManager && !isModelOfProject(activePackId())) {
+        const QString model = used ? packId : firstModelOfProject(projectId);
+        if (!model.isEmpty())
+            packManager->activate(model);
+    }
     emit projectModelChanged();
     return true;
 }

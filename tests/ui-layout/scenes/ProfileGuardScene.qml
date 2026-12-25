@@ -135,10 +135,12 @@ Item {
             prevSep = sep
         }
 
-        // Models screen: Edit/Delete follow packEditing (user-installed rows in the mock)
-        settingsDialog.currentSection = "models"
+        // A model's page: Edit/Delete follow packEditing, for a pack the user installed
+        settingsDialog.openModel(packManager.packs.find(pack => !pack.bundled).id)
         expectVisible("packEditButton", AppFeatures.packEditing, out)
         expectVisible("packDeleteButton", AppFeatures.packEditing, out)
+
+        settingsDialog.currentSection = "models"
         expectVisible("addZipPackButton", AppFeatures.packAdding, out)
         expectVisible("addCloudPackButton", AppFeatures.cloudPackAdding, out)
 

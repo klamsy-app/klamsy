@@ -880,7 +880,7 @@ Controls.Menu {
         }
     }
 
-    function openSettings(section) {
+    function openSettings(section, projectId) {
         settingsOpenCount += 1
         if (!openSettingsUi)
             return
@@ -888,7 +888,8 @@ Controls.Menu {
         if (component.status === Component.Ready) {
             const page = component.createObject(frame, {
                 diagnostics: diagnosticsActions(),
-                aboutTitle: entryTitle("about")
+                aboutTitle: entryTitle("about"),
+                projectId: projectId || 0
             })
             // Settings closes first: what an action says or asks appears over the photo.
             // It closes as with OK, so what was changed there is saved

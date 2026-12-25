@@ -24,6 +24,7 @@ KSheet {
 
     signal takePhotoRequested()
     signal pickPhotosRequested()
+    signal editRequested(int projectId)
 
     title: step === "new" ? qsTr("New project") : qsTr("Projects")
 
@@ -66,6 +67,16 @@ KSheet {
     // A name as it is compared: two that differ only in case or spaces look the same
     function tidied(name) {
         return name.trim().replace(/\s+/g, " ").toLowerCase()
+    }
+
+    // The page of a project edits the open one, so it is opened first
+    function edit(projectId) {
+        if (dataController.currentProject !== projectId && !dataController.openProject(projectId)) {
+            message = qsTr("The project was not opened")
+            return
+        }
+        close()
+        editRequested(projectId)
     }
 
     // Makes the project, then asks for its first photo the chosen way
@@ -115,14 +126,27 @@ KSheet {
         clip: true
         boundsBehavior: Flickable.StopAtBounds
         model: root.projects
-        delegate: KListRow {
+        delegate: RowLayout {
+            id: projectRow
             required property var modelData
-            objectName: "projectsRow"
             width: ListView.view.width
-            text: modelData.name
-            note: qsTr("Classes: %1").arg(modelData.classes)
-            marked: dataController.currentProject === modelData.projectId
-            onClicked: root.choose(modelData.projectId)
+            spacing: Theme.space2
+            KListRow {
+                objectName: "projectsRow"
+                Layout.fillWidth: true
+                Layout.minimumWidth: 0
+                text: projectRow.modelData.name
+                note: qsTr("Classes: %1").arg(projectRow.modelData.classes)
+                marked: dataController.currentProject === projectRow.modelData.projectId
+                onClicked: root.choose(projectRow.modelData.projectId)
+            }
+            KButton {
+                objectName: "projectsEdit"
+                variant: "outline"
+                iconSource: "qrc:/icons/material/pen.svg"
+                Accessible.name: qsTr("Edit")
+                onClicked: root.edit(projectRow.modelData.projectId)
+            }
         }
     }
 

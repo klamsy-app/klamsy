@@ -2775,6 +2775,7 @@ ApplicationWindow {
                     parent: Overlay.overlay
                     onTakePhotoRequested: mainWindow.openCamera()
                     onPickPhotosRequested: mainWindow.openGallery()
+                    onEditRequested: projectId => actionsMenu.openSettings("project", projectId)
                 }
 
                 ProjectClassesSheet {
