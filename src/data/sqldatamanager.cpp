@@ -577,12 +577,6 @@ void SqlDataManager::joinProject(int annotationId)
     if (!db.record(QStringLiteral("Annotations")).contains(QStringLiteral("ProjectID")))
         return;
     QSqlQuery query(db);
-    query.prepare(QStringLiteral("UPDATE Annotations SET ProjectID = IFNULL(?, (SELECT ProjectID FROM Projects "
-                                 "WHERE OriginPackID = IFNULL(Annotations.PackID, ''))) WHERE AnnotationID = ?"));
-    query.addBindValue(m_project ? QVariant(*m_project) : QVariant());
-    query.addBindValue(annotationId);
-    if (!query.exec())
-        qWarning() << "Annotation left without a project:" << query.lastError().text();
     query.prepare(QStringLiteral("INSERT OR IGNORE INTO ProjectPhotos (ProjectID, FileID) SELECT ProjectID, "
                                  "FileID FROM Annotations WHERE AnnotationID = ? AND ProjectID IS NOT NULL"));
     query.addBindValue(annotationId);
@@ -619,10 +613,21 @@ void SqlDataManager::joinProject(int annotationId)
 
 bool SqlDataManager::addAnnotation(const AnnotationRecord &annotationRecord)
 {
+    // The project is written with the box: a box without one would go to its pack's project
+    const bool inProjects = db.record(QStringLiteral("Annotations")).contains(QStringLiteral("ProjectID"));
+    QStringList columns{"UserID", "FileID", "AnnotationName", "AnnotationXML", "UpdateDate"};
+    QStringList values{"?", "?", "?", "?", "?"};
+    if (annotationsHavePackId) {
+        columns << "PackID";
+        values << "?";
+    }
+    if (inProjects) {
+        columns << "ProjectID";
+        values << "IFNULL(?, (SELECT ProjectID FROM Projects WHERE OriginPackID = IFNULL(?, '')))";
+    }
     QSqlQuery query(db);
-    query.prepare(annotationsHavePackId
-                      ? "INSERT INTO Annotations (UserID, FileID, AnnotationName, AnnotationXML, UpdateDate, PackID) VALUES (?, ?, ?, ?, ?, ?)"
-                      : "INSERT INTO Annotations (UserID, FileID, AnnotationName, AnnotationXML, UpdateDate) VALUES (?, ?, ?, ?, ?)");
+    query.prepare(QStringLiteral("INSERT INTO Annotations (%1) VALUES (%2)")
+                      .arg(columns.join(QStringLiteral(", ")), values.join(QStringLiteral(", "))));
     query.addBindValue(annotationRecord.userID);
     query.addBindValue(annotationRecord.fileID);
     query.addBindValue(annotationRecord.annotationName);
@@ -630,6 +635,11 @@ bool SqlDataManager::addAnnotation(const AnnotationRecord &annotationRecord)
     query.addBindValue(annotationRecord.updateDate.toString(Qt::ISODate));
     if (annotationsHavePackId)
         query.addBindValue(annotationRecord.packID.isEmpty() ? QVariant() : QVariant(annotationRecord.packID));
+    if (inProjects) {
+        query.addBindValue(m_project ? QVariant(*m_project) : QVariant());
+        query.addBindValue(annotationsHavePackId && !annotationRecord.packID.isEmpty()
+                               ? QVariant(annotationRecord.packID) : QVariant());
+    }
 
     if (!query.exec()) {
         qDebug() << "SQL Error:" << query.lastError().text();

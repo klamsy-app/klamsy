@@ -614,6 +614,7 @@ endif()
         "qml/photo/ClassPropertiesDialog.qml"
         "qml/packs/PackEditDialog.qml"
         "qml/settings/WrappedCheckBox.qml"
+        "qml/StorageProblem.qml"
         "qml/sheets/SendingProgressPopup.qml"
         "qml/sheets/SendingPopup.qml"
         "qml/sheets/SendSheet.qml"

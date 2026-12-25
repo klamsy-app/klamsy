@@ -3214,4 +3214,19 @@ to return click Back button</source>
         <translation>Фото й рамки копіюються. Далі кожна копія змінюється окремо.</translation>
     </message>
 </context>
+<context>
+    <name>StorageProblem</name>
+    <message>
+        <source>Klamsy could not update its data. Your photos and boxes are untouched.
+
+Free some space on this device and open Klamsy again.</source>
+        <translation>Klamsy не зміг оновити свої дані. Ваші фото й рамки не змінені.
+
+Звільніть трохи місця на пристрої та відкрийте Klamsy ще раз.</translation>
+    </message>
+    <message>
+        <source>Close</source>
+        <translation>Закрити</translation>
+    </message>
+</context>
 </TS>

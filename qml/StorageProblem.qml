@@ -1,0 +1,30 @@
+import QtQuick 2.15
+import QtQuick.Controls 2.15
+import QtQuick.Layouts 1.15
+
+// Shown in place of the app when its database could not be brought up to date: the app does
+// not work on the old one, so nothing is written to it
+ApplicationWindow {
+    visible: true
+    width: 390
+    height: 844
+
+    ColumnLayout {
+        anchors.centerIn: parent
+        width: Math.min(parent.width - 48, 480)
+        spacing: 16
+
+        Label {
+            objectName: "storageProblemText"
+            Layout.fillWidth: true
+            wrapMode: Text.WordWrap
+            horizontalAlignment: Text.AlignHCenter
+            text: qsTr("Klamsy could not update its data. Your photos and boxes are untouched.\n\nFree some space on this device and open Klamsy again.")
+        }
+        Button {
+            Layout.alignment: Qt.AlignHCenter
+            text: qsTr("Close")
+            onClicked: Qt.quit()
+        }
+    }
+}

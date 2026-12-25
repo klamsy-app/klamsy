@@ -35,6 +35,9 @@ struct Packs {
     QString firstProjectName = {};
 };
 
+// Whether the database has the layout this app writes, or a newer one
+bool isCurrent(QSqlDatabase db);
+
 // Creates the project tables when they are missing and gives every annotation without a project
 // the project of its model pack. The first time, the database is copied into backupDir before
 // anything changes. All or nothing: on failure the database is left as it was, false is

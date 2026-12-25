@@ -359,6 +359,25 @@ private slots:
     }
 
     // What the previous release does to a photo: it knows nothing of projects
+    // A kill between two writes would leave the box in its pack's project
+    void aBoxIsWrittenWithItsProject()
+    {
+        QSettings().clear();
+        m_app = std::make_unique<App>(m_dir.filePath(QStringLiteral("onewrite.db")));
+        QVERIFY(m_app->packs.activate(m_firstPack));
+        QVERIFY(m_app->start(m_dir.path(), m_photo));
+        const int own = m_app->data.createProject(QStringLiteral("own"), QStringLiteral("bolt"), {});
+        QVERIFY(own > 0);
+        QSqlQuery query(m_app->sql.database());
+        QVERIFY(query.exec(QStringLiteral("CREATE TRIGGER noSecondWrite BEFORE UPDATE OF ProjectID ON Annotations "
+                                          "BEGIN SELECT RAISE(ABORT, 'two writes'); END")));
+        edit(100);
+
+        QVERIFY(query.exec(QStringLiteral("SELECT COUNT(*) FROM Annotations WHERE ProjectID = %1").arg(own)));
+        QVERIFY(query.next());
+        QCOMPARE(query.value(0).toInt(), 1);
+    }
+
     void boxesAnOlderAppReplacesCanBeRecovered()
     {
         QSettings().clear();

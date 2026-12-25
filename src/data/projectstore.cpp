@@ -670,6 +670,13 @@ bool migrate(QSqlDatabase db, const Packs &given, const QString &backupDir, QStr
     return false;
 }
 
+bool isCurrent(QSqlDatabase db)
+{
+    QString ignored;
+    const auto version = firstValue(db, QStringLiteral("PRAGMA user_version"), {}, &ignored);
+    return version && version->toInt() >= schemaVersion;
+}
+
 bool sameName(const QString &first, const QString &second)
 {
     return ClassName::same(first, second);
@@ -1098,17 +1105,15 @@ bool copyPhoto(QSqlDatabase db, int fileId, int from, int to, QString *error)
         *error = QStringLiteral("the project has boxes on this photo already");
         return false;
     }
-    const auto numbers = classesIn(db, from, to, *annotations, error);
-    if (!numbers)
-        return false;
     if (!db.transaction()) {
         *error = db.lastError().text();
         return false;
     }
+    const auto numbers = classesIn(db, from, to, *annotations, error);
     // An annotation without boxes there gives way to the copy
-    bool done = annotations->isEmpty()
+    bool done = numbers && (annotations->isEmpty()
                 || run(db, QStringLiteral("DELETE FROM Annotations WHERE ProjectID = ? AND FileID = ?"),
-                       {to, fileId}, error);
+                       {to, fileId}, error));
     for (const StoredAnnotation &annotation : std::as_const(*annotations)) {
         QDomDocument document;
         if (!done || !document.setContent(annotation.xml))
@@ -1160,18 +1165,17 @@ bool deleteProject(QSqlDatabase db, int projectId, std::optional<int> moveTo, QS
     const auto annotations = annotationsOf(db, projectId, error);
     if (!annotations)
         return false;
-    QHash<int, int> numbers;
-    if (moveTo) {
-        const auto there = classesIn(db, projectId, *moveTo, *annotations, error);
-        if (!there)
-            return false;
-        numbers = *there;
-    }
     if (!db.transaction()) {
         *error = db.lastError().text();
         return false;
     }
     bool done = true;
+    QHash<int, int> numbers;
+    if (moveTo) {
+        const auto there = classesIn(db, projectId, *moveTo, *annotations, error);
+        done = there.has_value();
+        numbers = there.value_or(QHash<int, int>());
+    }
     for (const StoredAnnotation &annotation : *annotations) {
         if (!done || !moveTo)
             break;
@@ -1203,7 +1207,8 @@ bool deleteProject(QSqlDatabase db, int projectId, std::optional<int> moveTo, QS
                                       "SELECT ?, FileID FROM ProjectPhotos WHERE ProjectID = ?"),
                    {*moveTo, projectId}, error)
                && rowsForPhotosInProjects(db, error);
-    for (const char *table : {"Annotations", "Classes", "ProjectModels", "ModelClassMap", "ProjectPhotos",
+    // Deleting the boxes keeps a copy of each, so the copies are cleared after them
+    for (const char *table : {"Annotations", "ReplacedBoxes", "Classes", "ProjectModels", "ModelClassMap", "ProjectPhotos",
                               "ProjectSendHistory", "Projects"}) {
         // The send history is made by the migration, only where the app had one
         if (!db.tables().contains(QLatin1String(table)))
@@ -1256,10 +1261,9 @@ std::optional<int> classNamed(QSqlDatabase db, int projectId, const QString &nam
     if (!error->isEmpty())
         return std::nullopt;
 
-    if (!db.transaction()) {
-        *error = db.lastError().text();
+    // A savepoint, as a copy of boxes asks for a class inside its own transaction
+    if (!run(db, QStringLiteral("SAVEPOINT newClass"), {}, error))
         return std::nullopt;
-    }
     const auto next = firstValue(db, QStringLiteral("SELECT NextClassID FROM Projects WHERE ProjectID = ?"),
                                  {projectId}, error);
     if (next && !next->isValid())
@@ -1269,11 +1273,11 @@ std::optional<int> classNamed(QSqlDatabase db, int projectId, const QString &nam
                              {projectId, next->toInt(), ClassName::tidied(name)}, error)
                       && run(db, QStringLiteral("UPDATE Projects SET NextClassID = ? WHERE ProjectID = ?"),
                              {next->toInt() + 1, projectId}, error);
-    if (done && db.commit())
+    if (done && run(db, QStringLiteral("RELEASE newClass"), {}, error))
         return next->toInt();
-    if (done)
-        *error = db.lastError().text();
-    db.rollback();
+    QString ignoredAfter;
+    run(db, QStringLiteral("ROLLBACK TO newClass"), {}, &ignoredAfter);
+    run(db, QStringLiteral("RELEASE newClass"), {}, &ignoredAfter);
     return std::nullopt;
 }
 

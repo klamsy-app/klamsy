@@ -258,10 +258,13 @@ private slots:
         QCOMPARE(db.tables(), tables);
         QCOMPARE(value("PRAGMA user_version").toInt(), 0);
         QVERIFY(!rows("SELECT name FROM pragma_table_info('Annotations')").contains("ProjectID"));
+        // The app must not go on to work with this database
+        QVERIFY(!ProjectStore::isCurrent(db));
 
         exec("DROP TRIGGER stop");
         QVERIFY2(migrate(), qPrintable(error));
         QCOMPARE(value("SELECT COUNT(*) FROM Projects").toInt(), 2);
+        QVERIFY(ProjectStore::isCurrent(db));
     }
 
     void sendHistoryIsKeptPerProject()
@@ -494,6 +497,37 @@ private slots:
         exec(QStringLiteral("INSERT INTO ProjectPhotos (ProjectID, FileID) VALUES (%1, 8)").arg(*first));
         QVERIFY2(ProjectStore::deleteProject(db, *first, *second, &error), qPrintable(error));
         QCOMPARE(value(of.arg("eight").arg(*second)).toInt(), 1);
+    }
+
+    void aFailedCopyLeavesNoClasses()
+    {
+        QVERIFY2(migrate(), qPrintable(error));
+        const auto from = ProjectStore::createProject(db, "from", std::nullopt, &error, {"nut"});
+        const auto to = ProjectStore::createProject(db, "to", std::nullopt, &error);
+        QVERIFY2(from && to, qPrintable(error));
+        exec(QStringLiteral("INSERT INTO Annotations (FileID, ProjectID, AnnotationXML) VALUES (7, %1, "
+                            "'<annotation><object><name>0</name></object></annotation>')").arg(*from));
+        exec(QStringLiteral("CREATE TRIGGER stop BEFORE INSERT ON Annotations WHEN NEW.ProjectID = %1 "
+                            "BEGIN SELECT RAISE(ABORT, 'stopped'); END").arg(*to));
+
+        QVERIFY(!ProjectStore::copyPhoto(db, 7, *from, *to, &error));
+        QVERIFY(ProjectStore::classes(db, *to).isEmpty());
+        QVERIFY(!ProjectStore::deleteProject(db, *from, *to, &error) || ProjectStore::classes(db, *to).size() == 1);
+    }
+
+    void aDeletedProjectLeavesNoCopiesOfItsBoxes()
+    {
+        QVERIFY2(migrate(), qPrintable(error));
+        const auto gone = ProjectStore::createProject(db, "gone", std::nullopt, &error, {"nut"});
+        QVERIFY2(gone, qPrintable(error));
+        exec(QStringLiteral("INSERT INTO Annotations (FileID, ProjectID, AnnotationXML) VALUES (7, %1, "
+                            "'<annotation/>')").arg(*gone));
+        exec("UPDATE Annotations SET AnnotationXML = '<annotation></annotation>' WHERE FileID = 7");
+        const QString copies = QStringLiteral("SELECT COUNT(*) FROM ReplacedBoxes WHERE ProjectID = %1").arg(*gone);
+        QVERIFY(value(copies).toInt() > 0);
+
+        QVERIFY2(ProjectStore::deleteProject(db, *gone, std::nullopt, &error), qPrintable(error));
+        QCOMPARE(value(copies).toInt(), 0);
     }
 
     void aCopiedPhotosBoxesAreSeparate()

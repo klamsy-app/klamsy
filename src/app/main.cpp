@@ -220,8 +220,15 @@ int main(int argc, char *argv[])
     {
         QString error;
         if (!ProjectStore::migrate(sqlManager->database(), dataController.projectPacks(),
-                                   QStandardPaths::writableLocation(QStandardPaths::AppDataLocation), &error))
+                                   QStandardPaths::writableLocation(QStandardPaths::AppDataLocation), &error)) {
             qWarning() << "Projects not created:" << error;
+            // The app writes the new layout only: with the old one it says so and does nothing else
+            if (!ProjectStore::isCurrent(sqlManager->database())) {
+                QObject::connect(&engine, &QQmlApplicationEngine::quit, &QGuiApplication::quit);
+                engine.load(QUrl("qrc:/qml/StorageProblem.qml"));
+                return engine.rootObjects().isEmpty() ? 1 : app.exec();
+            }
+        }
     }
     QObject::connect(&controller, &AiModelController::sendRunActiveChanged, &dataController,
                      [&]() { dataController.setProjectLocked(controller.sendRunActive()); });
