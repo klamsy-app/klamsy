@@ -337,6 +337,8 @@ private slots:
             // AnnotationEditorDialog needs the AppTypes QML module from the app; not loaded here
         }
         // Detection label flips at the photo edges (above / below / inside)
+        add("turned-sheets-small-phone", "TurnedSheetsScene", small);
+        add("turned-sheets-narrow-phone", "TurnedSheetsScene", QSize(320, 568));
         add("label-flip", "LabelFlipScene", portrait);
         // Brand profile guard: simple hides pack edit / wizard / debug / log; full shows them
         add("profile-full", "ProfileGuardScene", portrait, 0, QStringLiteral("full"));
@@ -829,6 +831,7 @@ private slots:
             || scene == QLatin1String("LetterIndexScene")
             || scene == QLatin1String("HuggingFaceSettingsScene")
             || scene == QLatin1String("TurnedSheetFitScene")
+            || scene == QLatin1String("TurnedSheetsScene")
             || scene.endsWith(QLatin1String("BackScene"))
             || (scene == QLatin1String("SettingsScene") && number == 0);
         if (waitReady) {
@@ -844,6 +847,7 @@ private slots:
                         || scene == QLatin1String("WhatIsItLayoutScene")
                         || scene == QLatin1String("LetterIndexScene")
                         || scene == QLatin1String("TurnedSheetFitScene")
+                        || scene == QLatin1String("TurnedSheetsScene")
                         || scene.endsWith(QLatin1String("BackScene"))
                         || scene == QLatin1String("BoxEditTouchScene")
                         || scene == QLatin1String("NestedBoxTapScene")
