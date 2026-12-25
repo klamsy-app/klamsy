@@ -469,17 +469,21 @@ bool ExampleStore::moveExamples(int projectId, const ProjectMove &moveTo, QStrin
     const auto present = ofProject(moveTo.projectId);
     if (!moving || !present)
         return false;
-    QHash<std::pair<QString, QString>, QList<QRectF>> remembered; // {photo, model}: boxes
+    QHash<std::pair<QString, QString>, QList<Box>> remembered; // {photo, model}: boxes
     for (const Stored &example : *present)
-        remembered[{example.photoHash, example.modelId}].append(example.rect);
+        remembered[{example.photoHash, example.modelId}].append({example.rect, example.classId});
 
     QSet<std::pair<int, QString>> grown; // {class, model}
     for (const Stored &example : *moving) {
         const auto number = moveTo.classNumbers.constFind(example.classId);
-        const QList<QRectF> boxes = remembered.value({example.photoHash, example.modelId});
-        const bool known = std::any_of(boxes.cbegin(), boxes.cend(),
-                                       [&](const QRectF &rect) { return sameBox(rect, example.rect); });
-        if (number == moveTo.classNumbers.cend() || known)
+        if (number == moveTo.classNumbers.cend())
+            continue;
+        // A box of another name at the same place is another box: the photo has both now
+        const QList<Box> boxes = remembered.value({example.photoHash, example.modelId});
+        const bool known = std::any_of(boxes.cbegin(), boxes.cend(), [&](const Box &box) {
+            return box.classId == *number && sameBox(box.rect, example.rect);
+        });
+        if (known)
             continue;
         if (!ensureObject({moveTo.projectId, *number}, error)
             || !run(m_db, QStringLiteral("UPDATE Examples SET ProjectID = ?, ClassID = ? WHERE ExampleID = ?"),

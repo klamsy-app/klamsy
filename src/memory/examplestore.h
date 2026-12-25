@@ -103,7 +103,7 @@ public:
 
     // The project was deleted. Its examples follow its boxes, or go when there is no moveTo; those
     // of a class that classNumbers leaves out go too. A box the other project remembers already
-    // keeps the example it has there. Links and "different objects" answers are treated as in
+    // under the same class keeps the example it has there. Links and "different objects" answers are treated as in
     // forgetClass(): the classes the boxes went to are not linked by this.
     bool forgetProject(int projectId, const std::optional<ProjectMove> &moveTo, QString *error);
 

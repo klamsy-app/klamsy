@@ -243,10 +243,20 @@ private slots:
         QVERIFY(add({1, 1}, 1, at(0)));
         QVERIFY(store->add({1, 1}, photo(1), box.translated(50, 0), model, at(10), &error));
         QVERIFY(store->add({2, 5}, photo(1), box.translated(1, 0), model, at(1), &error));
-        QVERIFY(store->forgetProject(1, ExampleStore::ProjectMove{2, {{1, 1}}}, &error));
-        QCOMPARE(owners(), QList<ClassRef>({{2, 1}, {2, 5}}));
+        QVERIFY(store->forgetProject(1, ExampleStore::ProjectMove{2, {{1, 5}}}, &error));
+        QCOMPARE(owners(), QList<ClassRef>({{2, 5}, {2, 5}}));
         QVERIFY(closest(at(1)) > 0.99999);
         QVERIFY(closest(at(0)) < 0.99999);
+    }
+
+    void aBoxTheProjectsNameDifferentlyKeepsBothExamples()
+    {
+        QVERIFY(add({1, 1}, 1, at(0)));
+        QVERIFY(add({2, 5}, 1, at(0)));
+        QVERIFY(store->forgetProject(1, ExampleStore::ProjectMove{2, {{1, 1}}}, &error));
+        QCOMPARE(owners(), QList<ClassRef>({{2, 1}, {2, 5}}));
+        QVERIFY(store->keepOnly(2, photo(1), {{box, 1}, {box, 5}}, &error));
+        QCOMPARE(owners().size(), 2);
     }
 
     void aClassThatTakesExamplesKeepsNoMoreThanItMay()
