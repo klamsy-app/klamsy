@@ -581,6 +581,27 @@ bool sendHistoryPerProject(const QSqlDatabase &db, QString *error)
                   {}, error);
 }
 
+// What can be sent is found by these rows, so each photo needs one in every project it is in. A new
+// row has nothing sent: a project has its own place to send to. The project of a model pack takes
+// what was sent of its photo before the photo had a project
+bool rowsForPhotosInProjects(const QSqlDatabase &db, QString *error)
+{
+    if (!db.tables().contains(QStringLiteral("ProjectSendHistory")))
+        return true;
+    return run(db, QStringLiteral(
+                   "UPDATE OR IGNORE ProjectSendHistory SET ProjectID = (SELECT p.ProjectID FROM ProjectPhotos p "
+                   "WHERE p.FileID = ProjectSendHistory.FileID) WHERE ProjectID = 0 "
+                   "AND (SELECT COUNT(*) FROM ProjectPhotos p WHERE p.FileID = ProjectSendHistory.FileID) = 1 "
+                   "AND EXISTS (SELECT 1 FROM ProjectPhotos p JOIN Projects o ON o.ProjectID = p.ProjectID "
+                   "WHERE p.FileID = ProjectSendHistory.FileID AND o.OriginPackID IS NOT NULL)"),
+               {}, error)
+           && run(db, QStringLiteral(
+                      "INSERT OR IGNORE INTO ProjectSendHistory (FileID, FileHash, SendFileName, ProjectID) "
+                      "SELECT h.FileID, h.FileHash, h.SendFileName, p.ProjectID FROM ProjectPhotos p "
+                      "JOIN ProjectSendHistory h ON h.FileID = p.FileID GROUP BY h.FileHash, p.ProjectID"),
+                  {}, error);
+}
+
 // The project of the bundled model becomes the person's first one, with a name of its own. It is
 // made and named once, on the way to this version, and again only when no project is left
 bool ensureFirstProject(const QSqlDatabase &db, const Packs &packs, bool arriving, QString *error)
@@ -638,7 +659,8 @@ bool migrate(QSqlDatabase db, const Packs &given, const QString &backupDir, QStr
     const bool arriving = version->toInt() < firstOnlyProjectsVersion;
     const bool done = createTables(db, error) && adoptBuiltInPack(db, packs, error)
                       && assignAnnotations(db, packs, error) && sendHistoryPerProject(db, error)
-                      && ensureFirstProject(db, packs, arriving, error) && refreshClasses(db, packs, error)
+                      && ensureFirstProject(db, packs, arriving, error)
+                      && rowsForPhotosInProjects(db, error) && refreshClasses(db, packs, error)
                       && run(db, QStringLiteral("PRAGMA user_version = %1").arg(schemaVersion), {}, error);
     if (done && db.commit())
         return true;
@@ -983,7 +1005,19 @@ bool updateProject(QSqlDatabase db, int projectId, const QString &name, const QS
                {ClassName::tidied(name), description.trimmed(), projectId}, error);
 }
 
-// The boxes of one annotation join another of the same photo
+// Two boxes are one when they have the class and the place; empty for a box without a place
+static QString boxKey(const QDomElement &object)
+{
+    const QDomElement place = object.firstChildElement(QStringLiteral("bndbox"));
+    if (place.isNull())
+        return QString();
+    QString key = object.firstChildElement(QStringLiteral("name")).text();
+    for (QDomElement side = place.firstChildElement(); !side.isNull(); side = side.nextSiblingElement())
+        key += QLatin1Char(' ') + side.tagName() + QLatin1Char('=') + side.text();
+    return key;
+}
+
+// The boxes of one annotation join another of the same photo, except those it has already
 static bool joinBoxes(const QSqlDatabase &db, const QDomDocument &from, int annotationId, const QByteArray &into,
                       QString *error)
 {
@@ -993,8 +1027,15 @@ static bool joinBoxes(const QSqlDatabase &db, const QDomDocument &from, int anno
         return false;
     }
     const QDomNodeList objects = from.elementsByTagName(QStringLiteral("object"));
-    for (int i = 0; i < objects.size(); ++i)
-        document.documentElement().appendChild(document.importNode(objects.at(i), true));
+    QSet<QString> there;
+    const QDomNodeList own = document.elementsByTagName(QStringLiteral("object"));
+    for (int i = 0; i < own.size(); ++i)
+        there.insert(boxKey(own.at(i).toElement()));
+    for (int i = 0; i < objects.size(); ++i) {
+        const QString key = boxKey(objects.at(i).toElement());
+        if (key.isEmpty() || !there.contains(key))
+            document.documentElement().appendChild(document.importNode(objects.at(i), true));
+    }
     return run(db, QStringLiteral("UPDATE Annotations SET AnnotationXML = ?, UpdateDate = ? WHERE AnnotationID = ?"),
                {document.toString(), QDateTime::currentDateTime().toString(Qt::ISODate), annotationId}, error);
 }
@@ -1080,7 +1121,8 @@ bool copyPhoto(QSqlDatabase db, int fileId, int from, int to, QString *error)
                     annotation.annotationId}, error);
     }
     done = done && run(db, QStringLiteral("INSERT OR IGNORE INTO ProjectPhotos (ProjectID, FileID) VALUES (?, ?)"),
-                       {to, fileId}, error);
+                       {to, fileId}, error)
+           && rowsForPhotosInProjects(db, error);
     if (done && db.commit())
         return true;
     if (done)
@@ -1144,7 +1186,8 @@ bool deleteProject(QSqlDatabase db, int projectId, std::optional<int> moveTo, QS
     if (done && moveTo)
         done = run(db, QStringLiteral("INSERT OR IGNORE INTO ProjectPhotos (ProjectID, FileID) "
                                       "SELECT ?, FileID FROM ProjectPhotos WHERE ProjectID = ?"),
-                   {*moveTo, projectId}, error);
+                   {*moveTo, projectId}, error)
+               && rowsForPhotosInProjects(db, error);
     for (const char *table : {"Annotations", "Classes", "ProjectModels", "ModelClassMap", "ProjectPhotos",
                               "ProjectSendHistory", "Projects"}) {
         // The send history is made by the migration, only where the app had one

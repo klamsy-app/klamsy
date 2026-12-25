@@ -445,6 +445,57 @@ private slots:
         QCOMPARE(ProjectStore::modelsOfProject(db, made.first().id), QStringList{bundled});
     }
 
+    void boxesTheTargetHasAreNotDoubled()
+    {
+        QVERIFY2(migrate(), qPrintable(error));
+        const auto from = ProjectStore::createProject(db, "from", std::nullopt, &error, {"nut"});
+        const auto to = ProjectStore::createProject(db, "to", std::nullopt, &error, {"nut"});
+        QVERIFY2(from && to, qPrintable(error));
+        const QString box = QStringLiteral("<object><name>0</name><bndbox><xmin>%1</xmin></bndbox></object>");
+        const QString annotation = QStringLiteral("<annotation>%1</annotation>").arg(box.arg(5));
+        exec(QStringLiteral("INSERT INTO Annotations (FileID, ProjectID, AnnotationXML) VALUES (7, %1, '%2')")
+                 .arg(*from).arg(annotation));
+        QVERIFY2(ProjectStore::copyPhoto(db, 7, *from, *to, &error), qPrintable(error));
+        // One more box, drawn after the copy
+        exec(QStringLiteral("UPDATE Annotations SET AnnotationXML = '<annotation>%2%3</annotation>' "
+                            "WHERE ProjectID = %1").arg(*from).arg(box.arg(5), box.arg(9)));
+
+        QVERIFY2(ProjectStore::deleteProject(db, *from, *to, &error), qPrintable(error));
+        const QString xml = value(QStringLiteral("SELECT AnnotationXML FROM Annotations WHERE FileID = 7")).toString();
+        QCOMPARE(xml.count(QStringLiteral("<object>")), 2);
+    }
+
+    void aPhotoInAProjectHasASendRowThere()
+    {
+        exec("CREATE TABLE SendHistory (SendID INTEGER PRIMARY KEY AUTOINCREMENT, FileID INTEGER NOT NULL, "
+             "FileHash TEXT NOT NULL UNIQUE, SendFileName TEXT, SendFileDate DATETIME, SendFileStatus INTEGER, "
+             "SendFileComment TEXT, SendAnnotationDate DATETIME, SendAnnotationStatus INTEGER, "
+             "SendAnnotationComment TEXT)");
+        exec("INSERT INTO SendHistory (FileID, FileHash, SendFileName, SendFileStatus) VALUES "
+             "(7, 'seven', 'a.jpg', 1), (8, 'eight', 'b.jpg', 1)");
+        QVERIFY2(migrate(), qPrintable(error));
+        const auto first = ProjectStore::createProject(db, "first", std::nullopt, &error, {"nut"});
+        const auto second = ProjectStore::createProject(db, "second", std::nullopt, &error);
+        QVERIFY2(first && second, qPrintable(error));
+        const QString of = QStringLiteral("SELECT COUNT(*) FROM ProjectSendHistory WHERE FileHash = '%1' "
+                                          "AND ProjectID = %2 AND SendFileStatus IS NULL");
+
+        // What an earlier build left: the photo is in a project, its history is under none
+        exec(QStringLiteral("INSERT INTO ProjectPhotos (ProjectID, FileID) VALUES (%1, 7)").arg(*first));
+        QVERIFY2(migrate(), qPrintable(error));
+        QCOMPARE(value(of.arg("seven").arg(*first)).toInt(), 1);
+        QVERIFY2(migrate(), qPrintable(error));
+        QCOMPARE(value("SELECT COUNT(*) FROM ProjectSendHistory WHERE FileHash = 'seven'").toInt(), 2);
+
+        QVERIFY2(ProjectStore::copyPhoto(db, 7, *first, *second, &error), qPrintable(error));
+        QCOMPARE(value(of.arg("seven").arg(*second)).toInt(), 1);
+
+        // Boxes moved with a deleted project are offered where they went
+        exec(QStringLiteral("INSERT INTO ProjectPhotos (ProjectID, FileID) VALUES (%1, 8)").arg(*first));
+        QVERIFY2(ProjectStore::deleteProject(db, *first, *second, &error), qPrintable(error));
+        QCOMPARE(value(of.arg("eight").arg(*second)).toInt(), 1);
+    }
+
     void aCopiedPhotosBoxesAreSeparate()
     {
         QVERIFY2(migrate(), qPrintable(error));
