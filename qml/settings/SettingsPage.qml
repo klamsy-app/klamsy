@@ -298,8 +298,7 @@ Dialog {
             // The sections; each opens as its own screen
             GridLayout {
                 id: listPage
-                // A turned phone is wide and low: two columns keep every section in view
-                columns: settingsDialog.useTurnedLayout ? 2 : 1
+                columns: 1
                 rowSpacing: 0
                 columnSpacing: Theme.space3
 
