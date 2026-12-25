@@ -241,6 +241,11 @@ private slots:
         QTest::newRow("no such output") << good << QStringLiteral("elsewhere");
         QTest::newRow("a picture as output") << TinyModel::make("Relu", picture, TinyModel::tensor("result", {1, 3, size, size}))
                                              << QString();
+        QTest::newRow("a list as input") << TinyModel::make("SequenceLength", TinyModel::sequence("picture"),
+                                                            TinyModel::tensor("result", {}, 7))
+                                         << QString();
+        QTest::newRow("a list as output") << TinyModel::make("SequenceConstruct", picture, TinyModel::sequence("result"))
+                                          << QString();
         QTest::newRow("unknown operation") << TinyModel::make("NoSuchThing", picture, TinyModel::tensor("result", {1, 3}))
                                            << QString();
         QTest::newRow("numbers of another type")

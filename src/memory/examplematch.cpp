@@ -86,7 +86,10 @@ QList<Suggestion> suggest(const Fingerprint &fingerprint, const QList<ExampleSto
         byRef.insert(named.ref, &named);
         if (named.ref.projectId != projectId)
             continue;
-        ownNames.insert(ClassName::tidied(named.name).toCaseFolded(), &named);
+        // Two classes of a project can have one name: the first that is offered stands for it
+        const NamedClass *&standing = ownNames[ClassName::tidied(named.name).toCaseFolded()];
+        if (!standing || (standing->hidden && !named.hidden))
+            standing = &named;
         if (const auto object = classObjects.constFind(named.ref); object != classObjects.cend())
             objects[*object].own = &named;
     }
@@ -115,7 +118,8 @@ QList<Suggestion> suggest(const Fingerprint &fingerprint, const QList<ExampleSto
             continue;
         const NamedClass *named = object.own ? object.own : object.other;
         const QString key = ClassName::tidied(named->name).toCaseFolded();
-        named = ownNames.value(key, named);
+        if (!object.own)
+            named = ownNames.value(key, named);
         const Name name{named, object.score()};
         const auto known = byName.find(key);
         if (known == byName.end())

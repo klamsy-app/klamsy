@@ -73,6 +73,9 @@ std::unique_ptr<OnnxFingerprinter::Session> OnnxFingerprinter::loadSession() con
         refuse(QStringLiteral("the model must have one input, the picture, and an output"));
 
     const Ort::TypeInfo inputType = session.GetInputTypeInfo(0);
+    // ONNX Runtime has no shape to give for anything else and does not say so
+    if (inputType.GetONNXType() != ONNX_TYPE_TENSOR)
+        refuse(QStringLiteral("the model's input is not a tensor"));
     const auto info = inputType.GetTensorTypeAndShapeInfo();
     const std::vector<int64_t> takes = info.GetShape();
     const auto gives = inputShape(m_model.inputSize);
@@ -111,6 +114,8 @@ Fingerprint OnnxFingerprinter::fingerprint(const QImage &photo, const QRectF &bo
         const std::vector<Ort::Value> outputs =
             m_session->session->Run(Ort::RunOptions{nullptr}, &inputName, &tensor, 1, &outputName, 1);
 
+        if (!outputs.at(0).IsTensor())
+            refuse(QStringLiteral("the output \"%1\" is not a tensor").arg(QString::fromUtf8(outputName)));
         const auto info = outputs.at(0).GetTensorTypeAndShapeInfo();
         const std::vector<int64_t> dimensions = info.GetShape();
         const size_t count = info.GetElementCount();

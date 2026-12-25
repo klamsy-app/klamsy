@@ -42,6 +42,15 @@ bool run(const QSqlDatabase &db, const QString &sql, const QVariantList &values,
     return run(query, sql, values, error);
 }
 
+// After the last row: false when it was not the last but one that could not be read
+bool readToTheEnd(const QSqlQuery &query, QString *error)
+{
+    if (!query.lastError().isValid())
+        return true;
+    *error = query.lastError().text();
+    return false;
+}
+
 // Little-endian 32-bit floats, so that the file reads the same on every device
 QByteArray packed(const Fingerprint &fingerprint)
 {
@@ -272,6 +281,8 @@ bool ExampleStore::add(const ClassRef &owner, const QString &photoHash, const QR
             if (sameBox(rectAt(query, 1), rect))
                 replaced.append(query.value(0));
         }
+        if (!readToTheEnd(query, error))
+            return false;
         for (const QVariant &id : std::as_const(replaced)) {
             if (!run(m_db, QStringLiteral("DELETE FROM Examples WHERE ExampleID = ?"), {id}, error))
                 return false;
@@ -298,6 +309,8 @@ bool ExampleStore::trim(const ClassRef &owner, const QString &modelId, QString *
         ids.append(query.value(0));
         fingerprints.append(unpacked(query.value(1).toByteArray()));
     }
+    if (!readToTheEnd(query, error))
+        return false;
     while (ids.size() > maxExamplesPerClass) {
         const qsizetype extra = mostRedundant(fingerprints);
         if (!run(m_db, QStringLiteral("DELETE FROM Examples WHERE ExampleID = ?"), {ids[extra]}, error))
@@ -326,6 +339,8 @@ bool ExampleStore::keepOnly(int projectId, const QString &photoHash, const QList
             if (!there)
                 gone.append(query.value(0));
         }
+        if (!readToTheEnd(query, error))
+            return false;
         return std::all_of(gone.cbegin(), gone.cend(), [&](const QVariant &id) {
             return run(m_db, QStringLiteral("DELETE FROM Examples WHERE ExampleID = ?"), {id}, error);
         });
@@ -343,8 +358,23 @@ bool ExampleStore::forgetClass(const ClassRef &owner, std::optional<int> moveTo,
         *error = QStringLiteral("a deleted class cannot take its own examples");
         return false;
     }
+    const auto linked = linkedTo(owner, error);
+    if (!linked)
+        return false;
     return change([&] {
         const QVariantList key{owner.projectId, owner.classId};
+        // What a person said about this class was about the object, which the others still are
+        for (const ClassRef &member : *linked) {
+            if (!run(m_db, QStringLiteral("INSERT OR IGNORE INTO DifferentClasses "
+                                          "SELECT ?, ?, OtherProjectID, OtherClassID FROM DifferentClasses "
+                                          "WHERE ProjectID = ? AND ClassID = ?"),
+                     QVariantList{member.projectId, member.classId} + key, error)
+                || !run(m_db, QStringLiteral("INSERT OR IGNORE INTO DifferentClasses "
+                                             "SELECT ProjectID, ClassID, ?, ? FROM DifferentClasses "
+                                             "WHERE OtherProjectID = ? AND OtherClassID = ?"),
+                        QVariantList{member.projectId, member.classId} + key, error))
+                return false;
+        }
         if (moveTo) {
             const ClassRef target{owner.projectId, *moveTo};
             QSqlQuery query(m_db);
@@ -354,6 +384,8 @@ bool ExampleStore::forgetClass(const ClassRef &owner, std::optional<int> moveTo,
             QStringList models;
             while (query.next())
                 models.append(query.value(0).toString());
+            if (!readToTheEnd(query, error))
+                return false;
             if (!models.isEmpty() && !ensureObject(target, error))
                 return false;
             if (!run(m_db, QStringLiteral("UPDATE Examples SET ClassID = ? WHERE ProjectID = ? AND ClassID = ?"),
@@ -386,10 +418,8 @@ std::optional<QList<ExampleStore::Example>> ExampleStore::examples(const QString
         found.append({{query.value(0).toInt(), query.value(1).toInt()},
                       unpacked(query.value(2).toByteArray())});
     }
-    if (query.lastError().isValid()) {
-        *error = query.lastError().text();
+    if (!readToTheEnd(query, error))
         return std::nullopt;
-    }
     return found;
 }
 
@@ -401,10 +431,8 @@ std::optional<QHash<ClassRef, int>> ExampleStore::classObjects(QString *error) c
     QHash<ClassRef, int> objects;
     while (query.next())
         objects.insert({query.value(0).toInt(), query.value(1).toInt()}, query.value(2).toInt());
-    if (query.lastError().isValid()) {
-        *error = query.lastError().text();
+    if (!readToTheEnd(query, error))
         return std::nullopt;
-    }
     return objects;
 }
 
@@ -451,10 +479,8 @@ std::optional<QList<ClassRef>> ExampleStore::linkedTo(const ClassRef &ref, QStri
     QList<ClassRef> others;
     while (query.next())
         others.append({query.value(0).toInt(), query.value(1).toInt()});
-    if (query.lastError().isValid()) {
-        *error = query.lastError().text();
+    if (!readToTheEnd(query, error))
         return std::nullopt;
-    }
     return others;
 }
 
@@ -467,10 +493,12 @@ bool ExampleStore::canLink(const ClassRef &first, const ClassRef &second) const
         return false;
     if (!ofFirst->isEmpty() && !ofSecond->isEmpty())
         return false;
-    const bool changedMind = areDifferent(first, second);
+    const std::optional<bool> changedMind = saidDifferent(first, second);
+    if (!changedMind)
+        return false;
     const auto rulesOut = [&](const QList<ClassRef> &group, const ClassRef &joining) {
         return std::any_of(group.cbegin(), group.cend(), [&](const ClassRef &member) {
-            return member.projectId == joining.projectId || (!changedMind && areDifferent(member, joining));
+            return member.projectId == joining.projectId || (!*changedMind && areDifferent(member, joining));
         });
     };
     // Also false when they are linked to each other
@@ -553,10 +581,17 @@ bool ExampleStore::setDifferent(const ClassRef &first, const ClassRef &second, Q
 
 bool ExampleStore::areDifferent(const ClassRef &first, const ClassRef &second) const
 {
+    return saidDifferent(first, second).value_or(true);
+}
+
+std::optional<bool> ExampleStore::saidDifferent(const ClassRef &first, const ClassRef &second) const
+{
     QString error;
     QSqlQuery query(m_db);
-    return !run(query, QStringLiteral("SELECT 1 FROM DifferentClasses WHERE ProjectID = ? AND ClassID = ? "
-                                     "AND OtherProjectID = ? AND OtherClassID = ?"),
-               {first.projectId, first.classId, second.projectId, second.classId}, &error)
-           || query.next();
+    if (!run(query, QStringLiteral("SELECT COUNT(*) FROM DifferentClasses WHERE ProjectID = ? AND ClassID = ? "
+                                   "AND OtherProjectID = ? AND OtherClassID = ?"),
+             {first.projectId, first.classId, second.projectId, second.classId}, &error)
+        || !query.next())
+        return std::nullopt;
+    return query.value(0).toInt() > 0;
 }

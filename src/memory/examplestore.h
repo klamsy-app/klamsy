@@ -85,7 +85,8 @@ public:
     bool forgetPhoto(const QString &photoHash, QString *error);
 
     // The class was deleted. Its examples follow its boxes to the class moveTo, or go when there
-    // is none. Classes of other projects keep their examples and their entry.
+    // is none. Classes of other projects keep their examples and their entry, and those it was
+    // linked to keep what was said about it being a different object.
     bool forgetClass(const ClassRef &owner, std::optional<int> moveTo, QString *error);
 
     // Every example of the model, the oldest first
@@ -126,6 +127,7 @@ private:
     bool change(const std::function<bool()> &steps, QString *error);
     std::optional<int> ensureObject(const ClassRef &ref, QString *error);
     bool dropUnusedObjects(QString *error);
+    std::optional<bool> saidDifferent(const ClassRef &first, const ClassRef &second) const;
     bool markDifferent(const ClassRef &first, const ClassRef &second, QString *error);
     bool unmarkDifferent(const ClassRef &first, const ClassRef &second, QString *error);
     bool trim(const ClassRef &owner, const QString &modelId, QString *error);

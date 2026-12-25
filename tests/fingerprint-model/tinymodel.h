@@ -38,6 +38,12 @@ inline QByteArray tensor(const QByteArray &name, const QList<int> &shape, int el
     return block(1, name) + block(2, block(1, number(1, quint64(elementType)) + block(2, dimensions)));
 }
 
+// A list of such tensors
+inline QByteArray sequence(const QByteArray &name)
+{
+    return block(1, name) + block(2, block(4, block(1, block(1, number(1, 1)))));
+}
+
 inline QByteArray make(const QByteArray &operation, const QByteArray &input, const QByteArray &output)
 {
     const QByteArray node = block(1, "picture") + block(2, "result") + block(4, operation);

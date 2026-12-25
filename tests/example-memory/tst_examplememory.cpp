@@ -434,6 +434,22 @@ private slots:
         QCOMPARE(found[0].named.ref, (ClassRef{2, 1}));
     }
 
+    void ofTwoClassesOfOneNameTheRememberedOneIsOffered()
+    {
+        QVERIFY(add({1, 3}, 1, at(0)));
+        QList<ExampleMatch::NamedClass> known{named({1, 3}, "cup"), named({1, 8}, "cup"), named({2, 1}, "cup")};
+        QCOMPARE(suggest(at(0), known)[0].named.ref, (ClassRef{1, 3}));
+        known[1].hidden = true;
+        QCOMPARE(suggest(at(0), known)[0].named.ref, (ClassRef{1, 3}));
+        // Only another project remembers one: the name stands for the first class that is offered
+        QVERIFY(store->keepOnly(1, photo(1), {}, &error));
+        QVERIFY(add({2, 1}, 2, at(0)));
+        QCOMPARE(suggest(at(0), known)[0].named.ref, (ClassRef{1, 3}));
+        known[0].hidden = true;
+        known[1].hidden = false;
+        QCOMPARE(suggest(at(0), known)[0].named.ref, (ClassRef{1, 8}));
+    }
+
     void anOwnNameWithoutExamplesIsOfferedAsOwn()
     {
         QVERIFY(add({2, 1}, 1, at(0)));
@@ -646,6 +662,50 @@ private slots:
         QVERIFY(store->link({2, 1}, {3, 1}, &error));
     }
 
+    void aNoOutlivesTheClassItWasSaidAbout()
+    {
+        const QList<ExampleMatch::NamedClass> known{named({1, 1}, "cup"), named({3, 1}, "cup"), named({4, 1}, "cup")};
+        QVERIFY(store->link({3, 1}, {4, 1}, &error));
+        QVERIFY(store->setDifferent({1, 1}, {3, 1}, &error));
+        QVERIFY(store->forgetClass({3, 1}, std::nullopt, &error));
+        QVERIFY(store->areDifferent({1, 1}, {4, 1}));
+        QVERIFY(store->areDifferent({4, 1}, {1, 1}));
+        QVERIFY(!store->areDifferent({1, 1}, {3, 1}));
+        QVERIFY(asked({1, 1}, {known[0], known[2]}).isEmpty());
+    }
+
+    void anAnswerThatCannotBeReadIsNoChangeOfMind()
+    {
+        QVERIFY(store->canLink({1, 1}, {2, 1}));
+        edit(QStringLiteral("DROP TABLE DifferentClasses"));
+        QVERIFY(store->linkedTo({1, 1}, &error));
+        QVERIFY(!store->canLink({1, 1}, {2, 1}));
+        QVERIFY(!store->link({1, 1}, {2, 1}, &error));
+    }
+
+    void aFileThatBreaksWhileInUseIsAnError()
+    {
+        // More than SQLite keeps in memory, so that it reads the file again
+        const auto large = [](int number) {
+            Fingerprint fingerprint(50000, 0.0f);
+            fingerprint[number] = 1;
+            return fingerprint;
+        };
+        const int most = ExampleStore::maxExamplesPerClass;
+        for (int i = 0; i < most; ++i)
+            QVERIFY(store->add({1, 1}, photo(i), box, model, large(i), &error));
+        QFile file(path);
+        QVERIFY(file.open(QIODevice::ReadWrite));
+        // Two pages in the middle of one fingerprint: the examples before it can still be read
+        const qint64 page = 4096;
+        file.seek(file.size() / page / 2 * page);
+        file.write(QByteArray(int(2 * page), 'x'));
+        file.close();
+        error.clear();
+        QVERIFY(!store->add({1, 1}, photo(most), box, model, large(most), &error));
+        QVERIFY(!error.isEmpty());
+    }
+
     void takingANameDoesNotOverruleANo()
     {
         const QString connection = QStringLiteral("annotations");
@@ -774,13 +834,15 @@ private:
         QVERIFY2(store->open(path, &error), qPrintable(error));
     }
 
-    void setVersion(int version)
+    void setVersion(int version) { edit(QStringLiteral("PRAGMA user_version = %1").arg(version)); }
+
+    void edit(const QString &statement)
     {
         {
             auto db = QSqlDatabase::addDatabase(QStringLiteral("QSQLITE"), QStringLiteral("version"));
             db.setDatabaseName(path);
             QVERIFY(db.open());
-            QVERIFY(QSqlQuery(db).exec(QStringLiteral("PRAGMA user_version = %1").arg(version)));
+            QVERIFY(QSqlQuery(db).exec(statement));
         }
         QSqlDatabase::removeDatabase(QStringLiteral("version"));
     }
