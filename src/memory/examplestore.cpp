@@ -297,7 +297,8 @@ bool ExampleStore::add(const ClassRef &owner, const QString &photoHash, const QR
     }, error);
 }
 
-// Makes a class hold what it may, inside a change: a box once, and no more than the limit
+// Makes a class hold what it may, inside a change: a box once, as it was remembered first, and no
+// more than the limit
 bool ExampleStore::trim(const ClassRef &owner, const QString &modelId, QString *error)
 {
     QSqlQuery query(m_db);
@@ -375,28 +376,8 @@ bool ExampleStore::forgetClass(const ClassRef &owner, std::optional<int> moveTo,
         return false;
     }
     return change([&] {
-        const QVariantList key{owner.projectId, owner.classId};
-        if (moveTo) {
-            const ClassRef target{owner.projectId, *moveTo};
-            QSqlQuery query(m_db);
-            if (!run(query, QStringLiteral("SELECT DISTINCT ModelID FROM Examples WHERE ProjectID = ? AND ClassID = ?"),
-                     key, error))
-                return false;
-            QStringList models;
-            while (query.next())
-                models.append(query.value(0).toString());
-            if (!readToTheEnd(query, error))
-                return false;
-            if (!models.isEmpty() && !ensureObject(target, error))
-                return false;
-            if (!run(m_db, QStringLiteral("UPDATE Examples SET ClassID = ? WHERE ProjectID = ? AND ClassID = ?"),
-                     {*moveTo, owner.projectId, owner.classId}, error))
-                return false;
-            for (const QString &model : std::as_const(models)) {
-                if (!trim(target, model, error))
-                    return false;
-            }
-        }
+        if (moveTo && !moveExamples(owner, {owner.projectId, *moveTo}, error))
+            return false;
         return dropClass(owner, error) && dropUnusedObjects(error);
     }, error);
 }
@@ -434,8 +415,13 @@ bool ExampleStore::forgetProject(int projectId, const std::optional<ProjectMove>
         return false;
     }
     return change([&] {
-        if (moveTo && !moveExamples(projectId, *moveTo, error))
-            return false;
+        const QHash<int, int> numbers = moveTo ? moveTo->classNumbers : QHash<int, int>();
+        QList<int> moving = numbers.keys();
+        std::sort(moving.begin(), moving.end());
+        for (const int classId : std::as_const(moving)) {
+            if (!moveExamples({projectId, classId}, {moveTo->projectId, numbers.value(classId)}, error))
+                return false;
+        }
         QSqlQuery query(m_db);
         if (!run(query, QStringLiteral("SELECT ClassID FROM ClassObjects WHERE ProjectID = ? "
                                        "UNION SELECT ClassID FROM DifferentClasses WHERE ProjectID = ?"),
@@ -454,38 +440,33 @@ bool ExampleStore::forgetProject(int projectId, const std::optional<ProjectMove>
     }, error);
 }
 
-// Gives the examples of a project to the classes their boxes got in another, inside a change.
-// Those of a class without a number there stay.
-bool ExampleStore::moveExamples(int projectId, const ProjectMove &moveTo, QString *error)
+// Gives the examples of a class to another, inside a change. They become the newest there, so of
+// a box both remember trim() keeps the example of the class that takes them.
+bool ExampleStore::moveExamples(const ClassRef &from, const ClassRef &to, QString *error)
 {
     QSqlQuery query(m_db);
-    if (!run(query, QStringLiteral("SELECT ExampleID, ClassID, ModelID FROM Examples WHERE ProjectID = ?"),
-             {projectId}, error))
+    if (!run(query, QStringLiteral("SELECT ExampleID, ModelID FROM Examples WHERE ProjectID = ? AND ClassID = ? "
+                                   "ORDER BY ExampleID"),
+             {from.projectId, from.classId}, error))
         return false;
-    struct Moving {
-        QVariant id;
-        int classId = 0; // there
-    };
-    QList<Moving> moving;
-    QSet<std::pair<int, QString>> grown; // {class, model}
+    QVariantList ids;
+    QSet<QString> models;
     while (query.next()) {
-        const auto number = moveTo.classNumbers.constFind(query.value(1).toInt());
-        if (number == moveTo.classNumbers.cend())
-            continue;
-        moving.append({query.value(0), *number});
-        grown.insert({*number, query.value(2).toString()});
+        ids.append(query.value(0));
+        models.insert(query.value(1).toString());
     }
     if (!readToTheEnd(query, error))
         return false;
-    for (const Moving &example : std::as_const(moving)) {
-        if (!ensureObject({moveTo.projectId, example.classId}, error)
-            || !run(m_db, QStringLiteral("UPDATE Examples SET ProjectID = ?, ClassID = ? WHERE ExampleID = ?"),
-                    {moveTo.projectId, example.classId, example.id}, error))
+    if (!ids.isEmpty() && !ensureObject(to, error))
+        return false;
+    for (const QVariant &id : std::as_const(ids)) {
+        if (!run(m_db, QStringLiteral("UPDATE Examples SET ExampleID = (SELECT MAX(ExampleID) + 1 FROM Examples), "
+                                      "ProjectID = ?, ClassID = ? WHERE ExampleID = ?"),
+                 {to.projectId, to.classId, id}, error))
             return false;
     }
-    return std::all_of(grown.cbegin(), grown.cend(), [&](const std::pair<int, QString> &entry) {
-        return trim({moveTo.projectId, entry.first}, entry.second, error);
-    });
+    return std::all_of(models.cbegin(), models.cend(),
+                       [&](const QString &model) { return trim(to, model, error); });
 }
 
 std::optional<QList<ExampleStore::Example>> ExampleStore::examples(const QString &modelId, QString *error,

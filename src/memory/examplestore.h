@@ -104,8 +104,8 @@ public:
     bool forgetClass(const ClassRef &owner, std::optional<int> moveTo, QString *error);
 
     // The project was deleted. Its examples follow its boxes, or go when there is no moveTo; those
-    // of a class that classNumbers leaves out go too. A box both
-    // projects remember under one class is kept once. Links and "different objects" answers are treated as in
+    // of a class that classNumbers leaves out go too. Of a box
+    // both projects remember under one class the example of the other project is kept. Links and "different objects" answers are treated as in
     // forgetClass(): the classes the boxes went to are not linked by this.
     bool forgetProject(int projectId, const std::optional<ProjectMove> &moveTo, QString *error);
 
@@ -148,7 +148,7 @@ public:
 private:
     bool change(const std::function<bool()> &steps, QString *error);
     std::optional<int> ensureObject(const ClassRef &ref, QString *error);
-    bool moveExamples(int projectId, const ProjectMove &moveTo, QString *error);
+    bool moveExamples(const ClassRef &from, const ClassRef &to, QString *error);
     bool dropClass(const ClassRef &owner, QString *error);
     bool dropUnusedObjects(QString *error);
     std::optional<bool> saidDifferent(const ClassRef &first, const ClassRef &second) const;

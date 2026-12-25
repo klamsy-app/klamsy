@@ -233,7 +233,7 @@ private slots:
         QCOMPARE(owners().size(), 4);
         QVERIFY(store->forgetProject(1, ExampleStore::ProjectMove{2, numbers}, &error));
         // The numbers cross over: 1 became 2 and 2 became 1
-        QCOMPARE(owners(), QList<ClassRef>({{2, 2}, {2, 1}, {2, 1}}));
+        QCOMPARE(owners(), QList<ClassRef>({{2, 1}, {2, 2}, {2, 1}}));
         QCOMPARE(examples(otherModel)[0].owner, (ClassRef{2, 2}));
         QVERIFY(store->objectOf({2, 2}));
         QVERIFY(!store->objectOf({1, 1}));
@@ -251,6 +251,21 @@ private slots:
         QVERIFY(store->add({2, 5}, photo(1), box.translated(1, 0), model, at(1), &error));
         QVERIFY(store->forgetProject(1, ExampleStore::ProjectMove{2, {{1, 5}}}, &error));
         QCOMPARE(owners(), QList<ClassRef>({{2, 5}, {2, 5}}));
+        // The one that was there stays, though the other is older
+        QVERIFY(closest(at(1)) > 0.99999);
+        QVERIFY(closest(at(0)) < 0.99999);
+        // Examples added later are still told apart from the moved ones
+        QVERIFY(add({2, 5}, 2, at(90)));
+        QCOMPARE(owners().size(), 3);
+    }
+
+    void aClassThatTakesExamplesKeepsItsOwnOfTheSameBox()
+    {
+        QVERIFY(add({1, 1}, 1, at(0)));
+        QVERIFY(add({1, 2}, 1, at(1)));
+        QVERIFY(store->forgetClass({1, 1}, 2, &error));
+        QCOMPARE(owners(), QList<ClassRef>({{1, 2}}));
+        QVERIFY(closest(at(1)) > 0.99999);
     }
 
     void aBoxTheProjectsNameDifferentlyKeepsBothExamples()
@@ -258,7 +273,7 @@ private slots:
         QVERIFY(add({1, 1}, 1, at(0)));
         QVERIFY(add({2, 5}, 1, at(0)));
         QVERIFY(store->forgetProject(1, ExampleStore::ProjectMove{2, {{1, 1}}}, &error));
-        QCOMPARE(owners(), QList<ClassRef>({{2, 1}, {2, 5}}));
+        QCOMPARE(owners(), QList<ClassRef>({{2, 5}, {2, 1}}));
         QVERIFY(store->keepOnly(2, photo(1), {{box, 1}, {box, 5}}, &error));
         QCOMPARE(owners().size(), 2);
         // Saving one of them again leaves the other
@@ -774,7 +789,7 @@ private slots:
         QVERIFY(add({2, 1}, 2, at(0)));
         QVERIFY(store->link({1, 1}, {2, 1}, &error));
         QVERIFY(store->forgetClass({1, 1}, 5, &error));
-        QCOMPARE(owners(), QList<ClassRef>({{1, 5}, {2, 1}}));
+        QCOMPARE(owners(), QList<ClassRef>({{2, 1}, {1, 5}}));
         QVERIFY(linked({2, 1}).isEmpty());
         // The class its boxes went to is not linked: nobody said it is the same object
         QVERIFY(linked({1, 5}).isEmpty());
