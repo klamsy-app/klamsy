@@ -5,8 +5,8 @@ import QtQuick.Controls
 import QtQuick.Layouts
 import "../components/RotatedAnchor.js" as RotatedAnchor
 
-// Model packs list as a drop-down from the control that opened it (pack chip or
-// photo pack line). At rotation 0 it sits below the control; when the phone is
+// The open project and its models, or the model packs while no project is open, as a
+// drop-down from the control that opened it (pack chip or photo pack line). At rotation 0 it sits below the control; when the phone is
 // turned it is drawn upright for the holder and drops from the holder's top edge.
 Item {
     id: sheet
@@ -15,7 +15,15 @@ Item {
     visible: overlayOpen
     z: 10000
 
-    readonly property string title: qsTr("Model packs")
+    readonly property string title: openProject > 0 ? dataController.currentProjectName
+                                                    : qsTr("Model packs")
+    // An open project lists only its own models; a tap says which of them recognises
+    readonly property var rows: {
+        const all = packManager && packManager.packs ? packManager.packs : []
+        if (openProject === 0 || !overlayOpen)
+            return all
+        return all.filter(pack => dataController.isModelOfProject(pack.id))
+    }
     readonly property int preferredWidth: 360
     readonly property int animMs: 150
     readonly property int titleLineHeight: Theme.fontTitle + Theme.space3
@@ -25,6 +33,7 @@ Item {
     readonly property int panelBottomPad: Theme.space5
 
     property bool overlayOpen: false
+    readonly property alias projectsControl: projectsButton
     property int openRotation: 0
     property var anchorItem: null
     // Captured host-space AABB of the anchor at open (survives anchor teardown).
@@ -36,8 +45,7 @@ Item {
 
     readonly property bool opened: overlayOpen
 
-    signal addPackRequested()
-    signal editClassesRequested()
+    signal projectPageRequested()
     signal projectsRequested()
     // A model was tapped that would leave the project while its photos are being sent
     signal refusedWhileSending()
@@ -119,18 +127,10 @@ Item {
                                          ? systemBarsInsets : null, Theme.space2)
     }
 
-    function contentHeightFor(packCount) {
-        let rows = packCount
-        if (packManager && packManager.activeId)
-            rows += 1
-        if (typeof AppFeatures !== "undefined" && AppFeatures && AppFeatures.packAdding)
-            rows += 1
-        return panelTopPad + titleLineHeight + rows * rowHeight + panelBottomPad
-    }
-
     function measuredContentHeight() {
-        const n = (packManager && packManager.packs) ? packManager.packs.length : 0
-        return contentHeightFor(n)
+        // A project adds the row of its page, and one that says so when it has no model
+        const count = rows.length + (openProject > 0 ? (rows.length === 0 ? 2 : 1) : 0)
+        return panelTopPad + titleLineHeight + count * rowHeight + panelBottomPad
     }
 
     // Visual AABB of the drop-down in host coordinates.
@@ -313,6 +313,7 @@ Item {
                         Text {
                             Layout.fillWidth: true
                             text: sheet.title
+                            textFormat: Text.PlainText
                             color: Theme.ink
                             font.pixelSize: Theme.fontTitle
                             font.weight: Font.ExtraBold
@@ -331,10 +332,7 @@ Item {
                             }
                             contentItem: Text {
                                 id: projectsText
-                                text: sheet.openProject > 0
-                                      ? qsTr("Project: %1").arg(dataController.currentProjectName)
-                                      : qsTr("Projects")
-                                textFormat: Text.PlainText
+                                text: qsTr("Projects")
                                 color: Theme.primary
                                 font.pixelSize: Theme.fontBody
                                 font.weight: Font.Bold
@@ -361,14 +359,13 @@ Item {
                             spacing: 0
 
                             Repeater {
-                                model: packManager ? packManager.packs : []
+                                model: sheet.rows
                                 KListRow {
                                     required property var modelData
                                     objectName: "packPickerRow"
                                     width: listColumn.width
                                     enabled: !(packManager && packManager.importing)
                                     text: modelData.name
-                                          + (modelData.version ? " " + modelData.version : "")
                                     note: {
                                         if (!packManager)
                                             return ""
@@ -382,26 +379,26 @@ Item {
                                 }
                             }
 
-                            KListRow {
-                                objectName: "packPickerEditClasses"
+                            Text {
                                 width: listColumn.width
-                                visible: !!(packManager && packManager.activeId)
-                                text: qsTr("Edit classes")
-                                onClicked: {
-                                    sheet.close()
-                                    sheet.editClassesRequested()
-                                }
+                                height: sheet.rowHeight
+                                visible: sheet.openProject > 0 && sheet.rows.length === 0
+                                text: qsTr("No model: photos are not recognised")
+                                color: Theme.ink2
+                                font.pixelSize: Theme.fontBody
+                                wrapMode: Text.WordWrap
+                                verticalAlignment: Text.AlignVCenter
                             }
 
                             KListRow {
-                                objectName: "packPickerAdd"
+                                objectName: "packPickerProjectPage"
                                 width: listColumn.width
-                                visible: !!(typeof AppFeatures !== "undefined"
-                                            && AppFeatures && AppFeatures.packAdding)
-                                text: qsTr("Add a pack")
+                                visible: sheet.openProject > 0
+                                text: qsTr("Open project page")
+                                note: "›"
                                 onClicked: {
                                     sheet.close()
-                                    sheet.addPackRequested()
+                                    sheet.projectPageRequested()
                                 }
                             }
                         }

@@ -2541,6 +2541,14 @@ to return click Back button</source>
         <source>Add a pack</source>
         <translation>Додати пакет</translation>
     </message>
+    <message>
+        <source>Open project page</source>
+        <translation>Відкрити сторінку проєкту</translation>
+    </message>
+    <message>
+        <source>No model: photos are not recognised</source>
+        <translation>Моделі немає: фото не розпізнаються</translation>
+    </message>
 </context>
 <context>
     <name>PhotoInfoSheet</name>

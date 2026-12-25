@@ -226,6 +226,26 @@ void theScreensOfAPhoneArePages(QObject *window)
     wait(openMs);
 }
 
+// The panel under the title is about the open project, not about every pack installed
+void theTitlePanelShowsTheProject(QObject *window)
+{
+    inWindow(window, QStringLiteral("packPicker.open()"));
+    wait(openMs);
+    check(inWindow(window, QStringLiteral(
+              "packPicker.title === dataController.currentProjectName"
+              " && packPicker.rows.every(pack => dataController.isModelOfProject(pack.id))")).toBool(),
+          "the panel names the project and lists only its models");
+    check(inWindow(window, QStringLiteral("packPicker.findRow(\"packPickerProjectPage\").visible")).toBool(),
+          "the panel leads to the page of the project");
+    inWindow(window, QStringLiteral("packPicker.findRow(\"packPickerProjectPage\").clicked()"));
+    wait(openMs);
+    check(inWindow(window, QStringLiteral("!packPicker.opened && actionsMenu.settingsPage.opened"
+                                          " && actionsMenu.settingsPage.currentSection === \"project\"")).toBool(),
+          "that row opens the page of the project");
+    inWindow(window, QStringLiteral("actionsMenu.settingsPage.close()"));
+    wait(openMs);
+}
+
 // The class sheet stands on the keyboard, not behind it
 void theClassSheetStandsOnTheKeyboard(QObject *window)
 {
@@ -262,6 +282,7 @@ void editingAPhoto(QObject *window)
     editedBoxIsSaved(window);
     theClassSheetStandsOnTheKeyboard(window);
     theScreensOfAPhoneArePages(window);
+    theTitlePanelShowsTheProject(window);
     undoIsDroppedWithTheClasses(window);
     aProjectWithoutAModel(window, url);
     aModelsClassesComeAndGoWithIt(window);

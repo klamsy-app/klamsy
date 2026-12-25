@@ -4871,11 +4871,7 @@ ApplicationWindow {
         onProjectsRequested: mainWindow.showProjects()
         onRefusedWhileSending: mainWindow.showMessageWithTimer(qsTr("Wait until the photos are sent"))
         onModelTappedInProject: (packId, name) => projectModelSheet.ask(packId, name)
-        onEditClassesRequested: {
-            if (packManager.activeId)
-                annotatePackEdit.openFor(packManager.activeId)
-        }
-        onAddPackRequested: actionsMenu.openSettings("models")
+        onProjectPageRequested: actionsMenu.openSettings("project", dataController.currentProject)
     }
 
     PhotoInfoSheet {
