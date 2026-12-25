@@ -36,6 +36,9 @@ Dialog {
     property string aboutTitle: ""
     signal actionRequested(string kind)
 
+    // The width of a page from which its rows stand in two columns
+    readonly property int twoColumnsFrom: 480
+
     // "list", or the id of the section whose screen is open
     property string currentSection: "list"
     readonly property var pageIds: ["list", "models", "send", "photos", "look", "camera",
@@ -1176,9 +1179,12 @@ Dialog {
             }
 
             // Diagnostics
-            ColumnLayout {
+            GridLayout {
                 id: diagnosticsPage
-                spacing: Theme.space3
+                // A wide panel, as of a turned phone, is low: two columns keep the rows in view
+                columns: width >= settingsDialog.twoColumnsFrom ? 2 : 1
+                rowSpacing: 0
+                columnSpacing: Theme.space3
 
                 // Logging toggle — off the feature table in simple
                 CheckBox {
