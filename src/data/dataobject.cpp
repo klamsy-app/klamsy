@@ -2509,7 +2509,15 @@ QMap<int, QString> DataController::exportNames(const QString &packId) const
     const QList<ProjectStore::Class> known =
         ProjectStore::classesOfPack(sqlManager->database(), packId, sqlManager->project());
     for (const ProjectStore::Class &projectClass : known) {
-        if (projectClass.deleted && !ProjectStore::isNumberOnly(projectClass))
+        if (!projectClass.deleted || ProjectStore::isNumberOnly(projectClass))
+            continue;
+        // A class renamed to the name since has it now: two numbers of one name confuse a training
+        const bool taken = std::any_of(known.cbegin(), known.cend(), [&](const ProjectStore::Class &other) {
+            return !other.deleted && ProjectStore::sameName(other.name, projectClass.name);
+        });
+        if (taken)
+            names.remove(projectClass.id);
+        else
             names.insert(projectClass.id, projectClass.name);
     }
     return names;

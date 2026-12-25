@@ -474,6 +474,11 @@ private slots:
         QMap<int, QString> expected = before;
         expected.insert(2, QStringLiteral("fox"));
         QCOMPARE(d.exportNames(m_firstPack), expected);
+
+        // A name a live class took since goes to that class alone
+        QVERIFY(ProjectStore::renameClass(db, project, 2, QStringLiteral("cat"), &error));
+        expected = {{1, QStringLiteral("dog")}, {2, QStringLiteral("cat")}};
+        QCOMPARE(d.exportNames(m_firstPack), expected);
     }
 
     void boxesAnOlderAppReplacesCanBeRecovered()
