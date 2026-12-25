@@ -75,7 +75,6 @@ Item {
         actionsMenu.context = photo ? "photo" : "camera"
         actionsMenu.showPhotoHeader = frame.deviceRotation !== 0
         actionsMenu.photoHeaderSubtitle = frame.packLabel
-        actionsMenu.panel = "root"
         actionsMenu.anchorButton = moreButton
         actionsMenu.rebuildModel()
         actionsMenu.openRotation = frame.deviceRotation

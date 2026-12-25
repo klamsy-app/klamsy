@@ -12,7 +12,7 @@ own: [Using Klamsy](use-the-app.md).
 
 ## 2. Export the dataset
 
-**Menu → Service → Export annotations (YOLO + COCO)**, then send the zip to your computer. The
+**Menu → Export annotations (YOLO + COCO)**, then send the zip to your computer. The
 photos are upright and carry no GPS, camera or time.
 
 ```sh
@@ -44,8 +44,8 @@ Or upload the zip to Roboflow, or fine-tune [RF-DETR](https://github.com/roboflo
 python tools/pack/make_pack.py runs/detect/train/weights/best.onnx --format yolo11 --name "Garden birds"
 ```
 
-This writes `garden-birds.zip`. Send it to the phone and add it with **Settings → Model
-packs → Add a pack (.zip)**. Class names are read from an Ultralytics model when the `onnx`
+This writes `garden-birds.zip`. Send it to the phone and add it with **Settings → Models and
+classes → Add a pack (.zip)**. Class names are read from an Ultralytics model when the `onnx`
 package is installed; otherwise pass `--names names.txt`, one name per line.
 
 Supported models and every manifest setting: [Model packs](model-packs.md) and the

@@ -29,7 +29,7 @@ AA_DIFF_GROUPS: list[tuple[re.Pattern[str], float]] = [
     (re.compile(r"^tap-pack-edit-.*-light$"), 0.011),
     (re.compile(r"^tap-settings-display-colorSchemeSegments-"), 0.005),
     (re.compile(r"^tap-remove-photo-"), 0.012),
-    (re.compile(r"^tap-menu-service-exportAnnotationsItem-"), 0.004),
+    (re.compile(r"^tap-menu-root-exportAnnotationsItem-"), 0.004),
     (re.compile(r"^tap-settings-model-addZipPackButton-"), 0.015),
     (re.compile(r"^tap-wizard-3-wizardChoosePhoto-"), 0.008),
 ]

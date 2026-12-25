@@ -29,15 +29,15 @@ Klamsy is a bit clumsy, so check its work:
 
 ## 4. Export
 
-**Menu → Service → Export annotations (YOLO + COCO)** makes one zip with your photos and boxes,
+**Menu → Export annotations (YOLO + COCO)** makes one zip with your photos and boxes,
 ready for Roboflow, Hugging Face or your own training. The photos in it carry no GPS position,
 camera or time, so the zip is safe to share.
 
-![Menu → Service, with Export annotations](images/export.png)
+![The menu, with Export annotations](images/export.png)
 
 ### Send straight to Hugging Face
 
-In **Settings → Model packs**, choose **Hugging Face dataset** under the pack, type the dataset as
+In **Settings → Where to send**, choose **Hugging Face dataset**, type the dataset as
 `your-name/dataset-name` and paste a [token with write access](https://huggingface.co/settings/tokens).
 Tick the box that allows sending to huggingface.co, then use **Send** as usual. A dataset that does
 not exist yet is created as private. Each photo arrives with its boxes in `train/`, in the
@@ -47,10 +47,10 @@ not exist yet is created as private. Each photo arrives with its boxes in `train
 ## 5. Teach it new things
 
 A *model pack* teaches Klamsy a new subject: birds, plants, defects in a factory, anything a
-model was trained on. Get a pack (a `.zip`) from someone you trust, then **Settings → Model
-packs → Add a pack (.zip)**. More in [Model packs](model-packs.md).
+model was trained on. Get a pack (a `.zip`) from someone you trust, then **Settings → Models and
+classes → Add a pack (.zip)**. More in [Model packs](model-packs.md).
 
-![Settings → Model packs](images/settings-packs.png)
+![Settings → Models and classes](images/settings-packs.png)
 
 ## Good to know
 

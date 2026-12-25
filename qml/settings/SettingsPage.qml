@@ -31,6 +31,11 @@ Dialog {
     readonly property real maxWidth: 720
     readonly property int turnedPreferredWidth: 720
     readonly property int scrollBarReserve: Theme.space5
+    // The service actions of the Diagnostics screen, each {kind, title}; the opener runs them
+    property var diagnostics: []
+    property string aboutTitle: ""
+    signal actionRequested(string kind)
+
     // "list", or the id of the section whose screen is open
     property string currentSection: "list"
     readonly property var pageIds: ["list", "models", "send", "photos", "look", "camera",
@@ -48,7 +53,10 @@ Dialog {
             { id: "account", title: qsTr("Account"), shown: true,
               note: SettingsManager && SettingsManager.userName
                     ? SettingsManager.userName : qsTr("Not signed in") },
-            { id: "diagnostics", title: qsTr("Diagnostics"), shown: AppFeatures.logging, note: "" }
+            { id: "diagnostics", title: qsTr("Diagnostics"),
+              shown: AppFeatures.logging || diagnostics.length > 0, note: "" },
+            // Opens over the photo, not as a screen of Settings
+            { id: "about", title: aboutTitle, shown: aboutTitle !== "", note: "" }
         ]
         return all.filter(section => section.shown)
     }
@@ -294,12 +302,17 @@ Dialog {
                         Layout.fillWidth: true
                         text: modelData.title
                         note: modelData.note
-                        onClicked: settingsDialog.currentSection = modelData.id
+                        onClicked: {
+                            if (modelData.id === "about")
+                                settingsDialog.actionRequested(modelData.id)
+                            else
+                                settingsDialog.currentSection = modelData.id
+                        }
                     }
                 }
             }
 
-            // Model packs Tab: switching or adding a pack takes effect at once, without OK
+            // Models and classes: switching or adding a pack takes effect at once, without OK
             ColumnLayout {
                 id: modelPage
                 Label {
@@ -967,7 +980,7 @@ Dialog {
 
             }
 
-            // User Info Tab
+            // Account
             ColumnLayout {
                 id: userPage
                 // Account row (cloud brands only).
@@ -1150,6 +1163,16 @@ Dialog {
                     }
                 }
 
+                Repeater {
+                    model: settingsDialog.diagnostics
+                    KListRow {
+                        required property var modelData
+                        objectName: "settingsAction-" + modelData.kind
+                        Layout.fillWidth: true
+                        text: modelData.title
+                        onClicked: settingsDialog.actionRequested(modelData.kind)
+                    }
+                }
             }
 
         }

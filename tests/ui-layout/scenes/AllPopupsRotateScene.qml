@@ -334,7 +334,7 @@ Item {
         property int rotIndex: 0
         property int phase: 0
         // phases per rotation:
-        // 0 place, 1 actions root, 2 actions service, 3 pack, 4 info, 5 remove,
+        // 0 place, 1 open the actions menu, 2 check it, 3 pack, 4 info, 5 remove,
         // 6 annotation, 7 send, 8 popup, 9 strip+chip, 10 advance
 
         onTriggered: {
@@ -350,7 +350,6 @@ Item {
                 return
             }
             if (phase === 1) {
-                actionsMenu.panel = "root"
                 actionsMenu.openFrom(moreButton)
                 phase = 2
                 return
@@ -367,8 +366,6 @@ Item {
                         assertInWindow("actionsMenu", rot, actionsMenu.rotatedVisualRect(), out)
                 }
                 grab("actionsMenu", rot, function() {
-                    if (rot !== 0 && actionsMenu.overlayOpen)
-                        actionsMenu.enterPanel("service")
                     phase = 3
                     stepTimer.repeat = true
                     stepTimer.start()
@@ -376,20 +373,10 @@ Item {
                 return
             }
             if (phase === 3) {
-                stepTimer.repeat = false
-                function afterServiceGrab() {
-                    actionsMenu.dismiss()
-                    // Turned: pack picker opens from the ⋮ corner (same as the camera menu pack row).
-                    const chip = rot === 0 ? topPackChip : moreButton
-                    packPicker.openFrom(chip)
-                    phase = 4
-                    stepTimer.repeat = true
-                    stepTimer.start()
-                }
-                if (rot !== 0)
-                    grab("actionsMenu-service", rot, afterServiceGrab)
-                else
-                    afterServiceGrab()
+                actionsMenu.dismiss()
+                // Turned: pack picker opens from the ⋮ corner (same as the camera menu pack row).
+                packPicker.openFrom(rot === 0 ? topPackChip : moreButton)
+                phase = 4
                 return
             }
             if (phase === 4) {

@@ -74,31 +74,8 @@ Item {
                 if (actionsMenu.lastPopupX + actionsMenu.width > host.width + tol)
                     out.push("menu right edge past window width")
 
-                const panelName = AppFeatures.serviceMenu ? "service" : "sync"
-                const backTitle = AppFeatures.serviceMenu ? qsTr("Service")
-                                                          : qsTr("Sync with server")
-                actionsMenu.enterPanel(panelName)
-                Qt.callLater(function() {
-                    if (actionsMenu.panel !== panelName)
-                        out.push("panel did not become " + panelName)
-                    const first = actionsMenu.itemAt(0)
-                    if (!first) {
-                        out.push("submenu has no first item")
-                    } else {
-                        if (first.objectName !== "menuBackItem")
-                            out.push("first item objectName expected menuBackItem, got "
-                                     + first.objectName)
-                        if (first.text !== backTitle)
-                            out.push("Back row text expected '" + backTitle + "', got '"
-                                     + first.text + "'")
-                        const src = (first.icon && first.icon.source)
-                                    ? first.icon.source.toString() : ""
-                        if (src.indexOf("arrow_back") < 0)
-                            out.push("Back row missing arrow_back icon")
-                    }
-                    collectedProblems = out
-                    ready = true
-                })
+                collectedProblems = out
+                ready = true
             })
         }
     }

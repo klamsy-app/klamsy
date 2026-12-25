@@ -80,7 +80,6 @@ Item {
     function problems() {
         const out = []
 
-        expectMenuHas(actionsMenu, qsTr("Service"), AppFeatures.serviceMenu, out)
         expectMenuHas(actionsMenu, qsTr("Send images"), AppFeatures.sending, out)
 
         let sendEntry = null
@@ -104,38 +103,24 @@ Item {
             out.push("actionsMenu should be open for the entry check")
         }
 
-        const syncTitle = qsTr("Sync with server")
-        if (AppFeatures.classListSync) {
-            // Sync opens in-place (Back row), not as a cascading submenu.
-            if (findSubMenu(actionsMenu, syncTitle))
-                out.push("Sync with server must not cascade as a nested Menu")
-            actionsMenu.showPanel("sync")
-            if (actionsMenu.panel !== "sync")
-                out.push("showPanel(sync) did not switch panel")
-            // Wait for reopen; panel model is rebuilt synchronously.
-            expectMenuHas(actionsMenu, syncTitle, true, out) // Back row title
-            expectMenuHas(actionsMenu, qsTr("Send backup"), AppFeatures.backupUpload, out)
-            expectMenuHas(actionsMenu, qsTr("Sync Settings"), AppFeatures.settingsSync, out)
-            expectMenuHas(actionsMenu, qsTr("Send Log"), AppFeatures.logUpload, out)
-            actionsMenu.showPanel("root")
-        } else {
-            expectMenuHas(actionsMenu, syncTitle, false, out)
+        // Service and sync actions are listed in Settings → Diagnostics, not in the menu
+        const actions = actionsMenu.diagnosticsActions().map(action => action.kind)
+        const expectAction = (kind, want) => {
+            if (actions.indexOf(kind) >= 0 !== want)
+                out.push("Diagnostics actions " + (want ? "miss " : "still have ") + kind
+                         + " (" + actions.join(", ") + ")")
         }
+        expectAction("clearCache", AppFeatures.serviceMenu)
+        expectAction("backup", AppFeatures.serviceMenu)
+        expectAction("sendBackup", AppFeatures.backupUpload)
+        expectAction("syncData", AppFeatures.classListSync)
+        expectAction("syncSettings", AppFeatures.settingsSync)
+        expectAction("sendLog", AppFeatures.logUpload)
+        expectMenuHas(actionsMenu, qsTr("Service"), false, out)
+        expectMenuHas(actionsMenu, qsTr("Sync with server"), false, out)
 
-        // Local export: Service panel in full, or its own top-level item when Service is off
-        const exportTitle = qsTr("Export annotations (YOLO + COCO)")
-        if (AppFeatures.localExport) {
-            if (AppFeatures.serviceMenu) {
-                if (findSubMenu(actionsMenu, qsTr("Service")))
-                    out.push("Service must not cascade as a nested Menu")
-                actionsMenu.showPanel("service")
-                expectMenuHas(actionsMenu, qsTr("Service"), true, out) // Back row title
-                expectMenuHas(actionsMenu, exportTitle, true, out)
-                actionsMenu.showPanel("root")
-            } else {
-                expectMenuHas(actionsMenu, exportTitle, true, out)
-            }
-        }
+        expectMenuHas(actionsMenu, qsTr("Export annotations (YOLO + COCO)"),
+                      AppFeatures.serviceMenu || AppFeatures.localExport, out)
 
         // No two separators in a row. MenuSeparator has empty text and no subMenu;
         // entries and submenus have text.

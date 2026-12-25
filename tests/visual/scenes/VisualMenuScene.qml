@@ -3,7 +3,7 @@ import QtQuick.Controls
 import QtQuick.Layouts
 import "../../../qml"
 
-// Actions ⋮ menu: root, Service submenu, or Sync submenu.
+// The actions ⋮ menu.
 Item {
     id: frame
     width: 390
@@ -106,18 +106,11 @@ Item {
         onClassesRequested: packEditDialog.openFor("robo")
     }
 
-    // Service → Check internet opens the popup when the menu stub has no InternetChecker.
-    Connections {
-        target: actionsMenu
-        function onClosed() {}
-    }
-
     Timer {
         interval: 50
         running: true
         repeat: false
         onTriggered: {
-            actionsMenu.panel = "root"
             actionsMenu.anchorButton = moreButton
             actionsMenu.rebuildModel()
             // Always use the upright-for-holder overlay panel so the grab has pixels.
@@ -133,10 +126,6 @@ Item {
                 actionsMenu.overlayOpen = true
             }
             Qt.callLater(function() {
-                if (variant === "service")
-                    actionsMenu.enterPanel("service")
-                else if (variant === "sync")
-                    actionsMenu.enterPanel("sync")
                 Qt.callLater(function() {
                     if (!actionsMenu.overlayOpen && actionsMenu.openRotation === 0) {
                         actionsMenu.layoutRotatedOverlay(moreButton)

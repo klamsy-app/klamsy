@@ -33,11 +33,12 @@ Use a real phone for these checks (emulator is not sufficient).
 
 - [ ] ⋮ menu opens in portrait (phone upright)
 - [ ] ⋮ menu opens in landscape (phone turned)
-- [ ] Service menu item opens the Service panel
-- [ ] Back button in Service panel returns to root menu
-- [ ] Sync with server item opens the Sync panel (if cloudSync enabled)
+- [ ] Export annotations is in the menu
+- [ ] Settings → Diagnostics: clear cache, check internet and backup close Settings and run
+- [ ] Settings → Diagnostics lists the sync actions (brands with a cloud)
+- [ ] Android Back in a settings screen returns to the list, then closes Settings
 - [ ] Quick reopen of menu works (tap ⋮ again while menu is open)
-- [ ] Turning phone with menu open keeps the panel and anchor
+- [ ] Turning phone with menu open keeps the menu at its button
 - [ ] Turning back shows upright menu again
 
 ### Tap-through
@@ -57,9 +58,9 @@ Use a real phone for these checks (emulator is not sufficient).
 - [ ] Photo annotation screen loads
 - [ ] Drawing boxes works
 - [ ] Recognition works (if pack is installed)
-- [ ] Clearing cache works (Service menu)
+- [ ] Clearing cache works (Settings → Diagnostics)
 - [ ] Settings menu opens
-- [ ] About screen opens
+- [ ] About screen opens (Settings → About)
 
 ## Desktop Testing
 

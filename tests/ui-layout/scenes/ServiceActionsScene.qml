@@ -2,16 +2,17 @@ import QtQuick
 import QtQuick.Controls
 import "../../../qml"
 
-// Upright ⋮ menu: tapping the real Service item, then Back, must leave the menu open on the
-// expected panel. The tap also closes the Qt Menu, which a direct enterPanel() call skips,
-// and the rotated overlay is a different code path. Turning the phone with a submenu open
-// keeps the panel and the ⋮ anchor, and turning back shows the upright menu again.
+// The upright ⋮ menu keeps its anchor while the phone is turned and comes back upright.
+// The service actions live on the Diagnostics screen of Settings: tapping one closes
+// Settings and runs it through the menu.
 Item {
     id: frame
     width: 390
     height: 844
     property bool ready: false
     property var collectedProblems: []
+    property var settings: null
+    property int clearCacheAsked: 0
 
     Button {
         id: moreButton
@@ -25,31 +26,38 @@ Item {
     ActionsMenu {
         id: actionsMenu
         parent: frame
-        openSettingsUi: false
+        onClearCacheRequested: frame.clearCacheAsked += 1
     }
 
     function problems() {
         if (!ready)
-            return ["ServiceMenuTap checks not finished"]
+            return ["ServiceActions checks not finished"]
         return collectedProblems
     }
 
-    function tap(name) {
-        for (let i = 0; i < actionsMenu.count; ++i) {
-            const item = actionsMenu.itemAt(i)
-            if (item && item.objectName === name) {
-                item.triggered()
-                return
-            }
+    function findNamed(item, name) {
+        if (!item)
+            return null
+        if (item.objectName === name)
+            return item
+        const kids = [item.contentItem].concat(Array.from(item.children || []))
+        for (const kid of kids) {
+            const found = findNamed(kid, name)
+            if (found)
+                return found
         }
-        collectedProblems.push("no menu item " + name)
+        return null
     }
 
-    function expectPanel(panel, step) {
-        if (!actionsMenu.opened || actionsMenu.panel !== panel)
-            collectedProblems.push(step + ": expected an open menu on " + panel
-                                   + ", opened=" + actionsMenu.opened
-                                   + " panel=" + actionsMenu.panel)
+    // The Settings dialog the menu made: found by what it holds, over the scene
+    function openedSettings() {
+        const popups = Array.from(frame.Overlay.overlay.children)
+        for (const popup of popups) {
+            const row = popup.visible ? findNamed(popup, "settingsAction-clearCache") : null
+            if (row)
+                return row
+        }
+        return null
     }
 
     Timer {
@@ -62,28 +70,31 @@ Item {
             if (step === 1) {
                 actionsMenu.forceOpenFrom(moreButton)
             } else if (step === 2) {
-                expectPanel("root", "open")
-                tap("serviceMenu")
-            } else if (step === 3) {
-                expectPanel("service", "tap Service")
-                tap("menuBackItem")
-            } else if (step === 4) {
-                expectPanel("root", "tap Back")
-                tap("serviceMenu")
-            } else if (step === 5) {
-                expectPanel("service", "tap Service again")
+                if (!actionsMenu.opened)
+                    collectedProblems.push("menu did not open")
                 deviceOrientation.rotation = 90
-            } else if (step === 6) {
-                if (!actionsMenu.overlayOpen || actionsMenu.panel !== "service"
-                        || actionsMenu.anchorButton !== moreButton)
+            } else if (step === 3) {
+                if (!actionsMenu.overlayOpen || actionsMenu.anchorButton !== moreButton)
                     collectedProblems.push("turned: overlay=" + actionsMenu.overlayOpen
-                                           + " panel=" + actionsMenu.panel
                                            + " anchored=" + (actionsMenu.anchorButton === moreButton))
                 deviceOrientation.rotation = 0
-            } else {
-                expectPanel("root", "turned back")
-                stop()
+            } else if (step === 4) {
+                if (!actionsMenu.opened)
+                    collectedProblems.push("turned back: menu not upright")
                 actionsMenu.dismiss()
+                actionsMenu.openSettings("diagnostics")
+            } else if (step === 5) {
+                const row = openedSettings()
+                if (row)
+                    row.clicked()
+                else
+                    collectedProblems.push("Diagnostics has no Clear Cache row")
+            } else {
+                if (clearCacheAsked !== 1)
+                    collectedProblems.push("Clear Cache asked " + clearCacheAsked + " times")
+                if (openedSettings())
+                    collectedProblems.push("Settings stayed open over the action")
+                stop()
                 ready = true
             }
         }

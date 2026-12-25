@@ -1653,214 +1653,6 @@
       "coverageScreen": "menu-root"
     },
     {
-      "id": "menu-service-r0-dark",
-      "group": "menu",
-      "scene": "VisualMenuScene",
-      "width": 390,
-      "height": 844,
-      "rotation": 0,
-      "theme": "dark",
-      "variant": "service",
-      "steps": [],
-      "target": "actionsMenuRotatedPanel",
-      "coverageScreen": "menu-service"
-    },
-    {
-      "id": "menu-service-r0-light",
-      "group": "menu",
-      "scene": "VisualMenuScene",
-      "width": 390,
-      "height": 844,
-      "rotation": 0,
-      "theme": "light",
-      "variant": "service",
-      "steps": [],
-      "target": "actionsMenuRotatedPanel",
-      "coverageScreen": "menu-service"
-    },
-    {
-      "id": "menu-service-r180-dark",
-      "group": "menu",
-      "scene": "VisualMenuScene",
-      "width": 390,
-      "height": 844,
-      "rotation": 180,
-      "theme": "dark",
-      "variant": "service",
-      "steps": [],
-      "target": "actionsMenuRotatedPanel",
-      "coverageScreen": "menu-service"
-    },
-    {
-      "id": "menu-service-r180-light",
-      "group": "menu",
-      "scene": "VisualMenuScene",
-      "width": 390,
-      "height": 844,
-      "rotation": 180,
-      "theme": "light",
-      "variant": "service",
-      "steps": [],
-      "target": "actionsMenuRotatedPanel",
-      "coverageScreen": "menu-service"
-    },
-    {
-      "id": "menu-service-r270-dark",
-      "group": "menu",
-      "scene": "VisualMenuScene",
-      "width": 390,
-      "height": 844,
-      "rotation": 270,
-      "theme": "dark",
-      "variant": "service",
-      "steps": [],
-      "target": "actionsMenuRotatedPanel",
-      "coverageScreen": "menu-service"
-    },
-    {
-      "id": "menu-service-r270-light",
-      "group": "menu",
-      "scene": "VisualMenuScene",
-      "width": 390,
-      "height": 844,
-      "rotation": 270,
-      "theme": "light",
-      "variant": "service",
-      "steps": [],
-      "target": "actionsMenuRotatedPanel",
-      "coverageScreen": "menu-service"
-    },
-    {
-      "id": "menu-service-r90-dark",
-      "group": "menu",
-      "scene": "VisualMenuScene",
-      "width": 390,
-      "height": 844,
-      "rotation": 90,
-      "theme": "dark",
-      "variant": "service",
-      "steps": [],
-      "target": "actionsMenuRotatedPanel",
-      "coverageScreen": "menu-service"
-    },
-    {
-      "id": "menu-service-r90-light",
-      "group": "menu",
-      "scene": "VisualMenuScene",
-      "width": 390,
-      "height": 844,
-      "rotation": 90,
-      "theme": "light",
-      "variant": "service",
-      "steps": [],
-      "target": "actionsMenuRotatedPanel",
-      "coverageScreen": "menu-service"
-    },
-    {
-      "id": "menu-sync-r0-dark",
-      "group": "menu",
-      "scene": "VisualMenuScene",
-      "width": 390,
-      "height": 844,
-      "rotation": 0,
-      "theme": "dark",
-      "variant": "sync",
-      "steps": [],
-      "target": "actionsMenuRotatedPanel",
-      "coverageScreen": "menu-sync"
-    },
-    {
-      "id": "menu-sync-r0-light",
-      "group": "menu",
-      "scene": "VisualMenuScene",
-      "width": 390,
-      "height": 844,
-      "rotation": 0,
-      "theme": "light",
-      "variant": "sync",
-      "steps": [],
-      "target": "actionsMenuRotatedPanel",
-      "coverageScreen": "menu-sync"
-    },
-    {
-      "id": "menu-sync-r180-dark",
-      "group": "menu",
-      "scene": "VisualMenuScene",
-      "width": 390,
-      "height": 844,
-      "rotation": 180,
-      "theme": "dark",
-      "variant": "sync",
-      "steps": [],
-      "target": "actionsMenuRotatedPanel",
-      "coverageScreen": "menu-sync"
-    },
-    {
-      "id": "menu-sync-r180-light",
-      "group": "menu",
-      "scene": "VisualMenuScene",
-      "width": 390,
-      "height": 844,
-      "rotation": 180,
-      "theme": "light",
-      "variant": "sync",
-      "steps": [],
-      "target": "actionsMenuRotatedPanel",
-      "coverageScreen": "menu-sync"
-    },
-    {
-      "id": "menu-sync-r270-dark",
-      "group": "menu",
-      "scene": "VisualMenuScene",
-      "width": 390,
-      "height": 844,
-      "rotation": 270,
-      "theme": "dark",
-      "variant": "sync",
-      "steps": [],
-      "target": "actionsMenuRotatedPanel",
-      "coverageScreen": "menu-sync"
-    },
-    {
-      "id": "menu-sync-r270-light",
-      "group": "menu",
-      "scene": "VisualMenuScene",
-      "width": 390,
-      "height": 844,
-      "rotation": 270,
-      "theme": "light",
-      "variant": "sync",
-      "steps": [],
-      "target": "actionsMenuRotatedPanel",
-      "coverageScreen": "menu-sync"
-    },
-    {
-      "id": "menu-sync-r90-dark",
-      "group": "menu",
-      "scene": "VisualMenuScene",
-      "width": 390,
-      "height": 844,
-      "rotation": 90,
-      "theme": "dark",
-      "variant": "sync",
-      "steps": [],
-      "target": "actionsMenuRotatedPanel",
-      "coverageScreen": "menu-sync"
-    },
-    {
-      "id": "menu-sync-r90-light",
-      "group": "menu",
-      "scene": "VisualMenuScene",
-      "width": 390,
-      "height": 844,
-      "rotation": 90,
-      "theme": "light",
-      "variant": "sync",
-      "steps": [],
-      "target": "actionsMenuRotatedPanel",
-      "coverageScreen": "menu-sync"
-    },
-    {
       "id": "pack-chip-long-name-r0-dark",
       "group": "variants",
       "scene": "VisualCameraScene",
@@ -7765,7 +7557,7 @@
       "coverageControl": "actionsMenuSettingsRow"
     },
     {
-      "id": "tap-camera-menu-serviceMenu-menuBackItem-r0-dark",
+      "id": "tap-camera-menu-exportAnnotationsItem-tap-r0-dark",
       "group": "tap",
       "scene": "VisualCameraScene",
       "width": 390,
@@ -7776,45 +7568,23 @@
       "steps": [
         {
           "golden": "start",
-          "assertVisible": "serviceMenu"
+          "assertVisible": "exportAnnotationsItem"
         },
         {
-          "tap": "serviceMenu"
+          "tap": "exportAnnotationsItem"
         },
         {
-          "waitMs": 240
+          "waitMs": 160
         },
         {
-          "golden": "open",
-          "assertVisible": "menuBackItem"
-        },
-        {
-          "tap": "menuBackItem"
-        },
-        {
-          "waitMs": 240
-        },
-        {
-          "golden": "closed",
-          "assertHidden": "menuBackItem",
-          "assertVisible": "serviceMenu"
-        },
-        {
-          "tap": "serviceMenu"
-        },
-        {
-          "waitMs": 240
-        },
-        {
-          "golden": "reopen",
-          "assertVisible": "menuBackItem"
+          "golden": "after-tap"
         }
       ],
       "target": "actionsMenuRotatedPanel",
-      "coverageControl": "serviceMenu"
+      "coverageControl": "exportAnnotationsItem"
     },
     {
-      "id": "tap-camera-menu-serviceMenu-menuBackItem-r0-light",
+      "id": "tap-camera-menu-exportAnnotationsItem-tap-r0-light",
       "group": "tap",
       "scene": "VisualCameraScene",
       "width": 390,
@@ -7825,45 +7595,23 @@
       "steps": [
         {
           "golden": "start",
-          "assertVisible": "serviceMenu"
+          "assertVisible": "exportAnnotationsItem"
         },
         {
-          "tap": "serviceMenu"
+          "tap": "exportAnnotationsItem"
         },
         {
-          "waitMs": 240
+          "waitMs": 160
         },
         {
-          "golden": "open",
-          "assertVisible": "menuBackItem"
-        },
-        {
-          "tap": "menuBackItem"
-        },
-        {
-          "waitMs": 240
-        },
-        {
-          "golden": "closed",
-          "assertHidden": "menuBackItem",
-          "assertVisible": "serviceMenu"
-        },
-        {
-          "tap": "serviceMenu"
-        },
-        {
-          "waitMs": 240
-        },
-        {
-          "golden": "reopen",
-          "assertVisible": "menuBackItem"
+          "golden": "after-tap"
         }
       ],
       "target": "actionsMenuRotatedPanel",
-      "coverageControl": "serviceMenu"
+      "coverageControl": "exportAnnotationsItem"
     },
     {
-      "id": "tap-camera-menu-serviceMenu-menuBackItem-r180-dark",
+      "id": "tap-camera-menu-exportAnnotationsItem-tap-r180-dark",
       "group": "tap",
       "scene": "VisualCameraScene",
       "width": 390,
@@ -7874,45 +7622,23 @@
       "steps": [
         {
           "golden": "start",
-          "assertVisible": "serviceMenu"
+          "assertVisible": "exportAnnotationsItem"
         },
         {
-          "tap": "serviceMenu"
+          "tap": "exportAnnotationsItem"
         },
         {
-          "waitMs": 240
+          "waitMs": 160
         },
         {
-          "golden": "open",
-          "assertVisible": "menuBackItem"
-        },
-        {
-          "tap": "menuBackItem"
-        },
-        {
-          "waitMs": 240
-        },
-        {
-          "golden": "closed",
-          "assertHidden": "menuBackItem",
-          "assertVisible": "serviceMenu"
-        },
-        {
-          "tap": "serviceMenu"
-        },
-        {
-          "waitMs": 240
-        },
-        {
-          "golden": "reopen",
-          "assertVisible": "menuBackItem"
+          "golden": "after-tap"
         }
       ],
       "target": "actionsMenuRotatedPanel",
-      "coverageControl": "serviceMenu"
+      "coverageControl": "exportAnnotationsItem"
     },
     {
-      "id": "tap-camera-menu-serviceMenu-menuBackItem-r180-light",
+      "id": "tap-camera-menu-exportAnnotationsItem-tap-r180-light",
       "group": "tap",
       "scene": "VisualCameraScene",
       "width": 390,
@@ -7923,45 +7649,23 @@
       "steps": [
         {
           "golden": "start",
-          "assertVisible": "serviceMenu"
+          "assertVisible": "exportAnnotationsItem"
         },
         {
-          "tap": "serviceMenu"
+          "tap": "exportAnnotationsItem"
         },
         {
-          "waitMs": 240
+          "waitMs": 160
         },
         {
-          "golden": "open",
-          "assertVisible": "menuBackItem"
-        },
-        {
-          "tap": "menuBackItem"
-        },
-        {
-          "waitMs": 240
-        },
-        {
-          "golden": "closed",
-          "assertHidden": "menuBackItem",
-          "assertVisible": "serviceMenu"
-        },
-        {
-          "tap": "serviceMenu"
-        },
-        {
-          "waitMs": 240
-        },
-        {
-          "golden": "reopen",
-          "assertVisible": "menuBackItem"
+          "golden": "after-tap"
         }
       ],
       "target": "actionsMenuRotatedPanel",
-      "coverageControl": "serviceMenu"
+      "coverageControl": "exportAnnotationsItem"
     },
     {
-      "id": "tap-camera-menu-serviceMenu-menuBackItem-r270-dark",
+      "id": "tap-camera-menu-exportAnnotationsItem-tap-r270-dark",
       "group": "tap",
       "scene": "VisualCameraScene",
       "width": 390,
@@ -7972,45 +7676,23 @@
       "steps": [
         {
           "golden": "start",
-          "assertVisible": "serviceMenu"
+          "assertVisible": "exportAnnotationsItem"
         },
         {
-          "tap": "serviceMenu"
+          "tap": "exportAnnotationsItem"
         },
         {
-          "waitMs": 240
+          "waitMs": 160
         },
         {
-          "golden": "open",
-          "assertVisible": "menuBackItem"
-        },
-        {
-          "tap": "menuBackItem"
-        },
-        {
-          "waitMs": 240
-        },
-        {
-          "golden": "closed",
-          "assertHidden": "menuBackItem",
-          "assertVisible": "serviceMenu"
-        },
-        {
-          "tap": "serviceMenu"
-        },
-        {
-          "waitMs": 240
-        },
-        {
-          "golden": "reopen",
-          "assertVisible": "menuBackItem"
+          "golden": "after-tap"
         }
       ],
       "target": "actionsMenuRotatedPanel",
-      "coverageControl": "serviceMenu"
+      "coverageControl": "exportAnnotationsItem"
     },
     {
-      "id": "tap-camera-menu-serviceMenu-menuBackItem-r270-light",
+      "id": "tap-camera-menu-exportAnnotationsItem-tap-r270-light",
       "group": "tap",
       "scene": "VisualCameraScene",
       "width": 390,
@@ -8021,45 +7703,23 @@
       "steps": [
         {
           "golden": "start",
-          "assertVisible": "serviceMenu"
+          "assertVisible": "exportAnnotationsItem"
         },
         {
-          "tap": "serviceMenu"
+          "tap": "exportAnnotationsItem"
         },
         {
-          "waitMs": 240
+          "waitMs": 160
         },
         {
-          "golden": "open",
-          "assertVisible": "menuBackItem"
-        },
-        {
-          "tap": "menuBackItem"
-        },
-        {
-          "waitMs": 240
-        },
-        {
-          "golden": "closed",
-          "assertHidden": "menuBackItem",
-          "assertVisible": "serviceMenu"
-        },
-        {
-          "tap": "serviceMenu"
-        },
-        {
-          "waitMs": 240
-        },
-        {
-          "golden": "reopen",
-          "assertVisible": "menuBackItem"
+          "golden": "after-tap"
         }
       ],
       "target": "actionsMenuRotatedPanel",
-      "coverageControl": "serviceMenu"
+      "coverageControl": "exportAnnotationsItem"
     },
     {
-      "id": "tap-camera-menu-serviceMenu-menuBackItem-r90-dark",
+      "id": "tap-camera-menu-exportAnnotationsItem-tap-r90-dark",
       "group": "tap",
       "scene": "VisualCameraScene",
       "width": 390,
@@ -8070,45 +7730,23 @@
       "steps": [
         {
           "golden": "start",
-          "assertVisible": "serviceMenu"
+          "assertVisible": "exportAnnotationsItem"
         },
         {
-          "tap": "serviceMenu"
+          "tap": "exportAnnotationsItem"
         },
         {
-          "waitMs": 240
+          "waitMs": 160
         },
         {
-          "golden": "open",
-          "assertVisible": "menuBackItem"
-        },
-        {
-          "tap": "menuBackItem"
-        },
-        {
-          "waitMs": 240
-        },
-        {
-          "golden": "closed",
-          "assertHidden": "menuBackItem",
-          "assertVisible": "serviceMenu"
-        },
-        {
-          "tap": "serviceMenu"
-        },
-        {
-          "waitMs": 240
-        },
-        {
-          "golden": "reopen",
-          "assertVisible": "menuBackItem"
+          "golden": "after-tap"
         }
       ],
       "target": "actionsMenuRotatedPanel",
-      "coverageControl": "serviceMenu"
+      "coverageControl": "exportAnnotationsItem"
     },
     {
-      "id": "tap-camera-menu-serviceMenu-menuBackItem-r90-light",
+      "id": "tap-camera-menu-exportAnnotationsItem-tap-r90-light",
       "group": "tap",
       "scene": "VisualCameraScene",
       "width": 390,
@@ -8119,42 +7757,20 @@
       "steps": [
         {
           "golden": "start",
-          "assertVisible": "serviceMenu"
+          "assertVisible": "exportAnnotationsItem"
         },
         {
-          "tap": "serviceMenu"
+          "tap": "exportAnnotationsItem"
         },
         {
-          "waitMs": 240
+          "waitMs": 160
         },
         {
-          "golden": "open",
-          "assertVisible": "menuBackItem"
-        },
-        {
-          "tap": "menuBackItem"
-        },
-        {
-          "waitMs": 240
-        },
-        {
-          "golden": "closed",
-          "assertHidden": "menuBackItem",
-          "assertVisible": "serviceMenu"
-        },
-        {
-          "tap": "serviceMenu"
-        },
-        {
-          "waitMs": 240
-        },
-        {
-          "golden": "reopen",
-          "assertVisible": "menuBackItem"
+          "golden": "after-tap"
         }
       ],
       "target": "actionsMenuRotatedPanel",
-      "coverageControl": "serviceMenu"
+      "coverageControl": "exportAnnotationsItem"
     },
     {
       "id": "tap-camera-quick-strip-quickClose-tap-r0-dark",
@@ -15089,6 +14705,230 @@
       "coverageControl": "clearAnnotationsItem"
     },
     {
+      "id": "tap-menu-root-exportAnnotationsItem-tap-r0-dark",
+      "group": "tap",
+      "scene": "VisualMenuScene",
+      "width": 390,
+      "height": 844,
+      "rotation": 0,
+      "theme": "dark",
+      "variant": "root",
+      "steps": [
+        {
+          "golden": "start",
+          "assertVisible": "exportAnnotationsItem"
+        },
+        {
+          "tap": "exportAnnotationsItem"
+        },
+        {
+          "waitMs": 160
+        },
+        {
+          "golden": "after-tap"
+        }
+      ],
+      "target": "actionsMenuRotatedPanel",
+      "coverageControl": "exportAnnotationsItem",
+      "maxDiffShare": 0.004
+    },
+    {
+      "id": "tap-menu-root-exportAnnotationsItem-tap-r0-light",
+      "group": "tap",
+      "scene": "VisualMenuScene",
+      "width": 390,
+      "height": 844,
+      "rotation": 0,
+      "theme": "light",
+      "variant": "root",
+      "steps": [
+        {
+          "golden": "start",
+          "assertVisible": "exportAnnotationsItem"
+        },
+        {
+          "tap": "exportAnnotationsItem"
+        },
+        {
+          "waitMs": 160
+        },
+        {
+          "golden": "after-tap"
+        }
+      ],
+      "target": "actionsMenuRotatedPanel",
+      "coverageControl": "exportAnnotationsItem",
+      "maxDiffShare": 0.004
+    },
+    {
+      "id": "tap-menu-root-exportAnnotationsItem-tap-r180-dark",
+      "group": "tap",
+      "scene": "VisualMenuScene",
+      "width": 390,
+      "height": 844,
+      "rotation": 180,
+      "theme": "dark",
+      "variant": "root",
+      "steps": [
+        {
+          "golden": "start",
+          "assertVisible": "exportAnnotationsItem"
+        },
+        {
+          "tap": "exportAnnotationsItem"
+        },
+        {
+          "waitMs": 160
+        },
+        {
+          "golden": "after-tap"
+        }
+      ],
+      "target": "actionsMenuRotatedPanel",
+      "coverageControl": "exportAnnotationsItem",
+      "maxDiffShare": 0.004
+    },
+    {
+      "id": "tap-menu-root-exportAnnotationsItem-tap-r180-light",
+      "group": "tap",
+      "scene": "VisualMenuScene",
+      "width": 390,
+      "height": 844,
+      "rotation": 180,
+      "theme": "light",
+      "variant": "root",
+      "steps": [
+        {
+          "golden": "start",
+          "assertVisible": "exportAnnotationsItem"
+        },
+        {
+          "tap": "exportAnnotationsItem"
+        },
+        {
+          "waitMs": 160
+        },
+        {
+          "golden": "after-tap"
+        }
+      ],
+      "target": "actionsMenuRotatedPanel",
+      "coverageControl": "exportAnnotationsItem",
+      "maxDiffShare": 0.004
+    },
+    {
+      "id": "tap-menu-root-exportAnnotationsItem-tap-r270-dark",
+      "group": "tap",
+      "scene": "VisualMenuScene",
+      "width": 390,
+      "height": 844,
+      "rotation": 270,
+      "theme": "dark",
+      "variant": "root",
+      "steps": [
+        {
+          "golden": "start",
+          "assertVisible": "exportAnnotationsItem"
+        },
+        {
+          "tap": "exportAnnotationsItem"
+        },
+        {
+          "waitMs": 160
+        },
+        {
+          "golden": "after-tap"
+        }
+      ],
+      "target": "actionsMenuRotatedPanel",
+      "coverageControl": "exportAnnotationsItem",
+      "maxDiffShare": 0.004
+    },
+    {
+      "id": "tap-menu-root-exportAnnotationsItem-tap-r270-light",
+      "group": "tap",
+      "scene": "VisualMenuScene",
+      "width": 390,
+      "height": 844,
+      "rotation": 270,
+      "theme": "light",
+      "variant": "root",
+      "steps": [
+        {
+          "golden": "start",
+          "assertVisible": "exportAnnotationsItem"
+        },
+        {
+          "tap": "exportAnnotationsItem"
+        },
+        {
+          "waitMs": 160
+        },
+        {
+          "golden": "after-tap"
+        }
+      ],
+      "target": "actionsMenuRotatedPanel",
+      "coverageControl": "exportAnnotationsItem",
+      "maxDiffShare": 0.004
+    },
+    {
+      "id": "tap-menu-root-exportAnnotationsItem-tap-r90-dark",
+      "group": "tap",
+      "scene": "VisualMenuScene",
+      "width": 390,
+      "height": 844,
+      "rotation": 90,
+      "theme": "dark",
+      "variant": "root",
+      "steps": [
+        {
+          "golden": "start",
+          "assertVisible": "exportAnnotationsItem"
+        },
+        {
+          "tap": "exportAnnotationsItem"
+        },
+        {
+          "waitMs": 160
+        },
+        {
+          "golden": "after-tap"
+        }
+      ],
+      "target": "actionsMenuRotatedPanel",
+      "coverageControl": "exportAnnotationsItem",
+      "maxDiffShare": 0.004
+    },
+    {
+      "id": "tap-menu-root-exportAnnotationsItem-tap-r90-light",
+      "group": "tap",
+      "scene": "VisualMenuScene",
+      "width": 390,
+      "height": 844,
+      "rotation": 90,
+      "theme": "light",
+      "variant": "root",
+      "steps": [
+        {
+          "golden": "start",
+          "assertVisible": "exportAnnotationsItem"
+        },
+        {
+          "tap": "exportAnnotationsItem"
+        },
+        {
+          "waitMs": 160
+        },
+        {
+          "golden": "after-tap"
+        }
+      ],
+      "target": "actionsMenuRotatedPanel",
+      "coverageControl": "exportAnnotationsItem",
+      "maxDiffShare": 0.004
+    },
+    {
       "id": "tap-menu-root-projectsItem-tap-r0-dark",
       "group": "tap",
       "scene": "VisualMenuScene",
@@ -16103,2958 +15943,6 @@
       "target": "actionsMenuRotatedPanel",
       "expectedFail": "menu row/panel not hittable or not visible in visual fixture (upright Menu vs rotated overlay)",
       "coverageControl": "sendImagesItem"
-    },
-    {
-      "id": "tap-menu-root-serviceMenu-menuBackItem-r0-dark",
-      "group": "tap",
-      "scene": "VisualMenuScene",
-      "width": 390,
-      "height": 844,
-      "rotation": 0,
-      "theme": "dark",
-      "variant": "root",
-      "steps": [
-        {
-          "golden": "start",
-          "assertVisible": "serviceMenu"
-        },
-        {
-          "tap": "serviceMenu"
-        },
-        {
-          "waitMs": 240
-        },
-        {
-          "golden": "open",
-          "assertVisible": "menuBackItem"
-        },
-        {
-          "tap": "menuBackItem"
-        },
-        {
-          "waitMs": 240
-        },
-        {
-          "golden": "closed",
-          "assertHidden": "menuBackItem",
-          "assertVisible": "serviceMenu"
-        },
-        {
-          "tap": "serviceMenu"
-        },
-        {
-          "waitMs": 240
-        },
-        {
-          "golden": "reopen",
-          "assertVisible": "menuBackItem"
-        }
-      ],
-      "target": "actionsMenuRotatedPanel",
-      "coverageControl": "serviceMenu"
-    },
-    {
-      "id": "tap-menu-root-serviceMenu-menuBackItem-r0-light",
-      "group": "tap",
-      "scene": "VisualMenuScene",
-      "width": 390,
-      "height": 844,
-      "rotation": 0,
-      "theme": "light",
-      "variant": "root",
-      "steps": [
-        {
-          "golden": "start",
-          "assertVisible": "serviceMenu"
-        },
-        {
-          "tap": "serviceMenu"
-        },
-        {
-          "waitMs": 240
-        },
-        {
-          "golden": "open",
-          "assertVisible": "menuBackItem"
-        },
-        {
-          "tap": "menuBackItem"
-        },
-        {
-          "waitMs": 240
-        },
-        {
-          "golden": "closed",
-          "assertHidden": "menuBackItem",
-          "assertVisible": "serviceMenu"
-        },
-        {
-          "tap": "serviceMenu"
-        },
-        {
-          "waitMs": 240
-        },
-        {
-          "golden": "reopen",
-          "assertVisible": "menuBackItem"
-        }
-      ],
-      "target": "actionsMenuRotatedPanel",
-      "coverageControl": "serviceMenu"
-    },
-    {
-      "id": "tap-menu-root-serviceMenu-menuBackItem-r180-dark",
-      "group": "tap",
-      "scene": "VisualMenuScene",
-      "width": 390,
-      "height": 844,
-      "rotation": 180,
-      "theme": "dark",
-      "variant": "root",
-      "steps": [
-        {
-          "golden": "start",
-          "assertVisible": "serviceMenu"
-        },
-        {
-          "tap": "serviceMenu"
-        },
-        {
-          "waitMs": 240
-        },
-        {
-          "golden": "open",
-          "assertVisible": "menuBackItem"
-        },
-        {
-          "tap": "menuBackItem"
-        },
-        {
-          "waitMs": 240
-        },
-        {
-          "golden": "closed",
-          "assertHidden": "menuBackItem",
-          "assertVisible": "serviceMenu"
-        },
-        {
-          "tap": "serviceMenu"
-        },
-        {
-          "waitMs": 240
-        },
-        {
-          "golden": "reopen",
-          "assertVisible": "menuBackItem"
-        }
-      ],
-      "target": "actionsMenuRotatedPanel",
-      "coverageControl": "serviceMenu"
-    },
-    {
-      "id": "tap-menu-root-serviceMenu-menuBackItem-r180-light",
-      "group": "tap",
-      "scene": "VisualMenuScene",
-      "width": 390,
-      "height": 844,
-      "rotation": 180,
-      "theme": "light",
-      "variant": "root",
-      "steps": [
-        {
-          "golden": "start",
-          "assertVisible": "serviceMenu"
-        },
-        {
-          "tap": "serviceMenu"
-        },
-        {
-          "waitMs": 240
-        },
-        {
-          "golden": "open",
-          "assertVisible": "menuBackItem"
-        },
-        {
-          "tap": "menuBackItem"
-        },
-        {
-          "waitMs": 240
-        },
-        {
-          "golden": "closed",
-          "assertHidden": "menuBackItem",
-          "assertVisible": "serviceMenu"
-        },
-        {
-          "tap": "serviceMenu"
-        },
-        {
-          "waitMs": 240
-        },
-        {
-          "golden": "reopen",
-          "assertVisible": "menuBackItem"
-        }
-      ],
-      "target": "actionsMenuRotatedPanel",
-      "coverageControl": "serviceMenu"
-    },
-    {
-      "id": "tap-menu-root-serviceMenu-menuBackItem-r270-dark",
-      "group": "tap",
-      "scene": "VisualMenuScene",
-      "width": 390,
-      "height": 844,
-      "rotation": 270,
-      "theme": "dark",
-      "variant": "root",
-      "steps": [
-        {
-          "golden": "start",
-          "assertVisible": "serviceMenu"
-        },
-        {
-          "tap": "serviceMenu"
-        },
-        {
-          "waitMs": 240
-        },
-        {
-          "golden": "open",
-          "assertVisible": "menuBackItem"
-        },
-        {
-          "tap": "menuBackItem"
-        },
-        {
-          "waitMs": 240
-        },
-        {
-          "golden": "closed",
-          "assertHidden": "menuBackItem",
-          "assertVisible": "serviceMenu"
-        },
-        {
-          "tap": "serviceMenu"
-        },
-        {
-          "waitMs": 240
-        },
-        {
-          "golden": "reopen",
-          "assertVisible": "menuBackItem"
-        }
-      ],
-      "target": "actionsMenuRotatedPanel",
-      "coverageControl": "serviceMenu"
-    },
-    {
-      "id": "tap-menu-root-serviceMenu-menuBackItem-r270-light",
-      "group": "tap",
-      "scene": "VisualMenuScene",
-      "width": 390,
-      "height": 844,
-      "rotation": 270,
-      "theme": "light",
-      "variant": "root",
-      "steps": [
-        {
-          "golden": "start",
-          "assertVisible": "serviceMenu"
-        },
-        {
-          "tap": "serviceMenu"
-        },
-        {
-          "waitMs": 240
-        },
-        {
-          "golden": "open",
-          "assertVisible": "menuBackItem"
-        },
-        {
-          "tap": "menuBackItem"
-        },
-        {
-          "waitMs": 240
-        },
-        {
-          "golden": "closed",
-          "assertHidden": "menuBackItem",
-          "assertVisible": "serviceMenu"
-        },
-        {
-          "tap": "serviceMenu"
-        },
-        {
-          "waitMs": 240
-        },
-        {
-          "golden": "reopen",
-          "assertVisible": "menuBackItem"
-        }
-      ],
-      "target": "actionsMenuRotatedPanel",
-      "coverageControl": "serviceMenu"
-    },
-    {
-      "id": "tap-menu-root-serviceMenu-menuBackItem-r90-dark",
-      "group": "tap",
-      "scene": "VisualMenuScene",
-      "width": 390,
-      "height": 844,
-      "rotation": 90,
-      "theme": "dark",
-      "variant": "root",
-      "steps": [
-        {
-          "golden": "start",
-          "assertVisible": "serviceMenu"
-        },
-        {
-          "tap": "serviceMenu"
-        },
-        {
-          "waitMs": 240
-        },
-        {
-          "golden": "open",
-          "assertVisible": "menuBackItem"
-        },
-        {
-          "tap": "menuBackItem"
-        },
-        {
-          "waitMs": 240
-        },
-        {
-          "golden": "closed",
-          "assertHidden": "menuBackItem",
-          "assertVisible": "serviceMenu"
-        },
-        {
-          "tap": "serviceMenu"
-        },
-        {
-          "waitMs": 240
-        },
-        {
-          "golden": "reopen",
-          "assertVisible": "menuBackItem"
-        }
-      ],
-      "target": "actionsMenuRotatedPanel",
-      "coverageControl": "serviceMenu"
-    },
-    {
-      "id": "tap-menu-root-serviceMenu-menuBackItem-r90-light",
-      "group": "tap",
-      "scene": "VisualMenuScene",
-      "width": 390,
-      "height": 844,
-      "rotation": 90,
-      "theme": "light",
-      "variant": "root",
-      "steps": [
-        {
-          "golden": "start",
-          "assertVisible": "serviceMenu"
-        },
-        {
-          "tap": "serviceMenu"
-        },
-        {
-          "waitMs": 240
-        },
-        {
-          "golden": "open",
-          "assertVisible": "menuBackItem"
-        },
-        {
-          "tap": "menuBackItem"
-        },
-        {
-          "waitMs": 240
-        },
-        {
-          "golden": "closed",
-          "assertHidden": "menuBackItem",
-          "assertVisible": "serviceMenu"
-        },
-        {
-          "tap": "serviceMenu"
-        },
-        {
-          "waitMs": 240
-        },
-        {
-          "golden": "reopen",
-          "assertVisible": "menuBackItem"
-        }
-      ],
-      "target": "actionsMenuRotatedPanel",
-      "coverageControl": "serviceMenu"
-    },
-    {
-      "id": "tap-menu-root-syncMenu-menuBackItem-r0-dark",
-      "group": "tap",
-      "scene": "VisualMenuScene",
-      "width": 390,
-      "height": 844,
-      "rotation": 0,
-      "theme": "dark",
-      "variant": "root",
-      "steps": [
-        {
-          "golden": "start",
-          "assertVisible": "syncMenu"
-        },
-        {
-          "tap": "syncMenu"
-        },
-        {
-          "waitMs": 240
-        },
-        {
-          "golden": "open",
-          "assertVisible": "menuBackItem"
-        },
-        {
-          "tap": "menuBackItem"
-        },
-        {
-          "waitMs": 240
-        },
-        {
-          "golden": "closed",
-          "assertHidden": "menuBackItem",
-          "assertVisible": "syncMenu"
-        },
-        {
-          "tap": "syncMenu"
-        },
-        {
-          "waitMs": 240
-        },
-        {
-          "golden": "reopen",
-          "assertVisible": "menuBackItem"
-        }
-      ],
-      "target": "actionsMenuRotatedPanel",
-      "coverageControl": "syncMenu"
-    },
-    {
-      "id": "tap-menu-root-syncMenu-menuBackItem-r0-light",
-      "group": "tap",
-      "scene": "VisualMenuScene",
-      "width": 390,
-      "height": 844,
-      "rotation": 0,
-      "theme": "light",
-      "variant": "root",
-      "steps": [
-        {
-          "golden": "start",
-          "assertVisible": "syncMenu"
-        },
-        {
-          "tap": "syncMenu"
-        },
-        {
-          "waitMs": 240
-        },
-        {
-          "golden": "open",
-          "assertVisible": "menuBackItem"
-        },
-        {
-          "tap": "menuBackItem"
-        },
-        {
-          "waitMs": 240
-        },
-        {
-          "golden": "closed",
-          "assertHidden": "menuBackItem",
-          "assertVisible": "syncMenu"
-        },
-        {
-          "tap": "syncMenu"
-        },
-        {
-          "waitMs": 240
-        },
-        {
-          "golden": "reopen",
-          "assertVisible": "menuBackItem"
-        }
-      ],
-      "target": "actionsMenuRotatedPanel",
-      "coverageControl": "syncMenu"
-    },
-    {
-      "id": "tap-menu-root-syncMenu-menuBackItem-r180-dark",
-      "group": "tap",
-      "scene": "VisualMenuScene",
-      "width": 390,
-      "height": 844,
-      "rotation": 180,
-      "theme": "dark",
-      "variant": "root",
-      "steps": [
-        {
-          "golden": "start",
-          "assertVisible": "syncMenu"
-        },
-        {
-          "tap": "syncMenu"
-        },
-        {
-          "waitMs": 240
-        },
-        {
-          "golden": "open",
-          "assertVisible": "menuBackItem"
-        },
-        {
-          "tap": "menuBackItem"
-        },
-        {
-          "waitMs": 240
-        },
-        {
-          "golden": "closed",
-          "assertHidden": "menuBackItem",
-          "assertVisible": "syncMenu"
-        },
-        {
-          "tap": "syncMenu"
-        },
-        {
-          "waitMs": 240
-        },
-        {
-          "golden": "reopen",
-          "assertVisible": "menuBackItem"
-        }
-      ],
-      "target": "actionsMenuRotatedPanel",
-      "coverageControl": "syncMenu"
-    },
-    {
-      "id": "tap-menu-root-syncMenu-menuBackItem-r180-light",
-      "group": "tap",
-      "scene": "VisualMenuScene",
-      "width": 390,
-      "height": 844,
-      "rotation": 180,
-      "theme": "light",
-      "variant": "root",
-      "steps": [
-        {
-          "golden": "start",
-          "assertVisible": "syncMenu"
-        },
-        {
-          "tap": "syncMenu"
-        },
-        {
-          "waitMs": 240
-        },
-        {
-          "golden": "open",
-          "assertVisible": "menuBackItem"
-        },
-        {
-          "tap": "menuBackItem"
-        },
-        {
-          "waitMs": 240
-        },
-        {
-          "golden": "closed",
-          "assertHidden": "menuBackItem",
-          "assertVisible": "syncMenu"
-        },
-        {
-          "tap": "syncMenu"
-        },
-        {
-          "waitMs": 240
-        },
-        {
-          "golden": "reopen",
-          "assertVisible": "menuBackItem"
-        }
-      ],
-      "target": "actionsMenuRotatedPanel",
-      "coverageControl": "syncMenu"
-    },
-    {
-      "id": "tap-menu-root-syncMenu-menuBackItem-r270-dark",
-      "group": "tap",
-      "scene": "VisualMenuScene",
-      "width": 390,
-      "height": 844,
-      "rotation": 270,
-      "theme": "dark",
-      "variant": "root",
-      "steps": [
-        {
-          "golden": "start",
-          "assertVisible": "syncMenu"
-        },
-        {
-          "tap": "syncMenu"
-        },
-        {
-          "waitMs": 240
-        },
-        {
-          "golden": "open",
-          "assertVisible": "menuBackItem"
-        },
-        {
-          "tap": "menuBackItem"
-        },
-        {
-          "waitMs": 240
-        },
-        {
-          "golden": "closed",
-          "assertHidden": "menuBackItem",
-          "assertVisible": "syncMenu"
-        },
-        {
-          "tap": "syncMenu"
-        },
-        {
-          "waitMs": 240
-        },
-        {
-          "golden": "reopen",
-          "assertVisible": "menuBackItem"
-        }
-      ],
-      "target": "actionsMenuRotatedPanel",
-      "coverageControl": "syncMenu"
-    },
-    {
-      "id": "tap-menu-root-syncMenu-menuBackItem-r270-light",
-      "group": "tap",
-      "scene": "VisualMenuScene",
-      "width": 390,
-      "height": 844,
-      "rotation": 270,
-      "theme": "light",
-      "variant": "root",
-      "steps": [
-        {
-          "golden": "start",
-          "assertVisible": "syncMenu"
-        },
-        {
-          "tap": "syncMenu"
-        },
-        {
-          "waitMs": 240
-        },
-        {
-          "golden": "open",
-          "assertVisible": "menuBackItem"
-        },
-        {
-          "tap": "menuBackItem"
-        },
-        {
-          "waitMs": 240
-        },
-        {
-          "golden": "closed",
-          "assertHidden": "menuBackItem",
-          "assertVisible": "syncMenu"
-        },
-        {
-          "tap": "syncMenu"
-        },
-        {
-          "waitMs": 240
-        },
-        {
-          "golden": "reopen",
-          "assertVisible": "menuBackItem"
-        }
-      ],
-      "target": "actionsMenuRotatedPanel",
-      "coverageControl": "syncMenu"
-    },
-    {
-      "id": "tap-menu-root-syncMenu-menuBackItem-r90-dark",
-      "group": "tap",
-      "scene": "VisualMenuScene",
-      "width": 390,
-      "height": 844,
-      "rotation": 90,
-      "theme": "dark",
-      "variant": "root",
-      "steps": [
-        {
-          "golden": "start",
-          "assertVisible": "syncMenu"
-        },
-        {
-          "tap": "syncMenu"
-        },
-        {
-          "waitMs": 240
-        },
-        {
-          "golden": "open",
-          "assertVisible": "menuBackItem"
-        },
-        {
-          "tap": "menuBackItem"
-        },
-        {
-          "waitMs": 240
-        },
-        {
-          "golden": "closed",
-          "assertHidden": "menuBackItem",
-          "assertVisible": "syncMenu"
-        },
-        {
-          "tap": "syncMenu"
-        },
-        {
-          "waitMs": 240
-        },
-        {
-          "golden": "reopen",
-          "assertVisible": "menuBackItem"
-        }
-      ],
-      "target": "actionsMenuRotatedPanel",
-      "coverageControl": "syncMenu"
-    },
-    {
-      "id": "tap-menu-root-syncMenu-menuBackItem-r90-light",
-      "group": "tap",
-      "scene": "VisualMenuScene",
-      "width": 390,
-      "height": 844,
-      "rotation": 90,
-      "theme": "light",
-      "variant": "root",
-      "steps": [
-        {
-          "golden": "start",
-          "assertVisible": "syncMenu"
-        },
-        {
-          "tap": "syncMenu"
-        },
-        {
-          "waitMs": 240
-        },
-        {
-          "golden": "open",
-          "assertVisible": "menuBackItem"
-        },
-        {
-          "tap": "menuBackItem"
-        },
-        {
-          "waitMs": 240
-        },
-        {
-          "golden": "closed",
-          "assertHidden": "menuBackItem",
-          "assertVisible": "syncMenu"
-        },
-        {
-          "tap": "syncMenu"
-        },
-        {
-          "waitMs": 240
-        },
-        {
-          "golden": "reopen",
-          "assertVisible": "menuBackItem"
-        }
-      ],
-      "target": "actionsMenuRotatedPanel",
-      "coverageControl": "syncMenu"
-    },
-    {
-      "id": "tap-menu-service-backupItem-tap-r0-dark",
-      "group": "tap",
-      "scene": "VisualMenuScene",
-      "width": 390,
-      "height": 844,
-      "rotation": 0,
-      "theme": "dark",
-      "variant": "service",
-      "steps": [
-        {
-          "golden": "start",
-          "assertVisible": "backupItem"
-        },
-        {
-          "tap": "backupItem"
-        },
-        {
-          "waitMs": 160
-        },
-        {
-          "golden": "after-tap"
-        }
-      ],
-      "target": "actionsMenuRotatedPanel",
-      "coverageControl": "backupItem"
-    },
-    {
-      "id": "tap-menu-service-backupItem-tap-r0-light",
-      "group": "tap",
-      "scene": "VisualMenuScene",
-      "width": 390,
-      "height": 844,
-      "rotation": 0,
-      "theme": "light",
-      "variant": "service",
-      "steps": [
-        {
-          "golden": "start",
-          "assertVisible": "backupItem"
-        },
-        {
-          "tap": "backupItem"
-        },
-        {
-          "waitMs": 160
-        },
-        {
-          "golden": "after-tap"
-        }
-      ],
-      "target": "actionsMenuRotatedPanel",
-      "coverageControl": "backupItem"
-    },
-    {
-      "id": "tap-menu-service-backupItem-tap-r180-dark",
-      "group": "tap",
-      "scene": "VisualMenuScene",
-      "width": 390,
-      "height": 844,
-      "rotation": 180,
-      "theme": "dark",
-      "variant": "service",
-      "steps": [
-        {
-          "golden": "start",
-          "assertVisible": "backupItem"
-        },
-        {
-          "tap": "backupItem"
-        },
-        {
-          "waitMs": 160
-        },
-        {
-          "golden": "after-tap"
-        }
-      ],
-      "target": "actionsMenuRotatedPanel",
-      "coverageControl": "backupItem"
-    },
-    {
-      "id": "tap-menu-service-backupItem-tap-r180-light",
-      "group": "tap",
-      "scene": "VisualMenuScene",
-      "width": 390,
-      "height": 844,
-      "rotation": 180,
-      "theme": "light",
-      "variant": "service",
-      "steps": [
-        {
-          "golden": "start",
-          "assertVisible": "backupItem"
-        },
-        {
-          "tap": "backupItem"
-        },
-        {
-          "waitMs": 160
-        },
-        {
-          "golden": "after-tap"
-        }
-      ],
-      "target": "actionsMenuRotatedPanel",
-      "coverageControl": "backupItem"
-    },
-    {
-      "id": "tap-menu-service-backupItem-tap-r270-dark",
-      "group": "tap",
-      "scene": "VisualMenuScene",
-      "width": 390,
-      "height": 844,
-      "rotation": 270,
-      "theme": "dark",
-      "variant": "service",
-      "steps": [
-        {
-          "golden": "start",
-          "assertVisible": "backupItem"
-        },
-        {
-          "tap": "backupItem"
-        },
-        {
-          "waitMs": 160
-        },
-        {
-          "golden": "after-tap"
-        }
-      ],
-      "target": "actionsMenuRotatedPanel",
-      "coverageControl": "backupItem"
-    },
-    {
-      "id": "tap-menu-service-backupItem-tap-r270-light",
-      "group": "tap",
-      "scene": "VisualMenuScene",
-      "width": 390,
-      "height": 844,
-      "rotation": 270,
-      "theme": "light",
-      "variant": "service",
-      "steps": [
-        {
-          "golden": "start",
-          "assertVisible": "backupItem"
-        },
-        {
-          "tap": "backupItem"
-        },
-        {
-          "waitMs": 160
-        },
-        {
-          "golden": "after-tap"
-        }
-      ],
-      "target": "actionsMenuRotatedPanel",
-      "coverageControl": "backupItem"
-    },
-    {
-      "id": "tap-menu-service-backupItem-tap-r90-dark",
-      "group": "tap",
-      "scene": "VisualMenuScene",
-      "width": 390,
-      "height": 844,
-      "rotation": 90,
-      "theme": "dark",
-      "variant": "service",
-      "steps": [
-        {
-          "golden": "start",
-          "assertVisible": "backupItem"
-        },
-        {
-          "tap": "backupItem"
-        },
-        {
-          "waitMs": 160
-        },
-        {
-          "golden": "after-tap"
-        }
-      ],
-      "target": "actionsMenuRotatedPanel",
-      "coverageControl": "backupItem"
-    },
-    {
-      "id": "tap-menu-service-backupItem-tap-r90-light",
-      "group": "tap",
-      "scene": "VisualMenuScene",
-      "width": 390,
-      "height": 844,
-      "rotation": 90,
-      "theme": "light",
-      "variant": "service",
-      "steps": [
-        {
-          "golden": "start",
-          "assertVisible": "backupItem"
-        },
-        {
-          "tap": "backupItem"
-        },
-        {
-          "waitMs": 160
-        },
-        {
-          "golden": "after-tap"
-        }
-      ],
-      "target": "actionsMenuRotatedPanel",
-      "coverageControl": "backupItem"
-    },
-    {
-      "id": "tap-menu-service-checkInternetItem-tap-r0-dark",
-      "group": "tap",
-      "scene": "VisualMenuScene",
-      "width": 390,
-      "height": 844,
-      "rotation": 0,
-      "theme": "dark",
-      "variant": "service",
-      "steps": [
-        {
-          "golden": "start",
-          "assertVisible": "checkInternetItem"
-        },
-        {
-          "tap": "checkInternetItem"
-        },
-        {
-          "waitMs": 160
-        },
-        {
-          "golden": "after-tap"
-        }
-      ],
-      "target": "actionsMenuRotatedPanel",
-      "coverageControl": "checkInternetItem"
-    },
-    {
-      "id": "tap-menu-service-checkInternetItem-tap-r0-light",
-      "group": "tap",
-      "scene": "VisualMenuScene",
-      "width": 390,
-      "height": 844,
-      "rotation": 0,
-      "theme": "light",
-      "variant": "service",
-      "steps": [
-        {
-          "golden": "start",
-          "assertVisible": "checkInternetItem"
-        },
-        {
-          "tap": "checkInternetItem"
-        },
-        {
-          "waitMs": 160
-        },
-        {
-          "golden": "after-tap"
-        }
-      ],
-      "target": "actionsMenuRotatedPanel",
-      "coverageControl": "checkInternetItem"
-    },
-    {
-      "id": "tap-menu-service-checkInternetItem-tap-r180-dark",
-      "group": "tap",
-      "scene": "VisualMenuScene",
-      "width": 390,
-      "height": 844,
-      "rotation": 180,
-      "theme": "dark",
-      "variant": "service",
-      "steps": [
-        {
-          "golden": "start",
-          "assertVisible": "checkInternetItem"
-        },
-        {
-          "tap": "checkInternetItem"
-        },
-        {
-          "waitMs": 160
-        },
-        {
-          "golden": "after-tap"
-        }
-      ],
-      "target": "actionsMenuRotatedPanel",
-      "coverageControl": "checkInternetItem"
-    },
-    {
-      "id": "tap-menu-service-checkInternetItem-tap-r180-light",
-      "group": "tap",
-      "scene": "VisualMenuScene",
-      "width": 390,
-      "height": 844,
-      "rotation": 180,
-      "theme": "light",
-      "variant": "service",
-      "steps": [
-        {
-          "golden": "start",
-          "assertVisible": "checkInternetItem"
-        },
-        {
-          "tap": "checkInternetItem"
-        },
-        {
-          "waitMs": 160
-        },
-        {
-          "golden": "after-tap"
-        }
-      ],
-      "target": "actionsMenuRotatedPanel",
-      "coverageControl": "checkInternetItem"
-    },
-    {
-      "id": "tap-menu-service-checkInternetItem-tap-r270-dark",
-      "group": "tap",
-      "scene": "VisualMenuScene",
-      "width": 390,
-      "height": 844,
-      "rotation": 270,
-      "theme": "dark",
-      "variant": "service",
-      "steps": [
-        {
-          "golden": "start",
-          "assertVisible": "checkInternetItem"
-        },
-        {
-          "tap": "checkInternetItem"
-        },
-        {
-          "waitMs": 160
-        },
-        {
-          "golden": "after-tap"
-        }
-      ],
-      "target": "actionsMenuRotatedPanel",
-      "coverageControl": "checkInternetItem"
-    },
-    {
-      "id": "tap-menu-service-checkInternetItem-tap-r270-light",
-      "group": "tap",
-      "scene": "VisualMenuScene",
-      "width": 390,
-      "height": 844,
-      "rotation": 270,
-      "theme": "light",
-      "variant": "service",
-      "steps": [
-        {
-          "golden": "start",
-          "assertVisible": "checkInternetItem"
-        },
-        {
-          "tap": "checkInternetItem"
-        },
-        {
-          "waitMs": 160
-        },
-        {
-          "golden": "after-tap"
-        }
-      ],
-      "target": "actionsMenuRotatedPanel",
-      "coverageControl": "checkInternetItem"
-    },
-    {
-      "id": "tap-menu-service-checkInternetItem-tap-r90-dark",
-      "group": "tap",
-      "scene": "VisualMenuScene",
-      "width": 390,
-      "height": 844,
-      "rotation": 90,
-      "theme": "dark",
-      "variant": "service",
-      "steps": [
-        {
-          "golden": "start",
-          "assertVisible": "checkInternetItem"
-        },
-        {
-          "tap": "checkInternetItem"
-        },
-        {
-          "waitMs": 160
-        },
-        {
-          "golden": "after-tap"
-        }
-      ],
-      "target": "actionsMenuRotatedPanel",
-      "coverageControl": "checkInternetItem"
-    },
-    {
-      "id": "tap-menu-service-checkInternetItem-tap-r90-light",
-      "group": "tap",
-      "scene": "VisualMenuScene",
-      "width": 390,
-      "height": 844,
-      "rotation": 90,
-      "theme": "light",
-      "variant": "service",
-      "steps": [
-        {
-          "golden": "start",
-          "assertVisible": "checkInternetItem"
-        },
-        {
-          "tap": "checkInternetItem"
-        },
-        {
-          "waitMs": 160
-        },
-        {
-          "golden": "after-tap"
-        }
-      ],
-      "target": "actionsMenuRotatedPanel",
-      "coverageControl": "checkInternetItem"
-    },
-    {
-      "id": "tap-menu-service-clearCacheItem-tap-r0-dark",
-      "group": "tap",
-      "scene": "VisualMenuScene",
-      "width": 390,
-      "height": 844,
-      "rotation": 0,
-      "theme": "dark",
-      "variant": "service",
-      "steps": [
-        {
-          "golden": "start",
-          "assertVisible": "clearCacheItem"
-        },
-        {
-          "tap": "clearCacheItem"
-        },
-        {
-          "waitMs": 160
-        },
-        {
-          "golden": "after-tap"
-        }
-      ],
-      "target": "actionsMenuRotatedPanel",
-      "coverageControl": "clearCacheItem"
-    },
-    {
-      "id": "tap-menu-service-clearCacheItem-tap-r0-light",
-      "group": "tap",
-      "scene": "VisualMenuScene",
-      "width": 390,
-      "height": 844,
-      "rotation": 0,
-      "theme": "light",
-      "variant": "service",
-      "steps": [
-        {
-          "golden": "start",
-          "assertVisible": "clearCacheItem"
-        },
-        {
-          "tap": "clearCacheItem"
-        },
-        {
-          "waitMs": 160
-        },
-        {
-          "golden": "after-tap"
-        }
-      ],
-      "target": "actionsMenuRotatedPanel",
-      "coverageControl": "clearCacheItem"
-    },
-    {
-      "id": "tap-menu-service-clearCacheItem-tap-r180-dark",
-      "group": "tap",
-      "scene": "VisualMenuScene",
-      "width": 390,
-      "height": 844,
-      "rotation": 180,
-      "theme": "dark",
-      "variant": "service",
-      "steps": [
-        {
-          "golden": "start",
-          "assertVisible": "clearCacheItem"
-        },
-        {
-          "tap": "clearCacheItem"
-        },
-        {
-          "waitMs": 160
-        },
-        {
-          "golden": "after-tap"
-        }
-      ],
-      "target": "actionsMenuRotatedPanel",
-      "coverageControl": "clearCacheItem"
-    },
-    {
-      "id": "tap-menu-service-clearCacheItem-tap-r180-light",
-      "group": "tap",
-      "scene": "VisualMenuScene",
-      "width": 390,
-      "height": 844,
-      "rotation": 180,
-      "theme": "light",
-      "variant": "service",
-      "steps": [
-        {
-          "golden": "start",
-          "assertVisible": "clearCacheItem"
-        },
-        {
-          "tap": "clearCacheItem"
-        },
-        {
-          "waitMs": 160
-        },
-        {
-          "golden": "after-tap"
-        }
-      ],
-      "target": "actionsMenuRotatedPanel",
-      "coverageControl": "clearCacheItem"
-    },
-    {
-      "id": "tap-menu-service-clearCacheItem-tap-r270-dark",
-      "group": "tap",
-      "scene": "VisualMenuScene",
-      "width": 390,
-      "height": 844,
-      "rotation": 270,
-      "theme": "dark",
-      "variant": "service",
-      "steps": [
-        {
-          "golden": "start",
-          "assertVisible": "clearCacheItem"
-        },
-        {
-          "tap": "clearCacheItem"
-        },
-        {
-          "waitMs": 160
-        },
-        {
-          "golden": "after-tap"
-        }
-      ],
-      "target": "actionsMenuRotatedPanel",
-      "coverageControl": "clearCacheItem"
-    },
-    {
-      "id": "tap-menu-service-clearCacheItem-tap-r270-light",
-      "group": "tap",
-      "scene": "VisualMenuScene",
-      "width": 390,
-      "height": 844,
-      "rotation": 270,
-      "theme": "light",
-      "variant": "service",
-      "steps": [
-        {
-          "golden": "start",
-          "assertVisible": "clearCacheItem"
-        },
-        {
-          "tap": "clearCacheItem"
-        },
-        {
-          "waitMs": 160
-        },
-        {
-          "golden": "after-tap"
-        }
-      ],
-      "target": "actionsMenuRotatedPanel",
-      "coverageControl": "clearCacheItem"
-    },
-    {
-      "id": "tap-menu-service-clearCacheItem-tap-r90-dark",
-      "group": "tap",
-      "scene": "VisualMenuScene",
-      "width": 390,
-      "height": 844,
-      "rotation": 90,
-      "theme": "dark",
-      "variant": "service",
-      "steps": [
-        {
-          "golden": "start",
-          "assertVisible": "clearCacheItem"
-        },
-        {
-          "tap": "clearCacheItem"
-        },
-        {
-          "waitMs": 160
-        },
-        {
-          "golden": "after-tap"
-        }
-      ],
-      "target": "actionsMenuRotatedPanel",
-      "coverageControl": "clearCacheItem"
-    },
-    {
-      "id": "tap-menu-service-clearCacheItem-tap-r90-light",
-      "group": "tap",
-      "scene": "VisualMenuScene",
-      "width": 390,
-      "height": 844,
-      "rotation": 90,
-      "theme": "light",
-      "variant": "service",
-      "steps": [
-        {
-          "golden": "start",
-          "assertVisible": "clearCacheItem"
-        },
-        {
-          "tap": "clearCacheItem"
-        },
-        {
-          "waitMs": 160
-        },
-        {
-          "golden": "after-tap"
-        }
-      ],
-      "target": "actionsMenuRotatedPanel",
-      "coverageControl": "clearCacheItem"
-    },
-    {
-      "id": "tap-menu-service-exportAnnotationsItem-tap-r0-dark",
-      "group": "tap",
-      "scene": "VisualMenuScene",
-      "width": 390,
-      "height": 844,
-      "rotation": 0,
-      "theme": "dark",
-      "variant": "service",
-      "steps": [
-        {
-          "golden": "start",
-          "assertVisible": "exportAnnotationsItem"
-        },
-        {
-          "tap": "exportAnnotationsItem"
-        },
-        {
-          "waitMs": 160
-        },
-        {
-          "golden": "after-tap"
-        }
-      ],
-      "target": "actionsMenuRotatedPanel",
-      "coverageControl": "exportAnnotationsItem",
-      "maxDiffShare": 0.004
-    },
-    {
-      "id": "tap-menu-service-exportAnnotationsItem-tap-r0-light",
-      "group": "tap",
-      "scene": "VisualMenuScene",
-      "width": 390,
-      "height": 844,
-      "rotation": 0,
-      "theme": "light",
-      "variant": "service",
-      "steps": [
-        {
-          "golden": "start",
-          "assertVisible": "exportAnnotationsItem"
-        },
-        {
-          "tap": "exportAnnotationsItem"
-        },
-        {
-          "waitMs": 160
-        },
-        {
-          "golden": "after-tap"
-        }
-      ],
-      "target": "actionsMenuRotatedPanel",
-      "coverageControl": "exportAnnotationsItem",
-      "maxDiffShare": 0.004
-    },
-    {
-      "id": "tap-menu-service-exportAnnotationsItem-tap-r180-dark",
-      "group": "tap",
-      "scene": "VisualMenuScene",
-      "width": 390,
-      "height": 844,
-      "rotation": 180,
-      "theme": "dark",
-      "variant": "service",
-      "steps": [
-        {
-          "golden": "start",
-          "assertVisible": "exportAnnotationsItem"
-        },
-        {
-          "tap": "exportAnnotationsItem"
-        },
-        {
-          "waitMs": 160
-        },
-        {
-          "golden": "after-tap"
-        }
-      ],
-      "target": "actionsMenuRotatedPanel",
-      "coverageControl": "exportAnnotationsItem",
-      "maxDiffShare": 0.004
-    },
-    {
-      "id": "tap-menu-service-exportAnnotationsItem-tap-r180-light",
-      "group": "tap",
-      "scene": "VisualMenuScene",
-      "width": 390,
-      "height": 844,
-      "rotation": 180,
-      "theme": "light",
-      "variant": "service",
-      "steps": [
-        {
-          "golden": "start",
-          "assertVisible": "exportAnnotationsItem"
-        },
-        {
-          "tap": "exportAnnotationsItem"
-        },
-        {
-          "waitMs": 160
-        },
-        {
-          "golden": "after-tap"
-        }
-      ],
-      "target": "actionsMenuRotatedPanel",
-      "coverageControl": "exportAnnotationsItem",
-      "maxDiffShare": 0.004
-    },
-    {
-      "id": "tap-menu-service-exportAnnotationsItem-tap-r270-dark",
-      "group": "tap",
-      "scene": "VisualMenuScene",
-      "width": 390,
-      "height": 844,
-      "rotation": 270,
-      "theme": "dark",
-      "variant": "service",
-      "steps": [
-        {
-          "golden": "start",
-          "assertVisible": "exportAnnotationsItem"
-        },
-        {
-          "tap": "exportAnnotationsItem"
-        },
-        {
-          "waitMs": 160
-        },
-        {
-          "golden": "after-tap"
-        }
-      ],
-      "target": "actionsMenuRotatedPanel",
-      "coverageControl": "exportAnnotationsItem",
-      "maxDiffShare": 0.004
-    },
-    {
-      "id": "tap-menu-service-exportAnnotationsItem-tap-r270-light",
-      "group": "tap",
-      "scene": "VisualMenuScene",
-      "width": 390,
-      "height": 844,
-      "rotation": 270,
-      "theme": "light",
-      "variant": "service",
-      "steps": [
-        {
-          "golden": "start",
-          "assertVisible": "exportAnnotationsItem"
-        },
-        {
-          "tap": "exportAnnotationsItem"
-        },
-        {
-          "waitMs": 160
-        },
-        {
-          "golden": "after-tap"
-        }
-      ],
-      "target": "actionsMenuRotatedPanel",
-      "coverageControl": "exportAnnotationsItem",
-      "maxDiffShare": 0.004
-    },
-    {
-      "id": "tap-menu-service-exportAnnotationsItem-tap-r90-dark",
-      "group": "tap",
-      "scene": "VisualMenuScene",
-      "width": 390,
-      "height": 844,
-      "rotation": 90,
-      "theme": "dark",
-      "variant": "service",
-      "steps": [
-        {
-          "golden": "start",
-          "assertVisible": "exportAnnotationsItem"
-        },
-        {
-          "tap": "exportAnnotationsItem"
-        },
-        {
-          "waitMs": 160
-        },
-        {
-          "golden": "after-tap"
-        }
-      ],
-      "target": "actionsMenuRotatedPanel",
-      "coverageControl": "exportAnnotationsItem",
-      "maxDiffShare": 0.004
-    },
-    {
-      "id": "tap-menu-service-exportAnnotationsItem-tap-r90-light",
-      "group": "tap",
-      "scene": "VisualMenuScene",
-      "width": 390,
-      "height": 844,
-      "rotation": 90,
-      "theme": "light",
-      "variant": "service",
-      "steps": [
-        {
-          "golden": "start",
-          "assertVisible": "exportAnnotationsItem"
-        },
-        {
-          "tap": "exportAnnotationsItem"
-        },
-        {
-          "waitMs": 160
-        },
-        {
-          "golden": "after-tap"
-        }
-      ],
-      "target": "actionsMenuRotatedPanel",
-      "coverageControl": "exportAnnotationsItem",
-      "maxDiffShare": 0.004
-    },
-    {
-      "id": "tap-menu-service-menuBackItem-tap-r0-dark",
-      "group": "tap",
-      "scene": "VisualMenuScene",
-      "width": 390,
-      "height": 844,
-      "rotation": 0,
-      "theme": "dark",
-      "variant": "service",
-      "steps": [
-        {
-          "golden": "start",
-          "assertVisible": "menuBackItem"
-        },
-        {
-          "tap": "menuBackItem"
-        },
-        {
-          "waitMs": 160
-        },
-        {
-          "golden": "after-tap"
-        }
-      ],
-      "target": "actionsMenuRotatedPanel",
-      "coverageControl": "menuBackItem"
-    },
-    {
-      "id": "tap-menu-service-menuBackItem-tap-r0-light",
-      "group": "tap",
-      "scene": "VisualMenuScene",
-      "width": 390,
-      "height": 844,
-      "rotation": 0,
-      "theme": "light",
-      "variant": "service",
-      "steps": [
-        {
-          "golden": "start",
-          "assertVisible": "menuBackItem"
-        },
-        {
-          "tap": "menuBackItem"
-        },
-        {
-          "waitMs": 160
-        },
-        {
-          "golden": "after-tap"
-        }
-      ],
-      "target": "actionsMenuRotatedPanel",
-      "coverageControl": "menuBackItem"
-    },
-    {
-      "id": "tap-menu-service-menuBackItem-tap-r180-dark",
-      "group": "tap",
-      "scene": "VisualMenuScene",
-      "width": 390,
-      "height": 844,
-      "rotation": 180,
-      "theme": "dark",
-      "variant": "service",
-      "steps": [
-        {
-          "golden": "start",
-          "assertVisible": "menuBackItem"
-        },
-        {
-          "tap": "menuBackItem"
-        },
-        {
-          "waitMs": 160
-        },
-        {
-          "golden": "after-tap"
-        }
-      ],
-      "target": "actionsMenuRotatedPanel",
-      "coverageControl": "menuBackItem"
-    },
-    {
-      "id": "tap-menu-service-menuBackItem-tap-r180-light",
-      "group": "tap",
-      "scene": "VisualMenuScene",
-      "width": 390,
-      "height": 844,
-      "rotation": 180,
-      "theme": "light",
-      "variant": "service",
-      "steps": [
-        {
-          "golden": "start",
-          "assertVisible": "menuBackItem"
-        },
-        {
-          "tap": "menuBackItem"
-        },
-        {
-          "waitMs": 160
-        },
-        {
-          "golden": "after-tap"
-        }
-      ],
-      "target": "actionsMenuRotatedPanel",
-      "coverageControl": "menuBackItem"
-    },
-    {
-      "id": "tap-menu-service-menuBackItem-tap-r270-dark",
-      "group": "tap",
-      "scene": "VisualMenuScene",
-      "width": 390,
-      "height": 844,
-      "rotation": 270,
-      "theme": "dark",
-      "variant": "service",
-      "steps": [
-        {
-          "golden": "start",
-          "assertVisible": "menuBackItem"
-        },
-        {
-          "tap": "menuBackItem"
-        },
-        {
-          "waitMs": 160
-        },
-        {
-          "golden": "after-tap"
-        }
-      ],
-      "target": "actionsMenuRotatedPanel",
-      "coverageControl": "menuBackItem"
-    },
-    {
-      "id": "tap-menu-service-menuBackItem-tap-r270-light",
-      "group": "tap",
-      "scene": "VisualMenuScene",
-      "width": 390,
-      "height": 844,
-      "rotation": 270,
-      "theme": "light",
-      "variant": "service",
-      "steps": [
-        {
-          "golden": "start",
-          "assertVisible": "menuBackItem"
-        },
-        {
-          "tap": "menuBackItem"
-        },
-        {
-          "waitMs": 160
-        },
-        {
-          "golden": "after-tap"
-        }
-      ],
-      "target": "actionsMenuRotatedPanel",
-      "coverageControl": "menuBackItem"
-    },
-    {
-      "id": "tap-menu-service-menuBackItem-tap-r90-dark",
-      "group": "tap",
-      "scene": "VisualMenuScene",
-      "width": 390,
-      "height": 844,
-      "rotation": 90,
-      "theme": "dark",
-      "variant": "service",
-      "steps": [
-        {
-          "golden": "start",
-          "assertVisible": "menuBackItem"
-        },
-        {
-          "tap": "menuBackItem"
-        },
-        {
-          "waitMs": 160
-        },
-        {
-          "golden": "after-tap"
-        }
-      ],
-      "target": "actionsMenuRotatedPanel",
-      "coverageControl": "menuBackItem"
-    },
-    {
-      "id": "tap-menu-service-menuBackItem-tap-r90-light",
-      "group": "tap",
-      "scene": "VisualMenuScene",
-      "width": 390,
-      "height": 844,
-      "rotation": 90,
-      "theme": "light",
-      "variant": "service",
-      "steps": [
-        {
-          "golden": "start",
-          "assertVisible": "menuBackItem"
-        },
-        {
-          "tap": "menuBackItem"
-        },
-        {
-          "waitMs": 160
-        },
-        {
-          "golden": "after-tap"
-        }
-      ],
-      "target": "actionsMenuRotatedPanel",
-      "coverageControl": "menuBackItem"
-    },
-    {
-      "id": "tap-menu-sync-menuBackItem-tap-r0-dark",
-      "group": "tap",
-      "scene": "VisualMenuScene",
-      "width": 390,
-      "height": 844,
-      "rotation": 0,
-      "theme": "dark",
-      "variant": "sync",
-      "steps": [
-        {
-          "golden": "start",
-          "assertVisible": "menuBackItem"
-        },
-        {
-          "tap": "menuBackItem"
-        },
-        {
-          "waitMs": 160
-        },
-        {
-          "golden": "after-tap"
-        }
-      ],
-      "target": "actionsMenuRotatedPanel",
-      "coverageControl": "menuBackItem"
-    },
-    {
-      "id": "tap-menu-sync-menuBackItem-tap-r0-light",
-      "group": "tap",
-      "scene": "VisualMenuScene",
-      "width": 390,
-      "height": 844,
-      "rotation": 0,
-      "theme": "light",
-      "variant": "sync",
-      "steps": [
-        {
-          "golden": "start",
-          "assertVisible": "menuBackItem"
-        },
-        {
-          "tap": "menuBackItem"
-        },
-        {
-          "waitMs": 160
-        },
-        {
-          "golden": "after-tap"
-        }
-      ],
-      "target": "actionsMenuRotatedPanel",
-      "coverageControl": "menuBackItem"
-    },
-    {
-      "id": "tap-menu-sync-menuBackItem-tap-r180-dark",
-      "group": "tap",
-      "scene": "VisualMenuScene",
-      "width": 390,
-      "height": 844,
-      "rotation": 180,
-      "theme": "dark",
-      "variant": "sync",
-      "steps": [
-        {
-          "golden": "start",
-          "assertVisible": "menuBackItem"
-        },
-        {
-          "tap": "menuBackItem"
-        },
-        {
-          "waitMs": 160
-        },
-        {
-          "golden": "after-tap"
-        }
-      ],
-      "target": "actionsMenuRotatedPanel",
-      "coverageControl": "menuBackItem"
-    },
-    {
-      "id": "tap-menu-sync-menuBackItem-tap-r180-light",
-      "group": "tap",
-      "scene": "VisualMenuScene",
-      "width": 390,
-      "height": 844,
-      "rotation": 180,
-      "theme": "light",
-      "variant": "sync",
-      "steps": [
-        {
-          "golden": "start",
-          "assertVisible": "menuBackItem"
-        },
-        {
-          "tap": "menuBackItem"
-        },
-        {
-          "waitMs": 160
-        },
-        {
-          "golden": "after-tap"
-        }
-      ],
-      "target": "actionsMenuRotatedPanel",
-      "coverageControl": "menuBackItem"
-    },
-    {
-      "id": "tap-menu-sync-menuBackItem-tap-r270-dark",
-      "group": "tap",
-      "scene": "VisualMenuScene",
-      "width": 390,
-      "height": 844,
-      "rotation": 270,
-      "theme": "dark",
-      "variant": "sync",
-      "steps": [
-        {
-          "golden": "start",
-          "assertVisible": "menuBackItem"
-        },
-        {
-          "tap": "menuBackItem"
-        },
-        {
-          "waitMs": 160
-        },
-        {
-          "golden": "after-tap"
-        }
-      ],
-      "target": "actionsMenuRotatedPanel",
-      "coverageControl": "menuBackItem"
-    },
-    {
-      "id": "tap-menu-sync-menuBackItem-tap-r270-light",
-      "group": "tap",
-      "scene": "VisualMenuScene",
-      "width": 390,
-      "height": 844,
-      "rotation": 270,
-      "theme": "light",
-      "variant": "sync",
-      "steps": [
-        {
-          "golden": "start",
-          "assertVisible": "menuBackItem"
-        },
-        {
-          "tap": "menuBackItem"
-        },
-        {
-          "waitMs": 160
-        },
-        {
-          "golden": "after-tap"
-        }
-      ],
-      "target": "actionsMenuRotatedPanel",
-      "coverageControl": "menuBackItem"
-    },
-    {
-      "id": "tap-menu-sync-menuBackItem-tap-r90-dark",
-      "group": "tap",
-      "scene": "VisualMenuScene",
-      "width": 390,
-      "height": 844,
-      "rotation": 90,
-      "theme": "dark",
-      "variant": "sync",
-      "steps": [
-        {
-          "golden": "start",
-          "assertVisible": "menuBackItem"
-        },
-        {
-          "tap": "menuBackItem"
-        },
-        {
-          "waitMs": 160
-        },
-        {
-          "golden": "after-tap"
-        }
-      ],
-      "target": "actionsMenuRotatedPanel",
-      "coverageControl": "menuBackItem"
-    },
-    {
-      "id": "tap-menu-sync-menuBackItem-tap-r90-light",
-      "group": "tap",
-      "scene": "VisualMenuScene",
-      "width": 390,
-      "height": 844,
-      "rotation": 90,
-      "theme": "light",
-      "variant": "sync",
-      "steps": [
-        {
-          "golden": "start",
-          "assertVisible": "menuBackItem"
-        },
-        {
-          "tap": "menuBackItem"
-        },
-        {
-          "waitMs": 160
-        },
-        {
-          "golden": "after-tap"
-        }
-      ],
-      "target": "actionsMenuRotatedPanel",
-      "coverageControl": "menuBackItem"
-    },
-    {
-      "id": "tap-menu-sync-sendBackupItem-tap-r0-dark",
-      "group": "tap",
-      "scene": "VisualMenuScene",
-      "width": 390,
-      "height": 844,
-      "rotation": 0,
-      "theme": "dark",
-      "variant": "sync",
-      "steps": [
-        {
-          "golden": "start",
-          "assertVisible": "sendBackupItem"
-        },
-        {
-          "tap": "sendBackupItem"
-        },
-        {
-          "waitMs": 160
-        },
-        {
-          "golden": "after-tap"
-        }
-      ],
-      "target": "actionsMenuRotatedPanel",
-      "coverageControl": "sendBackupItem"
-    },
-    {
-      "id": "tap-menu-sync-sendBackupItem-tap-r0-light",
-      "group": "tap",
-      "scene": "VisualMenuScene",
-      "width": 390,
-      "height": 844,
-      "rotation": 0,
-      "theme": "light",
-      "variant": "sync",
-      "steps": [
-        {
-          "golden": "start",
-          "assertVisible": "sendBackupItem"
-        },
-        {
-          "tap": "sendBackupItem"
-        },
-        {
-          "waitMs": 160
-        },
-        {
-          "golden": "after-tap"
-        }
-      ],
-      "target": "actionsMenuRotatedPanel",
-      "coverageControl": "sendBackupItem"
-    },
-    {
-      "id": "tap-menu-sync-sendBackupItem-tap-r180-dark",
-      "group": "tap",
-      "scene": "VisualMenuScene",
-      "width": 390,
-      "height": 844,
-      "rotation": 180,
-      "theme": "dark",
-      "variant": "sync",
-      "steps": [
-        {
-          "golden": "start",
-          "assertVisible": "sendBackupItem"
-        },
-        {
-          "tap": "sendBackupItem"
-        },
-        {
-          "waitMs": 160
-        },
-        {
-          "golden": "after-tap"
-        }
-      ],
-      "target": "actionsMenuRotatedPanel",
-      "coverageControl": "sendBackupItem"
-    },
-    {
-      "id": "tap-menu-sync-sendBackupItem-tap-r180-light",
-      "group": "tap",
-      "scene": "VisualMenuScene",
-      "width": 390,
-      "height": 844,
-      "rotation": 180,
-      "theme": "light",
-      "variant": "sync",
-      "steps": [
-        {
-          "golden": "start",
-          "assertVisible": "sendBackupItem"
-        },
-        {
-          "tap": "sendBackupItem"
-        },
-        {
-          "waitMs": 160
-        },
-        {
-          "golden": "after-tap"
-        }
-      ],
-      "target": "actionsMenuRotatedPanel",
-      "coverageControl": "sendBackupItem"
-    },
-    {
-      "id": "tap-menu-sync-sendBackupItem-tap-r270-dark",
-      "group": "tap",
-      "scene": "VisualMenuScene",
-      "width": 390,
-      "height": 844,
-      "rotation": 270,
-      "theme": "dark",
-      "variant": "sync",
-      "steps": [
-        {
-          "golden": "start",
-          "assertVisible": "sendBackupItem"
-        },
-        {
-          "tap": "sendBackupItem"
-        },
-        {
-          "waitMs": 160
-        },
-        {
-          "golden": "after-tap"
-        }
-      ],
-      "target": "actionsMenuRotatedPanel",
-      "coverageControl": "sendBackupItem"
-    },
-    {
-      "id": "tap-menu-sync-sendBackupItem-tap-r270-light",
-      "group": "tap",
-      "scene": "VisualMenuScene",
-      "width": 390,
-      "height": 844,
-      "rotation": 270,
-      "theme": "light",
-      "variant": "sync",
-      "steps": [
-        {
-          "golden": "start",
-          "assertVisible": "sendBackupItem"
-        },
-        {
-          "tap": "sendBackupItem"
-        },
-        {
-          "waitMs": 160
-        },
-        {
-          "golden": "after-tap"
-        }
-      ],
-      "target": "actionsMenuRotatedPanel",
-      "coverageControl": "sendBackupItem"
-    },
-    {
-      "id": "tap-menu-sync-sendBackupItem-tap-r90-dark",
-      "group": "tap",
-      "scene": "VisualMenuScene",
-      "width": 390,
-      "height": 844,
-      "rotation": 90,
-      "theme": "dark",
-      "variant": "sync",
-      "steps": [
-        {
-          "golden": "start",
-          "assertVisible": "sendBackupItem"
-        },
-        {
-          "tap": "sendBackupItem"
-        },
-        {
-          "waitMs": 160
-        },
-        {
-          "golden": "after-tap"
-        }
-      ],
-      "target": "actionsMenuRotatedPanel",
-      "coverageControl": "sendBackupItem"
-    },
-    {
-      "id": "tap-menu-sync-sendBackupItem-tap-r90-light",
-      "group": "tap",
-      "scene": "VisualMenuScene",
-      "width": 390,
-      "height": 844,
-      "rotation": 90,
-      "theme": "light",
-      "variant": "sync",
-      "steps": [
-        {
-          "golden": "start",
-          "assertVisible": "sendBackupItem"
-        },
-        {
-          "tap": "sendBackupItem"
-        },
-        {
-          "waitMs": 160
-        },
-        {
-          "golden": "after-tap"
-        }
-      ],
-      "target": "actionsMenuRotatedPanel",
-      "coverageControl": "sendBackupItem"
-    },
-    {
-      "id": "tap-menu-sync-sendLogItem-tap-r0-dark",
-      "group": "tap",
-      "scene": "VisualMenuScene",
-      "width": 390,
-      "height": 844,
-      "rotation": 0,
-      "theme": "dark",
-      "variant": "sync",
-      "steps": [
-        {
-          "golden": "start",
-          "assertVisible": "sendLogItem"
-        },
-        {
-          "tap": "sendLogItem"
-        },
-        {
-          "waitMs": 160
-        },
-        {
-          "golden": "after-tap"
-        }
-      ],
-      "target": "actionsMenuRotatedPanel",
-      "coverageControl": "sendLogItem"
-    },
-    {
-      "id": "tap-menu-sync-sendLogItem-tap-r0-light",
-      "group": "tap",
-      "scene": "VisualMenuScene",
-      "width": 390,
-      "height": 844,
-      "rotation": 0,
-      "theme": "light",
-      "variant": "sync",
-      "steps": [
-        {
-          "golden": "start",
-          "assertVisible": "sendLogItem"
-        },
-        {
-          "tap": "sendLogItem"
-        },
-        {
-          "waitMs": 160
-        },
-        {
-          "golden": "after-tap"
-        }
-      ],
-      "target": "actionsMenuRotatedPanel",
-      "coverageControl": "sendLogItem"
-    },
-    {
-      "id": "tap-menu-sync-sendLogItem-tap-r180-dark",
-      "group": "tap",
-      "scene": "VisualMenuScene",
-      "width": 390,
-      "height": 844,
-      "rotation": 180,
-      "theme": "dark",
-      "variant": "sync",
-      "steps": [
-        {
-          "golden": "start",
-          "assertVisible": "sendLogItem"
-        },
-        {
-          "tap": "sendLogItem"
-        },
-        {
-          "waitMs": 160
-        },
-        {
-          "golden": "after-tap"
-        }
-      ],
-      "target": "actionsMenuRotatedPanel",
-      "coverageControl": "sendLogItem"
-    },
-    {
-      "id": "tap-menu-sync-sendLogItem-tap-r180-light",
-      "group": "tap",
-      "scene": "VisualMenuScene",
-      "width": 390,
-      "height": 844,
-      "rotation": 180,
-      "theme": "light",
-      "variant": "sync",
-      "steps": [
-        {
-          "golden": "start",
-          "assertVisible": "sendLogItem"
-        },
-        {
-          "tap": "sendLogItem"
-        },
-        {
-          "waitMs": 160
-        },
-        {
-          "golden": "after-tap"
-        }
-      ],
-      "target": "actionsMenuRotatedPanel",
-      "coverageControl": "sendLogItem"
-    },
-    {
-      "id": "tap-menu-sync-sendLogItem-tap-r270-dark",
-      "group": "tap",
-      "scene": "VisualMenuScene",
-      "width": 390,
-      "height": 844,
-      "rotation": 270,
-      "theme": "dark",
-      "variant": "sync",
-      "steps": [
-        {
-          "golden": "start",
-          "assertVisible": "sendLogItem"
-        },
-        {
-          "tap": "sendLogItem"
-        },
-        {
-          "waitMs": 160
-        },
-        {
-          "golden": "after-tap"
-        }
-      ],
-      "target": "actionsMenuRotatedPanel",
-      "coverageControl": "sendLogItem"
-    },
-    {
-      "id": "tap-menu-sync-sendLogItem-tap-r270-light",
-      "group": "tap",
-      "scene": "VisualMenuScene",
-      "width": 390,
-      "height": 844,
-      "rotation": 270,
-      "theme": "light",
-      "variant": "sync",
-      "steps": [
-        {
-          "golden": "start",
-          "assertVisible": "sendLogItem"
-        },
-        {
-          "tap": "sendLogItem"
-        },
-        {
-          "waitMs": 160
-        },
-        {
-          "golden": "after-tap"
-        }
-      ],
-      "target": "actionsMenuRotatedPanel",
-      "coverageControl": "sendLogItem"
-    },
-    {
-      "id": "tap-menu-sync-sendLogItem-tap-r90-dark",
-      "group": "tap",
-      "scene": "VisualMenuScene",
-      "width": 390,
-      "height": 844,
-      "rotation": 90,
-      "theme": "dark",
-      "variant": "sync",
-      "steps": [
-        {
-          "golden": "start",
-          "assertVisible": "sendLogItem"
-        },
-        {
-          "tap": "sendLogItem"
-        },
-        {
-          "waitMs": 160
-        },
-        {
-          "golden": "after-tap"
-        }
-      ],
-      "target": "actionsMenuRotatedPanel",
-      "coverageControl": "sendLogItem"
-    },
-    {
-      "id": "tap-menu-sync-sendLogItem-tap-r90-light",
-      "group": "tap",
-      "scene": "VisualMenuScene",
-      "width": 390,
-      "height": 844,
-      "rotation": 90,
-      "theme": "light",
-      "variant": "sync",
-      "steps": [
-        {
-          "golden": "start",
-          "assertVisible": "sendLogItem"
-        },
-        {
-          "tap": "sendLogItem"
-        },
-        {
-          "waitMs": 160
-        },
-        {
-          "golden": "after-tap"
-        }
-      ],
-      "target": "actionsMenuRotatedPanel",
-      "coverageControl": "sendLogItem"
-    },
-    {
-      "id": "tap-menu-sync-syncDataItem-tap-r0-dark",
-      "group": "tap",
-      "scene": "VisualMenuScene",
-      "width": 390,
-      "height": 844,
-      "rotation": 0,
-      "theme": "dark",
-      "variant": "sync",
-      "steps": [
-        {
-          "golden": "start",
-          "assertVisible": "syncDataItem"
-        },
-        {
-          "tap": "syncDataItem"
-        },
-        {
-          "waitMs": 160
-        },
-        {
-          "golden": "after-tap"
-        }
-      ],
-      "target": "actionsMenuRotatedPanel",
-      "coverageControl": "syncDataItem"
-    },
-    {
-      "id": "tap-menu-sync-syncDataItem-tap-r0-light",
-      "group": "tap",
-      "scene": "VisualMenuScene",
-      "width": 390,
-      "height": 844,
-      "rotation": 0,
-      "theme": "light",
-      "variant": "sync",
-      "steps": [
-        {
-          "golden": "start",
-          "assertVisible": "syncDataItem"
-        },
-        {
-          "tap": "syncDataItem"
-        },
-        {
-          "waitMs": 160
-        },
-        {
-          "golden": "after-tap"
-        }
-      ],
-      "target": "actionsMenuRotatedPanel",
-      "coverageControl": "syncDataItem"
-    },
-    {
-      "id": "tap-menu-sync-syncDataItem-tap-r180-dark",
-      "group": "tap",
-      "scene": "VisualMenuScene",
-      "width": 390,
-      "height": 844,
-      "rotation": 180,
-      "theme": "dark",
-      "variant": "sync",
-      "steps": [
-        {
-          "golden": "start",
-          "assertVisible": "syncDataItem"
-        },
-        {
-          "tap": "syncDataItem"
-        },
-        {
-          "waitMs": 160
-        },
-        {
-          "golden": "after-tap"
-        }
-      ],
-      "target": "actionsMenuRotatedPanel",
-      "coverageControl": "syncDataItem"
-    },
-    {
-      "id": "tap-menu-sync-syncDataItem-tap-r180-light",
-      "group": "tap",
-      "scene": "VisualMenuScene",
-      "width": 390,
-      "height": 844,
-      "rotation": 180,
-      "theme": "light",
-      "variant": "sync",
-      "steps": [
-        {
-          "golden": "start",
-          "assertVisible": "syncDataItem"
-        },
-        {
-          "tap": "syncDataItem"
-        },
-        {
-          "waitMs": 160
-        },
-        {
-          "golden": "after-tap"
-        }
-      ],
-      "target": "actionsMenuRotatedPanel",
-      "coverageControl": "syncDataItem"
-    },
-    {
-      "id": "tap-menu-sync-syncDataItem-tap-r270-dark",
-      "group": "tap",
-      "scene": "VisualMenuScene",
-      "width": 390,
-      "height": 844,
-      "rotation": 270,
-      "theme": "dark",
-      "variant": "sync",
-      "steps": [
-        {
-          "golden": "start",
-          "assertVisible": "syncDataItem"
-        },
-        {
-          "tap": "syncDataItem"
-        },
-        {
-          "waitMs": 160
-        },
-        {
-          "golden": "after-tap"
-        }
-      ],
-      "target": "actionsMenuRotatedPanel",
-      "coverageControl": "syncDataItem"
-    },
-    {
-      "id": "tap-menu-sync-syncDataItem-tap-r270-light",
-      "group": "tap",
-      "scene": "VisualMenuScene",
-      "width": 390,
-      "height": 844,
-      "rotation": 270,
-      "theme": "light",
-      "variant": "sync",
-      "steps": [
-        {
-          "golden": "start",
-          "assertVisible": "syncDataItem"
-        },
-        {
-          "tap": "syncDataItem"
-        },
-        {
-          "waitMs": 160
-        },
-        {
-          "golden": "after-tap"
-        }
-      ],
-      "target": "actionsMenuRotatedPanel",
-      "coverageControl": "syncDataItem"
-    },
-    {
-      "id": "tap-menu-sync-syncDataItem-tap-r90-dark",
-      "group": "tap",
-      "scene": "VisualMenuScene",
-      "width": 390,
-      "height": 844,
-      "rotation": 90,
-      "theme": "dark",
-      "variant": "sync",
-      "steps": [
-        {
-          "golden": "start",
-          "assertVisible": "syncDataItem"
-        },
-        {
-          "tap": "syncDataItem"
-        },
-        {
-          "waitMs": 160
-        },
-        {
-          "golden": "after-tap"
-        }
-      ],
-      "target": "actionsMenuRotatedPanel",
-      "coverageControl": "syncDataItem"
-    },
-    {
-      "id": "tap-menu-sync-syncDataItem-tap-r90-light",
-      "group": "tap",
-      "scene": "VisualMenuScene",
-      "width": 390,
-      "height": 844,
-      "rotation": 90,
-      "theme": "light",
-      "variant": "sync",
-      "steps": [
-        {
-          "golden": "start",
-          "assertVisible": "syncDataItem"
-        },
-        {
-          "tap": "syncDataItem"
-        },
-        {
-          "waitMs": 160
-        },
-        {
-          "golden": "after-tap"
-        }
-      ],
-      "target": "actionsMenuRotatedPanel",
-      "coverageControl": "syncDataItem"
-    },
-    {
-      "id": "tap-menu-sync-syncSettingsItem-tap-r0-dark",
-      "group": "tap",
-      "scene": "VisualMenuScene",
-      "width": 390,
-      "height": 844,
-      "rotation": 0,
-      "theme": "dark",
-      "variant": "sync",
-      "steps": [
-        {
-          "golden": "start",
-          "assertVisible": "syncSettingsItem"
-        },
-        {
-          "tap": "syncSettingsItem"
-        },
-        {
-          "waitMs": 160
-        },
-        {
-          "golden": "after-tap"
-        }
-      ],
-      "target": "actionsMenuRotatedPanel",
-      "coverageControl": "syncSettingsItem"
-    },
-    {
-      "id": "tap-menu-sync-syncSettingsItem-tap-r0-light",
-      "group": "tap",
-      "scene": "VisualMenuScene",
-      "width": 390,
-      "height": 844,
-      "rotation": 0,
-      "theme": "light",
-      "variant": "sync",
-      "steps": [
-        {
-          "golden": "start",
-          "assertVisible": "syncSettingsItem"
-        },
-        {
-          "tap": "syncSettingsItem"
-        },
-        {
-          "waitMs": 160
-        },
-        {
-          "golden": "after-tap"
-        }
-      ],
-      "target": "actionsMenuRotatedPanel",
-      "coverageControl": "syncSettingsItem"
-    },
-    {
-      "id": "tap-menu-sync-syncSettingsItem-tap-r180-dark",
-      "group": "tap",
-      "scene": "VisualMenuScene",
-      "width": 390,
-      "height": 844,
-      "rotation": 180,
-      "theme": "dark",
-      "variant": "sync",
-      "steps": [
-        {
-          "golden": "start",
-          "assertVisible": "syncSettingsItem"
-        },
-        {
-          "tap": "syncSettingsItem"
-        },
-        {
-          "waitMs": 160
-        },
-        {
-          "golden": "after-tap"
-        }
-      ],
-      "target": "actionsMenuRotatedPanel",
-      "coverageControl": "syncSettingsItem"
-    },
-    {
-      "id": "tap-menu-sync-syncSettingsItem-tap-r180-light",
-      "group": "tap",
-      "scene": "VisualMenuScene",
-      "width": 390,
-      "height": 844,
-      "rotation": 180,
-      "theme": "light",
-      "variant": "sync",
-      "steps": [
-        {
-          "golden": "start",
-          "assertVisible": "syncSettingsItem"
-        },
-        {
-          "tap": "syncSettingsItem"
-        },
-        {
-          "waitMs": 160
-        },
-        {
-          "golden": "after-tap"
-        }
-      ],
-      "target": "actionsMenuRotatedPanel",
-      "coverageControl": "syncSettingsItem"
-    },
-    {
-      "id": "tap-menu-sync-syncSettingsItem-tap-r270-dark",
-      "group": "tap",
-      "scene": "VisualMenuScene",
-      "width": 390,
-      "height": 844,
-      "rotation": 270,
-      "theme": "dark",
-      "variant": "sync",
-      "steps": [
-        {
-          "golden": "start",
-          "assertVisible": "syncSettingsItem"
-        },
-        {
-          "tap": "syncSettingsItem"
-        },
-        {
-          "waitMs": 160
-        },
-        {
-          "golden": "after-tap"
-        }
-      ],
-      "target": "actionsMenuRotatedPanel",
-      "coverageControl": "syncSettingsItem"
-    },
-    {
-      "id": "tap-menu-sync-syncSettingsItem-tap-r270-light",
-      "group": "tap",
-      "scene": "VisualMenuScene",
-      "width": 390,
-      "height": 844,
-      "rotation": 270,
-      "theme": "light",
-      "variant": "sync",
-      "steps": [
-        {
-          "golden": "start",
-          "assertVisible": "syncSettingsItem"
-        },
-        {
-          "tap": "syncSettingsItem"
-        },
-        {
-          "waitMs": 160
-        },
-        {
-          "golden": "after-tap"
-        }
-      ],
-      "target": "actionsMenuRotatedPanel",
-      "coverageControl": "syncSettingsItem"
-    },
-    {
-      "id": "tap-menu-sync-syncSettingsItem-tap-r90-dark",
-      "group": "tap",
-      "scene": "VisualMenuScene",
-      "width": 390,
-      "height": 844,
-      "rotation": 90,
-      "theme": "dark",
-      "variant": "sync",
-      "steps": [
-        {
-          "golden": "start",
-          "assertVisible": "syncSettingsItem"
-        },
-        {
-          "tap": "syncSettingsItem"
-        },
-        {
-          "waitMs": 160
-        },
-        {
-          "golden": "after-tap"
-        }
-      ],
-      "target": "actionsMenuRotatedPanel",
-      "coverageControl": "syncSettingsItem"
-    },
-    {
-      "id": "tap-menu-sync-syncSettingsItem-tap-r90-light",
-      "group": "tap",
-      "scene": "VisualMenuScene",
-      "width": 390,
-      "height": 844,
-      "rotation": 90,
-      "theme": "light",
-      "variant": "sync",
-      "steps": [
-        {
-          "golden": "start",
-          "assertVisible": "syncSettingsItem"
-        },
-        {
-          "tap": "syncSettingsItem"
-        },
-        {
-          "waitMs": 160
-        },
-        {
-          "golden": "after-tap"
-        }
-      ],
-      "target": "actionsMenuRotatedPanel",
-      "coverageControl": "syncSettingsItem"
     },
     {
       "id": "tap-new-project-newProjectClasses-tap-r0-dark",
@@ -32495,6 +29383,1686 @@
       "coverageControl": "enableLoggingCheck"
     },
     {
+      "id": "tap-settings-diagnostics-settingsAction-backup-tap-r0-dark",
+      "group": "tap",
+      "scene": "VisualDialogScene",
+      "width": 390,
+      "height": 844,
+      "rotation": 0,
+      "theme": "dark",
+      "variant": "settings-7",
+      "steps": [
+        {
+          "golden": "start",
+          "assertVisible": "settingsAction-backup"
+        },
+        {
+          "tap": "settingsAction-backup"
+        },
+        {
+          "waitMs": 160
+        },
+        {
+          "golden": "after-tap"
+        }
+      ],
+      "target": "settingsVisualBox",
+      "requireFields": [
+        "enableLoggingCheck"
+      ],
+      "coverageControl": "settingsAction-backup"
+    },
+    {
+      "id": "tap-settings-diagnostics-settingsAction-backup-tap-r0-light",
+      "group": "tap",
+      "scene": "VisualDialogScene",
+      "width": 390,
+      "height": 844,
+      "rotation": 0,
+      "theme": "light",
+      "variant": "settings-7",
+      "steps": [
+        {
+          "golden": "start",
+          "assertVisible": "settingsAction-backup"
+        },
+        {
+          "tap": "settingsAction-backup"
+        },
+        {
+          "waitMs": 160
+        },
+        {
+          "golden": "after-tap"
+        }
+      ],
+      "target": "settingsVisualBox",
+      "requireFields": [
+        "enableLoggingCheck"
+      ],
+      "coverageControl": "settingsAction-backup"
+    },
+    {
+      "id": "tap-settings-diagnostics-settingsAction-backup-tap-r180-dark",
+      "group": "tap",
+      "scene": "VisualDialogScene",
+      "width": 390,
+      "height": 844,
+      "rotation": 180,
+      "theme": "dark",
+      "variant": "settings-7",
+      "steps": [
+        {
+          "golden": "start",
+          "assertVisible": "settingsAction-backup"
+        },
+        {
+          "tap": "settingsAction-backup"
+        },
+        {
+          "waitMs": 160
+        },
+        {
+          "golden": "after-tap"
+        }
+      ],
+      "target": "settingsVisualBox",
+      "requireFields": [
+        "enableLoggingCheck"
+      ],
+      "coverageControl": "settingsAction-backup"
+    },
+    {
+      "id": "tap-settings-diagnostics-settingsAction-backup-tap-r180-light",
+      "group": "tap",
+      "scene": "VisualDialogScene",
+      "width": 390,
+      "height": 844,
+      "rotation": 180,
+      "theme": "light",
+      "variant": "settings-7",
+      "steps": [
+        {
+          "golden": "start",
+          "assertVisible": "settingsAction-backup"
+        },
+        {
+          "tap": "settingsAction-backup"
+        },
+        {
+          "waitMs": 160
+        },
+        {
+          "golden": "after-tap"
+        }
+      ],
+      "target": "settingsVisualBox",
+      "requireFields": [
+        "enableLoggingCheck"
+      ],
+      "coverageControl": "settingsAction-backup"
+    },
+    {
+      "id": "tap-settings-diagnostics-settingsAction-backup-tap-r270-dark",
+      "group": "tap",
+      "scene": "VisualDialogScene",
+      "width": 390,
+      "height": 844,
+      "rotation": 270,
+      "theme": "dark",
+      "variant": "settings-7",
+      "steps": [
+        {
+          "golden": "start",
+          "assertVisible": "settingsAction-backup"
+        },
+        {
+          "tap": "settingsAction-backup"
+        },
+        {
+          "waitMs": 160
+        },
+        {
+          "golden": "after-tap"
+        }
+      ],
+      "target": "settingsVisualBox",
+      "requireFields": [
+        "enableLoggingCheck"
+      ],
+      "coverageControl": "settingsAction-backup"
+    },
+    {
+      "id": "tap-settings-diagnostics-settingsAction-backup-tap-r270-light",
+      "group": "tap",
+      "scene": "VisualDialogScene",
+      "width": 390,
+      "height": 844,
+      "rotation": 270,
+      "theme": "light",
+      "variant": "settings-7",
+      "steps": [
+        {
+          "golden": "start",
+          "assertVisible": "settingsAction-backup"
+        },
+        {
+          "tap": "settingsAction-backup"
+        },
+        {
+          "waitMs": 160
+        },
+        {
+          "golden": "after-tap"
+        }
+      ],
+      "target": "settingsVisualBox",
+      "requireFields": [
+        "enableLoggingCheck"
+      ],
+      "coverageControl": "settingsAction-backup"
+    },
+    {
+      "id": "tap-settings-diagnostics-settingsAction-backup-tap-r90-dark",
+      "group": "tap",
+      "scene": "VisualDialogScene",
+      "width": 390,
+      "height": 844,
+      "rotation": 90,
+      "theme": "dark",
+      "variant": "settings-7",
+      "steps": [
+        {
+          "golden": "start",
+          "assertVisible": "settingsAction-backup"
+        },
+        {
+          "tap": "settingsAction-backup"
+        },
+        {
+          "waitMs": 160
+        },
+        {
+          "golden": "after-tap"
+        }
+      ],
+      "target": "settingsVisualBox",
+      "requireFields": [
+        "enableLoggingCheck"
+      ],
+      "coverageControl": "settingsAction-backup"
+    },
+    {
+      "id": "tap-settings-diagnostics-settingsAction-backup-tap-r90-light",
+      "group": "tap",
+      "scene": "VisualDialogScene",
+      "width": 390,
+      "height": 844,
+      "rotation": 90,
+      "theme": "light",
+      "variant": "settings-7",
+      "steps": [
+        {
+          "golden": "start",
+          "assertVisible": "settingsAction-backup"
+        },
+        {
+          "tap": "settingsAction-backup"
+        },
+        {
+          "waitMs": 160
+        },
+        {
+          "golden": "after-tap"
+        }
+      ],
+      "target": "settingsVisualBox",
+      "requireFields": [
+        "enableLoggingCheck"
+      ],
+      "coverageControl": "settingsAction-backup"
+    },
+    {
+      "id": "tap-settings-diagnostics-settingsAction-checkInternet-tap-r0-dark",
+      "group": "tap",
+      "scene": "VisualDialogScene",
+      "width": 390,
+      "height": 844,
+      "rotation": 0,
+      "theme": "dark",
+      "variant": "settings-7",
+      "steps": [
+        {
+          "golden": "start",
+          "assertVisible": "settingsAction-checkInternet"
+        },
+        {
+          "tap": "settingsAction-checkInternet"
+        },
+        {
+          "waitMs": 160
+        },
+        {
+          "golden": "after-tap"
+        }
+      ],
+      "target": "settingsVisualBox",
+      "requireFields": [
+        "enableLoggingCheck"
+      ],
+      "coverageControl": "settingsAction-checkInternet"
+    },
+    {
+      "id": "tap-settings-diagnostics-settingsAction-checkInternet-tap-r0-light",
+      "group": "tap",
+      "scene": "VisualDialogScene",
+      "width": 390,
+      "height": 844,
+      "rotation": 0,
+      "theme": "light",
+      "variant": "settings-7",
+      "steps": [
+        {
+          "golden": "start",
+          "assertVisible": "settingsAction-checkInternet"
+        },
+        {
+          "tap": "settingsAction-checkInternet"
+        },
+        {
+          "waitMs": 160
+        },
+        {
+          "golden": "after-tap"
+        }
+      ],
+      "target": "settingsVisualBox",
+      "requireFields": [
+        "enableLoggingCheck"
+      ],
+      "coverageControl": "settingsAction-checkInternet"
+    },
+    {
+      "id": "tap-settings-diagnostics-settingsAction-checkInternet-tap-r180-dark",
+      "group": "tap",
+      "scene": "VisualDialogScene",
+      "width": 390,
+      "height": 844,
+      "rotation": 180,
+      "theme": "dark",
+      "variant": "settings-7",
+      "steps": [
+        {
+          "golden": "start",
+          "assertVisible": "settingsAction-checkInternet"
+        },
+        {
+          "tap": "settingsAction-checkInternet"
+        },
+        {
+          "waitMs": 160
+        },
+        {
+          "golden": "after-tap"
+        }
+      ],
+      "target": "settingsVisualBox",
+      "requireFields": [
+        "enableLoggingCheck"
+      ],
+      "coverageControl": "settingsAction-checkInternet"
+    },
+    {
+      "id": "tap-settings-diagnostics-settingsAction-checkInternet-tap-r180-light",
+      "group": "tap",
+      "scene": "VisualDialogScene",
+      "width": 390,
+      "height": 844,
+      "rotation": 180,
+      "theme": "light",
+      "variant": "settings-7",
+      "steps": [
+        {
+          "golden": "start",
+          "assertVisible": "settingsAction-checkInternet"
+        },
+        {
+          "tap": "settingsAction-checkInternet"
+        },
+        {
+          "waitMs": 160
+        },
+        {
+          "golden": "after-tap"
+        }
+      ],
+      "target": "settingsVisualBox",
+      "requireFields": [
+        "enableLoggingCheck"
+      ],
+      "coverageControl": "settingsAction-checkInternet"
+    },
+    {
+      "id": "tap-settings-diagnostics-settingsAction-checkInternet-tap-r270-dark",
+      "group": "tap",
+      "scene": "VisualDialogScene",
+      "width": 390,
+      "height": 844,
+      "rotation": 270,
+      "theme": "dark",
+      "variant": "settings-7",
+      "steps": [
+        {
+          "golden": "start",
+          "assertVisible": "settingsAction-checkInternet"
+        },
+        {
+          "tap": "settingsAction-checkInternet"
+        },
+        {
+          "waitMs": 160
+        },
+        {
+          "golden": "after-tap"
+        }
+      ],
+      "target": "settingsVisualBox",
+      "requireFields": [
+        "enableLoggingCheck"
+      ],
+      "coverageControl": "settingsAction-checkInternet"
+    },
+    {
+      "id": "tap-settings-diagnostics-settingsAction-checkInternet-tap-r270-light",
+      "group": "tap",
+      "scene": "VisualDialogScene",
+      "width": 390,
+      "height": 844,
+      "rotation": 270,
+      "theme": "light",
+      "variant": "settings-7",
+      "steps": [
+        {
+          "golden": "start",
+          "assertVisible": "settingsAction-checkInternet"
+        },
+        {
+          "tap": "settingsAction-checkInternet"
+        },
+        {
+          "waitMs": 160
+        },
+        {
+          "golden": "after-tap"
+        }
+      ],
+      "target": "settingsVisualBox",
+      "requireFields": [
+        "enableLoggingCheck"
+      ],
+      "coverageControl": "settingsAction-checkInternet"
+    },
+    {
+      "id": "tap-settings-diagnostics-settingsAction-checkInternet-tap-r90-dark",
+      "group": "tap",
+      "scene": "VisualDialogScene",
+      "width": 390,
+      "height": 844,
+      "rotation": 90,
+      "theme": "dark",
+      "variant": "settings-7",
+      "steps": [
+        {
+          "golden": "start",
+          "assertVisible": "settingsAction-checkInternet"
+        },
+        {
+          "tap": "settingsAction-checkInternet"
+        },
+        {
+          "waitMs": 160
+        },
+        {
+          "golden": "after-tap"
+        }
+      ],
+      "target": "settingsVisualBox",
+      "requireFields": [
+        "enableLoggingCheck"
+      ],
+      "coverageControl": "settingsAction-checkInternet"
+    },
+    {
+      "id": "tap-settings-diagnostics-settingsAction-checkInternet-tap-r90-light",
+      "group": "tap",
+      "scene": "VisualDialogScene",
+      "width": 390,
+      "height": 844,
+      "rotation": 90,
+      "theme": "light",
+      "variant": "settings-7",
+      "steps": [
+        {
+          "golden": "start",
+          "assertVisible": "settingsAction-checkInternet"
+        },
+        {
+          "tap": "settingsAction-checkInternet"
+        },
+        {
+          "waitMs": 160
+        },
+        {
+          "golden": "after-tap"
+        }
+      ],
+      "target": "settingsVisualBox",
+      "requireFields": [
+        "enableLoggingCheck"
+      ],
+      "coverageControl": "settingsAction-checkInternet"
+    },
+    {
+      "id": "tap-settings-diagnostics-settingsAction-clearCache-tap-r0-dark",
+      "group": "tap",
+      "scene": "VisualDialogScene",
+      "width": 390,
+      "height": 844,
+      "rotation": 0,
+      "theme": "dark",
+      "variant": "settings-7",
+      "steps": [
+        {
+          "golden": "start",
+          "assertVisible": "settingsAction-clearCache"
+        },
+        {
+          "tap": "settingsAction-clearCache"
+        },
+        {
+          "waitMs": 160
+        },
+        {
+          "golden": "after-tap"
+        }
+      ],
+      "target": "settingsVisualBox",
+      "requireFields": [
+        "enableLoggingCheck"
+      ],
+      "coverageControl": "settingsAction-clearCache"
+    },
+    {
+      "id": "tap-settings-diagnostics-settingsAction-clearCache-tap-r0-light",
+      "group": "tap",
+      "scene": "VisualDialogScene",
+      "width": 390,
+      "height": 844,
+      "rotation": 0,
+      "theme": "light",
+      "variant": "settings-7",
+      "steps": [
+        {
+          "golden": "start",
+          "assertVisible": "settingsAction-clearCache"
+        },
+        {
+          "tap": "settingsAction-clearCache"
+        },
+        {
+          "waitMs": 160
+        },
+        {
+          "golden": "after-tap"
+        }
+      ],
+      "target": "settingsVisualBox",
+      "requireFields": [
+        "enableLoggingCheck"
+      ],
+      "coverageControl": "settingsAction-clearCache"
+    },
+    {
+      "id": "tap-settings-diagnostics-settingsAction-clearCache-tap-r180-dark",
+      "group": "tap",
+      "scene": "VisualDialogScene",
+      "width": 390,
+      "height": 844,
+      "rotation": 180,
+      "theme": "dark",
+      "variant": "settings-7",
+      "steps": [
+        {
+          "golden": "start",
+          "assertVisible": "settingsAction-clearCache"
+        },
+        {
+          "tap": "settingsAction-clearCache"
+        },
+        {
+          "waitMs": 160
+        },
+        {
+          "golden": "after-tap"
+        }
+      ],
+      "target": "settingsVisualBox",
+      "requireFields": [
+        "enableLoggingCheck"
+      ],
+      "coverageControl": "settingsAction-clearCache"
+    },
+    {
+      "id": "tap-settings-diagnostics-settingsAction-clearCache-tap-r180-light",
+      "group": "tap",
+      "scene": "VisualDialogScene",
+      "width": 390,
+      "height": 844,
+      "rotation": 180,
+      "theme": "light",
+      "variant": "settings-7",
+      "steps": [
+        {
+          "golden": "start",
+          "assertVisible": "settingsAction-clearCache"
+        },
+        {
+          "tap": "settingsAction-clearCache"
+        },
+        {
+          "waitMs": 160
+        },
+        {
+          "golden": "after-tap"
+        }
+      ],
+      "target": "settingsVisualBox",
+      "requireFields": [
+        "enableLoggingCheck"
+      ],
+      "coverageControl": "settingsAction-clearCache"
+    },
+    {
+      "id": "tap-settings-diagnostics-settingsAction-clearCache-tap-r270-dark",
+      "group": "tap",
+      "scene": "VisualDialogScene",
+      "width": 390,
+      "height": 844,
+      "rotation": 270,
+      "theme": "dark",
+      "variant": "settings-7",
+      "steps": [
+        {
+          "golden": "start",
+          "assertVisible": "settingsAction-clearCache"
+        },
+        {
+          "tap": "settingsAction-clearCache"
+        },
+        {
+          "waitMs": 160
+        },
+        {
+          "golden": "after-tap"
+        }
+      ],
+      "target": "settingsVisualBox",
+      "requireFields": [
+        "enableLoggingCheck"
+      ],
+      "coverageControl": "settingsAction-clearCache"
+    },
+    {
+      "id": "tap-settings-diagnostics-settingsAction-clearCache-tap-r270-light",
+      "group": "tap",
+      "scene": "VisualDialogScene",
+      "width": 390,
+      "height": 844,
+      "rotation": 270,
+      "theme": "light",
+      "variant": "settings-7",
+      "steps": [
+        {
+          "golden": "start",
+          "assertVisible": "settingsAction-clearCache"
+        },
+        {
+          "tap": "settingsAction-clearCache"
+        },
+        {
+          "waitMs": 160
+        },
+        {
+          "golden": "after-tap"
+        }
+      ],
+      "target": "settingsVisualBox",
+      "requireFields": [
+        "enableLoggingCheck"
+      ],
+      "coverageControl": "settingsAction-clearCache"
+    },
+    {
+      "id": "tap-settings-diagnostics-settingsAction-clearCache-tap-r90-dark",
+      "group": "tap",
+      "scene": "VisualDialogScene",
+      "width": 390,
+      "height": 844,
+      "rotation": 90,
+      "theme": "dark",
+      "variant": "settings-7",
+      "steps": [
+        {
+          "golden": "start",
+          "assertVisible": "settingsAction-clearCache"
+        },
+        {
+          "tap": "settingsAction-clearCache"
+        },
+        {
+          "waitMs": 160
+        },
+        {
+          "golden": "after-tap"
+        }
+      ],
+      "target": "settingsVisualBox",
+      "requireFields": [
+        "enableLoggingCheck"
+      ],
+      "coverageControl": "settingsAction-clearCache"
+    },
+    {
+      "id": "tap-settings-diagnostics-settingsAction-clearCache-tap-r90-light",
+      "group": "tap",
+      "scene": "VisualDialogScene",
+      "width": 390,
+      "height": 844,
+      "rotation": 90,
+      "theme": "light",
+      "variant": "settings-7",
+      "steps": [
+        {
+          "golden": "start",
+          "assertVisible": "settingsAction-clearCache"
+        },
+        {
+          "tap": "settingsAction-clearCache"
+        },
+        {
+          "waitMs": 160
+        },
+        {
+          "golden": "after-tap"
+        }
+      ],
+      "target": "settingsVisualBox",
+      "requireFields": [
+        "enableLoggingCheck"
+      ],
+      "coverageControl": "settingsAction-clearCache"
+    },
+    {
+      "id": "tap-settings-diagnostics-settingsAction-sendBackup-tap-r0-dark",
+      "group": "tap",
+      "scene": "VisualDialogScene",
+      "width": 390,
+      "height": 844,
+      "rotation": 0,
+      "theme": "dark",
+      "variant": "settings-7",
+      "steps": [
+        {
+          "golden": "start",
+          "assertVisible": "settingsAction-sendBackup"
+        },
+        {
+          "tap": "settingsAction-sendBackup"
+        },
+        {
+          "waitMs": 160
+        },
+        {
+          "golden": "after-tap"
+        }
+      ],
+      "target": "settingsVisualBox",
+      "requireFields": [
+        "enableLoggingCheck"
+      ],
+      "coverageControl": "settingsAction-sendBackup"
+    },
+    {
+      "id": "tap-settings-diagnostics-settingsAction-sendBackup-tap-r0-light",
+      "group": "tap",
+      "scene": "VisualDialogScene",
+      "width": 390,
+      "height": 844,
+      "rotation": 0,
+      "theme": "light",
+      "variant": "settings-7",
+      "steps": [
+        {
+          "golden": "start",
+          "assertVisible": "settingsAction-sendBackup"
+        },
+        {
+          "tap": "settingsAction-sendBackup"
+        },
+        {
+          "waitMs": 160
+        },
+        {
+          "golden": "after-tap"
+        }
+      ],
+      "target": "settingsVisualBox",
+      "requireFields": [
+        "enableLoggingCheck"
+      ],
+      "coverageControl": "settingsAction-sendBackup"
+    },
+    {
+      "id": "tap-settings-diagnostics-settingsAction-sendBackup-tap-r180-dark",
+      "group": "tap",
+      "scene": "VisualDialogScene",
+      "width": 390,
+      "height": 844,
+      "rotation": 180,
+      "theme": "dark",
+      "variant": "settings-7",
+      "steps": [
+        {
+          "golden": "start",
+          "assertVisible": "settingsAction-sendBackup"
+        },
+        {
+          "tap": "settingsAction-sendBackup"
+        },
+        {
+          "waitMs": 160
+        },
+        {
+          "golden": "after-tap"
+        }
+      ],
+      "target": "settingsVisualBox",
+      "requireFields": [
+        "enableLoggingCheck"
+      ],
+      "coverageControl": "settingsAction-sendBackup"
+    },
+    {
+      "id": "tap-settings-diagnostics-settingsAction-sendBackup-tap-r180-light",
+      "group": "tap",
+      "scene": "VisualDialogScene",
+      "width": 390,
+      "height": 844,
+      "rotation": 180,
+      "theme": "light",
+      "variant": "settings-7",
+      "steps": [
+        {
+          "golden": "start",
+          "assertVisible": "settingsAction-sendBackup"
+        },
+        {
+          "tap": "settingsAction-sendBackup"
+        },
+        {
+          "waitMs": 160
+        },
+        {
+          "golden": "after-tap"
+        }
+      ],
+      "target": "settingsVisualBox",
+      "requireFields": [
+        "enableLoggingCheck"
+      ],
+      "coverageControl": "settingsAction-sendBackup"
+    },
+    {
+      "id": "tap-settings-diagnostics-settingsAction-sendBackup-tap-r270-dark",
+      "group": "tap",
+      "scene": "VisualDialogScene",
+      "width": 390,
+      "height": 844,
+      "rotation": 270,
+      "theme": "dark",
+      "variant": "settings-7",
+      "steps": [
+        {
+          "golden": "start",
+          "assertVisible": "settingsAction-sendBackup"
+        },
+        {
+          "tap": "settingsAction-sendBackup"
+        },
+        {
+          "waitMs": 160
+        },
+        {
+          "golden": "after-tap"
+        }
+      ],
+      "target": "settingsVisualBox",
+      "requireFields": [
+        "enableLoggingCheck"
+      ],
+      "coverageControl": "settingsAction-sendBackup"
+    },
+    {
+      "id": "tap-settings-diagnostics-settingsAction-sendBackup-tap-r270-light",
+      "group": "tap",
+      "scene": "VisualDialogScene",
+      "width": 390,
+      "height": 844,
+      "rotation": 270,
+      "theme": "light",
+      "variant": "settings-7",
+      "steps": [
+        {
+          "golden": "start",
+          "assertVisible": "settingsAction-sendBackup"
+        },
+        {
+          "tap": "settingsAction-sendBackup"
+        },
+        {
+          "waitMs": 160
+        },
+        {
+          "golden": "after-tap"
+        }
+      ],
+      "target": "settingsVisualBox",
+      "requireFields": [
+        "enableLoggingCheck"
+      ],
+      "coverageControl": "settingsAction-sendBackup"
+    },
+    {
+      "id": "tap-settings-diagnostics-settingsAction-sendBackup-tap-r90-dark",
+      "group": "tap",
+      "scene": "VisualDialogScene",
+      "width": 390,
+      "height": 844,
+      "rotation": 90,
+      "theme": "dark",
+      "variant": "settings-7",
+      "steps": [
+        {
+          "golden": "start",
+          "assertVisible": "settingsAction-sendBackup"
+        },
+        {
+          "tap": "settingsAction-sendBackup"
+        },
+        {
+          "waitMs": 160
+        },
+        {
+          "golden": "after-tap"
+        }
+      ],
+      "target": "settingsVisualBox",
+      "requireFields": [
+        "enableLoggingCheck"
+      ],
+      "coverageControl": "settingsAction-sendBackup"
+    },
+    {
+      "id": "tap-settings-diagnostics-settingsAction-sendBackup-tap-r90-light",
+      "group": "tap",
+      "scene": "VisualDialogScene",
+      "width": 390,
+      "height": 844,
+      "rotation": 90,
+      "theme": "light",
+      "variant": "settings-7",
+      "steps": [
+        {
+          "golden": "start",
+          "assertVisible": "settingsAction-sendBackup"
+        },
+        {
+          "tap": "settingsAction-sendBackup"
+        },
+        {
+          "waitMs": 160
+        },
+        {
+          "golden": "after-tap"
+        }
+      ],
+      "target": "settingsVisualBox",
+      "requireFields": [
+        "enableLoggingCheck"
+      ],
+      "coverageControl": "settingsAction-sendBackup"
+    },
+    {
+      "id": "tap-settings-diagnostics-settingsAction-sendLog-tap-r0-dark",
+      "group": "tap",
+      "scene": "VisualDialogScene",
+      "width": 390,
+      "height": 844,
+      "rotation": 0,
+      "theme": "dark",
+      "variant": "settings-7",
+      "steps": [
+        {
+          "golden": "start",
+          "assertVisible": "settingsAction-sendLog"
+        },
+        {
+          "tap": "settingsAction-sendLog"
+        },
+        {
+          "waitMs": 160
+        },
+        {
+          "golden": "after-tap"
+        }
+      ],
+      "target": "settingsVisualBox",
+      "requireFields": [
+        "enableLoggingCheck"
+      ],
+      "coverageControl": "settingsAction-sendLog"
+    },
+    {
+      "id": "tap-settings-diagnostics-settingsAction-sendLog-tap-r0-light",
+      "group": "tap",
+      "scene": "VisualDialogScene",
+      "width": 390,
+      "height": 844,
+      "rotation": 0,
+      "theme": "light",
+      "variant": "settings-7",
+      "steps": [
+        {
+          "golden": "start",
+          "assertVisible": "settingsAction-sendLog"
+        },
+        {
+          "tap": "settingsAction-sendLog"
+        },
+        {
+          "waitMs": 160
+        },
+        {
+          "golden": "after-tap"
+        }
+      ],
+      "target": "settingsVisualBox",
+      "requireFields": [
+        "enableLoggingCheck"
+      ],
+      "coverageControl": "settingsAction-sendLog"
+    },
+    {
+      "id": "tap-settings-diagnostics-settingsAction-sendLog-tap-r180-dark",
+      "group": "tap",
+      "scene": "VisualDialogScene",
+      "width": 390,
+      "height": 844,
+      "rotation": 180,
+      "theme": "dark",
+      "variant": "settings-7",
+      "steps": [
+        {
+          "golden": "start",
+          "assertVisible": "settingsAction-sendLog"
+        },
+        {
+          "tap": "settingsAction-sendLog"
+        },
+        {
+          "waitMs": 160
+        },
+        {
+          "golden": "after-tap"
+        }
+      ],
+      "target": "settingsVisualBox",
+      "requireFields": [
+        "enableLoggingCheck"
+      ],
+      "coverageControl": "settingsAction-sendLog"
+    },
+    {
+      "id": "tap-settings-diagnostics-settingsAction-sendLog-tap-r180-light",
+      "group": "tap",
+      "scene": "VisualDialogScene",
+      "width": 390,
+      "height": 844,
+      "rotation": 180,
+      "theme": "light",
+      "variant": "settings-7",
+      "steps": [
+        {
+          "golden": "start",
+          "assertVisible": "settingsAction-sendLog"
+        },
+        {
+          "tap": "settingsAction-sendLog"
+        },
+        {
+          "waitMs": 160
+        },
+        {
+          "golden": "after-tap"
+        }
+      ],
+      "target": "settingsVisualBox",
+      "requireFields": [
+        "enableLoggingCheck"
+      ],
+      "coverageControl": "settingsAction-sendLog"
+    },
+    {
+      "id": "tap-settings-diagnostics-settingsAction-sendLog-tap-r270-dark",
+      "group": "tap",
+      "scene": "VisualDialogScene",
+      "width": 390,
+      "height": 844,
+      "rotation": 270,
+      "theme": "dark",
+      "variant": "settings-7",
+      "steps": [
+        {
+          "golden": "start",
+          "assertVisible": "settingsAction-sendLog"
+        },
+        {
+          "tap": "settingsAction-sendLog"
+        },
+        {
+          "waitMs": 160
+        },
+        {
+          "golden": "after-tap"
+        }
+      ],
+      "target": "settingsVisualBox",
+      "requireFields": [
+        "enableLoggingCheck"
+      ],
+      "coverageControl": "settingsAction-sendLog"
+    },
+    {
+      "id": "tap-settings-diagnostics-settingsAction-sendLog-tap-r270-light",
+      "group": "tap",
+      "scene": "VisualDialogScene",
+      "width": 390,
+      "height": 844,
+      "rotation": 270,
+      "theme": "light",
+      "variant": "settings-7",
+      "steps": [
+        {
+          "golden": "start",
+          "assertVisible": "settingsAction-sendLog"
+        },
+        {
+          "tap": "settingsAction-sendLog"
+        },
+        {
+          "waitMs": 160
+        },
+        {
+          "golden": "after-tap"
+        }
+      ],
+      "target": "settingsVisualBox",
+      "requireFields": [
+        "enableLoggingCheck"
+      ],
+      "coverageControl": "settingsAction-sendLog"
+    },
+    {
+      "id": "tap-settings-diagnostics-settingsAction-sendLog-tap-r90-dark",
+      "group": "tap",
+      "scene": "VisualDialogScene",
+      "width": 390,
+      "height": 844,
+      "rotation": 90,
+      "theme": "dark",
+      "variant": "settings-7",
+      "steps": [
+        {
+          "golden": "start",
+          "assertVisible": "settingsAction-sendLog"
+        },
+        {
+          "tap": "settingsAction-sendLog"
+        },
+        {
+          "waitMs": 160
+        },
+        {
+          "golden": "after-tap"
+        }
+      ],
+      "target": "settingsVisualBox",
+      "requireFields": [
+        "enableLoggingCheck"
+      ],
+      "coverageControl": "settingsAction-sendLog"
+    },
+    {
+      "id": "tap-settings-diagnostics-settingsAction-sendLog-tap-r90-light",
+      "group": "tap",
+      "scene": "VisualDialogScene",
+      "width": 390,
+      "height": 844,
+      "rotation": 90,
+      "theme": "light",
+      "variant": "settings-7",
+      "steps": [
+        {
+          "golden": "start",
+          "assertVisible": "settingsAction-sendLog"
+        },
+        {
+          "tap": "settingsAction-sendLog"
+        },
+        {
+          "waitMs": 160
+        },
+        {
+          "golden": "after-tap"
+        }
+      ],
+      "target": "settingsVisualBox",
+      "requireFields": [
+        "enableLoggingCheck"
+      ],
+      "coverageControl": "settingsAction-sendLog"
+    },
+    {
+      "id": "tap-settings-diagnostics-settingsAction-syncData-tap-r0-dark",
+      "group": "tap",
+      "scene": "VisualDialogScene",
+      "width": 390,
+      "height": 844,
+      "rotation": 0,
+      "theme": "dark",
+      "variant": "settings-7",
+      "steps": [
+        {
+          "golden": "start",
+          "assertVisible": "settingsAction-syncData"
+        },
+        {
+          "tap": "settingsAction-syncData"
+        },
+        {
+          "waitMs": 160
+        },
+        {
+          "golden": "after-tap"
+        }
+      ],
+      "target": "settingsVisualBox",
+      "requireFields": [
+        "enableLoggingCheck"
+      ],
+      "coverageControl": "settingsAction-syncData"
+    },
+    {
+      "id": "tap-settings-diagnostics-settingsAction-syncData-tap-r0-light",
+      "group": "tap",
+      "scene": "VisualDialogScene",
+      "width": 390,
+      "height": 844,
+      "rotation": 0,
+      "theme": "light",
+      "variant": "settings-7",
+      "steps": [
+        {
+          "golden": "start",
+          "assertVisible": "settingsAction-syncData"
+        },
+        {
+          "tap": "settingsAction-syncData"
+        },
+        {
+          "waitMs": 160
+        },
+        {
+          "golden": "after-tap"
+        }
+      ],
+      "target": "settingsVisualBox",
+      "requireFields": [
+        "enableLoggingCheck"
+      ],
+      "coverageControl": "settingsAction-syncData"
+    },
+    {
+      "id": "tap-settings-diagnostics-settingsAction-syncData-tap-r180-dark",
+      "group": "tap",
+      "scene": "VisualDialogScene",
+      "width": 390,
+      "height": 844,
+      "rotation": 180,
+      "theme": "dark",
+      "variant": "settings-7",
+      "steps": [
+        {
+          "golden": "start",
+          "assertVisible": "settingsAction-syncData"
+        },
+        {
+          "tap": "settingsAction-syncData"
+        },
+        {
+          "waitMs": 160
+        },
+        {
+          "golden": "after-tap"
+        }
+      ],
+      "target": "settingsVisualBox",
+      "requireFields": [
+        "enableLoggingCheck"
+      ],
+      "coverageControl": "settingsAction-syncData"
+    },
+    {
+      "id": "tap-settings-diagnostics-settingsAction-syncData-tap-r180-light",
+      "group": "tap",
+      "scene": "VisualDialogScene",
+      "width": 390,
+      "height": 844,
+      "rotation": 180,
+      "theme": "light",
+      "variant": "settings-7",
+      "steps": [
+        {
+          "golden": "start",
+          "assertVisible": "settingsAction-syncData"
+        },
+        {
+          "tap": "settingsAction-syncData"
+        },
+        {
+          "waitMs": 160
+        },
+        {
+          "golden": "after-tap"
+        }
+      ],
+      "target": "settingsVisualBox",
+      "requireFields": [
+        "enableLoggingCheck"
+      ],
+      "coverageControl": "settingsAction-syncData"
+    },
+    {
+      "id": "tap-settings-diagnostics-settingsAction-syncData-tap-r270-dark",
+      "group": "tap",
+      "scene": "VisualDialogScene",
+      "width": 390,
+      "height": 844,
+      "rotation": 270,
+      "theme": "dark",
+      "variant": "settings-7",
+      "steps": [
+        {
+          "golden": "start",
+          "assertVisible": "settingsAction-syncData"
+        },
+        {
+          "tap": "settingsAction-syncData"
+        },
+        {
+          "waitMs": 160
+        },
+        {
+          "golden": "after-tap"
+        }
+      ],
+      "target": "settingsVisualBox",
+      "requireFields": [
+        "enableLoggingCheck"
+      ],
+      "coverageControl": "settingsAction-syncData"
+    },
+    {
+      "id": "tap-settings-diagnostics-settingsAction-syncData-tap-r270-light",
+      "group": "tap",
+      "scene": "VisualDialogScene",
+      "width": 390,
+      "height": 844,
+      "rotation": 270,
+      "theme": "light",
+      "variant": "settings-7",
+      "steps": [
+        {
+          "golden": "start",
+          "assertVisible": "settingsAction-syncData"
+        },
+        {
+          "tap": "settingsAction-syncData"
+        },
+        {
+          "waitMs": 160
+        },
+        {
+          "golden": "after-tap"
+        }
+      ],
+      "target": "settingsVisualBox",
+      "requireFields": [
+        "enableLoggingCheck"
+      ],
+      "coverageControl": "settingsAction-syncData"
+    },
+    {
+      "id": "tap-settings-diagnostics-settingsAction-syncData-tap-r90-dark",
+      "group": "tap",
+      "scene": "VisualDialogScene",
+      "width": 390,
+      "height": 844,
+      "rotation": 90,
+      "theme": "dark",
+      "variant": "settings-7",
+      "steps": [
+        {
+          "golden": "start",
+          "assertVisible": "settingsAction-syncData"
+        },
+        {
+          "tap": "settingsAction-syncData"
+        },
+        {
+          "waitMs": 160
+        },
+        {
+          "golden": "after-tap"
+        }
+      ],
+      "target": "settingsVisualBox",
+      "requireFields": [
+        "enableLoggingCheck"
+      ],
+      "coverageControl": "settingsAction-syncData"
+    },
+    {
+      "id": "tap-settings-diagnostics-settingsAction-syncData-tap-r90-light",
+      "group": "tap",
+      "scene": "VisualDialogScene",
+      "width": 390,
+      "height": 844,
+      "rotation": 90,
+      "theme": "light",
+      "variant": "settings-7",
+      "steps": [
+        {
+          "golden": "start",
+          "assertVisible": "settingsAction-syncData"
+        },
+        {
+          "tap": "settingsAction-syncData"
+        },
+        {
+          "waitMs": 160
+        },
+        {
+          "golden": "after-tap"
+        }
+      ],
+      "target": "settingsVisualBox",
+      "requireFields": [
+        "enableLoggingCheck"
+      ],
+      "coverageControl": "settingsAction-syncData"
+    },
+    {
+      "id": "tap-settings-diagnostics-settingsAction-syncSettings-tap-r0-dark",
+      "group": "tap",
+      "scene": "VisualDialogScene",
+      "width": 390,
+      "height": 844,
+      "rotation": 0,
+      "theme": "dark",
+      "variant": "settings-7",
+      "steps": [
+        {
+          "golden": "start",
+          "assertVisible": "settingsAction-syncSettings"
+        },
+        {
+          "tap": "settingsAction-syncSettings"
+        },
+        {
+          "waitMs": 160
+        },
+        {
+          "golden": "after-tap"
+        }
+      ],
+      "target": "settingsVisualBox",
+      "requireFields": [
+        "enableLoggingCheck"
+      ],
+      "coverageControl": "settingsAction-syncSettings"
+    },
+    {
+      "id": "tap-settings-diagnostics-settingsAction-syncSettings-tap-r0-light",
+      "group": "tap",
+      "scene": "VisualDialogScene",
+      "width": 390,
+      "height": 844,
+      "rotation": 0,
+      "theme": "light",
+      "variant": "settings-7",
+      "steps": [
+        {
+          "golden": "start",
+          "assertVisible": "settingsAction-syncSettings"
+        },
+        {
+          "tap": "settingsAction-syncSettings"
+        },
+        {
+          "waitMs": 160
+        },
+        {
+          "golden": "after-tap"
+        }
+      ],
+      "target": "settingsVisualBox",
+      "requireFields": [
+        "enableLoggingCheck"
+      ],
+      "coverageControl": "settingsAction-syncSettings"
+    },
+    {
+      "id": "tap-settings-diagnostics-settingsAction-syncSettings-tap-r180-dark",
+      "group": "tap",
+      "scene": "VisualDialogScene",
+      "width": 390,
+      "height": 844,
+      "rotation": 180,
+      "theme": "dark",
+      "variant": "settings-7",
+      "steps": [
+        {
+          "golden": "start",
+          "assertVisible": "settingsAction-syncSettings"
+        },
+        {
+          "tap": "settingsAction-syncSettings"
+        },
+        {
+          "waitMs": 160
+        },
+        {
+          "golden": "after-tap"
+        }
+      ],
+      "target": "settingsVisualBox",
+      "requireFields": [
+        "enableLoggingCheck"
+      ],
+      "coverageControl": "settingsAction-syncSettings"
+    },
+    {
+      "id": "tap-settings-diagnostics-settingsAction-syncSettings-tap-r180-light",
+      "group": "tap",
+      "scene": "VisualDialogScene",
+      "width": 390,
+      "height": 844,
+      "rotation": 180,
+      "theme": "light",
+      "variant": "settings-7",
+      "steps": [
+        {
+          "golden": "start",
+          "assertVisible": "settingsAction-syncSettings"
+        },
+        {
+          "tap": "settingsAction-syncSettings"
+        },
+        {
+          "waitMs": 160
+        },
+        {
+          "golden": "after-tap"
+        }
+      ],
+      "target": "settingsVisualBox",
+      "requireFields": [
+        "enableLoggingCheck"
+      ],
+      "coverageControl": "settingsAction-syncSettings"
+    },
+    {
+      "id": "tap-settings-diagnostics-settingsAction-syncSettings-tap-r270-dark",
+      "group": "tap",
+      "scene": "VisualDialogScene",
+      "width": 390,
+      "height": 844,
+      "rotation": 270,
+      "theme": "dark",
+      "variant": "settings-7",
+      "steps": [
+        {
+          "golden": "start",
+          "assertVisible": "settingsAction-syncSettings"
+        },
+        {
+          "tap": "settingsAction-syncSettings"
+        },
+        {
+          "waitMs": 160
+        },
+        {
+          "golden": "after-tap"
+        }
+      ],
+      "target": "settingsVisualBox",
+      "requireFields": [
+        "enableLoggingCheck"
+      ],
+      "coverageControl": "settingsAction-syncSettings"
+    },
+    {
+      "id": "tap-settings-diagnostics-settingsAction-syncSettings-tap-r270-light",
+      "group": "tap",
+      "scene": "VisualDialogScene",
+      "width": 390,
+      "height": 844,
+      "rotation": 270,
+      "theme": "light",
+      "variant": "settings-7",
+      "steps": [
+        {
+          "golden": "start",
+          "assertVisible": "settingsAction-syncSettings"
+        },
+        {
+          "tap": "settingsAction-syncSettings"
+        },
+        {
+          "waitMs": 160
+        },
+        {
+          "golden": "after-tap"
+        }
+      ],
+      "target": "settingsVisualBox",
+      "requireFields": [
+        "enableLoggingCheck"
+      ],
+      "coverageControl": "settingsAction-syncSettings"
+    },
+    {
+      "id": "tap-settings-diagnostics-settingsAction-syncSettings-tap-r90-dark",
+      "group": "tap",
+      "scene": "VisualDialogScene",
+      "width": 390,
+      "height": 844,
+      "rotation": 90,
+      "theme": "dark",
+      "variant": "settings-7",
+      "steps": [
+        {
+          "golden": "start",
+          "assertVisible": "settingsAction-syncSettings"
+        },
+        {
+          "tap": "settingsAction-syncSettings"
+        },
+        {
+          "waitMs": 160
+        },
+        {
+          "golden": "after-tap"
+        }
+      ],
+      "target": "settingsVisualBox",
+      "requireFields": [
+        "enableLoggingCheck"
+      ],
+      "coverageControl": "settingsAction-syncSettings"
+    },
+    {
+      "id": "tap-settings-diagnostics-settingsAction-syncSettings-tap-r90-light",
+      "group": "tap",
+      "scene": "VisualDialogScene",
+      "width": 390,
+      "height": 844,
+      "rotation": 90,
+      "theme": "light",
+      "variant": "settings-7",
+      "steps": [
+        {
+          "golden": "start",
+          "assertVisible": "settingsAction-syncSettings"
+        },
+        {
+          "tap": "settingsAction-syncSettings"
+        },
+        {
+          "waitMs": 160
+        },
+        {
+          "golden": "after-tap"
+        }
+      ],
+      "target": "settingsVisualBox",
+      "requireFields": [
+        "enableLoggingCheck"
+      ],
+      "coverageControl": "settingsAction-syncSettings"
+    },
+    {
       "id": "tap-settings-diagnostics-settingsBack-tap-r0-dark",
       "group": "tap",
       "scene": "VisualDialogScene",
@@ -36271,6 +34839,254 @@
         "settingsBack"
       ],
       "coverageControl": "settingsBack"
+    },
+    {
+      "id": "tap-settings-settingsSection-about-tap-r0-dark",
+      "group": "tap",
+      "scene": "VisualDialogScene",
+      "width": 390,
+      "height": 844,
+      "rotation": 0,
+      "theme": "dark",
+      "variant": "settings-3",
+      "steps": [
+        {
+          "golden": "start",
+          "assertVisible": "settingsSection-about"
+        },
+        {
+          "tap": "settingsSection-about"
+        },
+        {
+          "waitMs": 160
+        },
+        {
+          "golden": "after-tap"
+        }
+      ],
+      "target": "settingsVisualBox",
+      "requireFields": [
+        "settingsSection-models",
+        "settingsOk"
+      ],
+      "coverageControl": "settingsSection-about"
+    },
+    {
+      "id": "tap-settings-settingsSection-about-tap-r0-light",
+      "group": "tap",
+      "scene": "VisualDialogScene",
+      "width": 390,
+      "height": 844,
+      "rotation": 0,
+      "theme": "light",
+      "variant": "settings-3",
+      "steps": [
+        {
+          "golden": "start",
+          "assertVisible": "settingsSection-about"
+        },
+        {
+          "tap": "settingsSection-about"
+        },
+        {
+          "waitMs": 160
+        },
+        {
+          "golden": "after-tap"
+        }
+      ],
+      "target": "settingsVisualBox",
+      "requireFields": [
+        "settingsSection-models",
+        "settingsOk"
+      ],
+      "coverageControl": "settingsSection-about"
+    },
+    {
+      "id": "tap-settings-settingsSection-about-tap-r180-dark",
+      "group": "tap",
+      "scene": "VisualDialogScene",
+      "width": 390,
+      "height": 844,
+      "rotation": 180,
+      "theme": "dark",
+      "variant": "settings-3",
+      "steps": [
+        {
+          "golden": "start",
+          "assertVisible": "settingsSection-about"
+        },
+        {
+          "tap": "settingsSection-about"
+        },
+        {
+          "waitMs": 160
+        },
+        {
+          "golden": "after-tap"
+        }
+      ],
+      "target": "settingsVisualBox",
+      "requireFields": [
+        "settingsSection-models",
+        "settingsOk"
+      ],
+      "coverageControl": "settingsSection-about"
+    },
+    {
+      "id": "tap-settings-settingsSection-about-tap-r180-light",
+      "group": "tap",
+      "scene": "VisualDialogScene",
+      "width": 390,
+      "height": 844,
+      "rotation": 180,
+      "theme": "light",
+      "variant": "settings-3",
+      "steps": [
+        {
+          "golden": "start",
+          "assertVisible": "settingsSection-about"
+        },
+        {
+          "tap": "settingsSection-about"
+        },
+        {
+          "waitMs": 160
+        },
+        {
+          "golden": "after-tap"
+        }
+      ],
+      "target": "settingsVisualBox",
+      "requireFields": [
+        "settingsSection-models",
+        "settingsOk"
+      ],
+      "coverageControl": "settingsSection-about"
+    },
+    {
+      "id": "tap-settings-settingsSection-about-tap-r270-dark",
+      "group": "tap",
+      "scene": "VisualDialogScene",
+      "width": 390,
+      "height": 844,
+      "rotation": 270,
+      "theme": "dark",
+      "variant": "settings-3",
+      "steps": [
+        {
+          "golden": "start",
+          "assertVisible": "settingsSection-about"
+        },
+        {
+          "tap": "settingsSection-about"
+        },
+        {
+          "waitMs": 160
+        },
+        {
+          "golden": "after-tap"
+        }
+      ],
+      "target": "settingsVisualBox",
+      "requireFields": [
+        "settingsSection-models",
+        "settingsOk"
+      ],
+      "coverageControl": "settingsSection-about"
+    },
+    {
+      "id": "tap-settings-settingsSection-about-tap-r270-light",
+      "group": "tap",
+      "scene": "VisualDialogScene",
+      "width": 390,
+      "height": 844,
+      "rotation": 270,
+      "theme": "light",
+      "variant": "settings-3",
+      "steps": [
+        {
+          "golden": "start",
+          "assertVisible": "settingsSection-about"
+        },
+        {
+          "tap": "settingsSection-about"
+        },
+        {
+          "waitMs": 160
+        },
+        {
+          "golden": "after-tap"
+        }
+      ],
+      "target": "settingsVisualBox",
+      "requireFields": [
+        "settingsSection-models",
+        "settingsOk"
+      ],
+      "coverageControl": "settingsSection-about"
+    },
+    {
+      "id": "tap-settings-settingsSection-about-tap-r90-dark",
+      "group": "tap",
+      "scene": "VisualDialogScene",
+      "width": 390,
+      "height": 844,
+      "rotation": 90,
+      "theme": "dark",
+      "variant": "settings-3",
+      "steps": [
+        {
+          "golden": "start",
+          "assertVisible": "settingsSection-about"
+        },
+        {
+          "tap": "settingsSection-about"
+        },
+        {
+          "waitMs": 160
+        },
+        {
+          "golden": "after-tap"
+        }
+      ],
+      "target": "settingsVisualBox",
+      "requireFields": [
+        "settingsSection-models",
+        "settingsOk"
+      ],
+      "coverageControl": "settingsSection-about"
+    },
+    {
+      "id": "tap-settings-settingsSection-about-tap-r90-light",
+      "group": "tap",
+      "scene": "VisualDialogScene",
+      "width": 390,
+      "height": 844,
+      "rotation": 90,
+      "theme": "light",
+      "variant": "settings-3",
+      "steps": [
+        {
+          "golden": "start",
+          "assertVisible": "settingsSection-about"
+        },
+        {
+          "tap": "settingsSection-about"
+        },
+        {
+          "waitMs": 160
+        },
+        {
+          "golden": "after-tap"
+        }
+      ],
+      "target": "settingsVisualBox",
+      "requireFields": [
+        "settingsSection-models",
+        "settingsOk"
+      ],
+      "coverageControl": "settingsSection-about"
     },
     {
       "id": "tap-settings-settingsSection-account-tap-r0-dark",

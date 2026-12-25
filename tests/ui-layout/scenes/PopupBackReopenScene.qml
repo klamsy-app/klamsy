@@ -2,7 +2,7 @@ import QtQuick
 import QtQuick.Controls
 import "../../../qml"
 
-// Open → close (Back / outside / item / submenu+outside / rotation) → open again must
+// Open → close (Back / outside / item / again / rotation) → open again must
 // show the popup. Catches Qt Menu stuck visible-after-close and pack picker / sheet reopen.
 Item {
     id: frame
@@ -110,7 +110,7 @@ Item {
         repeat: true
         property var out: []
         property int rotIndex: 0
-        // 0 set rot, 1 open, 2 back, 3 reopen, 4 dismiss+outside, 5 item, 6 submenu+outside,
+        // 0 set rot, 1 open, 2 back, 3 reopen, 4 dismiss+outside, 5 item, 6 again,
         // 7 rotation-while-open, 8 pack picker, 9 photo info
         property int phase: 0
 
@@ -189,16 +189,13 @@ Item {
             if (phase === 8) {
                 if (!menuIsOpen())
                     out.push("menu @" + rot + ": did not reopen after choosing an item")
-                // Submenu then outside.
-                if (actionsMenu.panel === "root")
-                    actionsMenu.enterPanel("service")
                 phase = 9
                 stepTimer.interval = 200
                 return
             }
             if (phase === 9) {
                 if (!menuIsOpen())
-                    out.push("menu @" + rot + ": submenu did not stay open")
+                    out.push("menu @" + rot + ": did not stay open")
                 actionsMenu.dismiss()
                 phase = 10
                 stepTimer.interval = 100
@@ -206,7 +203,7 @@ Item {
             }
             if (phase === 10) {
                 if (actionsMenu.opened || actionsMenu.overlayOpen)
-                    out.push("menu @" + rot + ": still open after submenu outside")
+                    out.push("menu @" + rot + ": still open after closing")
                 actionsMenu.forceOpenFrom(moreButton)
                 phase = 11
                 stepTimer.interval = 280
@@ -214,7 +211,7 @@ Item {
             }
             if (phase === 11) {
                 if (!menuIsOpen())
-                    out.push("menu @" + rot + ": did not reopen after submenu outside")
+                    out.push("menu @" + rot + ": did not reopen after closing")
                 // Turn while open (0→90, 90→0, 90→270 covered across rotIndex passes).
                 const nextRot = rot === 0 ? 90 : (rot === 90 ? 0 : 90)
                 deviceOrientation.rotation = nextRot

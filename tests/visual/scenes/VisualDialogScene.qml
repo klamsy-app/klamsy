@@ -40,6 +40,17 @@ Item {
     SettingsPage {
         id: settingsDialog
         parent: frame
+        // What the ⋮ menu hands over in the app
+        aboutTitle: qsTr("About %1").arg("Klamsy")
+        diagnostics: [
+            { kind: "clearCache", title: qsTr("Clear Cache") },
+            { kind: "checkInternet", title: qsTr("Check internet") },
+            { kind: "backup", title: qsTr("Backup") },
+            { kind: "sendBackup", title: qsTr("Send backup") },
+            { kind: "syncData", title: qsTr("Sync Data") },
+            { kind: "syncSettings", title: qsTr("Sync Settings") },
+            { kind: "sendLog", title: qsTr("Send Log") }
+        ]
     }
     PackEditDialog {
         id: packEditDialog

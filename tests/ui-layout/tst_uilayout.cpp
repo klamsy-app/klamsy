@@ -486,8 +486,8 @@ private slots:
         // Android Back / outside / item must not stick the ⋮ menu / sheets closed
         add("popup-back-reopen", "PopupBackReopenScene", QSize(390, 844), 0,
             QStringLiteral("full"), true);
-        // Tapping Service / Back inside the upright ⋮ menu keeps it open
-        add("service-menu-tap", "ServiceMenuTapScene", QSize(390, 844), 0,
+        // The ⋮ menu through a turn, and a service action tapped in Settings
+        add("service-actions", "ServiceActionsScene", QSize(390, 844), 0,
             QStringLiteral("full"), true);
         // Empty camera chrome must not pass taps to the screen under it
         add("camera-tap-through", "CameraTapThroughScene", QSize(390, 844), 0,
@@ -812,7 +812,7 @@ private slots:
             || scene == QLatin1String("DialogPaddingScene")
             || scene == QLatin1String("ThumbnailKeepInViewScene")
             || scene == QLatin1String("PopupBackReopenScene")
-            || scene == QLatin1String("ServiceMenuTapScene")
+            || scene == QLatin1String("ServiceActionsScene")
             || scene == QLatin1String("CameraTapThroughScene")
             || scene == QLatin1String("SheetOutsideCloseScene")
             || scene == QLatin1String("WhatIsItLayoutScene")
@@ -828,7 +828,7 @@ private slots:
                         || scene == QLatin1String("DialogPaddingScene")
                         || scene == QLatin1String("DialogsStayPortraitScene")
                         || scene == QLatin1String("PopupBackReopenScene")
-                        || scene == QLatin1String("ServiceMenuTapScene")
+                        || scene == QLatin1String("ServiceActionsScene")
                         || scene == QLatin1String("CameraTapThroughScene")
                         || scene == QLatin1String("CameraMoreMenuScene")
                         || scene == QLatin1String("SheetOutsideCloseScene")

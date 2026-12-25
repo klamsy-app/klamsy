@@ -9,8 +9,8 @@ import Qt.labs.qmlmodels
 import "../components/RotatedAnchor.js" as RotatedAnchor
 
 // Actions menu built from AppFeatures via Instantiator. Opens as a dropdown anchored
-// to the ⋮ that invoked it. Service / Sync replace the same popup with a Back row
-// (no cascading submenu). When the phone is turned (deviceOrientation.rotation
+// to the ⋮ that invoked it. The service actions are listed on the Diagnostics screen of
+// Settings and run here. When the phone is turned (deviceOrientation.rotation
 // 90/180/270), a rotated overlay is used instead so the menu reads upright.
 // Root is Controls.Menu so a sibling that imports Qt.labs.platform cannot shadow Menu.
 Controls.Menu {
@@ -24,7 +24,7 @@ Controls.Menu {
     rightMargin: systemBarsInsets.right
     width: preferredMenuWidth
     // No exit animation: popup() is ignored while one runs, even after visible = false, and
-    // panels and reopening call popup() straight after close(). close() emits closed at once.
+    // reopening calls popup() straight after close(). close() emits closed at once.
     exit: null
 
     readonly property string exportTitle: qsTr("Export annotations (YOLO + COCO)")
@@ -48,8 +48,6 @@ Controls.Menu {
         return Math.min(280, Math.max(0, winW - 2 * Theme.space2))
     }
 
-    // root | service | sync
-    property string panel: "root"
     property var anchorButton: null
     property real lastPopupX: 0
     property real lastPopupY: 0
@@ -80,7 +78,7 @@ Controls.Menu {
     signal classesRequested()
     signal projectsRequested()
     signal photoHeaderPackTapped(var anchor)
-    // Service → Clear Cache: the host asks before anything is removed.
+    // Clear Cache: the host asks before anything is removed.
     signal clearCacheRequested(var anchor)
 
     // Which screen opened the menu: photo keeps Clear; camera drops it.
@@ -129,7 +127,7 @@ Controls.Menu {
         openRotated(anchorButton)
     }
 
-    // Close the upright Menu while the same session goes on: onClosed keeps panel and anchor.
+    // Close the upright Menu while the same session goes on: onClosed keeps the anchor.
     function closeForReopen() {
         restoringPopup = true
         if (opened)
@@ -140,14 +138,6 @@ Controls.Menu {
     }
 
     function buildEntries() {
-        if (panel === "service")
-            return buildServiceEntries()
-        if (panel === "sync")
-            return buildSyncEntries()
-        return buildRootEntries()
-    }
-
-    function buildRootEntries() {
         const raw = []
         if (showPhotoHeader) {
             // Photo: title + pack. Camera: pack row only (no redundant "Camera" title).
@@ -158,48 +148,32 @@ Controls.Menu {
         }
         if (AppFeatures.sending)
             raw.push({ kind: "send" })
+        if (AppFeatures.serviceMenu || AppFeatures.localExport)
+            raw.push({ kind: "export" })
         raw.push({ kind: "projects" })
         raw.push({ kind: "classes" })
         raw.push({ kind: "settings" })
         raw.push({ kind: "sep" })
         if (context !== "camera")
             raw.push({ kind: "clear" })
-        if (AppFeatures.serviceMenu)
-            raw.push({ kind: "service" })
-        else if (AppFeatures.localExport)
-            raw.push({ kind: "export" })
-        if (buildSyncEntries().length > 1) // more than the back row
-            raw.push({ kind: "sync" })
-        raw.push({ kind: "sep" })
-        raw.push({ kind: "about" })
         return collapseSeparators(raw)
     }
 
-    function buildServiceEntries() {
-        return [
-            { kind: "back" },
-            { kind: "clearCache" },
-            { kind: "checkInternet" },
-            { kind: "backup" },
-            { kind: "export" }
-        ]
-    }
-
-    function buildSyncEntries() {
-        const raw = [{ kind: "back" }]
+    // The actions listed on the Diagnostics screen of Settings
+    function diagnosticsActions() {
+        const kinds = []
+        if (AppFeatures.serviceMenu)
+            kinds.push("clearCache", "checkInternet", "backup")
         if (AppFeatures.backupUpload)
-            raw.push({ kind: "sendBackup" })
+            kinds.push("sendBackup")
         if (AppFeatures.classListSync)
-            raw.push({ kind: "syncData" })
+            kinds.push("syncData")
         if (AppFeatures.settingsSync)
-            raw.push({ kind: "syncSettings" })
+            kinds.push("syncSettings")
         if (AppFeatures.logUpload)
-            raw.push({ kind: "sendLog" })
-        return raw
+            kinds.push("sendLog")
+        return kinds.map(kind => ({ kind: kind, title: entryTitle(kind) }))
     }
-
-    readonly property string backRowTitle: panel === "sync" ? qsTr("Sync with server")
-                                           : qsTr("Service")
 
     function collapseSeparators(raw) {
         const out = []
@@ -221,14 +195,6 @@ Controls.Menu {
         const list = buildEntries()
         for (let i = 0; i < list.length; ++i)
             entryModel.append(list[i])
-    }
-
-    function showPanel(name) {
-        enterPanel(name || "root")
-    }
-
-    function showRoot() {
-        enterPanel("root")
     }
 
     function rotatedContentHeight() {
@@ -309,45 +275,8 @@ Controls.Menu {
         return null
     }
 
-    // Replace the open menu with another panel at the same place (Back / Service / Sync).
-    function enterPanel(name) {
-        if (overlayOpen) {
-            panel = name || "root"
-            rebuildModel()
-            Qt.callLater(function() {
-                layoutRotatedOverlay(anchorButton)
-            })
-            return
-        }
-        restoringPopup = true
-        if (opened)
-            close()
-        if (visible)
-            visible = false
-        panel = name || "root"
-        rebuildModel()
-        const host = popupHost()
-        Qt.callLater(function() {
-            width = preferredMenuWidth
-            let px = lastPopupX
-            let py = lastPopupY
-            if (host) {
-                const topMin = (typeof systemBarsInsets !== "undefined") ? systemBarsInsets.top : 0
-                px = Math.max(Theme.space2, Math.min(px, host.width - width - Theme.space2))
-                py = Math.max(topMin, Math.min(py, host.height - implicitHeight - Theme.space2))
-                lastPopupX = px
-                lastPopupY = py
-                popup(host, px, py)
-            } else {
-                popup()
-            }
-            restoringPopup = false
-        })
-    }
-
     // Close the upright Menu and/or the rotated overlay.
     function dismiss() {
-        const wasOverlay = overlayOpen
         restoringPopup = false
         overlayOpen = false
         if (opened)
@@ -355,8 +284,6 @@ Controls.Menu {
         // Also ends a menu that is still in its enter transition.
         if (visible)
             visible = false
-        if (wasOverlay || panel !== "root")
-            panel = "root"
         anchorButton = null
     }
 
@@ -395,7 +322,6 @@ Controls.Menu {
                     + " visible=" + visible
                     + " overlayOpen=" + overlayOpen
                     + " restoring=" + restoringPopup
-                    + " panel=" + panel
                     + " anchor=" + (button ? true : false))
         restoringPopup = false
         overlayOpen = false
@@ -403,7 +329,6 @@ Controls.Menu {
             close()
         if (visible)
             visible = false
-        panel = "root"
         anchorButton = button
         rebuildModel()
         openRotation = liveDeviceRotation
@@ -436,14 +361,10 @@ Controls.Menu {
         forceOpenFrom(button)
     }
 
-    // Android back / Escape: submenu → root; root → close. Returns true if handled.
+    // Android back / Escape closes the menu. Returns true if handled.
     function handleBack() {
         if (!menuOpen)
             return false
-        if (panel !== "root") {
-            showRoot()
-            return true
-        }
         dismiss()
         return true
     }
@@ -467,9 +388,6 @@ Controls.Menu {
             dismiss()
             break
         }
-        case "back":
-            enterPanel("root")
-            break
         case "clear":
             dismiss()
             confirmClearAnnotations()
@@ -493,12 +411,6 @@ Controls.Menu {
         case "settings":
             dismiss()
             openSettings()
-            break
-        case "service":
-            enterPanel("service")
-            break
-        case "sync":
-            enterPanel("sync")
             break
         case "clearCache":
             dismiss()
@@ -572,8 +484,6 @@ Controls.Menu {
             return photoHeaderTitle
         case "photoPack":
             return photoHeaderSubtitle
-        case "back":
-            return backRowTitle
         case "clear":
             return qsTr("Clear current annotations")
         case "export":
@@ -586,10 +496,6 @@ Controls.Menu {
             return classesTitle()
         case "settings":
             return qsTr("Settings")
-        case "service":
-            return qsTr("Service")
-        case "sync":
-            return qsTr("Sync with server")
         case "clearCache":
             return qsTr("Clear Cache")
         case "checkInternet":
@@ -615,10 +521,6 @@ Controls.Menu {
 
     function entryIcon(kind) {
         switch (kind) {
-        case "back":
-            return "qrc:/icons/material/arrow_back.svg"
-        case "about":
-            return "qrc:/icons/material/info.svg"
         case "clear":
             return "qrc:/icons/material/ink_eraser.svg"
         case "export":
@@ -631,24 +533,6 @@ Controls.Menu {
             return "qrc:/icons/material/label.svg"
         case "settings":
             return "qrc:/icons/material/settings.svg"
-        case "service":
-            return "qrc:/icons/material/build.svg"
-        case "sync":
-            return "qrc:/icons/material/sync.svg"
-        case "clearCache":
-            return "qrc:/icons/material/cleaning_services.svg"
-        case "checkInternet":
-            return "qrc:/icons/material/wifi.svg"
-        case "backup":
-            return "qrc:/icons/material/backup.svg"
-        case "sendBackup":
-            return "qrc:/icons/material/cloud_upload.svg"
-        case "syncData":
-            return "qrc:/icons/material/cloud_sync.svg"
-        case "syncSettings":
-            return "qrc:/icons/material/manage_accounts.svg"
-        case "sendLog":
-            return "qrc:/icons/material/description.svg"
         }
         return ""
     }
@@ -659,8 +543,6 @@ Controls.Menu {
             return "actionsMenuPhotoTitle"
         case "photoPack":
             return "actionsMenuPhotoPack"
-        case "back":
-            return "menuBackItem"
         case "clear":
             return "clearAnnotationsItem"
         case "export":
@@ -673,26 +555,6 @@ Controls.Menu {
             return "classesItem"
         case "settings":
             return "actionsMenuSettingsRow"
-        case "service":
-            return "serviceMenu"
-        case "sync":
-            return "syncMenu"
-        case "clearCache":
-            return "clearCacheItem"
-        case "checkInternet":
-            return "checkInternetItem"
-        case "backup":
-            return "backupItem"
-        case "sendBackup":
-            return "sendBackupItem"
-        case "syncData":
-            return "syncDataItem"
-        case "syncSettings":
-            return "syncSettingsItem"
-        case "sendLog":
-            return "sendLogItem"
-        case "about":
-            return "aboutItem"
         }
         return ""
     }
@@ -709,8 +571,6 @@ Controls.Menu {
     }
 
     onAboutToShow: {
-        if (!restoringPopup && panel !== "root" && !anchorButton)
-            panel = "root"
         openRotation = liveDeviceRotation
         // open() at a non-zero rotation (no openFrom): switch to the rotated overlay.
         if (openRotation !== 0 && !overlayOpen && !restoringPopup) {
@@ -728,7 +588,6 @@ Controls.Menu {
             return
         if (overlayOpen)
             return
-        panel = "root"
         anchorButton = null
         // Never leave the Menu visible but not opened.
         if (visible)
@@ -911,19 +770,6 @@ Controls.Menu {
                 }
             }
             DelegateChoice {
-                roleValue: "back"
-                MenuItem {
-                    objectName: "menuBackItem"
-                    text: actionsMenu.backRowTitle
-                    width: actionsMenu.width
-                    icon.source: "qrc:/icons/material/arrow_back.svg"
-                    icon.color: enabled ? Theme.ink : Theme.ink2
-                    icon.width: 28
-                    icon.height: 28
-                    onTriggered: actionsMenu.enterPanel("root")
-                }
-            }
-            DelegateChoice {
                 roleValue: "clear"
                 MenuItem {
                     objectName: actionsMenu.entryObjectName("clear")
@@ -1024,170 +870,6 @@ Controls.Menu {
                     }
                 }
             }
-            DelegateChoice {
-                roleValue: "service"
-                MenuItem {
-                    objectName: "serviceMenu"
-                    text: qsTr("Service")
-                    width: actionsMenu.width
-                    icon.source: "qrc:/icons/material/build.svg"
-                    icon.color: enabled ? Theme.ink : Theme.ink2
-                    icon.width: 28
-                    icon.height: 28
-                    onTriggered: actionsMenu.showPanel("service")
-                }
-            }
-            DelegateChoice {
-                roleValue: "sync"
-                MenuItem {
-                    objectName: actionsMenu.entryObjectName("sync")
-                    text: qsTr("Sync with server")
-                    width: actionsMenu.width
-                    icon.source: "qrc:/icons/material/sync.svg"
-                    icon.color: enabled ? Theme.ink : Theme.ink2
-                    icon.width: 28
-                    icon.height: 28
-                    onTriggered: actionsMenu.showPanel("sync")
-                }
-            }
-            DelegateChoice {
-                roleValue: "clearCache"
-                MenuItem {
-                    objectName: actionsMenu.entryObjectName("clearCache")
-                    text: qsTr("Clear Cache")
-                    width: actionsMenu.width
-                    icon.source: "qrc:/icons/material/cleaning_services.svg"
-                    icon.color: enabled ? Theme.ink : Theme.ink2
-                    icon.width: 28
-                    icon.height: 28
-                    onTriggered: {
-                        console.log("Clear Cache clicked")
-                        actionsMenu.dismiss()
-                        actionsMenu.clearCacheRequested(actionsMenu.anchorButton)
-                    }
-                }
-            }
-            DelegateChoice {
-                roleValue: "checkInternet"
-                MenuItem {
-                    objectName: actionsMenu.entryObjectName("checkInternet")
-                    text: qsTr("Check internet")
-                    width: actionsMenu.width
-                    icon.source: "qrc:/icons/material/wifi.svg"
-                    icon.color: enabled ? Theme.ink : Theme.ink2
-                    icon.width: 28
-                    icon.height: 28
-                    onTriggered: {
-                        actionsMenu.dismiss()
-                        internetChecker.checkConnection()
-                    }
-                }
-            }
-            DelegateChoice {
-                roleValue: "backup"
-                MenuItem {
-                    objectName: actionsMenu.entryObjectName("backup")
-                    text: qsTr("Backup")
-                    width: actionsMenu.width
-                    icon.source: "qrc:/icons/material/backup.svg"
-                    icon.color: enabled ? Theme.ink : Theme.ink2
-                    icon.width: 28
-                    icon.height: 28
-                    onTriggered: {
-                        actionsMenu.dismiss()
-                        dataController.backupDatabase()
-                        console.log("Backup Database clicked")
-                    }
-                }
-            }
-            DelegateChoice {
-                roleValue: "sendBackup"
-                MenuItem {
-                    objectName: actionsMenu.entryObjectName("sendBackup")
-                    text: qsTr("Send backup")
-                    width: actionsMenu.width
-                    icon.source: "qrc:/icons/material/cloud_upload.svg"
-                    icon.color: enabled ? Theme.ink : Theme.ink2
-                    icon.width: 28
-                    icon.height: 28
-                    onTriggered: {
-                        actionsMenu.dismiss()
-                        withAccount(function() {
-                            dataController.sendDatabaseBackup()
-                            console.log("Send Database Backup clicked")
-                        })
-                    }
-                }
-            }
-            DelegateChoice {
-                roleValue: "syncData"
-                MenuItem {
-                    objectName: actionsMenu.entryObjectName("syncData")
-                    text: qsTr("Sync Data")
-                    width: actionsMenu.width
-                    icon.source: "qrc:/icons/material/cloud_sync.svg"
-                    icon.color: enabled ? Theme.ink : Theme.ink2
-                    icon.width: 28
-                    icon.height: 28
-                    onTriggered: {
-                        actionsMenu.dismiss()
-                        dataController.fetchObjectsInfo()
-                    }
-                }
-            }
-            DelegateChoice {
-                roleValue: "syncSettings"
-                MenuItem {
-                    objectName: actionsMenu.entryObjectName("syncSettings")
-                    text: qsTr("Sync Settings")
-                    width: actionsMenu.width
-                    icon.source: "qrc:/icons/material/manage_accounts.svg"
-                    icon.color: enabled ? Theme.ink : Theme.ink2
-                    icon.width: 28
-                    icon.height: 28
-                    onTriggered: {
-                        actionsMenu.dismiss()
-                        withAccount(function() {
-                            dataController.fetchUserSettings(SettingsManager.userName, true)
-                        })
-                    }
-                }
-            }
-            DelegateChoice {
-                roleValue: "sendLog"
-                MenuItem {
-                    objectName: "sendLogItem"
-                    text: qsTr("Send Log")
-                    width: actionsMenu.width
-                    icon.source: "qrc:/icons/material/description.svg"
-                    icon.color: enabled ? Theme.ink : Theme.ink2
-                    icon.width: 28
-                    icon.height: 28
-                    onTriggered: {
-                        actionsMenu.dismiss()
-                        withAccount(function() {
-                            dataController.uploadLog(SettingsManager.userName)
-                        })
-                    }
-                }
-            }
-            DelegateChoice {
-                roleValue: "about"
-                MenuItem {
-                    objectName: actionsMenu.entryObjectName("about")
-                    text: actionsMenu.entryTitle("about")
-                    width: actionsMenu.width
-                    icon.source: actionsMenu.entryIcon("about")
-                    icon.color: enabled ? Theme.ink : Theme.ink2
-                    icon.width: 28
-                    icon.height: 28
-                    onTriggered: {
-                        actionsMenu.dismiss()
-                        if (typeof openAboutSheet === "function")
-                            openAboutSheet()
-                    }
-                }
-            }
         }
 
         onObjectAdded: function(index, object) {
@@ -1204,7 +886,15 @@ Controls.Menu {
             return
         const component = Qt.createComponent("../settings/SettingsPage.qml")
         if (component.status === Component.Ready) {
-            const page = component.createObject(frame)
+            const page = component.createObject(frame, {
+                diagnostics: diagnosticsActions(),
+                aboutTitle: entryTitle("about")
+            })
+            // Settings closes first: what an action says or asks appears over the photo
+            page.actionRequested.connect(kind => {
+                page.close()
+                activateEntry(kind)
+            })
             if (section !== undefined)
                 page.currentSection = section
             page.open()

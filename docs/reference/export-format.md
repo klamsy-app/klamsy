@@ -1,6 +1,6 @@
 # Export format reference
 
-**Menu → Service → Export annotations (YOLO + COCO)** writes one zip that is a YOLO dataset and
+**Menu → Export annotations (YOLO + COCO)** writes one zip that is a YOLO dataset and
 a COCO dataset at once. It holds the photos annotated with the pack in use; the app says how many
 photos of other packs it left out.
 
