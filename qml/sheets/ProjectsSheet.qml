@@ -38,6 +38,13 @@ KSheet {
         projects = dataController.ownProjects()
     }
 
+    function goBack() {
+        if (step === "new")
+            showList()
+        else
+            close()
+    }
+
     function startNew() {
         newName.text = ""
         classLines.text = ""
@@ -56,9 +63,19 @@ KSheet {
         close()
     }
 
+    // A name as it is compared: two that differ only in case or spaces look the same
+    function tidied(name) {
+        return name.trim().replace(/\s+/g, " ").toLowerCase()
+    }
+
     // Makes the project, then asks for its first photo the chosen way
     function create(fromGallery) {
         Qt.inputMethod.commit()
+        const wanted = tidied(newName.text)
+        if (projects.some(project => tidied(project.name) === wanted)) {
+            message = qsTr("Another project has this name")
+            return
+        }
         if (dataController.createProject(newName.text, classLines.text, modelPackId) <= 0) {
             message = qsTr("The project was not created")
             return

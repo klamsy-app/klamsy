@@ -4939,7 +4939,7 @@ ApplicationWindow {
         }
         if (projectsSheet.opened) {
             close.accepted = false
-            projectsSheet.close()
+            projectsSheet.goBack()
             return
         }
         if (projectClassesSheet.opened) {

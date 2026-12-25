@@ -117,6 +117,11 @@ Popup {
         }
     }
 
+    // What Back and Escape do; a sheet with more than one step goes to the step before
+    function goBack() {
+        close()
+    }
+
     function popupHost() {
         if (parent)
             return parent
@@ -276,7 +281,7 @@ Popup {
         Keys.onPressed: (event) => {
             if (event.key === Qt.Key_Back || event.key === Qt.Key_Escape) {
                 event.accepted = true
-                root.close()
+                root.goBack()
             }
         }
 

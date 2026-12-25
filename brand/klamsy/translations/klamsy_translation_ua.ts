@@ -2708,6 +2708,10 @@ to return click Back button</source>
         <translation>Проєкт не створено</translation>
     </message>
     <message>
+        <source>Another project has this name</source>
+        <translation>Проєкт із такою назвою вже є</translation>
+    </message>
+    <message>
         <source>Without a model</source>
         <translation>Без моделі</translation>
     </message>
