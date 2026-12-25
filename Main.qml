@@ -1082,8 +1082,16 @@ ApplicationWindow {
     // photo stays open if it was not ticked; otherwise its nearest remaining neighbour opens.
     // With deleteFromDevice, their files are then deleted from the device as well.
     function removeSelectedPhotos(deleteFromDevice) {
-        const ticked = stripSelected
+        const ticked = Object.keys(stripSelected)
         endStripSelection()
+        if (deleteFromDevice)
+            deviceFileDeleter.deleteFiles(ticked)
+        else
+            removeFromStrip(ticked, true)
+    }
+
+    // Takes these photos off the strip and out of the project
+    function removeFromStrip(paths, canBeUndone) {
         // An edit under way is written first: afterwards it would give a removed photo boxes
         endSelectionEdit()
         const removedPaths = []
@@ -1091,17 +1099,19 @@ ApplicationWindow {
         let removedBeforeOpen = 0
         let openRemoved = false
         for (let row = imageListView.model.count - 1; row >= 0; row--) {
-            const path = imageListView.model.get(row).originalImage
-            if (!ticked[path])
+            const path = String(imageListView.model.get(row).originalImage)
+            if (paths.indexOf(path) < 0)
                 continue
             if (row < openIndex)
                 removedBeforeOpen++
             if (row === openIndex)
                 openRemoved = true
-            removedPaths.push(String(path))
+            removedPaths.push(path)
             imageListView.model.remove(row)
         }
-        takeOutOfProject(removedPaths, !deleteFromDevice)
+        if (removedPaths.length === 0)
+            return
+        takeOutOfProject(removedPaths, canBeUndone)
         if (imageListView.model.count === 0) {
             endSelectionEdit({ redraw: false })
             mainImage.removeRectangles()
@@ -1111,8 +1121,6 @@ ApplicationWindow {
             clearCaptureHandoffFlags()
             cameraScreen.visible = true
             cameraScreen.state = "PhotoCapture"
-            if (deleteFromDevice)
-                deviceFileDeleter.deleteFiles(removedPaths)
             return
         }
         if (openRemoved || openIndex < 0) {
@@ -1127,8 +1135,6 @@ ApplicationWindow {
             activeImageIndex = imageListView.currentIndex
         }
         saveSession()
-        if (deleteFromDevice)
-            deviceFileDeleter.deleteFiles(removedPaths)
     }
 
     // The photos of the last removal, while it can be undone
@@ -1634,32 +1640,19 @@ ApplicationWindow {
         const index = imageListView.currentIndex
         if (index < 0 || index >= imageListView.model.count)
             return
-        const removedPath = String(imageListView.model.get(index).originalImage)
-        endSelectionEdit({ redraw: false })
-        mainImage.removeRectangles()
-        annotations = []
-        imageListView.model.remove(index)
-        takeOutOfProject([removedPath], !deleteFromDevice)
+        const path = String(imageListView.model.get(index).originalImage)
         if (deleteFromDevice)
-            deviceFileDeleter.deleteFiles([removedPath])
-        if (imageListView.model.count === 0) {
-            clearCurrentOpenedImages()
-            saveSession()
-            clearCaptureHandoffFlags()
-            cameraScreen.visible = true
-            cameraScreen.state = "PhotoCapture"
-            return
-        }
-        imageListView.currentIndex = Math.min(index, imageListView.model.count - 1)
-        updateAndProcessImage(imageListView.model.get(imageListView.currentIndex).originalImage)
-        saveSession()
+            deviceFileDeleter.deleteFiles([path])
+        else
+            removeFromStrip([path], true)
     }
 
     Connections {
         target: deviceFileDeleter
-        function onFinished(deletedCount, notDeletedCount) {
+        function onFinished(deleted, notDeletedCount) {
+            mainWindow.removeFromStrip(deleted, false)
             if (notDeletedCount === 0) {
-                showMessageWithTimer(qsTr("Deleted %n photo(s) from this device", "", deletedCount))
+                showMessageWithTimer(qsTr("Deleted %n photo(s) from this device", "", deleted.length))
                 return
             }
             showPopupMessage(qsTr("Some files were not deleted"),
@@ -4989,7 +4982,9 @@ ApplicationWindow {
         anchorMode: "corner"
         property int boxes: 0
         property string others: ""
+        property bool toTrash: false
         onAboutToShow: {
+            toTrash = deviceFileDeleter.goesToTrash(Object.keys(mainWindow.stripSelected))
             boxes = dataController.boxesInProject(Object.keys(mainWindow.stripSelected))
             removePhotosDeleteFiles.checked = false
             others = mainWindow.otherProjectsOf(Object.keys(mainWindow.stripSelected))
@@ -4998,8 +4993,11 @@ ApplicationWindow {
         Text {
             Layout.fillWidth: true
             text: (removePhotosDeleteFiles.checked
-                  ? qsTr("%n photo(s) leave this project, and their files are deleted from this device. This cannot be undone.",
-                         "", mainWindow.stripSelectedCount)
+                  ? (removePhotosSheet.toTrash
+                     ? qsTr("%n photo(s) go to the trash of the device and leave this project.",
+                            "", mainWindow.stripSelectedCount)
+                     : qsTr("%n photo(s) leave this project, and their files are deleted from this device. This cannot be undone.",
+                            "", mainWindow.stripSelectedCount))
                   : qsTr("They leave this project. The files stay on your phone."))
                   + (removePhotosSheet.boxes > 0
                      ? " " + qsTr("%n box(es) of this project are deleted.", "", removePhotosSheet.boxes) : "")
@@ -5061,9 +5059,12 @@ ApplicationWindow {
         anchorMode: "corner"
         property string others: ""
         property int boxes: 0
+        property bool toTrash: false
         onAboutToShow: {
             removePhotoDeleteFile.checked = false
             const index = imageListView.currentIndex
+            toTrash = index >= 0 && index < imageListView.model.count
+                    && deviceFileDeleter.goesToTrash([String(imageListView.model.get(index).originalImage)])
             boxes = index >= 0 && index < imageListView.model.count
                     ? dataController.boxesInProject([String(imageListView.model.get(index).originalImage)])
                     : 0
@@ -5075,7 +5076,9 @@ ApplicationWindow {
         Text {
             Layout.fillWidth: true
             text: (removePhotoDeleteFile.checked
-                   ? qsTr("The photo leaves this project, and its file is deleted from this device. This cannot be undone.")
+                   ? (removePhotoSheet.toTrash
+                      ? qsTr("The photo goes to the trash of the device and leaves this project.")
+                      : qsTr("The photo leaves this project, and its file is deleted from this device. This cannot be undone."))
                    : qsTr("It leaves this project. The file stays on your phone."))
                   + (removePhotoSheet.boxes > 0
                      ? " " + qsTr("%n box(es) of this project are deleted.", "", removePhotoSheet.boxes) : "")

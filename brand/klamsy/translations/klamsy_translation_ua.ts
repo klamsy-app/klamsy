@@ -1050,6 +1050,14 @@ a photo</source>
         <source>%n box(es) were in both projects; the later ones were kept.</source>
         <translation><numerusform>%n рамка була в обох проєктах; залишено пізнішу.</numerusform><numerusform>%n рамки були в обох проєктах; залишено пізніші.</numerusform><numerusform>%n рамок було в обох проєктах; залишено пізніші.</numerusform></translation>
     </message>
+    <message>
+        <source>The photo goes to the trash of the device and leaves this project.</source>
+        <translation>Фото піде в кошик пристрою й зникне з цього проєкту.</translation>
+    </message>
+    <message numerus="yes">
+        <source>%n photo(s) go to the trash of the device and leave this project.</source>
+        <translation><numerusform>%n фото піде в кошик пристрою й зникне з цього проєкту.</numerusform><numerusform>%n фото підуть у кошик пристрою й зникнуть з цього проєкту.</numerusform><numerusform>%n фото підуть у кошик пристрою й зникнуть з цього проєкту.</numerusform></translation>
+    </message>
 </context>
 <context>
     <name>OpenFileButton</name>

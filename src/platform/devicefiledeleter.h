@@ -10,10 +10,10 @@
 class SystemDeleteReceiver;
 #endif
 
-// Deletes photo files from the device when the user asks for it in the Remove confirmation.
-// On desktop each local file is removed. On Android, photos that this app did not create go
-// through the system's own delete confirmation (Android 11 and later), so the user confirms
-// there too. finished() reports how many files were deleted and how many are still there.
+// Takes photo files off the device when the user asks for it: to the trash where there is one.
+// On Android, photos that this app did not create go through the system's own confirmation
+// (Android 11 and later), so the user confirms there too. finished() names the files that are
+// gone and counts those still there; nothing else may be forgotten about a photo before it.
 class DeviceFileDeleter : public QObject
 {
     Q_OBJECT
@@ -27,20 +27,22 @@ public:
     // Paths are what the photo strip holds: local paths, file:// or content:// URLs.
     // Ignored while an earlier request is still running.
     Q_INVOKABLE void deleteFiles(const QStringList &paths);
+    // Whether these files can be brought back from the device's trash afterwards
+    Q_INVOKABLE bool goesToTrash(const QStringList &paths) const;
 
 signals:
-    void finished(int deletedCount, int notDeletedCount);
+    void finished(const QStringList &deleted, int notDeletedCount);
     void busyChanged();
 
 private:
-    void finish(int total, int notDeleted);
+    void finish(const QStringList &paths, const QStringList &notDeleted);
 #if defined(Q_OS_ANDROID)
     friend class SystemDeleteReceiver;
     void finishAndroid();
 
     // Receives the result of the system delete confirmation; lives as long as this object.
     std::unique_ptr<SystemDeleteReceiver> m_systemDeleteReceiver;
-    int m_pendingTotal = 0;
+    QStringList m_pendingPaths;
 #endif
 
     bool m_busy = false;
