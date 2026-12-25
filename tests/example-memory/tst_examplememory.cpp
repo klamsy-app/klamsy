@@ -18,9 +18,10 @@ namespace {
 const QString model = QStringLiteral("model-a");
 const QString otherModel = QStringLiteral("model-b");
 const QRectF box(10, 20, 100, 50);
-// Measured with DINOv2-small on photos of 40 kinds of everyday objects, 5 examples each: 0.40 keeps
-// 79 % of the right first names, and 27 % of the objects the memory does not know get a name
-const ExampleMatch::Scale measured{0.40, {{0.40, 0.30}, {0.45, 0.36}, {0.55, 0.54}, {0.65, 0.70}}};
+// The numbers of docs/reference/fingerprint-model.md
+const ExampleMatch::Scale measured{0.46, 0.30,
+                                   {{0.475, 0.50}, {0.525, 0.53}, {0.575, 0.60}, {0.65, 0.68}, {0.75, 0.76}, {1.0, 0.82}},
+                                   {{0.275, 0.05}, {0.375, 0.10}, {0.475, 0.17}, {0.575, 0.23}, {0.675, 0.35}}};
 
 // A fingerprint at an angle: two of them are alike by the cosine of the angle between them
 Fingerprint at(double degrees)
@@ -294,24 +295,75 @@ private slots:
     {
         QVERIFY(add({1, 1}, 1, at(0)));
         const QList<ExampleMatch::NamedClass> known{named({1, 1}, "cup")};
-        QCOMPARE(offered(alike(0.401), known), QStringList({"cup"}));
-        QVERIFY(offered(alike(0.399), known).isEmpty());
+        QCOMPARE(offered(alike(0.461), known), QStringList({"cup"}));
+        QVERIFY(offered(alike(0.459), known).isEmpty());
         QVERIFY(offered(at(180), known).isEmpty());
         QVERIFY(offered({}, known).isEmpty());
         QVERIFY(offered({1, 0, 0}, known).isEmpty());
         QVERIFY(offered(at(0), {}).isEmpty());
     }
 
+    void aLeadOverTheSecondNameAddsConfidence()
+    {
+        QVERIFY(add({1, 1}, 1, at(0)));
+        QVERIFY(add({1, 2}, 2, at(180)));
+        const QList<ExampleMatch::NamedClass> known{named({1, 1}, "cup"), named({1, 2}, "fork")};
+        // 0.3 alike to one, -0.3 to the other: too little by itself, clear enough by comparison
+        const auto found = suggest(alike(0.3), known);
+        QCOMPARE(names(found), QStringList({"cup"}));
+        QVERIFY(std::abs(found[0].confidence - 0.9) < 1e-5);
+        QVERIFY(suggest(alike(0.3), {known[0]}).isEmpty());
+        // As like the one as the other: both, and neither for sure
+        const auto torn = suggest(at(0), {named({1, 1}, "cup"), named({1, 2}, "fork"), named({1, 3}, "jug")});
+        QCOMPARE(names(torn), QStringList({"cup"}));
+        QVERIFY(add({1, 3}, 3, at(0)));
+        const auto tie = suggest(at(0), {named({1, 1}, "cup"), named({1, 3}, "jug")});
+        QCOMPARE(names(tie), QStringList({"cup", "jug"}));
+        QCOMPARE(tie[0].confidence, tie[1].confidence);
+        QVERIFY(tie[0].chance > tie[1].chance);
+    }
+
+    void anObjectScoresByItsThreeClosestExamples()
+    {
+        // The closest example of all is a stray one of "fork"; three of "cup" are nearly as close
+        for (int i = 0; i < 3; ++i)
+            QVERIFY(add({1, 1}, i, at(20 + i)));
+        QVERIFY(add({1, 1}, 3, at(170))); // a fourth does not count
+        QVERIFY(add({1, 2}, 4, at(5)));
+        QVERIFY(add({1, 2}, 5, at(-80)));
+        QVERIFY(add({1, 2}, 6, at(-85)));
+        const QList<ExampleMatch::NamedClass> known{named({1, 1}, "cup"), named({1, 2}, "fork")};
+        const auto found = suggest(at(0), known);
+        QCOMPARE(found[0].named.name, QStringLiteral("cup"));
+        const auto cosine = [](double degrees) { return std::cos(qDegreesToRadians(degrees)); };
+        const double cup = (cosine(20) + cosine(21) + cosine(22)) / 3;
+        const double fork = (cosine(5) + cosine(80) + cosine(85)) / 3;
+        QVERIFY(std::abs(found[0].confidence - (cosine(5) + cup - fork)) < 1e-5);
+        if (found.size() > 1)
+            QVERIFY(std::abs(found[1].confidence - (cosine(5) + fork - cup)) < 1e-5);
+    }
+
+    void aClassWithFewExamplesScoresByThoseItHas()
+    {
+        QVERIFY(add({1, 1}, 1, at(10)));
+        QVERIFY(add({1, 2}, 2, at(20)));
+        QVERIFY(add({1, 2}, 3, at(30)));
+        for (int i = 0; i < 3; ++i)
+            QVERIFY(add({1, 3}, 10 + i, at(40 + i)));
+        QCOMPARE(offered(at(0), {named({1, 1}, "one"), named({1, 2}, "two"), named({1, 3}, "three")}),
+                 QStringList({"one", "two", "three"}));
+        QCOMPARE(offered(at(45), {named({1, 1}, "one"), named({1, 2}, "two"), named({1, 3}, "three")}),
+                 QStringList({"three", "two", "one"}));
+    }
+
     void theChanceShownIsTheMeasuredOne_data()
     {
         QTest::addColumn<double>("similarity");
         QTest::addColumn<int>("percent");
-        QTest::newRow("just enough") << 0.4001 << 30;
-        QTest::newRow("0.45") << 0.45 << 36;
-        QTest::newRow("between points") << 0.50 << 45;
-        QTest::newRow("0.55") << 0.55 << 54;
-        QTest::newRow("0.65") << 0.65 << 70;
-        QTest::newRow("the same picture is not certain") << 1.0 << 70;
+        QTest::newRow("just enough") << 0.461 << 50;
+        QTest::newRow("0.575") << 0.575 << 60;
+        QTest::newRow("between points") << 0.70 << 72;
+        QTest::newRow("the same picture is not certain") << 1.0 << 82;
     }
 
     void theChanceShownIsTheMeasuredOne()
@@ -328,9 +380,7 @@ private slots:
     {
         QList<ExampleMatch::NamedClass> known;
         for (int i = 0; i < 5; ++i) {
-            // Two examples each: the better one counts
-            QVERIFY(add({1, i}, i, at(10 * (i + 1))));
-            QVERIFY(add({1, i}, 10 + i, at(120)));
+            QVERIFY(add({1, i}, i, at(4 * (i + 1))));
             known.append(named({1, i}, qPrintable(QString::number(i))));
         }
         const auto found = suggest(at(0), known);
@@ -341,25 +391,55 @@ private slots:
         QVERIFY(total <= 1.0001);
     }
 
+    void namesFarBehindAreLeftOut()
+    {
+        QVERIFY(add({1, 1}, 1, at(0)));
+        QVERIFY(add({1, 2}, 2, at(30)));
+        QVERIFY(add({1, 3}, 3, at(80)));
+        QCOMPARE(offered(at(0), {named({1, 1}, "cup"), named({1, 2}, "mug"), named({1, 3}, "fork")}),
+                 QStringList({"cup", "mug"}));
+    }
+
     void namesOfTheOpenProjectComeFirst()
     {
-        QVERIFY(add({1, 1}, 1, at(50)));
+        QVERIFY(add({1, 1}, 1, at(30)));
         QVERIFY(add({2, 1}, 2, at(0)));
         QVERIFY(add({3, 1}, 3, at(20)));
         const QList<ExampleMatch::NamedClass> known{named({1, 1}, "cup"), named({2, 1}, "mug"), named({3, 1}, "jug")};
         const auto found = suggest(at(0), known);
         QCOMPARE(names(found), QStringList({"cup", "mug", "jug"}));
         QCOMPARE(found[1].named.projectName, QStringLiteral("project 2"));
+        // The order is the project's, the chance is not: "mug" is the best one
+        QVERIFY(found[1].chance > found[0].chance);
         QCOMPARE(offered(at(0), known, 3), QStringList({"jug", "mug", "cup"}));
     }
 
-    void theSameNameIsOfferedOnce()
+    void classesOfOneNameAreOneChoice()
     {
         QVERIFY(add({1, 1}, 1, at(50)));
         QVERIFY(add({2, 1}, 2, at(0)));
-        const auto found = suggest(at(0), {named({1, 1}, "cup"), named({2, 1}, "  Cup")});
+        QVERIFY(add({3, 1}, 3, at(1)));
+        QVERIFY(add({3, 2}, 4, at(180)));
+        const QList<ExampleMatch::NamedClass> known{named({1, 1}, "cup"), named({2, 1}, "  Cup"), named({3, 1}, "CUP"),
+                                                    named({3, 2}, "fork")};
+        // A box named "cup" in project 1 gets the class of project 1
+        auto found = suggest(at(0), known);
         QCOMPARE(names(found), QStringList({"cup"}));
         QCOMPARE(found[0].named.ref, (ClassRef{1, 1}));
+        // The lead is over "fork", not over the same name of another project
+        QVERIFY(found[0].confidence > 2.9);
+        // A project without the name is offered the most alike one
+        found = suggest(at(0), known, 9);
+        QCOMPARE(found.size(), 1);
+        QCOMPARE(found[0].named.ref, (ClassRef{2, 1}));
+    }
+
+    void anOwnNameWithoutExamplesIsOfferedAsOwn()
+    {
+        QVERIFY(add({2, 1}, 1, at(0)));
+        const auto found = suggest(at(0), {named({1, 5}, "cup"), named({2, 1}, "cup")});
+        QCOMPARE(found.size(), 1);
+        QCOMPARE(found[0].named.ref, (ClassRef{1, 5}));
     }
 
     void hiddenAndUnknownClassesAreNotOffered()
@@ -373,6 +453,10 @@ private slots:
         QVERIFY(offered(at(0), {hidden, named({2, 1}, "Cup")}).isEmpty());
         // Hidden in another project only
         QCOMPARE(offered(at(0), {hidden, named({2, 1}, "Cup")}, 2), QStringList({"Cup"}));
+        // That the box is most like a hidden class speaks against the next name
+        const auto next = suggest(at(0), {hidden, named({2, 2}, "mug")});
+        QCOMPARE(names(next), QStringList({"mug"}));
+        QVERIFY(next[0].chance < 0.5);
     }
 
     void anotherModelsExamplesAreNotCompared()
@@ -578,8 +662,9 @@ private slots:
             QVERIFY(store->setDifferent({*a, 0}, {*b, 0}, &error));
             const auto found = suggest(at(90), ExampleMatch::namedClasses(db), *a);
             QCOMPARE(found.size(), 1);
-            QCOMPARE(found[0].named.ref, (ClassRef{*b, 0}));
-            QCOMPARE(ObjectLinks::take(*store, db, *a, found[0].named, &error), std::optional<int>(0));
+            QCOMPARE(found[0].named.ref, (ClassRef{*a, 0}));
+            // Offered before project A had a cup, taken after
+            QCOMPARE(ObjectLinks::take(*store, db, *a, named({*b, 0}, "cup"), &error), std::optional<int>(0));
             QVERIFY(linked({*a, 0}).isEmpty());
             QVERIFY(store->areDifferent({*a, 0}, {*b, 0}));
         }

@@ -90,23 +90,33 @@ bool isShare(const QJsonValue &value)
     return value.isDouble() && value.toDouble() >= 0 && value.toDouble() <= 1;
 }
 
-bool readScale(const QJsonObject &matching, ExampleMatch::Scale *scale)
+// Pairs of confidence and chance, both rising
+bool readChances(const QJsonValue &value, QList<ExampleMatch::Calibration> *points)
 {
-    if (!isShare(matching[QLatin1String("minSimilarity")]))
-        return false;
-    scale->minSimilarity = matching[QLatin1String("minSimilarity")].toDouble();
-    const QJsonArray points = matching[QLatin1String("chances")].toArray();
-    for (const QJsonValue &value : points) {
-        const QJsonArray pair = value.toArray();
-        if (pair.size() != 2 || !isShare(pair[0]) || !isShare(pair[1]))
+    const QJsonArray pairs = value.toArray();
+    for (const QJsonValue &entry : pairs) {
+        const QJsonArray pair = entry.toArray();
+        if (pair.size() != 2 || !pair[0].isDouble() || !isShare(pair[1]))
             return false;
         const ExampleMatch::Calibration point{pair[0].toDouble(), pair[1].toDouble()};
-        if (!scale->chances.isEmpty()
-            && (point.similarity <= scale->chances.last().similarity || point.chance < scale->chances.last().chance))
+        if (!points->isEmpty()
+            && (point.confidence <= points->last().confidence || point.chance < points->last().chance))
             return false;
-        scale->chances.append(point);
+        points->append(point);
     }
-    return !scale->chances.isEmpty();
+    return !points->isEmpty();
+}
+
+bool readScale(const QJsonObject &matching, ExampleMatch::Scale *scale)
+{
+    const QJsonValue least = matching[QLatin1String("minConfidence")];
+    const QJsonValue leastOther = matching[QLatin1String("minOtherConfidence")];
+    if (!isShare(least) || !isShare(leastOther))
+        return false;
+    scale->minConfidence = least.toDouble();
+    scale->minOtherConfidence = leastOther.toDouble();
+    return readChances(matching[QLatin1String("chances")], &scale->chances)
+           && readChances(matching[QLatin1String("otherChances")], &scale->otherChances);
 }
 
 } // namespace
@@ -151,7 +161,8 @@ std::optional<FingerprintModel> FingerprintModel::load(const QString &dir, QStri
 
     model.output = root[QLatin1String("output")].toString();
     if (!readScale(root[QLatin1String("matching")].toObject(), &model.scale))
-        return refuse(QStringLiteral("\"matching\" needs \"minSimilarity\" and rising \"chances\", all from 0 to 1"));
+        return refuse(QStringLiteral("\"matching\" needs \"minConfidence\", \"minOtherConfidence\", and \"chances\" and "
+                                     "\"otherChances\" that rise"));
 
     // Made from what counts and not written by hand, so that it cannot be forgotten
     QCryptographicHash hash(QCryptographicHash::Sha256);

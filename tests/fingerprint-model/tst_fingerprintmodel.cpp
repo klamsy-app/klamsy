@@ -64,9 +64,11 @@ private slots:
         QCOMPARE(model->mean[2], 0.25f);
         QCOMPARE(model->std[0], 0.5f);
         QCOMPARE(model->pad[1], 20.0f);
-        QCOMPARE(model->scale.minSimilarity, 0.4);
+        QCOMPARE(model->scale.minConfidence, 0.4);
+        QCOMPARE(model->scale.minOtherConfidence, 0.2);
         QCOMPARE(model->scale.chances.size(), 2);
         QCOMPARE(model->scale.chances[1].chance, 0.7);
+        QCOMPARE(model->scale.otherChances.size(), 1);
         QCOMPARE(model->id.size(), 16);
     }
 
@@ -91,8 +93,10 @@ private slots:
         row("mean of words", "input", "mean", QJsonArray{"a", "b", "c"});
         row("zero std", "input", "std", QJsonArray{1, 0, 1});
         row("no pad", "input", "pad", QJsonValue());
-        row("no threshold", "matching", "minSimilarity", QJsonValue());
-        row("threshold in percent", "matching", "minSimilarity", 40);
+        row("no threshold", "matching", "minConfidence", QJsonValue());
+        row("no threshold for others", "matching", "minOtherConfidence", QJsonValue());
+        row("no chances for others", "matching", "otherChances", QJsonValue());
+        row("threshold in percent", "matching", "minConfidence", 40);
         row("no chances", "matching", "chances", QJsonArray());
         row("falling chances", "matching", "chances", QJsonArray{QJsonArray{0.4, 0.5}, QJsonArray{0.5, 0.4}});
         row("chances out of order", "matching", "chances", QJsonArray{QJsonArray{0.5, 0.3}, QJsonArray{0.4, 0.4}});
@@ -134,7 +138,9 @@ private slots:
         QCOMPARE(load()->id, id);
 
         QJsonObject other = description();
-        other[QStringLiteral("matching")] = QJsonObject{{"minSimilarity", 0.5}, {"chances", QJsonArray{QJsonArray{0.5, 0.5}}}};
+        QJsonObject matching = other[QStringLiteral("matching")].toObject();
+        matching[QStringLiteral("minConfidence")] = 0.5;
+        other[QStringLiteral("matching")] = matching;
         write(FingerprintModel::descriptionFile(), QJsonDocument(other).toJson());
         QCOMPARE(load()->id, id); // the same fingerprints, judged differently
 
@@ -212,7 +218,7 @@ private slots:
         const auto fingerprinter = OnnxFingerprinter::open(dir->path(), &error);
         QVERIFY2(fingerprinter, qPrintable(error));
         QCOMPARE(fingerprinter->modelId(), load()->id);
-        QCOMPARE(fingerprinter->scale().minSimilarity, 0.4);
+        QCOMPARE(fingerprinter->scale().minConfidence, 0.4);
         const Fingerprint found = fingerprinter->fingerprint(red(20, 20), QRectF(2, 2, 10, 10));
         QCOMPARE(found.size(), 3);
         QVERIFY(std::abs(found[0] - 1.0f) < 1e-4f);  // (1 - 0.5) / 0.5
@@ -383,7 +389,9 @@ private:
                                   {"mean", QJsonArray{0.5, 0.5, 0.25}},
                                   {"std", QJsonArray{0.5, 0.5, 0.5}},
                                   {"pad", QJsonArray{10, 20, 30}}}},
-            {"matching", QJsonObject{{"minSimilarity", 0.4},
+            {"matching", QJsonObject{{"minConfidence", 0.4},
+                                     {"minOtherConfidence", 0.2},
+                                     {"otherChances", QJsonArray{QJsonArray{0.4, 0.2}}},
                                      {"chances", QJsonArray{QJsonArray{0.4, 0.3}, QJsonArray{0.65, 0.7}}}}}};
         write(FingerprintModel::descriptionFile(), QJsonDocument(root).toJson());
     }
