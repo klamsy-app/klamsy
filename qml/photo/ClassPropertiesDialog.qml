@@ -112,10 +112,25 @@ Dialog {
                            : (original ? qsTr("Class %1").arg(original) : qsTr("Class %1").arg(classId))
     closePolicy: Popup.CloseOnEscape
 
+    // The fills of the title and the buttons would cover the dialog's edge; some styles read
+    // their size, so they are hidden and stay
+    Binding {
+        target: props.header ? props.header.background : null
+        property: "visible"
+        value: false
+        when: target !== null
+    }
+    Binding {
+        target: props.footer ? props.footer.background : null
+        property: "visible"
+        value: false
+        when: target !== null
+    }
+
     background: Rectangle {
         color: useTurnedLayout ? "transparent" : Theme.surface
         radius: useTurnedLayout ? 0 : Theme.radiusCard
-        border.color: useTurnedLayout ? "transparent" : Theme.outline
+        border.color: useTurnedLayout ? "transparent" : Theme.edge
     }
 
     onLiveDeviceRotationChanged: {
@@ -183,7 +198,7 @@ Dialog {
                     visible: useTurnedLayout
                     radius: Theme.radiusCard
                     color: Theme.surface
-                    border.color: Theme.outline
+                    border.color: Theme.edge
                 }
 
                 ColumnLayout {
@@ -242,6 +257,7 @@ Dialog {
                             }
                             TextField {
                                 id: aliasField
+                                placeholderTextColor: Theme.ink2
                                 objectName: "classPropsAliasField"
                                 Layout.fillWidth: true
                                 // Material + software/offscreen can report implicitHeight 0;
@@ -257,6 +273,7 @@ Dialog {
                             }
                             TextField {
                                 id: descriptionField
+                                placeholderTextColor: Theme.ink2
                                 objectName: "classPropsDescriptionField"
                                 Layout.fillWidth: true
                                 Layout.preferredHeight: Theme.tapTarget
@@ -269,6 +286,7 @@ Dialog {
                             }
                             TextField {
                                 id: urlField
+                                placeholderTextColor: Theme.ink2
                                 objectName: "classPropsUrlField"
                                 Layout.fillWidth: true
                                 Layout.preferredHeight: Theme.tapTarget

@@ -82,7 +82,7 @@ Popup {
     background: Rectangle {
         color: Theme.surface
         radius: 4
-        border.color: Theme.outline
+        border.color: Theme.edge
     }
 
     contentItem: ColumnLayout {
@@ -105,6 +105,7 @@ Popup {
 
         TextField {
             id: emailField
+            placeholderTextColor: Theme.ink2
             Layout.fillWidth: true
             inputMethodHints: Qt.ImhEmailCharactersOnly | Qt.ImhNoAutoUppercase | Qt.ImhNoPredictiveText
             placeholderText: qsTr("Enter your email")
@@ -116,6 +117,7 @@ Popup {
 
         TextField {
             id: inviteField
+            placeholderTextColor: Theme.ink2
             Layout.fillWidth: true
             placeholderText: qsTr("Enter your invite")
             enabled: !dialog.processing

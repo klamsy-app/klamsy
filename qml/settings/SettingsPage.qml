@@ -108,10 +108,19 @@ Dialog {
     x: useTurnedLayout ? 0 : (parent ? Math.round((parent.width - width) / 2) : 0)
     y: useTurnedLayout ? 0 : (parent ? Math.round((parent.height - height) / 2) : 0)
 
+    // The buttons' own fill would cover the dialog's edge; some styles read its size, so it is
+    // hidden and stays
+    Binding {
+        target: settingsDialog.footer ? settingsDialog.footer.background : null
+        property: "visible"
+        value: false
+        when: target !== null
+    }
+
     background: Rectangle {
         color: useTurnedLayout ? "transparent" : Theme.surface
         radius: useTurnedLayout ? 0 : Theme.radiusCard
-        border.color: useTurnedLayout ? "transparent" : Theme.outline
+        border.color: useTurnedLayout ? "transparent" : Theme.edge
     }
 
     function visualRect() {
@@ -217,7 +226,7 @@ Dialog {
                     visible: useTurnedLayout
                     radius: Theme.radiusCard
                     color: Theme.surface
-                    border.color: Theme.outline
+                    border.color: Theme.edge
                 }
 
     ColumnLayout {
@@ -520,6 +529,7 @@ Dialog {
                             spacing: 6
                             Label { text: qsTr("Photo URL (https://…)") }
                             TextField {
+                                placeholderTextColor: Theme.ink2
                                 Layout.fillWidth: true
                                 Layout.preferredHeight: Theme.tapTarget
                                 text: uploadManager.httpFileUrl
@@ -529,6 +539,7 @@ Dialog {
                             }
                             Label { text: qsTr("Annotation URL (optional)") }
                             TextField {
+                                placeholderTextColor: Theme.ink2
                                 Layout.fillWidth: true
                                 Layout.preferredHeight: Theme.tapTarget
                                 text: uploadManager.httpAnnotationUrl
@@ -552,6 +563,7 @@ Dialog {
                             }
                             Label { text: qsTr("API key header (empty: Authorization)") }
                             TextField {
+                                placeholderTextColor: Theme.ink2
                                 Layout.fillWidth: true
                                 Layout.preferredHeight: Theme.tapTarget
                                 text: uploadManager.httpKeyHeader
@@ -559,6 +571,7 @@ Dialog {
                             }
                             Label { text: qsTr("API key") }
                             TextField {
+                                placeholderTextColor: Theme.ink2
                                 Layout.fillWidth: true
                                 Layout.preferredHeight: Theme.tapTarget
                                 echoMode: TextInput.Password
@@ -574,6 +587,7 @@ Dialog {
                             Label { text: qsTr("Dataset (project name)") }
                             TextField {
                                 id: roboflowDatasetField
+                                placeholderTextColor: Theme.ink2
                                 Layout.fillWidth: true
                                 Layout.preferredHeight: Theme.tapTarget
                                 text: uploadManager.roboflowDataset
@@ -597,6 +611,7 @@ Dialog {
                             }
                             Label { text: qsTr("API key") }
                             TextField {
+                                placeholderTextColor: Theme.ink2
                                 Layout.fillWidth: true
                                 Layout.preferredHeight: Theme.tapTarget
                                 echoMode: TextInput.Password
@@ -690,6 +705,7 @@ Dialog {
                             spacing: 6
                             Label { text: qsTr("Dataset (name/dataset)") }
                             TextField {
+                                placeholderTextColor: Theme.ink2
                                 Layout.fillWidth: true
                                 Layout.preferredHeight: Theme.tapTarget
                                 text: uploadManager.huggingFaceRepo
@@ -699,6 +715,7 @@ Dialog {
                             }
                             Label { text: qsTr("Access token") }
                             TextField {
+                                placeholderTextColor: Theme.ink2
                                 Layout.fillWidth: true
                                 Layout.preferredHeight: Theme.tapTarget
                                 echoMode: TextInput.Password
@@ -1118,6 +1135,7 @@ Dialog {
                 // User Name
                 Label { text: qsTr("User Name") }
                 TextField {
+                    placeholderTextColor: Theme.ink2
                     objectName: "settingsUserNameField"
                     Layout.fillWidth: true
                     Layout.preferredHeight: Theme.tapTarget
@@ -1128,6 +1146,7 @@ Dialog {
                 // Email
                 Label { text: qsTr("Email") }
                 TextField {
+                    placeholderTextColor: Theme.ink2
                     Layout.fillWidth: true
                     Layout.preferredHeight: Theme.tapTarget
                     text: SettingsManager ? SettingsManager.email : ""
@@ -1144,6 +1163,7 @@ Dialog {
 
                     TextField {
                         id: referralCodeTextField
+                        placeholderTextColor: Theme.ink2
                         Layout.fillWidth: true
                         Layout.preferredHeight: Theme.tapTarget
                         text: SettingsManager ? SettingsManager.userReferralCodeHash : ""
@@ -1162,6 +1182,7 @@ Dialog {
                 // First Name
                 Label { text: qsTr("First Name") }
                 TextField {
+                    placeholderTextColor: Theme.ink2
                     Layout.fillWidth: true
                     Layout.preferredHeight: Theme.tapTarget
                     text: SettingsManager ? SettingsManager.firstName : ""
@@ -1171,6 +1192,7 @@ Dialog {
                 // Last Name
                 Label { text: qsTr("Last Name") }
                 TextField {
+                    placeholderTextColor: Theme.ink2
                     Layout.fillWidth: true
                     Layout.preferredHeight: Theme.tapTarget
                     text: SettingsManager ? SettingsManager.lastName : ""

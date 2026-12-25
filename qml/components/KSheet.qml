@@ -326,7 +326,7 @@ Popup {
                     anchors.fill: parent
                     radius: useTurnedLayout ? Theme.radiusSmall : Theme.radiusSheet
                     color: Theme.background
-                    border.color: useTurnedLayout ? Theme.outline : "transparent"
+                    border.color: useTurnedLayout ? Theme.edge : "transparent"
                     border.width: useTurnedLayout ? 1 : 0
                 }
 

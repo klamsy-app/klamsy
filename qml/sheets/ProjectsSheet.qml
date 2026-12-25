@@ -164,7 +164,7 @@ KSheet {
             radius: Theme.radiusControl
             color: Theme.background
             border.width: classLines.activeFocus ? 2 : 1.5
-            border.color: classLines.activeFocus ? Theme.primary : Theme.outline
+            border.color: classLines.activeFocus ? Theme.primary : Theme.edge
         }
     }
 

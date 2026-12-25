@@ -266,7 +266,7 @@ Popup {
                     anchors.fill: parent
                     radius: Theme.radiusSheet
                     color: Theme.surface
-                    border.color: Theme.outline
+                    border.color: Theme.edge
                 }
 
                 ColumnLayout {

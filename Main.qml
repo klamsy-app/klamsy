@@ -1789,7 +1789,7 @@ ApplicationWindow {
             transformOrigin: Item.Center
             radius: Theme.radiusCard
             color: Theme.surface
-            border.color: Theme.outline
+            border.color: Theme.edge
             opacity: firstBoxesCelebration.visible ? 1 : 0
             Behavior on opacity {
                 NumberAnimation { duration: Qt.styleHints.reduceAnimations ? 0 : 200 }

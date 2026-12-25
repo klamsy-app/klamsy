@@ -39,6 +39,9 @@ QtObject {
     readonly property color outline: dark ? BrandTheme.darkColor("outline") : BrandTheme.lightColor("outline")
     readonly property color ink: dark ? BrandTheme.darkColor("ink") : BrandTheme.lightColor("ink")
     readonly property color ink2: dark ? BrandTheme.darkColor("ink2") : BrandTheme.lightColor("ink2")
+    // The edge of a dialog or a field: 3:1 and more against the surfaces, which outline, the
+    // colour of dividers, does not reach
+    readonly property color edge: Qt.tint(surface, Qt.alpha(ink2, 0.7))
     readonly property color primary: dark ? BrandTheme.darkColor("primary") : BrandTheme.lightColor("primary")
     onPrimaryChanged: BrandTheme.setLinkColor(primary)
     Component.onCompleted: BrandTheme.setLinkColor(primary)

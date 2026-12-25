@@ -274,7 +274,7 @@ Item {
                     anchors.fill: parent
                     radius: Theme.radiusSmall
                     color: Theme.background
-                    border.color: Theme.outline
+                    border.color: Theme.edge
                     border.width: 1
                 }
 

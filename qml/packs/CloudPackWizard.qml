@@ -162,10 +162,25 @@ Dialog {
     title: useTurnedLayout ? "" : qsTr("Add a cloud pack")
     closePolicy: Popup.CloseOnEscape
 
+    // The fills of the title and the buttons would cover the dialog's edge; some styles read
+    // their size, so they are hidden and stay
+    Binding {
+        target: wizard.header ? wizard.header.background : null
+        property: "visible"
+        value: false
+        when: target !== null
+    }
+    Binding {
+        target: wizard.footer ? wizard.footer.background : null
+        property: "visible"
+        value: false
+        when: target !== null
+    }
+
     background: Rectangle {
         color: useTurnedLayout ? "transparent" : Theme.surface
         radius: useTurnedLayout ? 0 : Theme.radiusCard
-        border.color: useTurnedLayout ? "transparent" : Theme.outline
+        border.color: useTurnedLayout ? "transparent" : Theme.edge
     }
 
     onLiveDeviceRotationChanged: {
@@ -233,7 +248,7 @@ Dialog {
                     visible: useTurnedLayout
                     radius: Theme.radiusCard
                     color: Theme.surface
-                    border.color: Theme.outline
+                    border.color: Theme.edge
                 }
 
                 ColumnLayout {
@@ -305,6 +320,7 @@ Dialog {
                 }
                 TextField {
                     id: modelField
+                    placeholderTextColor: Theme.ink2
                     objectName: "wizardModelField"
                     visible: !wizard.ownServer
                     Layout.fillWidth: true
@@ -315,6 +331,7 @@ Dialog {
                 Label { visible: wizard.ownServer; text: qsTr("Server address (https://...)") }
                 TextField {
                     id: urlField
+                    placeholderTextColor: Theme.ink2
                     objectName: "wizardUrlField"
                     visible: wizard.ownServer
                     Layout.fillWidth: true
@@ -334,6 +351,7 @@ Dialog {
                 Label { visible: wizard.ownServer; text: qsTr("Header for the API key (empty: Authorization)") }
                 TextField {
                     id: keyHeaderField
+                    placeholderTextColor: Theme.ink2
                     visible: wizard.ownServer
                     Layout.fillWidth: true
                     Layout.preferredHeight: Theme.tapTarget
@@ -348,6 +366,7 @@ Dialog {
                 }
                 TextField {
                     id: responseListField
+                    placeholderTextColor: Theme.ink2
                     visible: wizard.hasResponsePath
                     Layout.fillWidth: true
                     Layout.preferredHeight: Theme.tapTarget
@@ -357,6 +376,7 @@ Dialog {
                 Label { text: qsTr("Name of the pack (optional)") }
                 TextField {
                     id: nameField
+                    placeholderTextColor: Theme.ink2
                     Layout.fillWidth: true
                     Layout.preferredHeight: Theme.tapTarget
                 }
@@ -390,6 +410,7 @@ Dialog {
                 Label { text: qsTr("API key"); font.bold: true }
                 TextField {
                     id: keyField
+                    placeholderTextColor: Theme.ink2
                     objectName: "wizardKeyField"
                     Layout.fillWidth: true
                     Layout.preferredHeight: Theme.tapTarget

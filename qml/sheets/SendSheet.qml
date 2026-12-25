@@ -63,7 +63,7 @@ Dialog {
         objectName: "sendSheetSurface"
         color: Theme.background
         radius: Theme.radiusSheet
-        border.color: Theme.outline
+        border.color: Theme.edge
     }
     header: ColumnLayout {
         width: sheet.width

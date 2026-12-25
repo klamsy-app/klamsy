@@ -484,7 +484,7 @@ Item {
         transformOrigin: Item.Center
         radius: Theme.radiusSheet
         color: Theme.surface
-        border.color: Theme.outline
+        border.color: Theme.edge
         opacity: root.running ? 1 : 0
         scale: root.running ? 1 : 0.96
         Behavior on opacity {

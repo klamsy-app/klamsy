@@ -50,7 +50,7 @@ ColumnLayout {
             radius: Theme.radiusControl
             color: Theme.background
             border.width: field.activeFocus ? 2 : 1.5
-            border.color: field.activeFocus ? Theme.primary : Theme.outline
+            border.color: field.activeFocus ? Theme.primary : Theme.edge
         }
     }
 }

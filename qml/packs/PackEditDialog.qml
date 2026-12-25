@@ -151,10 +151,25 @@ Dialog {
                            : (info.name ? qsTr("Edit %1").arg(info.name) : qsTr("Edit pack"))
     closePolicy: Popup.CloseOnEscape
 
+    // The fills of the title and the buttons would cover the dialog's edge; some styles read
+    // their size, so they are hidden and stay
+    Binding {
+        target: editor.header ? editor.header.background : null
+        property: "visible"
+        value: false
+        when: target !== null
+    }
+    Binding {
+        target: editor.footer ? editor.footer.background : null
+        property: "visible"
+        value: false
+        when: target !== null
+    }
+
     background: Rectangle {
         color: useTurnedLayout ? "transparent" : Theme.surface
         radius: useTurnedLayout ? 0 : Theme.radiusCard
-        border.color: useTurnedLayout ? "transparent" : Theme.outline
+        border.color: useTurnedLayout ? "transparent" : Theme.edge
     }
 
     onLiveDeviceRotationChanged: {
@@ -227,7 +242,7 @@ Dialog {
                     visible: useTurnedLayout
                     radius: Theme.radiusCard
                     color: Theme.surface
-                    border.color: Theme.outline
+                    border.color: Theme.edge
                 }
 
                 ColumnLayout {
@@ -306,6 +321,7 @@ Dialog {
                                     Layout.fillWidth: true
                                     TextField {
                                         id: apiKeyField
+                                        placeholderTextColor: Theme.ink2
                                         objectName: "packEditApiKeyField"
                                         Layout.fillWidth: true
                                         Layout.preferredHeight: Theme.tapTarget
@@ -413,6 +429,7 @@ Dialog {
                             }
                             TextField {
                                 id: classNamesHeightRef
+                                placeholderTextColor: Theme.ink2
                                 visible: false
                                 Layout.preferredHeight: 0
                             }
