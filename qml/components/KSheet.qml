@@ -335,7 +335,9 @@ Popup {
                     anchors.left: parent.left
                     anchors.right: parent.right
                     anchors.top: parent.top
-                    anchors.bottom: useTurnedLayout ? parent.bottom : undefined
+                    // Held to the panel, so that a long body scrolls and the footer stays in it
+                    anchors.bottom: parent.bottom
+                    anchors.bottomMargin: useTurnedLayout ? 0 : Theme.space5
                     spacing: Theme.space3
                     width: parent.width
 
@@ -372,7 +374,7 @@ Popup {
                         id: bodyFlick
                         objectName: "kSheetBodyFlick"
                         Layout.fillWidth: true
-                        Layout.fillHeight: useTurnedLayout
+                        Layout.fillHeight: true
                         Layout.preferredHeight: useTurnedLayout ? 0 : body.implicitHeight
                         Layout.leftMargin: Theme.space4
                         Layout.rightMargin: Theme.space4
@@ -381,7 +383,7 @@ Popup {
                         boundsBehavior: Flickable.StopAtBounds
                         contentWidth: width
                         contentHeight: body.implicitHeight
-                        interactive: useTurnedLayout && contentHeight > height + 1
+                        interactive: contentHeight > height + 1
                         ScrollBar.vertical: ScrollBar {
                             policy: bodyFlick.interactive ? ScrollBar.AsNeeded : ScrollBar.AlwaysOff
                         }

@@ -324,6 +324,7 @@ private slots:
                 add(QStringLiteral("settings-tab%1").arg(tab) + suffix, "SettingsScene", s.size, tab);
             add("settings-back" + suffix, "SettingsBackScene", s.size);
             add("projects-back" + suffix, "ProjectsBackScene", s.size);
+            add("sheet-inset" + suffix, "SheetInsetScene", s.size);
             add("pack-edit" + suffix, "PackEditScene", s.size);
             add("settings-huggingface" + suffix, "HuggingFaceSettingsScene", s.size);
             add("class-properties" + suffix, "ClassPropsScene", s.size);
@@ -775,6 +776,7 @@ private slots:
         // SendSheetScene / lifecycle / SettingsScene (tab 0) run async checks on a Timer.
         // BoxEditTouchScene also asks C++ to deliver synthetic touches through the window.
         const bool waitReady = scene == QLatin1String("SendSheetScene")
+            || scene == QLatin1String("SheetInsetScene")
             || scene == QLatin1String("SendSheetLifecycleScene")
             || scene == QLatin1String("SendSheetReopenScene")
             || scene == QLatin1String("SendSheetLabelsScene")
