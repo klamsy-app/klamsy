@@ -374,6 +374,7 @@ Item {
         running: true
         repeat: true
         property int phase: 0
+        property int waitTicks: 0 // apart from phase, so waiting skips no step
         property var out: []
         property real beforeX: 0
         property real beforeY: 0
@@ -383,13 +384,13 @@ Item {
 
         onTriggered: {
             if (mainImage.status !== Image.Ready || mainImage.paintedWidth <= 0) {
-                if (phase > 80) {
+                if (waitTicks > 80) {
                     out.push("image never ready")
                     collectedProblems = out
                     ready = true
                     stop()
                 }
-                phase += 1
+                waitTicks += 1
                 return
             }
 
