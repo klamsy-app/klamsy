@@ -50,6 +50,9 @@ Item {
     // Portrait phone turned: pack chip hides; the ⋮ menu shows the pack row instead.
     readonly property bool packChipHiddenForTurn: !landscape && deviceRotation !== 0
     readonly property string packChipLabel: {
+        if (typeof dataController !== "undefined" && dataController && dataController.currentProject > 0
+                && typeof mainWindow !== "undefined" && mainWindow)
+            return mainWindow.workTitle
         if (typeof packManager === "undefined" || !packManager)
             return qsTr("No pack")
         const name = (packManager.active && packManager.active.name)

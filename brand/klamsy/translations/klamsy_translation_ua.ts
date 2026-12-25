@@ -581,6 +581,14 @@
 <context>
     <name>Main</name>
     <message>
+        <source>%1 · no model</source>
+        <translation>%1 · без моделі</translation>
+    </message>
+    <message>
+        <source>Left the project “%1”</source>
+        <translation>Ви вийшли з проєкту «%1»</translation>
+    </message>
+    <message>
         <source>A model did not run: %1</source>
         <translation>Модель не запустилась: %1</translation>
     </message>
@@ -2810,6 +2818,25 @@ to return click Back button</source>
     <message>
         <source>Create and choose from gallery</source>
         <translation>Створити і вибрати з галереї</translation>
+    </message>
+</context>
+<context>
+    <name>ProjectModelSheet</name>
+    <message>
+        <source>Add to this project?</source>
+        <translation>Додати до цього проєкту?</translation>
+    </message>
+    <message>
+        <source>“%1” is not a model of the project “%2”.</source>
+        <translation>«%1» не є моделлю проєкту «%2».</translation>
+    </message>
+    <message>
+        <source>Add to the project</source>
+        <translation>Додати до проєкту</translation>
+    </message>
+    <message>
+        <source>No, just use the model</source>
+        <translation>Ні, лише користуватися моделлю</translation>
     </message>
 </context>
 </TS>

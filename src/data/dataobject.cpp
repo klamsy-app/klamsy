@@ -1969,6 +1969,32 @@ int DataController::createProject(const QString &name, const QString &classLines
     return *projectId;
 }
 
+bool DataController::projectHasModel() const
+{
+    return !sqlManager->project() || isModelOfProject(activePackId());
+}
+
+bool DataController::isModelOfProject(const QString &packId) const
+{
+    const std::optional<int> project = sqlManager->project();
+    return project && ProjectStore::modelsOfProject(sqlManager->database(), *project).contains(packId);
+}
+
+bool DataController::addModelToProject(const QString &packId)
+{
+    const std::optional<int> project = sqlManager->project();
+    QString error;
+    if (m_projectLocked || !project || !packManager)
+        return false;
+    if (!ProjectStore::setExtraModel(sqlManager->database(), *project, packId, true, &error)) {
+        qWarning() << "Model not added to the project:" << error;
+        return false;
+    }
+    const bool used = activePackId() == packId || packManager->activate(packId);
+    emit projectModelChanged();
+    return used;
+}
+
 bool DataController::openProject(int projectId)
 {
     if (m_projectLocked)

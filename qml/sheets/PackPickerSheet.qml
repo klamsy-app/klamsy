@@ -41,9 +41,26 @@ Item {
     signal projectsRequested()
     // A model was tapped that would leave the project while its photos are being sent
     signal refusedWhileSending()
+    // A model was tapped that the open project does not use
+    signal modelTappedInProject(string packId, string name)
     // While a project of one's own is open no pack row is the current work
     readonly property int openProject: (typeof dataController !== "undefined" && dataController)
                                        ? (dataController.currentProject || 0) : 0
+
+    // Never takes the app out of a project in silence
+    function choose(packId, name) {
+        const inProject = openProject > 0
+        if (inProject && dataController.projectLocked) {
+            close()
+            refusedWhileSending()
+            return
+        }
+        close()
+        if (inProject && !dataController.isModelOfProject(packId))
+            modelTappedInProject(packId, name)
+        else if (packId !== packManager.activeId)
+            packManager.activate(packId)
+    }
 
     readonly property int liveDeviceRotation: {
         if (typeof deviceOrientation === "undefined" || !deviceOrientation)
@@ -359,21 +376,9 @@ Item {
                                         return n === 1 ? qsTr("1 class")
                                                        : qsTr("%1 classes").arg(n)
                                     }
-                                    marked: sheet.openProject === 0 && packManager
-                                            && modelData.id === packManager.activeId
-                                    onClicked: {
-                                        // Choosing a model leaves one's own project for the model's work
-                                        if (sheet.openProject > 0 && dataController.projectLocked) {
-                                            sheet.close()
-                                            sheet.refusedWhileSending()
-                                            return
-                                        }
-                                        if (sheet.openProject > 0)
-                                            dataController.closeProject()
-                                        if (packManager && modelData.id !== packManager.activeId)
-                                            packManager.activate(modelData.id)
-                                        sheet.close()
-                                    }
+                                    marked: !!packManager && modelData.id === packManager.activeId
+                                            && (sheet.openProject === 0 || dataController.projectHasModel)
+                                    onClicked: sheet.choose(modelData.id, modelData.name)
                                 }
                             }
 

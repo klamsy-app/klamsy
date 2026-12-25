@@ -311,6 +311,21 @@ QStringList PackManager::packIds() const
 
 void ImageData::setOriginalName(const QString &) {}
 
+bool DataController::projectHasModel() const
+{
+    return true;
+}
+
+bool DataController::isModelOfProject(const QString &) const
+{
+    return false;
+}
+
+bool DataController::addModelToProject(const QString &)
+{
+    return false;
+}
+
 bool DataController::openProject(int)
 {
     return false;

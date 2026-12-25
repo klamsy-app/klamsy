@@ -863,6 +863,7 @@ public:
     {
         packManager = manager;
         connect(manager, &PackManager::activeChanged, this, &DataController::leaveForeignProject);
+        connect(manager, &PackManager::activeChanged, this, &DataController::projectModelChanged);
         if (!bundledPackId().isEmpty())
             sqlManager->assignPackToUnmarkedAnnotations(bundledPackId());
     }
@@ -879,6 +880,12 @@ public:
     // Empty while no project a person made is open
     Q_PROPERTY(QString currentProjectName READ currentProjectName NOTIFY currentProjectChanged)
     QString currentProjectName() const;
+    // False in a person's project that has no model: nothing is searched for on its photos
+    Q_PROPERTY(bool projectHasModel READ projectHasModel NOTIFY projectModelChanged)
+    bool projectHasModel() const;
+    Q_INVOKABLE bool isModelOfProject(const QString &packId) const;
+    // Adds a model to the open project and starts using it
+    Q_INVOKABLE bool addModelToProject(const QString &packId);
     // The projects a person made, the oldest first: projectId, name, classes (their count)
     Q_INVOKABLE QVariantList ownProjects() const;
     // Makes a project and opens it. classLines has one class per line; modelPackId may be empty.
@@ -1024,6 +1031,7 @@ public:
 
 signals:
     void currentProjectChanged();
+    void projectModelChanged();
     void projectLockedChanged();
     void imagesPredictionsChanged();
     // The pack the photo's annotation was made with may have changed (photoPackId())

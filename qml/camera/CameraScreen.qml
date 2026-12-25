@@ -307,11 +307,11 @@ Rectangle {
     }
 
     // Finding overlay only (freeze comes from captureFromViewfinder grab).
-    function beginShutterFinding() {
+    function beginShutterFinding(searching) {
         captureHoldRotation = (typeof deviceOrientation !== "undefined" && deviceOrientation)
                               ? deviceOrientation.rotation : 0
         pendingAnnotateCameraStop = false
-        findingOverlay.visible = true
+        findingOverlay.visible = searching !== false
         if (typeof mainWindow !== "undefined" && mainWindow)
             mainWindow.captureHandoff = true
     }

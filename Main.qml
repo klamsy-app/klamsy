@@ -292,8 +292,10 @@ ApplicationWindow {
         captureT0 = Date.now()
         captureHandoff = true
         captureHandoffPath = ""
-        // Finding runs from shutter until predictions finish (one continuous overlay).
-        captureDetectPending = true
+        // Finding runs from shutter until predictions finish (one continuous overlay). A project
+        // without a model searches nothing
+        const searching = dataController.projectHasModel
+        captureDetectPending = searching
         captureRestoreUrl = imageUrl
         captureRestoreAnnotations = annotations
         captureRestorePending = true
@@ -302,11 +304,13 @@ ApplicationWindow {
         if (typeof mainImage !== "undefined" && mainImage)
             mainImage.removeRectangles()
         imageUrl = ""
-        startProcessing()
-        showMessage(findingMessage)
+        if (searching) {
+            startProcessing()
+            showMessage(findingMessage)
+        }
         // Freeze + sink JPEG are started from CameraScreen.captureFromViewfinder (same press).
         if (cameraScreen && typeof cameraScreen.beginShutterFinding === "function")
-            cameraScreen.beginShutterFinding()
+            cameraScreen.beginShutterFinding(searching)
         logCapture("shutter")
     }
 
@@ -375,8 +379,9 @@ ApplicationWindow {
 
     // Leftover handoff after inference must not keep covering photo chrome.
     onCaptureCameraOverlayActiveChanged: {
+        // Later: clearing here would change what the property is computed from while it is
         if (!captureCameraOverlayActive && captureHandoff && !captureDetectPending)
-            clearCaptureHandoffFlags()
+            Qt.callLater(clearCaptureHandoffFlags)
     }
 
     //property var imagesPredictionsData: [] // arrays of annotation arrays declared in C++ code for better binding between QML and C++
@@ -513,8 +518,12 @@ ApplicationWindow {
         return qsTr("Found %1 things").arg(photoBoxCount)
     }
     // What the header line names: the open project of one's own, else the model in use
-    readonly property string workTitle: dataController.currentProjectName
-                                        || packManager.active.name || packManager.activeId || ""
+    readonly property string workTitle: {
+        const project = dataController.currentProjectName
+        if (!project)
+            return packManager.active.name || packManager.activeId || ""
+        return dataController.projectHasModel ? project : qsTr("%1 · no model").arg(project)
+    }
     readonly property string photoPackSubtitleText: {
         if (photoFindingActive)
             return workTitle
@@ -4202,7 +4211,8 @@ ApplicationWindow {
                 //addFileToSendingPopup(selectedImages[0]);
 
                 qmlProcessFirstImage(selectedImages[0], true);
-                startProcessing();
+                if (dataController.projectHasModel)
+                    startProcessing();
             }
             onRejected: {
                 console.log("Canceled")
@@ -4542,14 +4552,16 @@ ApplicationWindow {
 
                 mainWindow.logCapture("annotate handoff")
                 mainWindow.captureHandoff = true
-                mainWindow.captureDetectPending = true
+                mainWindow.captureDetectPending = dataController.projectHasModel
                 // Keep the frozen viewfinder until the gallery copy is Ready+painted.
                 // Do not point imageUrl at the temp crop (that ended the freeze too early).
                 mainWindow.captureHandoffPath = ""
                 mainImage.removeRectangles();
                 frame.state = frame.lastState;
-                startProcessing();
-                showMessage(mainWindow.findingMessage);
+                if (dataController.projectHasModel) {
+                    startProcessing();
+                    showMessage(mainWindow.findingMessage);
+                }
                 storeCapturedPhotoTimer.path = path;
                 storeCapturedPhotoTimer.start();
             }
@@ -4577,11 +4589,13 @@ ApplicationWindow {
 
                 console.log("qmlProcessFirstImage ", newImage)
                 mainWindow.logCapture("process start")
-                mainWindow.captureDetectPending = true
+                mainWindow.captureDetectPending = dataController.projectHasModel
                 selectedImages = [newImage]
                 qmlProcessFirstImage(newImage, true);
-                startProcessing();
-                showMessage(mainWindow.findingMessage);
+                if (dataController.projectHasModel) {
+                    startProcessing();
+                    showMessage(mainWindow.findingMessage);
+                }
                 Qt.callLater(mainWindow.endCaptureHandoffIfReady)
             }
         }
@@ -4695,6 +4709,12 @@ ApplicationWindow {
         }*/
     }
 
+    ProjectModelSheet {
+        id: projectModelSheet
+        parent: Overlay.overlay
+        onLeftProject: (project) => mainWindow.showMessageWithTimer(qsTr("Left the project “%1”").arg(project))
+    }
+
     PackPickerSheet {
         id: packPicker
         parent: Overlay.overlay
@@ -4705,6 +4725,7 @@ ApplicationWindow {
         }
         onProjectsRequested: mainWindow.showProjects()
         onRefusedWhileSending: mainWindow.showMessageWithTimer(qsTr("Wait until the photos are sent"))
+        onModelTappedInProject: (packId, name) => projectModelSheet.ask(packId, name)
         onEditClassesRequested: {
             if (packManager.activeId)
                 annotatePackEdit.openFor(packManager.activeId)

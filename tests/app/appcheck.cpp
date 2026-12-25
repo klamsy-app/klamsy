@@ -151,6 +151,25 @@ void undoIsDroppedWithTheClasses(QObject *window)
           "no Undo after the classes were refreshed");
 }
 
+// A project without a model searches nothing, and says it has none
+void aProjectWithoutAModel(QObject *window, const QString &url)
+{
+    inWindow(window, QStringLiteral("dataController.createProject(\"bare\", \"\", \"\")"));
+    check(!inWindow(window, QStringLiteral("dataController.projectHasModel")).toBool()
+          && inWindow(window, QStringLiteral("workTitle !== \"bare\" && workTitle.indexOf(\"bare\") === 0")).toBool(),
+          "a project without a model says so in the header");
+    inWindow(window, QStringLiteral("beginCaptureTimeline()"));
+    check(inWindow(window, QStringLiteral("!processing && !captureDetectPending")).toBool(),
+          "nothing is searched for after a shot without a model");
+    inWindow(window, QStringLiteral("clearCaptureHandoffFlags(); packPicker.choose(\"other\", \"Other\")"));
+    wait(openMs);
+    check(inWindow(window, QStringLiteral("dataController.currentProjectName === \"bare\""
+                                          " && projectModelSheet.visible")).toBool(),
+          "choosing a model in a project asks first");
+    inWindow(window, QStringLiteral("projectModelSheet.close(); imageUrl = \"%1\"").arg(url));
+    wait(openMs);
+}
+
 void editingAPhoto(QObject *window)
 {
     QImage photo(640, 480, QImage::Format_RGB32);
@@ -170,6 +189,7 @@ void editingAPhoto(QObject *window)
     wait(thumbnailMs);
     editedBoxIsSaved(window);
     undoIsDroppedWithTheClasses(window);
+    aProjectWithoutAModel(window, url);
 }
 
 } // namespace
