@@ -19,6 +19,7 @@ add_executable(tst_examplememory
     "${APP_DIR}/src/data/projectstore.cpp"
     "${APP_DIR}/src/memory/examplematch.cpp"
     "${APP_DIR}/src/memory/examplestore.cpp"
+    "${APP_DIR}/src/memory/objectlinks.cpp"
 )
 target_include_directories(tst_examplememory PRIVATE ${KLAMSY_SOURCE_DIRS})
 target_link_libraries(tst_examplememory PRIVATE Qt6::Core Qt6::Gui Qt6::Sql Qt6::Test Qt6::Xml)

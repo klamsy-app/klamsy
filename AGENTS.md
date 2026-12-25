@@ -97,6 +97,7 @@ from the source tree). A new QML type goes in `CMakeLists.txt` and in `qml/qmldi
   own, shared by all projects. `fingerprinter.h` is the interface of the model that makes them; the app
   has no such model yet and no screen uses the memory. `examplematch.*` turns the nearest examples into
   at most three names; the threshold and the chances shown are there and belong to the measured model.
+  `objectlinks.*`: classes of different projects become one object only when a person says so.
 - `src/cloud/cloudconfig.*` — optional cloud backend from bundled `cloud-config.json`; without it, offline.
 - `src/data/annotationexport.*` — YOLO + COCO zip.
 - `src/app/appfeatures.*` — feature table for the resolved brand profile (see `brand/AGENTS.md`).

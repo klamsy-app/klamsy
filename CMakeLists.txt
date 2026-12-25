@@ -369,6 +369,7 @@ endif()
         src/data/projectstore.cpp
         src/memory/examplematch.cpp
         src/memory/examplestore.cpp
+        src/memory/objectlinks.cpp
         src/data/imagedata.cpp
         src/cloud/cloudapi.cpp
         src/cloud/cloudconfig.cpp
@@ -409,6 +410,7 @@ endif()
         src/memory/examplematch.h
         src/memory/examplestore.h
         src/memory/fingerprinter.h
+        src/memory/objectlinks.h
         src/data/imagedata.h
         src/app/version.h
         src/app/common.h

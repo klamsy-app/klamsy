@@ -435,3 +435,102 @@ bool ExampleStore::dropUnusedObjects(QString *error)
     return run(m_db, QStringLiteral("DELETE FROM Objects WHERE ObjectID NOT IN (SELECT ObjectID FROM ClassObjects)"),
                {}, error);
 }
+
+QList<ClassRef> ExampleStore::linkedTo(const ClassRef &ref) const
+{
+    QString error;
+    QList<ClassRef> others;
+    QSqlQuery query(m_db);
+    if (!run(query, QStringLiteral("SELECT o.ProjectID, o.ClassID FROM ClassObjects c "
+                                   "JOIN ClassObjects o ON o.ObjectID = c.ObjectID "
+                                   "WHERE c.ProjectID = ? AND c.ClassID = ? AND o.ProjectID <> c.ProjectID "
+                                   "ORDER BY o.ProjectID"),
+             {ref.projectId, ref.classId}, &error))
+        return others;
+    while (query.next())
+        others.append({query.value(0).toInt(), query.value(1).toInt()});
+    return others;
+}
+
+bool ExampleStore::canLink(const ClassRef &first, const ClassRef &second) const
+{
+    if (first.projectId == second.projectId)
+        return false;
+    const QList<ClassRef> ofFirst = linkedTo(first);
+    const QList<ClassRef> ofSecond = linkedTo(second);
+    if (!ofFirst.isEmpty() && !ofSecond.isEmpty())
+        return false;
+    const auto hasProject = [](const QList<ClassRef> &classes, int projectId) {
+        return std::any_of(classes.cbegin(), classes.cend(),
+                           [&](const ClassRef &ref) { return ref.projectId == projectId; });
+    };
+    // Also true when they are linked to each other
+    return !hasProject(ofFirst, second.projectId) && !hasProject(ofSecond, first.projectId);
+}
+
+bool ExampleStore::link(const ClassRef &first, const ClassRef &second, QString *error)
+{
+    if (linkedTo(first).contains(second))
+        return true;
+    if (!canLink(first, second)) {
+        *error = QStringLiteral("these classes cannot be one object: undo their other links first");
+        return false;
+    }
+    const bool firstJoins = linkedTo(first).isEmpty();
+    const ClassRef &joining = firstJoins ? first : second;
+    const ClassRef &staying = firstJoins ? second : first;
+    return change([&] {
+        const std::optional<int> objectId = ensureObject(staying, error);
+        return objectId
+               && run(m_db, QStringLiteral("INSERT OR REPLACE INTO ClassObjects (ProjectID, ClassID, ObjectID) "
+                                           "VALUES (?, ?, ?)"),
+                      {joining.projectId, joining.classId, *objectId}, error)
+               && run(m_db, QStringLiteral("DELETE FROM DifferentClasses WHERE "
+                                           "(ProjectID = ? AND ClassID = ? AND OtherProjectID = ? AND OtherClassID = ?) OR "
+                                           "(OtherProjectID = ? AND OtherClassID = ? AND ProjectID = ? AND ClassID = ?)"),
+                      {first.projectId, first.classId, second.projectId, second.classId,
+                       first.projectId, first.classId, second.projectId, second.classId}, error)
+               && dropUnusedObjects(error);
+    }, error);
+}
+
+bool ExampleStore::unlink(const ClassRef &ref, QString *error)
+{
+    const QList<ClassRef> others = linkedTo(ref);
+    if (others.isEmpty())
+        return true;
+    return change([&] {
+        return run(m_db, QStringLiteral("DELETE FROM ClassObjects WHERE ProjectID = ? AND ClassID = ?"),
+                   {ref.projectId, ref.classId}, error)
+               && ensureObject(ref, error)
+               && std::all_of(others.cbegin(), others.cend(),
+                              [&](const ClassRef &other) { return markDifferent(ref, other, error); });
+    }, error);
+}
+
+bool ExampleStore::markDifferent(const ClassRef &first, const ClassRef &second, QString *error)
+{
+    const QString sql = QStringLiteral("INSERT OR IGNORE INTO DifferentClasses (ProjectID, ClassID, OtherProjectID, "
+                                       "OtherClassID) VALUES (?, ?, ?, ?)");
+    return run(m_db, sql, {first.projectId, first.classId, second.projectId, second.classId}, error)
+           && run(m_db, sql, {second.projectId, second.classId, first.projectId, first.classId}, error);
+}
+
+bool ExampleStore::setDifferent(const ClassRef &first, const ClassRef &second, QString *error)
+{
+    if (first == second || linkedTo(first).contains(second)) {
+        *error = QStringLiteral("these classes are one object: undo the link first");
+        return false;
+    }
+    return change([&] { return markDifferent(first, second, error); }, error);
+}
+
+bool ExampleStore::areDifferent(const ClassRef &first, const ClassRef &second) const
+{
+    QString error;
+    QSqlQuery query(m_db);
+    return run(query, QStringLiteral("SELECT 1 FROM DifferentClasses WHERE ProjectID = ? AND ClassID = ? "
+                                     "AND OtherProjectID = ? AND OtherClassID = ?"),
+               {first.projectId, first.classId, second.projectId, second.classId}, &error)
+           && query.next();
+}

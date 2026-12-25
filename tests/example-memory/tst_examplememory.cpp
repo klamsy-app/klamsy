@@ -11,6 +11,7 @@
 #include "examplematch.h"
 #include "examplestore.h"
 #include "fakefingerprinter.h"
+#include "objectlinks.h"
 #include "projectstore.h"
 
 namespace {
@@ -375,7 +376,158 @@ private slots:
         QSqlDatabase::removeDatabase(connection);
     }
 
+    void linkedClassesAreOneObject()
+    {
+        QVERIFY(add({1, 1}, 1, at(0)));
+        QVERIFY(add({2, 1}, 2, at(60)));
+        QVERIFY2(store->link({1, 1}, {2, 1}, &error), qPrintable(error));
+        QVERIFY(store->link({2, 1}, {1, 1}, &error)); // said twice
+        reopen();
+        QCOMPARE(store->objectOf({1, 1}), store->objectOf({2, 1}));
+        QCOMPARE(store->linkedTo({1, 1}), QList<ClassRef>({{2, 1}}));
+        // Each project sees its own name for what either of them remembers
+        const QList<ExampleMatch::NamedClass> known{named({1, 1}, "cup"), named({2, 1}, "mug")};
+        QCOMPARE(offered(at(60), known, 1), QStringList({"cup"}));
+        QCOMPARE(offered(at(0), known, 2), QStringList({"mug"}));
+        QCOMPARE(offered(at(0), known, 3), QStringList({"cup"}));
+        QCOMPARE(offered(at(60), known, 3), QStringList({"mug"}));
+    }
+
+    void aClassWithoutExamplesUsesThoseOfItsLink()
+    {
+        QVERIFY(add({2, 1}, 1, at(0)));
+        QVERIFY(store->link({1, 1}, {2, 1}, &error));
+        const auto found = suggest(at(0), {named({1, 1}, "cup"), named({2, 1}, "mug")});
+        QCOMPARE(names(found), QStringList({"cup"}));
+        QCOMPARE(found[0].named.ref, (ClassRef{1, 1}));
+    }
+
+    void undoingALinkGivesEachItsOwnExamplesBack()
+    {
+        QVERIFY(add({1, 1}, 1, at(0)));
+        QVERIFY(add({2, 1}, 2, at(90)));
+        QVERIFY(store->link({1, 1}, {2, 1}, &error));
+        QVERIFY(store->link({3, 1}, {1, 1}, &error));
+        QVERIFY(store->unlink({1, 1}, &error));
+        QVERIFY(store->linkedTo({1, 1}).isEmpty());
+        QCOMPARE(store->linkedTo({2, 1}), QList<ClassRef>({{3, 1}}));
+        QCOMPARE(examples().size(), 2);
+        const QList<ExampleMatch::NamedClass> known{named({1, 1}, "cup"), named({2, 1}, "fork")};
+        QCOMPARE(offered(at(0), known), QStringList({"cup"}));
+        QCOMPARE(offered(at(90), known), QStringList({"fork"}));
+        QVERIFY(store->unlink({1, 1}, &error)); // nothing to undo
+        // The person can change their mind
+        QVERIFY(store->link({1, 1}, {2, 1}, &error));
+        QVERIFY(!store->areDifferent({1, 1}, {2, 1}));
+        QVERIFY(store->areDifferent({1, 1}, {3, 1}));
+    }
+
+    void linksThatCouldNotBeUndoneAreRefused()
+    {
+        QVERIFY(!store->link({1, 1}, {1, 2}, &error)); // two classes of one project
+        QVERIFY(store->link({1, 1}, {2, 1}, &error));
+        QVERIFY(!store->link({2, 2}, {1, 1}, &error)); // project 2 has a class there
+        QVERIFY(!store->link({1, 1}, {2, 2}, &error));
+        QVERIFY(store->link({3, 1}, {4, 1}, &error));
+        QVERIFY(!store->link({1, 1}, {3, 1}, &error)); // both have links of their own
+        QVERIFY(!store->setDifferent({1, 1}, {2, 1}, &error));
+        QCOMPARE(store->linkedTo({1, 1}), QList<ClassRef>({{2, 1}}));
+        QCOMPARE(store->linkedTo({3, 1}), QList<ClassRef>({{4, 1}}));
+        QVERIFY(!store->objectOf({2, 2}));
+    }
+
+    void deletingALinkedClassLeavesTheOthersAlone()
+    {
+        QVERIFY(add({1, 1}, 1, at(0)));
+        QVERIFY(add({2, 1}, 2, at(0)));
+        QVERIFY(store->link({1, 1}, {2, 1}, &error));
+        QVERIFY(store->forgetClass({1, 1}, 5, &error));
+        QCOMPARE(owners(), QList<ClassRef>({{1, 5}, {2, 1}}));
+        QVERIFY(store->linkedTo({2, 1}).isEmpty());
+        // The class its boxes went to is not linked: nobody said it is the same object
+        QVERIFY(store->linkedTo({1, 5}).isEmpty());
+    }
+
+    void sameNameElsewhereIsAskedAboutOnce()
+    {
+        QList<ExampleMatch::NamedClass> known{named({1, 1}, "cup"), named({1, 2}, "fork"), named({2, 1}, "Cup "),
+                                              named({3, 1}, "cup"), named({4, 1}, "cup"), named({4, 2}, "fork")};
+        QVERIFY(store->link({3, 1}, {4, 1}, &error));
+        // 3 and 4 are one object: one question for both
+        QCOMPARE(asked({1, 1}, known), QList<ClassRef>({{2, 1}, {3, 1}}));
+        QCOMPARE(asked({1, 2}, known), QList<ClassRef>({{4, 2}}));
+        QVERIFY(asked({9, 9}, known).isEmpty());
+
+        // "No" for one of them is a no for the object
+        QVERIFY(store->setDifferent({4, 1}, {1, 1}, &error));
+        QCOMPARE(asked({1, 1}, known), QList<ClassRef>({{2, 1}}));
+        QVERIFY(store->link({1, 1}, {2, 1}, &error));
+        QVERIFY(asked({1, 1}, known).isEmpty());
+        // An undone link is not asked about again
+        QVERIFY(store->unlink({1, 1}, &error));
+        QVERIFY(asked({1, 1}, known).isEmpty());
+
+        // Asking links nothing
+        QVERIFY(store->linkedTo({1, 2}).isEmpty());
+        // A renamed class is asked about under its new name, and its links stay
+        known[5].name = QStringLiteral("cup");
+        QVERIFY(asked({1, 2}, known).isEmpty());
+        QCOMPARE(store->linkedTo({3, 1}), QList<ClassRef>({{4, 1}}));
+    }
+
+    void takingASuggestionFromAnotherProjectLinksIt()
+    {
+        const QString connection = QStringLiteral("annotations");
+        {
+            auto db = QSqlDatabase::addDatabase(QStringLiteral("QSQLITE"), connection);
+            db.setDatabaseName(dir->filePath(QStringLiteral("app.db")));
+            QVERIFY(db.open());
+            openAnnotations(db);
+            const auto a = ProjectStore::createProject(db, QStringLiteral("A"), {}, &error, {"cup", "fork"});
+            const auto b = ProjectStore::createProject(db, QStringLiteral("B"), {}, &error, {"spoon"});
+            const auto c = ProjectStore::createProject(db, QStringLiteral("C"), {}, &error, {"cup"});
+            QVERIFY2(a && b && c, qPrintable(error));
+            const ClassRef cupOfA{*a, 0};
+            const ClassRef cupOfC{*c, 0};
+            QVERIFY(add(cupOfA, 1, at(0)));
+
+            auto found = suggest(at(0), ExampleMatch::namedClasses(db), *b);
+            QCOMPARE(names(found), QStringList({"cup"}));
+            const auto taken = ObjectLinks::take(*store, db, *b, found[0].named, &error);
+            QVERIFY2(taken, qPrintable(error));
+            const ClassRef cupOfB{*b, *taken};
+            QCOMPARE(ProjectStore::classes(db, *b).size(), 2);
+            QCOMPARE(store->linkedTo(cupOfB), QList<ClassRef>({cupOfA}));
+
+            // From now on it is a class of the project, and taking it changes nothing
+            found = suggest(at(0), ExampleMatch::namedClasses(db), *b);
+            QCOMPARE(found[0].named.ref, cupOfB);
+            QCOMPARE(ObjectLinks::take(*store, db, *b, found[0].named, &error), taken);
+            QCOMPARE(ProjectStore::classes(db, *b).size(), 2);
+
+            // Renamed in one project, the link and the other name stay
+            QVERIFY(ProjectStore::renameClass(db, *a, 0, QStringLiteral("mug"), &error));
+            QCOMPARE(offered(at(0), ExampleMatch::namedClasses(db), *b), QStringList({"cup"}));
+            QCOMPARE(offered(at(0), ExampleMatch::namedClasses(db), *a), QStringList({"mug"}));
+
+            // The project's cup has a link of its own that rules this one out: a class, no link
+            QVERIFY(store->link(cupOfC, {99, 1}, &error));
+            QCOMPARE(ObjectLinks::take(*store, db, *c, {cupOfB, QStringLiteral("cup"), QStringLiteral("B"), false}, &error),
+                     std::optional<int>(0));
+            QCOMPARE(store->linkedTo(cupOfC), QList<ClassRef>({{99, 1}}));
+        }
+        QSqlDatabase::removeDatabase(connection);
+    }
+
 private:
+    QList<ClassRef> asked(const ClassRef &ref, const QList<ExampleMatch::NamedClass> &known)
+    {
+        QList<ClassRef> refs;
+        for (const auto &named : ObjectLinks::sameNameElsewhere(*store, ref, known))
+            refs.append(named.ref);
+        return refs;
+    }
+
     static ExampleMatch::NamedClass named(const ClassRef &ref, const char *name)
     {
         return {ref, QString::fromUtf8(name), QStringLiteral("project %1").arg(ref.projectId), false};

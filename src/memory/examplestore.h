@@ -97,10 +97,32 @@ public:
     // The entry the class points to; none for a class nothing is known about
     std::optional<int> objectOf(const ClassRef &ref) const;
 
+    // Whether link() would make two classes one object: they are of different projects, are not
+    // one already, at least one of them has no links yet, so that undoing one never touches
+    // another, and the project of the one that joins has no class there.
+    bool canLink(const ClassRef &first, const ClassRef &second) const;
+
+    // A person said that two classes of different projects are the same object: they point to
+    // one entry from now on
+    bool link(const ClassRef &first, const ClassRef &second, QString *error);
+
+    // Undoes the link of a class: it gets an entry of its own and keeps its examples; the classes
+    // it was linked to stay together. They count as different from now on.
+    bool unlink(const ClassRef &ref, QString *error);
+
+    // A person said that two classes are different objects, and is not asked again. A later
+    // link() overrules it.
+    bool setDifferent(const ClassRef &first, const ClassRef &second, QString *error);
+    bool areDifferent(const ClassRef &first, const ClassRef &second) const;
+
+    // The other classes that point to the entry of a class
+    QList<ClassRef> linkedTo(const ClassRef &ref) const;
+
 private:
     bool change(const std::function<bool()> &steps, QString *error);
     std::optional<int> ensureObject(const ClassRef &ref, QString *error);
     bool dropUnusedObjects(QString *error);
+    bool markDifferent(const ClassRef &first, const ClassRef &second, QString *error);
     bool trim(const ClassRef &owner, const QString &modelId, QString *error);
     bool openFile(const QString &path, bool *damaged, QString *error);
     void close();
