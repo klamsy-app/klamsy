@@ -18,6 +18,9 @@ namespace {
 const QString model = QStringLiteral("model-a");
 const QString otherModel = QStringLiteral("model-b");
 const QRectF box(10, 20, 100, 50);
+// Measured with DINOv2-small on photos of 40 kinds of everyday objects, 5 examples each: 0.40 keeps
+// 79 % of the right first names, and 27 % of the objects the memory does not know get a name
+const ExampleMatch::Scale measured{0.40, {{0.40, 0.30}, {0.45, 0.36}, {0.55, 0.54}, {0.65, 0.70}}};
 
 // A fingerprint at an angle: two of them are alike by the cosine of the angle between them
 Fingerprint at(double degrees)
@@ -287,10 +290,8 @@ private slots:
         QVERIFY(fingerprinter.fingerprint(image, QRectF(200, 200, 10, 10)).isEmpty());
     }
 
-    // The model was measured on 40 kinds of objects: 0.40 is where 4 of 5 right names are kept
     void onlyNamesAlikeEnoughAreOffered()
     {
-        QCOMPARE(ExampleMatch::minSimilarity, 0.40);
         QVERIFY(add({1, 1}, 1, at(0)));
         const QList<ExampleMatch::NamedClass> known{named({1, 1}, "cup")};
         QCOMPARE(offered(alike(0.401), known), QStringList({"cup"}));
@@ -626,7 +627,7 @@ private:
     {
         const auto objects = store->classObjects(&error);
         return ExampleMatch::suggest(fingerprint, examples(), objects ? *objects : QHash<ClassRef, int>(),
-                                     known, projectId);
+                                     known, projectId, measured);
     }
 
     static QStringList names(const QList<ExampleMatch::Suggestion> &suggestions)

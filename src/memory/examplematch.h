@@ -16,13 +16,14 @@ struct Calibration {
     double chance; // that a name with this similarity is the right one
 };
 
-// Below this similarity a name is not offered. Measured with DINOv2-small on photos of 40 kinds of
-// everyday objects, 5 examples each: it keeps 79 % of the right first names, and 27 % of the
-// objects the memory does not know still get a name. Another model needs its own numbers here.
-inline constexpr double minSimilarity = 0.40;
-// From the same measurement. Similarity is not a chance: names more alike than the last point
-// were not right more often, so no name is given a higher one.
-inline constexpr Calibration calibration[] = {{0.40, 0.30}, {0.45, 0.36}, {0.55, 0.54}, {0.65, 0.70}};
+// What a similarity is worth, measured for one model; it comes with the model's description
+struct Scale {
+    double minSimilarity = 1; // below it a name is not offered
+    // Rising. Similarity is not a chance: names more alike than the last point were not right
+    // more often in the measurement, so no name is given a higher chance than that point's.
+    QList<Calibration> chances;
+};
+
 inline constexpr int maxNames = 3;
 
 // A class as people know it; the names come from the annotation database
@@ -48,7 +49,7 @@ QList<NamedClass> namedClasses(const QSqlDatabase &annotations);
 // already offered, or that the project hides, is not offered from another project.
 QList<Suggestion> suggest(const Fingerprint &fingerprint, const QList<ExampleStore::Example> &examples,
                           const QHash<ClassRef, int> &classObjects, const QList<NamedClass> &classes,
-                          int projectId);
+                          int projectId, const Scale &scale);
 
 } // namespace ExampleMatch
 

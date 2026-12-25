@@ -40,6 +40,7 @@ On Windows run that script from Git Bash or WSL (there is no `test-all.ps1`).
 | annotation-export | build-test-annotation-export | tst_annotationexport |
 | project-store | build-test-project-store | tst_projectstore |
 | example-memory | build-test-example-memory | tst_examplememory |
+| fingerprint-model | build-test-fingerprint-model | tst_fingerprintmodel |
 | upload-destination | build-test-upload-destination | tst_uploaddestination |
 | cloud-wizard | build-test-cloud-wizard | tst_cloudwizard |
 | pack-library | build-test-pack-library | tst_packlibrary |
@@ -93,11 +94,12 @@ from the source tree). A new QML type goes in `CMakeLists.txt` and in `qml/qmldi
 - `src/packs/packlibrary.*` / `src/packs/packmanager.*` — install packs; active pack for QML; annotations store
   `Annotations.PackID`.
 - `src/data/sqldatamanager.*` — SQLite; `src/data/settingsmanager.*` — `config.ini`.
-- `src/memory/examplestore.*` — memory of examples: fingerprints of drawn boxes in an SQLite file of its
-  own, shared by all projects. `fingerprinter.h` is the interface of the model that makes them; the app
-  has no such model yet and no screen uses the memory. `examplematch.*` turns the nearest examples into
-  at most three names; the threshold and the chances shown are there and belong to the measured model.
-  `objectlinks.*`: classes of different projects become one object only when a person says so.
+- `src/memory/` — memory of examples: names for a drawn box from the boxes named before. No screen uses
+  it yet and the app ships no model for it. `examplestore.*`: fingerprints in an SQLite file of its own,
+  shared by all projects. `examplematch.*`: at most three names. `objectlinks.*`: classes of different
+  projects become one object only when a person says so. `onnxfingerprinter.*`: runs the model, off the
+  UI thread through `fingerprintqueue.h`. Nothing about the model is in the code, its threshold
+  included: [docs/reference/fingerprint-model.md](docs/reference/fingerprint-model.md).
 - `src/cloud/cloudconfig.*` — optional cloud backend from bundled `cloud-config.json`; without it, offline.
 - `src/data/annotationexport.*` — YOLO + COCO zip.
 - `src/app/appfeatures.*` — feature table for the resolved brand profile (see `brand/AGENTS.md`).

@@ -11,13 +11,13 @@
 namespace ExampleMatch {
 namespace {
 
-double chanceAt(double similarity)
+double chanceAt(double similarity, const QList<Calibration> &points)
 {
-    const auto *next = std::find_if(std::begin(calibration), std::end(calibration),
-                                    [&](const Calibration &point) { return point.similarity >= similarity; });
-    if (next == std::end(calibration))
-        return std::prev(next)->chance;
-    if (next == std::begin(calibration))
+    const auto next = std::find_if(points.cbegin(), points.cend(),
+                                   [&](const Calibration &point) { return point.similarity >= similarity; });
+    if (next == points.cend())
+        return points.isEmpty() ? 0 : points.last().chance;
+    if (next == points.cbegin())
         return next->chance;
     const Calibration &before = *std::prev(next);
     const double share = (similarity - before.similarity) / (next->similarity - before.similarity);
@@ -50,7 +50,7 @@ QList<NamedClass> namedClasses(const QSqlDatabase &annotations)
 
 QList<Suggestion> suggest(const Fingerprint &fingerprint, const QList<ExampleStore::Example> &examples,
                           const QHash<ClassRef, int> &classObjects, const QList<NamedClass> &classes,
-                          int projectId)
+                          int projectId, const Scale &scale)
 {
     const std::optional<Fingerprint> unit = unitLength(fingerprint);
     if (!unit)
@@ -85,14 +85,14 @@ QList<Suggestion> suggest(const Fingerprint &fingerprint, const QList<ExampleSto
 
     QList<Suggestion> found;
     for (const Object &object : std::as_const(objects)) {
-        if (object.similarity < minSimilarity)
+        if (object.similarity < scale.minSimilarity)
             continue;
         const NamedClass *named = object.own ? object.own : object.other;
         const bool hidden = std::any_of(hiddenNames.cbegin(), hiddenNames.cend(), [&](const QString &name) {
             return ClassName::same(name, named->name);
         });
         if (!hidden)
-            found.append({*named, object.similarity, chanceAt(object.similarity)});
+            found.append({*named, object.similarity, chanceAt(object.similarity, scale.chances)});
     }
     std::sort(found.begin(), found.end(), [&](const Suggestion &a, const Suggestion &b) {
         const bool aOwn = a.named.ref.projectId == projectId;

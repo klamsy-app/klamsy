@@ -43,6 +43,7 @@ suites=(
     project-store:tst_projectstore
     project-switch:tst_projectswitch
     example-memory:tst_examplememory
+    fingerprint-model:tst_fingerprintmodel
     upload-destination:tst_uploaddestination
     cloud-wizard:tst_cloudwizard
     pack-library:tst_packlibrary

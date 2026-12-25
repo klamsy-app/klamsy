@@ -9,6 +9,8 @@ class FakeFingerprinter : public Fingerprinter
 public:
     QString modelId() const override { return QStringLiteral("average-colour"); }
 
+    ExampleMatch::Scale scale() const override { return {0.5, {{0.5, 0.5}, {1.0, 0.9}}}; }
+
     Fingerprint fingerprint(const QImage &photo, const QRectF &box) override
     {
         const QRect part = box.toAlignedRect().intersected(photo.rect());
