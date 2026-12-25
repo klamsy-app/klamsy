@@ -1359,6 +1359,10 @@ ApplicationWindow {
 
     // An edit in progress is finished in the project it was started in
     function showProjects() {
+        if (dataController.projectLocked) {
+            showMessageWithTimer(qsTr("Wait until the photos are sent"))
+            return
+        }
         endSelectionEdit()
         projectsSheet.show()
     }
@@ -1384,6 +1388,8 @@ ApplicationWindow {
 
     // Names, and boxes moved or removed, after the classes of the project were edited
     function refreshClasses() {
+        // An undo from before the edit would bring back a deleted class
+        removedBox = null
         classesEdits += 1
         updateNamesMap()
         if (!imageUrl)
@@ -2330,6 +2336,8 @@ ApplicationWindow {
                     }
                     onProjectsRequested: mainWindow.showProjects()
                     onClassesRequested: {
+                        // A box left in edit mode is saved first: afterwards its class may be gone
+                        mainWindow.endSelectionEdit()
                         const packId = mainWindow.photoPackId || packManager.activeId
                         // A cloud model's classes are its server's: only their names and links.
                         // A project of one's own has its own classes whatever the model
@@ -4690,6 +4698,8 @@ ApplicationWindow {
     PackPickerSheet {
         id: packPicker
         parent: Overlay.overlay
+        // A box left in edit mode is saved into the project it was drawn in
+        onAboutToShow: mainWindow.endSelectionEdit()
         onProjectsRequested: mainWindow.showProjects()
         onEditClassesRequested: {
             if (packManager.activeId)

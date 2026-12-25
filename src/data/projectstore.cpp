@@ -75,6 +75,34 @@ bool backup(const QSqlDatabase &db, const QString &backupDir, QString *error)
     return false;
 }
 
+// An earlier version of the app changes and deletes annotations by their photo alone, so there
+// one edit reaches the boxes of every project on it. The database itself keeps what was there,
+// the latest versions for each photo and project
+bool keepReplacedBoxes(const QSqlDatabase &db, QString *error)
+{
+    constexpr int keptVersions = 20;
+    const QString keep = QStringLiteral(
+        "CREATE TRIGGER IF NOT EXISTS %1 AFTER %2 ON Annotations WHEN %3 BEGIN "
+        "INSERT INTO ReplacedBoxes (FileID, ProjectID, AnnotationXML, ReplacedAt) "
+        "VALUES (OLD.FileID, OLD.ProjectID, OLD.AnnotationXML, datetime('now')); "
+        "DELETE FROM ReplacedBoxes WHERE FileID IS OLD.FileID AND ProjectID IS OLD.ProjectID AND ID NOT IN "
+        "(SELECT ID FROM ReplacedBoxes WHERE FileID IS OLD.FileID AND ProjectID IS OLD.ProjectID "
+        "ORDER BY ID DESC LIMIT %4); END");
+    const QString statements[] = {
+        QStringLiteral("CREATE TABLE IF NOT EXISTS ReplacedBoxes (ID INTEGER PRIMARY KEY AUTOINCREMENT, "
+                       "FileID INTEGER, ProjectID INTEGER, AnnotationXML TEXT, ReplacedAt DATETIME)"),
+        keep.arg(QStringLiteral("keepChangedBoxes"), QStringLiteral("UPDATE OF AnnotationXML"),
+                 QStringLiteral("OLD.AnnotationXML IS NOT NEW.AnnotationXML"), QString::number(keptVersions)),
+        keep.arg(QStringLiteral("keepDeletedBoxes"), QStringLiteral("DELETE"), QStringLiteral("1"),
+                 QString::number(keptVersions)),
+    };
+    for (const QString &sql : statements) {
+        if (!run(db, sql, {}, error))
+            return false;
+    }
+    return true;
+}
+
 bool createTables(const QSqlDatabase &db, QString *error)
 {
     const QString tables[] = {
@@ -103,12 +131,13 @@ bool createTables(const QSqlDatabase &db, QString *error)
     columns.prepare(QStringLiteral("PRAGMA table_info(Annotations)"));
     if (!run(columns, error))
         return false;
-    while (columns.next()) {
-        if (columns.value(QStringLiteral("name")).toString() == QLatin1String("ProjectID"))
-            return true;
-    }
+    bool hasProject = false;
+    while (columns.next())
+        hasProject |= columns.value(QStringLiteral("name")).toString() == QLatin1String("ProjectID");
     columns.finish();
-    return run(db, QStringLiteral("ALTER TABLE Annotations ADD COLUMN ProjectID INTEGER"), {}, error);
+    if (!hasProject && !run(db, QStringLiteral("ALTER TABLE Annotations ADD COLUMN ProjectID INTEGER"), {}, error))
+        return false;
+    return keepReplacedBoxes(db, error);
 }
 
 // The class numbers of the boxes in an annotation; anything that is not a number is not a class
@@ -1051,7 +1080,9 @@ QList<Class> classesOfPhoto(QSqlDatabase db, int fileId, const QString &packId, 
     QSqlQuery query(db);
     query.prepare(QStringLiteral(
         "SELECT ClassID, Name, Hidden, Verified, Deleted, %1 FROM Classes c WHERE ProjectID = IFNULL("
-        "(SELECT ProjectID FROM Annotations WHERE FileID = ? AND ProjectID IS NOT NULL LIMIT 1), "
+        // The photo's boxes outside the projects of a person
+        "(SELECT a.ProjectID FROM Annotations a JOIN Projects p ON p.ProjectID = a.ProjectID "
+        "WHERE a.FileID = ? AND p.OriginPackID IS NOT NULL LIMIT 1), "
         "(SELECT ProjectID FROM Projects WHERE OriginPackID = ?)) ORDER BY ClassID").arg(linkColumns));
     query.addBindValue(fileId);
     query.addBindValue(packId.isEmpty() ? noPack : packId);

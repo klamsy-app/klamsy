@@ -178,6 +178,16 @@ private slots:
         m_app->data.closeProject();
         QCOMPARE(m_app->data.addClassToPack(m_firstPack, QStringLiteral("spring")), -1);
 
+        // While photos are sent the app stays where it is
+        QVERIFY(m_app->data.openProject(*one));
+        m_app->data.setProjectLocked(true);
+        QVERIFY(!m_app->data.openProject(*two));
+        m_app->data.closeProject();
+        QCOMPARE(m_app->data.createProject(QStringLiteral("three"), QString(), {}), 0);
+        QCOMPARE(m_app->data.currentProject(), *one);
+        m_app->data.setProjectLocked(false);
+        m_app->data.closeProject();
+
         // Switch: an open photo shows the boxes of the project it is now in
         QVERIFY(m_app->data.openProject(*one));
         QCOMPARE(shown(), -1);
@@ -258,6 +268,64 @@ private slots:
         QCOMPARE(stored().value(*one), before.value(*one));
         QCOMPARE(stored().value(*two), before.value(*two));
     }
+    void boxesOfAPersonsProjectDoNotNameThePacksClasses()
+    {
+        QSettings().clear();
+        m_app = std::make_unique<App>(m_dir.filePath(QStringLiteral("classes.db")));
+        QVERIFY(m_app->packs.activate(m_firstPack));
+        QVERIFY(m_app->start(m_dir.path(), m_photo));
+        QVERIFY(m_app->data.createProject(QStringLiteral("own"), QStringLiteral("bolt"), {}) > 0);
+        edit(10);
+        m_app->data.closeProject();
+
+        const auto classes = ProjectStore::classesOfPhoto(m_app->sql.database(), 1, m_firstPack);
+        for (const ProjectStore::Class &projectClass : classes)
+            QVERIFY(projectClass.name != QStringLiteral("bolt"));
+    }
+
+    void aModelsClassAskedForByNameIsKept()
+    {
+        QSettings().clear();
+        m_app = std::make_unique<App>(m_dir.filePath(QStringLiteral("kept.db")));
+        QVERIFY(m_app->packs.activate(m_firstPack));
+        QVERIFY(m_app->start(m_dir.path(), m_photo));
+        const int project = m_app->data.createProject(QStringLiteral("own"), QStringLiteral("bolt"), {});
+        QVERIFY(project > 0);
+        QSqlQuery query(m_app->sql.database());
+        QVERIFY(query.exec(QStringLiteral("UPDATE Classes SET AddedByPack = 'model', Verified = 1, Kept = 0")));
+
+        QVERIFY(m_app->data.addClassToPack(m_firstPack, QStringLiteral("Bolt")) >= 0);
+
+        QVERIFY(query.exec(QStringLiteral("SELECT Kept FROM Classes WHERE Name = 'bolt'")) && query.next());
+        QCOMPARE(query.value(0).toInt(), 1);
+    }
+
+    // What the previous release does to a photo: it knows nothing of projects
+    void boxesAnOlderAppReplacesCanBeRecovered()
+    {
+        QSettings().clear();
+        m_app = std::make_unique<App>(m_dir.filePath(QStringLiteral("older.db")));
+        QVERIFY(m_app->packs.activate(m_firstPack));
+        QVERIFY(m_app->start(m_dir.path(), m_photo));
+        edit(10);
+        QVERIFY(m_app->data.createProject(QStringLiteral("own"), QStringLiteral("bolt"), {}) > 0);
+        edit(100);
+        const QMap<int, QString> before = stored();
+        QCOMPARE(before.size(), 2);
+
+        QSqlQuery query(m_app->sql.database());
+        QVERIFY(query.exec(QStringLiteral("UPDATE Annotations SET AnnotationXML = '<annotation/>' WHERE FileID = 1")));
+        QVERIFY(query.exec(QStringLiteral("DELETE FROM Annotations WHERE FileID = 1")));
+
+        for (auto it = before.cbegin(); it != before.cend(); ++it) {
+            query.prepare(QStringLiteral("SELECT COUNT(*) FROM ReplacedBoxes WHERE ProjectID = ? AND AnnotationXML = ?"));
+            query.addBindValue(it.key());
+            query.addBindValue(it.value());
+            QVERIFY(query.exec() && query.next());
+            QVERIFY(query.value(0).toInt() > 0);
+        }
+    }
+
 };
 
 QTEST_GUILESS_MAIN(TestProjectSwitch)

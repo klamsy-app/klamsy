@@ -1776,8 +1776,13 @@ int DataController::addClassToPack(const QString &packId, const QString &name)
         return -1;
     const QVariantMap names = classNamesOfPack(packId);
     for (auto it = names.cbegin(); it != names.cend(); ++it) {
-        if (ClassName::same(it.value().toString(), name))
+        if (ClassName::same(it.value().toString(), name)) {
+            // A class a person asked for by name stays when the unused model classes go
+            if (sqlManager->project() || !packManager
+                || !packManager->packInfo(packId).contains(QStringLiteral("cloud")))
+                ProjectStore::classNamedForPack(sqlManager->database(), projectPacks(), packId, name, nullptr);
             return it.key().toInt();
+        }
     }
     QString error;
     const auto classId = ProjectStore::classNamedForPack(sqlManager->database(), projectPacks(), packId,
@@ -1949,6 +1954,8 @@ int DataController::createProject(const QString &name, const QString &classLines
 {
     QString error;
     const auto db = sqlManager->database();
+    if (m_projectLocked)
+        return 0;
     const auto projectId = ProjectStore::createProject(db, name, std::nullopt, &error,
                                                        classLines.split(QLatin1Char('\n')));
     if (!projectId) {
@@ -1964,6 +1971,8 @@ int DataController::createProject(const QString &name, const QString &classLines
 
 bool DataController::openProject(int projectId)
 {
+    if (m_projectLocked)
+        return false;
     const auto db = sqlManager->database();
     const auto known = ProjectStore::projects(db);
     const auto found = std::find_if(known.cbegin(), known.cend(), [projectId](const ProjectStore::Project &project) {
@@ -1992,6 +2001,8 @@ bool DataController::openProject(int projectId)
 
 void DataController::closeProject()
 {
+    if (m_projectLocked)
+        return;
     setCurrentProject(std::nullopt);
 }
 
@@ -2002,8 +2013,21 @@ void DataController::restoreProject()
         closeProject();
 }
 
+void DataController::setProjectLocked(bool locked)
+{
+    if (m_projectLocked == locked)
+        return;
+    m_projectLocked = locked;
+    emit projectLockedChanged();
+    // A model chosen during the send takes effect now
+    if (!locked)
+        leaveForeignProject();
+}
+
 void DataController::leaveForeignProject()
 {
+    if (m_projectLocked)
+        return;
     // Choosing a pack the open project does not use goes to that pack's own project
     const std::optional<int> chosen = sqlManager->project();
     // The same pack applied again, after a change to the packs, is no choice

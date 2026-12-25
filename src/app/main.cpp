@@ -218,6 +218,8 @@ int main(int argc, char *argv[])
                                    QStandardPaths::writableLocation(QStandardPaths::AppDataLocation), &error))
             qWarning() << "Projects not created:" << error;
     }
+    QObject::connect(&controller, &AiModelController::sendRunActiveChanged, &dataController,
+                     [&]() { dataController.setProjectLocked(controller.sendRunActive()); });
     dataController.restoreProject();
     engine.rootContext()->setContextProperty("packManager", &packManager);
     engine.rootContext()->setContextProperty("SettingsManager", &settingsManager);

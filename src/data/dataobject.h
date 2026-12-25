@@ -885,6 +885,11 @@ public:
     // The new project's number, or 0 with nothing made
     Q_INVOKABLE int createProject(const QString &name, const QString &classLines, const QString &modelPackId);
     Q_INVOKABLE bool openProject(int projectId);
+    // While photos are being sent the app stays in its project: the boxes, class names and
+    // send history of the later photos are read from the project that is open
+    Q_PROPERTY(bool projectLocked READ projectLocked NOTIFY projectLockedChanged)
+    bool projectLocked() const { return m_projectLocked; }
+    void setProjectLocked(bool locked);
     Q_INVOKABLE void closeProject();
     // Opens the project that was open when the app was closed
     void restoreProject();
@@ -1019,6 +1024,7 @@ public:
 
 signals:
     void currentProjectChanged();
+    void projectLockedChanged();
     void imagesPredictionsChanged();
     // The pack the photo's annotation was made with may have changed (photoPackId())
     void photoPackChanged(const QString &imagePath);
@@ -1141,6 +1147,7 @@ private:
     static inline const QString currentProjectKey = QStringLiteral("Projects/current");
     void setCurrentProject(std::optional<int> projectId);
     void leaveForeignProject();
+    bool m_projectLocked = false;
     bool isProjectOfPack(int projectId, const QString &packId) const;
     QString packOfProject; // the pack in use when the open project was last seen with it
     // Boxes held in memory are read again from the database, which a class change rewrote

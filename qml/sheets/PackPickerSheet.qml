@@ -361,6 +361,10 @@ Item {
                                             && modelData.id === packManager.activeId
                                     onClicked: {
                                         // Choosing a model leaves one's own project for the model's work
+                                        if (sheet.openProject > 0 && dataController.projectLocked) {
+                                            sheet.close()
+                                            return
+                                        }
                                         if (sheet.openProject > 0)
                                             dataController.closeProject()
                                         if (packManager && modelData.id !== packManager.activeId)

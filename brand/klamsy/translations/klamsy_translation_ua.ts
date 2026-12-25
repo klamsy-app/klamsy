@@ -978,6 +978,10 @@ a photo</source>
         <source>Already there: Roboflow kept its boxes</source>
         <translation>Уже є: Roboflow залишив свої рамки</translation>
     </message>
+    <message>
+        <source>Wait until the photos are sent</source>
+        <translation>Зачекайте, доки фото надішлються</translation>
+    </message>
 </context>
 <context>
     <name>OpenFileButton</name>
