@@ -14,6 +14,11 @@
 namespace AppCheck {
 namespace {
 
+constexpr int splashMs = 17000;     // past the splash, which waits 15 s for a camera
+constexpr int openMs = 500;         // a page or sheet opening or closing
+constexpr int thumbnailMs = 2000;   // a photo's thumbnail and record are made on another thread
+constexpr int editStepMs = 200;
+
 QtMessageHandler defaultHandler = nullptr;
 QStringList qmlErrors;
 
@@ -84,7 +89,7 @@ void openEveryPage(QObject *window)
     for (const char *page : pages) {
         const int before = qmlErrors.size();
         inWindow(window, QLatin1String(page));
-        wait(500);
+        wait(openMs);
         check(qmlErrors.size() == before, page);
     }
 }
@@ -108,7 +113,7 @@ bool moveABoxInEditMode(QObject *window)
         " (mainImage.height - scaledImageHeight) / 2 + 80 * heightScaleFactor,"
         " 60 * widthScaleFactor, 40 * heightScaleFactor, \"0\", 0, false);"
         "selectedRectangle.x += 40 * widthScaleFactor"));
-    wait(200);
+    wait(editStepMs);
     return inWindow(window, QStringLiteral("selectedRectangle !== null")).toBool()
            && qAbs(storedX(window) - 100) < 1;
 }
@@ -124,12 +129,12 @@ void editedBoxIsSaved(QObject *window)
     for (const auto &way : ways) {
         check(moveABoxInEditMode(window), "a box is under edit");
         inWindow(window, QLatin1String(way[0]));
-        wait(500);
+        wait(openMs);
         check(inWindow(window, QStringLiteral("selectedRectangle === null")).toBool()
               && storedX(window) > 120, way[1]);
         inWindow(window, QStringLiteral("packPicker.close(); projectsSheet.close();"
                                         "annotatePackEdit.close(); projectClassesSheet.close()"));
-        wait(300);
+        wait(openMs);
     }
 }
 
@@ -160,7 +165,7 @@ void editingAPhoto(QObject *window)
     check(shown, "a photo is shown");
     if (!shown)
         return;
-    wait(2000); // its thumbnail and record are made on another thread
+    wait(thumbnailMs);
     editedBoxIsSaved(window);
     undoIsDroppedWithTheClasses(window);
 }
@@ -187,8 +192,7 @@ int run(QObject *window)
         qCritical("FAIL: the root of Main.qml is not a window");
         return 1;
     }
-    // Past the splash, which waits 15 s for a camera
-    wait(17000);
+    wait(splashMs);
 
     const QString shot = qEnvironmentVariable("KLAMSY_APP_CHECK_SHOT");
     if (!shot.isEmpty() && !quickWindow->grabWindow().save(shot))
