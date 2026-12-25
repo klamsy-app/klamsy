@@ -44,6 +44,20 @@ Item {
             if (!sheet.useTurnedLayout && bottom > limit + 1)
                 frame.collectedProblems = ["the footer ends at " + Math.round(bottom)
                                            + ", the navigation bar starts at " + limit]
+            // Then over the keyboard, which covers the lower part of the screen
+            sheet.keyboardArea = Qt.rect(0, frame.height * 0.6, frame.width, frame.height * 0.4)
+            underKeyboard.start()
+        }
+    }
+
+    Timer {
+        id: underKeyboard
+        interval: 400
+        onTriggered: {
+            const bottom = below.mapToItem(frame, 0, below.height).y
+            if (!sheet.useTurnedLayout && bottom > frame.height * 0.6 + 1)
+                frame.collectedProblems.push("the footer is under the keyboard at "
+                                             + Math.round(bottom))
             frame.ready = true
         }
     }

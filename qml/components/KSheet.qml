@@ -178,10 +178,20 @@ Popup {
             Qt.callLater(layoutTurnedOverlay)
     }
 
-    readonly property int portraitBottomGap: {
-        if (typeof systemBarsInsets === "undefined" || !systemBarsInsets)
+    // Where the on-screen keyboard is, in the window's coordinates; empty while it is hidden
+    property rect keyboardArea: Qt.inputMethod.visible ? Qt.inputMethod.keyboardRectangle
+                                                       : Qt.rect(0, 0, 0, 0)
+    // How much of the window the keyboard covers; none where the window itself shrinks for it
+    readonly property real keyboardCover: {
+        if (!parent || keyboardArea.height <= 0 || keyboardArea.y <= 0)
             return 0
-        return systemBarsInsets.bottom
+        return Math.max(0, parent.height - keyboardArea.y)
+    }
+
+    readonly property int portraitBottomGap: {
+        const bars = typeof systemBarsInsets !== "undefined" && systemBarsInsets
+                   ? systemBarsInsets.bottom : 0
+        return Math.max(bars, keyboardCover)
     }
 
     function visualRect() {
@@ -268,7 +278,7 @@ Popup {
 
     readonly property real portraitSheetHeight: {
         const hostH = parent ? parent.height : 844
-        return Math.min(sheetColumn.implicitHeight + Theme.space5, hostH * 0.92)
+        return Math.min(sheetColumn.implicitHeight + Theme.space5, (hostH - keyboardCover) * 0.92)
     }
 
     contentItem: Item {
@@ -291,7 +301,13 @@ Popup {
             objectName: "kSheetScrim"
             anchors.fill: parent
             z: 0
-            onClicked: root.close()
+            // With the keyboard up, the first tap outside only puts it away
+            onClicked: {
+                if (root.keyboardCover > 0)
+                    Qt.inputMethod.hide()
+                else
+                    root.close()
+            }
         }
 
         Item {
@@ -319,7 +335,7 @@ Popup {
                 MouseArea {
                     anchors.fill: parent
                     z: -1
-                    onClicked: { }
+                    onClicked: Qt.inputMethod.hide()
                 }
 
                 Rectangle {
@@ -384,6 +400,7 @@ Popup {
                         contentWidth: width
                         contentHeight: body.implicitHeight
                         interactive: contentHeight > height + 1
+                        onDraggingChanged: if (dragging) Qt.inputMethod.hide()
                         ScrollBar.vertical: KScrollBar {
                             policy: bodyFlick.interactive ? ScrollBar.AsNeeded : ScrollBar.AlwaysOff
                         }

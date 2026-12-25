@@ -44,7 +44,10 @@ ColumnLayout {
         rightPadding: 14
         opacity: enabled ? 1 : 0.4
         onEditingFinished: root.editingFinished()
-        onAccepted: root.accepted()
+        onAccepted: {
+            Qt.inputMethod.hide()
+            root.accepted()
+        }
 
         background: Rectangle {
             radius: Theme.radiusControl
