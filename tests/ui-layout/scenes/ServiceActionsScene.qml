@@ -70,10 +70,19 @@ Item {
 
     Timer {
         property int step: 0
+        // Ticks spent waiting for Settings to finish closing, which takes longer on a busy machine
+        property int waited: 0
         interval: 600
         running: true
         repeat: true
         onTriggered: {
+            const closing = step === 5 ? "settingsAction-clearCache"
+                                       : step === 7 ? "settingsSection-about" : ""
+            if (closing && openedRow(closing) && waited < 20) {
+                waited += 1
+                return
+            }
+            waited = 0
             step += 1
             if (step === 1) {
                 actionsMenu.forceOpenFrom(moreButton)

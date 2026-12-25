@@ -468,11 +468,19 @@ Item {
 
     // Mode toggles need a trip through the event loop so ListView/Column can polish.
     property int phase: 0
+    // Ticks spent waiting for the list to make its rows, which takes longer on a busy machine
+    property int waited: 0
+    readonly property int longestWait: 50
     Timer {
         id: phaseTimer
         interval: 80
         repeat: true
         onTriggered: {
+            if (packRowsFromList().length < 3 && waited < longestWait) {
+                waited += 1
+                return
+            }
+            waited = 0
             const out = collectedProblems
             if (phase === 0) {
                 if (!sheet.visible && !sheet.opened)
