@@ -3010,6 +3010,12 @@ private slots:
     }
 
     // Real SQL for selectUnsentFullImages (not only the C++ photoNeedsSend copy).
+    void aPersonsProjectStoresItsOwnCopyOfAPhoto()
+    {
+        QCOMPARE(HuggingFace::photoKey(QStringLiteral("abc"), 0), QStringLiteral("abc"));
+        QVERIFY(HuggingFace::photoKey(QStringLiteral("abc"), 1) != HuggingFace::photoKey(QStringLiteral("abc"), 2));
+    }
+
     void selectUnsentFullImagesSqlFixtures()
     {
         SqlDataManager sql(QStringLiteral(":memory:"));
@@ -3039,7 +3045,7 @@ private slots:
                 AnnotationRecord anno;
                 anno.fileID = fileId;
                 anno.annotationName = name + QStringLiteral(".xml");
-                anno.annotationXML = QStringLiteral("<annotation/>");
+                anno.annotationXML = QStringLiteral("<annotation><object><name>0</name></object></annotation>");
                 anno.updateDate = boxesUpdate;
                 QVERIFY(sql.addAnnotation(anno));
             }
@@ -3076,6 +3082,13 @@ private slots:
         QVERIFY(hashes.contains(QStringLiteral("fail1")));
         QVERIFY(hashes.contains(QStringLiteral("edit1")));
         QVERIFY(!hashes.contains(QStringLiteral("empty1")));
+
+        // A photo left with an annotation that holds no box
+        insertPhoto(QStringLiteral("bare1"), QStringLiteral("bare.jpg"), tOpen,
+                    sendStatus::succeeded, sendStatus::succeeded, tSend, tSend, {}, false);
+        QSqlQuery bare(sql.database());
+        QVERIFY(bare.exec(QStringLiteral("INSERT INTO Annotations (FileID, AnnotationXML) "
+                                         "SELECT FileID, '<annotation/>' FROM Files WHERE FileHash = 'bare1'")));
 
         // The whole dataset: every photo with a box, however its last send went
         QStringList annotated;

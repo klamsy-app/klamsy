@@ -575,8 +575,9 @@ void AiModelController::sendPhotoToHuggingFace(const QByteArray &jpeg, const QSt
     dataController.ensurePredictionsLoaded(hash);
     dataController.setUploadEncodingForHash(hash, plan.encoding);
 
+    const QString stored = HuggingFace::photoKey(hash, dataController.currentProject());
     QDomDocument xml;
-    dataController.populateXmlDoc(xml, hash, HuggingFace::photoFileName(hash), plan.resized);
+    dataController.populateXmlDoc(xml, hash, HuggingFace::photoFileName(stored), plan.resized);
     QMap<int, QString> labelmap;
     const QVariantMap names = dataController.classNamesOfPack(plan.annotationPackId);
     for (auto it = names.begin(); it != names.end(); ++it) {
@@ -587,7 +588,7 @@ void AiModelController::sendPhotoToHuggingFace(const QByteArray &jpeg, const QSt
     }
     QString error;
     const auto metadata = HuggingFace::metadataLineFromVoc(
-        xml.toByteArray(), labelmap, HuggingFace::photoFileName(hash), &error);
+        xml.toByteArray(), labelmap, HuggingFace::photoFileName(stored), &error);
     if (!metadata) {
         onHuggingFacePhotoFinished({false, 0, QNetworkReply::NoError, error}, hash, plan);
         return;
@@ -602,7 +603,7 @@ void AiModelController::sendPhotoToHuggingFace(const QByteArray &jpeg, const QSt
                                              plan.settings.huggingFaceToken, this);
     }
     emit sendImageToSave(dataController.getImageOriginalPathHash(hash), hash);
-    uploader->add({hash, jpeg, *metadata}, [this, hash, plan](const HuggingFace::Result &result) {
+    uploader->add({stored, jpeg, *metadata}, [this, hash, plan](const HuggingFace::Result &result) {
         onHuggingFacePhotoFinished(result, hash, plan);
     });
 }
@@ -626,7 +627,8 @@ void AiModelController::onHuggingFacePhotoFinished(const HuggingFace::Result &re
         SendHistoryRecord record;
         record.fileHash = hash;
         record.sendFileDate = QDateTime::currentDateTime();
-        record.sendFileName = HuggingFace::photoFileName(hash);
+        record.sendFileName = HuggingFace::photoFileName(
+            HuggingFace::photoKey(hash, dataController.currentProject()));
         record.sendFileStatus = result.ok ? sendStatus::succeeded : sendStatus::rescheduled;
         record.sendFileComment = comment;
         if (!sqlManager->updateFileSendByHash(hash, record))

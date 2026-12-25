@@ -32,6 +32,10 @@ bool isDatasetRepoId(const QString &repoId);
 QString photoDir(const QString &key);
 QString photoFileName(const QString &key);
 
+// What a photo is stored under: each project of a person (projectId above 0) has its own boxes
+// for it, so it must not replace what another project sent
+QString photoKey(const QString &hash, int projectId);
+
 // One line of metadata.jsonl: ImageFolder's object detection columns, boxes as
 // [x, y, width, height] in pixels. A photo without boxes keeps empty lists.
 std::optional<QByteArray> metadataLineFromVoc(const QByteArray &vocXml,

@@ -1374,7 +1374,8 @@ QList<QPair<QString, QString>> SqlDataManager::selectAnnotatedImages()
     QList<QPair<QString, QString>> images;
     QSqlQuery query(db);
     if (!query.exec(QStringLiteral("SELECT FileName, FileHash FROM Files WHERE EXISTS "
-                                   "(SELECT 1 FROM Annotations WHERE Annotations.FileID = Files.FileID%1) "
+                                   "(SELECT 1 FROM Annotations WHERE Annotations.FileID = Files.FileID%1 "
+                                   "AND AnnotationXML LIKE '%<object>%') "
                                    "ORDER BY FileID").arg(projectCondition()))) {
         qDebug() << "selectAnnotatedImages SQL error:" << query.lastError().text();
         return images;

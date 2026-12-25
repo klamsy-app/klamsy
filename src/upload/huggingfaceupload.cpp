@@ -78,6 +78,11 @@ bool isDatasetRepoId(const QString &repoId)
     });
 }
 
+QString photoKey(const QString &hash, int projectId)
+{
+    return projectId > 0 ? QStringLiteral("p%1-%2").arg(projectId).arg(hash) : hash;
+}
+
 QString photoFileName(const QString &key)
 {
     static const QRegularExpression safe(QStringLiteral("^[A-Za-z0-9_-]+$"));
