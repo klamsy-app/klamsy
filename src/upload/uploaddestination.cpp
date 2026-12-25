@@ -1069,35 +1069,35 @@ QString fatalUploadMessage(FatalStopKind kind, const QString &host,
     switch (kind) {
     case FatalStopKind::MissingConsent:
         base = host.isEmpty()
-                   ? QStringLiteral("Agree in Settings to send photos before uploading.")
-                   : QStringLiteral("Agree in Settings to send photos to %1").arg(host);
+                   ? QCoreApplication::translate("UploadDestination", "Agree in Settings to send photos before uploading.")
+                   : QCoreApplication::translate("UploadDestination", "Agree in Settings to send photos to %1").arg(host);
         break;
     case FatalStopKind::NeedsRegistration:
         base = !configurationReason.isEmpty()
                    ? configurationReason
-                   : QStringLiteral("Register with email and invite before sending.");
+                   : QCoreApplication::translate("UploadDestination", "Register with email and invite before sending.");
         break;
     case FatalStopKind::Configuration:
         base = !configurationReason.isEmpty() ? configurationReason
                : !errorString.isEmpty()       ? errorString
-                                              : QStringLiteral("Upload is not configured.");
+                                              : QCoreApplication::translate("UploadDestination", "Upload is not configured.");
         break;
     case FatalStopKind::Auth:
         if (!destinationName.isEmpty())
-            base = QStringLiteral("%1 rejected the key — check it in Settings").arg(destinationName);
+            base = QCoreApplication::translate("UploadDestination", "%1 rejected the key — check it in Settings").arg(destinationName);
         else if (host.contains(QLatin1String("huggingface"), Qt::CaseInsensitive))
             base = QCoreApplication::translate("HuggingFace::Uploader",
                                                "Hugging Face refused the token. It needs write access to the dataset.");
         else if (host.contains(QLatin1String("roboflow"), Qt::CaseInsensitive))
-            base = QStringLiteral("Roboflow rejected the API key — check it in Settings.");
+            base = QCoreApplication::translate("UploadDestination", "Roboflow rejected the API key — check it in Settings.");
         else if (!host.isEmpty())
-            base = QStringLiteral("%1 rejected the request (authorisation) — check the key in Settings.")
+            base = QCoreApplication::translate("UploadDestination", "%1 rejected the request (authorisation) — check the key in Settings.")
                        .arg(host);
         else
-            base = QStringLiteral("The destination rejected the key — check it in Settings");
+            base = QCoreApplication::translate("UploadDestination", "The destination rejected the key — check it in Settings");
         break;
     case FatalStopKind::Network:
-        base = QStringLiteral("No network — check the connection and try again");
+        base = QCoreApplication::translate("UploadDestination", "No network — check the connection and try again");
         break;
     }
     if (kind == FatalStopKind::Auth || destinationName.isEmpty())
@@ -1126,7 +1126,7 @@ QString fatalUploadMessage(QNetworkReply::NetworkError error, int httpStatus,
     }
     if (!errorString.isEmpty())
         return errorString;
-    return QStringLiteral("Upload stopped after a repeated error.");
+    return QCoreApplication::translate("UploadDestination", "Upload stopped after a repeated error.");
 }
 
 QString apiKeyFingerprint(const QString &apiKey)

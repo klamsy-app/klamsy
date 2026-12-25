@@ -2507,6 +2507,46 @@ to return click Back button</source>
         <source>None</source>
         <translation>Нікуди</translation>
     </message>
+    <message>
+        <source>Agree in Settings to send photos before uploading.</source>
+        <translation>Спершу погодьтеся в Налаштуваннях на надсилання фото.</translation>
+    </message>
+    <message>
+        <source>Agree in Settings to send photos to %1</source>
+        <translation>Погодьтеся в Налаштуваннях на надсилання фото на %1</translation>
+    </message>
+    <message>
+        <source>Register with email and invite before sending.</source>
+        <translation>Перед надсиланням зареєструйтеся з поштою та запрошенням.</translation>
+    </message>
+    <message>
+        <source>Upload is not configured.</source>
+        <translation>Надсилання не налаштоване.</translation>
+    </message>
+    <message>
+        <source>%1 rejected the key — check it in Settings</source>
+        <translation>%1 не прийняв ключ. Перевірте його в Налаштуваннях</translation>
+    </message>
+    <message>
+        <source>Roboflow rejected the API key — check it in Settings.</source>
+        <translation>Roboflow не прийняв ключ API. Перевірте його в Налаштуваннях.</translation>
+    </message>
+    <message>
+        <source>%1 rejected the request (authorisation) — check the key in Settings.</source>
+        <translation>%1 відхилив запит (доступ). Перевірте ключ у Налаштуваннях.</translation>
+    </message>
+    <message>
+        <source>The destination rejected the key — check it in Settings</source>
+        <translation>Сервер не прийняв ключ. Перевірте його в Налаштуваннях</translation>
+    </message>
+    <message>
+        <source>No network — check the connection and try again</source>
+        <translation>Немає мережі. Перевірте з&apos;єднання й спробуйте ще раз</translation>
+    </message>
+    <message>
+        <source>Upload stopped after a repeated error.</source>
+        <translation>Надсилання зупинено після повторної помилки.</translation>
+    </message>
 </context>
 <context>
     <name>ProjectClassesSheet</name>
