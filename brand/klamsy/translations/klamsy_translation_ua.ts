@@ -3009,6 +3009,10 @@ to return click Back button</source>
 <context>
     <name>ModelDetails</name>
     <message>
+        <source>Built in</source>
+        <translation>Вбудована</translation>
+    </message>
+    <message>
         <source>A model only finds things. Classes, sending and photos are set in the project.</source>
         <translation>Модель лише знаходить предмети. Класи, надсилання й фото налаштовуються в проєкті.</translation>
     </message>

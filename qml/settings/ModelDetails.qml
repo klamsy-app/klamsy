@@ -62,11 +62,21 @@ ColumnLayout {
     KCardRow {
         objectName: "packEditButton"
         Layout.fillWidth: true
-        visible: root.editable
+        visible: !!root.pack.id
+        arrow: root.editable
         enabled: !!packManager && !packManager.importing
         text: qsTr("About the model")
-        note: root.pack.version ? qsTr("version %1").arg(root.pack.version) : ""
-        onClicked: root.editRequested()
+        note: {
+            const notes = root.pack.bundled ? [qsTr("Built in")] : []
+            if (root.pack.version)
+                notes.push(qsTr("version %1").arg(root.pack.version))
+            return notes.join(" · ")
+        }
+        // There is nothing to edit in the built-in model
+        onClicked: {
+            if (root.editable)
+                root.editRequested()
+        }
     }
     KCardRow {
         objectName: "packDeleteButton"
