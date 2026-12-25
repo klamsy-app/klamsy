@@ -14,7 +14,6 @@ import "cameraframe.js" as CameraFrame
 Item {
     id: captureControls
     property CaptureSession captureSession
-    property bool captureControlsPreview
     property bool previewAvailable: false
     property bool landscape: width > height
     // Viewfinder rectangle in this item's coordinates (set by CameraScreen).
@@ -78,7 +77,19 @@ Item {
     readonly property string cameraQuality: quickStrip.quality
 
     Settings {
-        property alias captureControlsPreview: captureControls.captureControlsPreview
+        id: previewStore
+        // The camera screen had a switch of its own for asking, shown by a setting
+        property bool captureControlsPreview: false
+        property bool askingMoved: false
+    }
+
+    // Now the setting alone says whether to ask, and it starts as what was in effect
+    function moveAskingToSettings() {
+        if (previewStore.askingMoved || typeof SettingsManager === "undefined" || !SettingsManager)
+            return
+        SettingsManager.setUsePreview(SettingsManager.usePreview && previewStore.captureControlsPreview)
+        SettingsManager.saveSettings()
+        previewStore.askingMoved = true
     }
 
     signal annotateSelected()
@@ -88,6 +99,8 @@ Item {
     signal captureRequested()
 
     anchors.fill: parent
+
+    Component.onCompleted: moveAskingToSettings()
 
     readonly property int photoSetCount: {
         if (typeof imageListView === "undefined" || !imageListView || !imageListView.model)
@@ -623,27 +636,6 @@ Item {
                 actionsMenu.context = "camera"
                 actionsMenu.forceOpenFrom(cameraMoreButton)
             }
-        }
-    }
-
-    RowLayout {
-        anchors.right: parent.right
-        anchors.top: topBar.bottom
-        anchors.rightMargin: Theme.space3
-        visible: !captureControls.landscape && SettingsManager && SettingsManager.usePreview
-        spacing: Theme.space2
-        z: 2
-        Switch {
-            id: previewControl
-            objectName: "cameraPreviewSwitch"
-            checked: captureControlsPreview
-            onPositionChanged: captureControlsPreview = position
-        }
-        Text {
-            text: qsTr("Preview")
-            color: Theme.photoInk
-            font.pixelSize: Theme.fontCaption
-            Layout.alignment: Qt.AlignVCenter
         }
     }
 

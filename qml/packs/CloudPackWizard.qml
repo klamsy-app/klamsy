@@ -318,7 +318,7 @@ Dialog {
                     visible: !wizard.ownServer
                     text: wizard.current.modelLabel
                 }
-                TextField {
+                KLineField {
                     id: modelField
                     placeholderTextColor: Theme.ink2
                     objectName: "wizardModelField"
@@ -329,7 +329,7 @@ Dialog {
                     inputMethodHints: Qt.ImhNoAutoUppercase | Qt.ImhNoPredictiveText | Qt.ImhUrlCharactersOnly
                 }
                 Label { visible: wizard.ownServer; text: qsTr("Server address (https://...)") }
-                TextField {
+                KLineField {
                     id: urlField
                     placeholderTextColor: Theme.ink2
                     objectName: "wizardUrlField"
@@ -349,7 +349,7 @@ Dialog {
                     textRole: "name"
                 }
                 Label { visible: wizard.ownServer; text: qsTr("Header for the API key (empty: Authorization)") }
-                TextField {
+                KLineField {
                     id: keyHeaderField
                     placeholderTextColor: Theme.ink2
                     visible: wizard.ownServer
@@ -364,7 +364,7 @@ Dialog {
                     wrapMode: Text.WordWrap
                     Layout.fillWidth: true
                 }
-                TextField {
+                KLineField {
                     id: responseListField
                     placeholderTextColor: Theme.ink2
                     visible: wizard.hasResponsePath
@@ -374,7 +374,7 @@ Dialog {
                     inputMethodHints: Qt.ImhNoAutoUppercase | Qt.ImhNoPredictiveText
                 }
                 Label { text: qsTr("Name of the pack (optional)") }
-                TextField {
+                KLineField {
                     id: nameField
                     placeholderTextColor: Theme.ink2
                     Layout.fillWidth: true
@@ -388,7 +388,7 @@ Dialog {
                 ScrollView {
                     Layout.fillWidth: true
                     Layout.preferredHeight: nameField.implicitHeight * wizard.classNamesLines
-                    TextArea {
+                    KTextBox {
                         id: classNamesField
                         wrapMode: TextEdit.Wrap
                         inputMethodHints: Qt.ImhNoPredictiveText
@@ -408,7 +408,7 @@ Dialog {
             // 3. Key and consent
             ColumnLayout {
                 Label { text: qsTr("API key"); font.bold: true }
-                TextField {
+                KLineField {
                     id: keyField
                     placeholderTextColor: Theme.ink2
                     objectName: "wizardKeyField"

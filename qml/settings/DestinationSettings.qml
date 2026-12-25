@@ -51,7 +51,7 @@ ColumnLayout {
         Layout.fillWidth: true
         spacing: 6
         Label { text: qsTr("Photo URL (https://…)") }
-        TextField {
+        KLineField {
             placeholderTextColor: Theme.ink2
             Layout.fillWidth: true
             Layout.preferredHeight: Theme.tapTarget
@@ -61,7 +61,7 @@ ColumnLayout {
             onEditingFinished: uploadManager.httpFileUrl = text
         }
         Label { text: qsTr("Annotation URL (optional)") }
-        TextField {
+        KLineField {
             placeholderTextColor: Theme.ink2
             Layout.fillWidth: true
             Layout.preferredHeight: Theme.tapTarget
@@ -85,7 +85,7 @@ ColumnLayout {
             onActivated: (index) => { uploadManager.httpBody = bodyIds[index] }
         }
         Label { text: qsTr("API key header (empty: Authorization)") }
-        TextField {
+        KLineField {
             placeholderTextColor: Theme.ink2
             Layout.fillWidth: true
             Layout.preferredHeight: Theme.tapTarget
@@ -93,7 +93,7 @@ ColumnLayout {
             onEditingFinished: uploadManager.httpKeyHeader = text
         }
         Label { text: qsTr("API key") }
-        TextField {
+        KLineField {
             placeholderTextColor: Theme.ink2
             Layout.fillWidth: true
             Layout.preferredHeight: Theme.tapTarget
@@ -108,7 +108,7 @@ ColumnLayout {
         Layout.fillWidth: true
         spacing: 6
         Label { text: qsTr("Dataset (project name)") }
-        TextField {
+        KLineField {
             id: roboflowDatasetField
             placeholderTextColor: Theme.ink2
             Layout.fillWidth: true
@@ -133,7 +133,7 @@ ColumnLayout {
             onActivated: (index) => { uploadManager.roboflowSplit = splitIds[index] }
         }
         Label { text: qsTr("API key") }
-        TextField {
+        KLineField {
             placeholderTextColor: Theme.ink2
             Layout.fillWidth: true
             Layout.preferredHeight: Theme.tapTarget
@@ -227,7 +227,7 @@ ColumnLayout {
         Layout.fillWidth: true
         spacing: 6
         Label { text: qsTr("Dataset (name/dataset)") }
-        TextField {
+        KLineField {
             placeholderTextColor: Theme.ink2
             Layout.fillWidth: true
             Layout.preferredHeight: Theme.tapTarget
@@ -237,7 +237,7 @@ ColumnLayout {
             onEditingFinished: uploadManager.huggingFaceRepo = text
         }
         Label { text: qsTr("Access token") }
-        TextField {
+        KLineField {
             placeholderTextColor: Theme.ink2
             Layout.fillWidth: true
             Layout.preferredHeight: Theme.tapTarget

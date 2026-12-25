@@ -707,9 +707,17 @@ Dialog {
                 CheckBox {
                     objectName: "usePreviewCheck"
                     Layout.fillWidth: true
-                    text: qsTr("Use Preview")
+                    text: qsTr("Ask before keeping each photo")
                     checked: SettingsManager ? SettingsManager.usePreview : false
                     onCheckedChanged: SettingsManager ? SettingsManager.setUsePreview(checked) : ""
+                }
+                Label {
+                    Layout.fillWidth: true
+                    Layout.leftMargin: Theme.space6
+                    wrapMode: Text.WordWrap
+                    text: qsTr("After a shot you see the photo and choose to keep it or take another.")
+                    font.pixelSize: Theme.fontCaption
+                    color: Theme.ink2
                 }
 
                 CheckBox {
@@ -825,7 +833,7 @@ Dialog {
 
                 // User Name
                 Label { text: qsTr("User Name") }
-                TextField {
+                KLineField {
                     placeholderTextColor: Theme.ink2
                     objectName: "settingsUserNameField"
                     Layout.fillWidth: true
@@ -836,7 +844,7 @@ Dialog {
 
                 // Email
                 Label { text: qsTr("Email") }
-                TextField {
+                KLineField {
                     placeholderTextColor: Theme.ink2
                     Layout.fillWidth: true
                     Layout.preferredHeight: Theme.tapTarget
@@ -852,7 +860,7 @@ Dialog {
 
                     // Referral Code Text Field
 
-                    TextField {
+                    KLineField {
                         id: referralCodeTextField
                         placeholderTextColor: Theme.ink2
                         Layout.fillWidth: true
@@ -872,7 +880,7 @@ Dialog {
 
                 // First Name
                 Label { text: qsTr("First Name") }
-                TextField {
+                KLineField {
                     placeholderTextColor: Theme.ink2
                     Layout.fillWidth: true
                     Layout.preferredHeight: Theme.tapTarget
@@ -882,7 +890,7 @@ Dialog {
 
                 // Last Name
                 Label { text: qsTr("Last Name") }
-                TextField {
+                KLineField {
                     placeholderTextColor: Theme.ink2
                     Layout.fillWidth: true
                     Layout.preferredHeight: Theme.tapTarget

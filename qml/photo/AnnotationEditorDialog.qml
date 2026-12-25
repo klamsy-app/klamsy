@@ -341,7 +341,7 @@ Popup {
                         }
                     }
 
-                    TextField {
+                    KLineField {
                         id: classSearch
                         objectName: "annotationEditorSearch"
                         Layout.fillWidth: true

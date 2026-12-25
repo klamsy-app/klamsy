@@ -1739,6 +1739,14 @@ to return click Back button</source>
         <source>Use</source>
         <translation>Обрати</translation>
     </message>
+    <message>
+        <source>Ask before keeping each photo</source>
+        <translation>Запитувати перед збереженням кожного фото</translation>
+    </message>
+    <message>
+        <source>After a shot you see the photo and choose to keep it or take another.</source>
+        <translation>Після знімка видно фото: залишити його чи зняти ще раз.</translation>
+    </message>
 </context>
 <context>
     <name>CloudPackWizard</name>

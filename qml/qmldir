@@ -32,6 +32,8 @@ SendSheet 1.0 sheets/SendSheet.qml
 SendingPopup 1.0 sheets/SendingPopup.qml
 SendingProgressPopup 1.0 sheets/SendingProgressPopup.qml
 SettingsPage 1.0 settings/SettingsPage.qml
+KLineField 1.0 components/KLineField.qml
+KTextBox 1.0 components/KTextBox.qml
 DestinationSettings 1.0 settings/DestinationSettings.qml
 PhotoSettings 1.0 settings/PhotoSettings.qml
 ModelDetails 1.0 settings/ModelDetails.qml

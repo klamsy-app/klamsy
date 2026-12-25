@@ -255,7 +255,7 @@ Dialog {
                                 text: qsTr("Your name for it (alias)")
                                 font.bold: true
                             }
-                            TextField {
+                            KLineField {
                                 id: aliasField
                                 placeholderTextColor: Theme.ink2
                                 objectName: "classPropsAliasField"
@@ -271,7 +271,7 @@ Dialog {
                                 text: qsTr("Description")
                                 font.bold: true
                             }
-                            TextField {
+                            KLineField {
                                 id: descriptionField
                                 placeholderTextColor: Theme.ink2
                                 objectName: "classPropsDescriptionField"
@@ -284,7 +284,7 @@ Dialog {
                                 text: qsTr("Link the info button opens")
                                 font.bold: true
                             }
-                            TextField {
+                            KLineField {
                                 id: urlField
                                 placeholderTextColor: Theme.ink2
                                 objectName: "classPropsUrlField"

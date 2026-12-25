@@ -167,7 +167,7 @@ KSheet {
         font.weight: Font.Bold
     }
 
-    TextArea {
+    KTextBox {
         id: classLines
         objectName: "newProjectClasses"
         visible: root.step === "new"

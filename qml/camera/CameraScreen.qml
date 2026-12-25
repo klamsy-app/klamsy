@@ -508,8 +508,7 @@ Rectangle {
             }
             showCapturePreviewUi()
 
-            console.log("preview = ", stillControls.captureControlsPreview);
-            if (stillControls.captureControlsPreview) {
+            if (SettingsManager && SettingsManager.usePreview) {
                 cameraUI.state = "PhotoPreview"
             } else {
                 cameraUI.state = "PhotoAnnotate"

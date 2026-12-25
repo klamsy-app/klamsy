@@ -319,7 +319,7 @@ Dialog {
                                 Label { text: qsTr("API key") }
                                 RowLayout {
                                     Layout.fillWidth: true
-                                    TextField {
+                                    KLineField {
                                         id: apiKeyField
                                         placeholderTextColor: Theme.ink2
                                         objectName: "packEditApiKeyField"
@@ -427,7 +427,7 @@ Dialog {
                                 wrapMode: Text.WordWrap
                                 text: qsTr("One per line: the class number, =, your name. For example 16 = helmet. Leave empty to clear.")
                             }
-                            TextField {
+                            KLineField {
                                 id: classNamesHeightRef
                                 placeholderTextColor: Theme.ink2
                                 visible: false
@@ -440,7 +440,7 @@ Dialog {
                                 Layout.preferredHeight: classNamesHeightRef.implicitHeight
                                                          * editor.classNamesVisibleLines(classNamesField.text)
                                 clip: true
-                                TextArea {
+                                KTextBox {
                                     id: classNamesField
                                     wrapMode: TextEdit.Wrap
                                     selectByMouse: true

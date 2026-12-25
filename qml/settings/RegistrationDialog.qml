@@ -103,7 +103,7 @@ Popup {
             visible: dialog.processing
         }
 
-        TextField {
+        KLineField {
             id: emailField
             placeholderTextColor: Theme.ink2
             Layout.fillWidth: true
@@ -115,7 +115,7 @@ Popup {
             onPreeditTextChanged: Qt.inputMethod.commit()
         }
 
-        TextField {
+        KLineField {
             id: inviteField
             placeholderTextColor: Theme.ink2
             Layout.fillWidth: true
