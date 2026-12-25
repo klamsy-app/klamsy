@@ -23,5 +23,5 @@ The app's database keeps copies of what was replaced, but 0.2.0 has no screen to
 
 - While photos are being sent, the app stays in its project.
 - In one Hugging Face dataset, photos from different projects may use the same class number for
-  different classes. The class names in `metadata.jsonl` are right.
+  different classes. The names in `category_names` are right.
 - Boxes you delete or change stay in the app's database as copies, up to a limit per photo.
