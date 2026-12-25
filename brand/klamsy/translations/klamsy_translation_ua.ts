@@ -239,8 +239,8 @@
     <message>
         <location filename="../cloudrecognizer.cpp" line="144"/>
         <location filename="../cloudrecognizer.cpp" line="186"/>
-        <source>%1 refused the API key; check it in Settings → Model packs</source>
-        <translation>%1 не прийняв ключ API; перевірте його в Налаштуваннях → Пакети моделей</translation>
+        <source>%1 refused the API key; check it in Settings → Models and classes</source>
+        <translation>%1 не прийняв ключ API; перевірте його в Налаштуваннях → Моделі та класи</translation>
     </message>
     <message>
         <source>%1 is limiting requests; try again in a minute</source>
@@ -364,8 +364,8 @@
     </message>
     <message>
         <location filename="../dataobject.cpp" line="730"/>
-        <source>&quot;%1&quot; recognises on %2. Allow sending photos there in Settings → Model packs.</source>
-        <translation>«%1» розпізнає на %2. Дозвольте надсилати туди фото в Налаштуваннях → Пакети моделей.</translation>
+        <source>&quot;%1&quot; recognises on %2. Allow sending photos there in Settings → Models and classes.</source>
+        <translation>«%1» розпізнає на %2. Дозвольте надсилати туди фото в Налаштуваннях → Моделі та класи.</translation>
     </message>
     <message>
         <location filename="../dataobject.cpp" line="1302"/>
@@ -2321,8 +2321,8 @@ to return click Back button</source>
         <translation>Класів ще немає. Введіть назву, щоб створити клас.</translation>
     </message>
     <message>
-        <source>There are no classes to choose because no model pack is installed. Add one in Settings › Model packs.</source>
-        <translation>Немає класів для вибору, бо не встановлено жодного пакета моделей. Додайте його в Налаштування › Пакети моделей.</translation>
+        <source>There are no classes to choose because no model pack is installed. Add one in Settings › Models and classes.</source>
+        <translation>Немає класів для вибору, бо не встановлено жодного пакета моделей. Додайте його в Налаштування › Моделі та класи.</translation>
     </message>
     <message>
         <source>Delete</source>

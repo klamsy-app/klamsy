@@ -148,7 +148,7 @@ Result recognize(const QImage &image, const ModelPack &pack, const QString &apiK
         return result;
     }
     if (queue.refusedKeys.contains(refusalKey)) {
-        result.error = tr("%1 refused the API key; check it in Settings → Model packs").arg(host);
+        result.error = tr("%1 refused the API key; check it in Settings → Models and classes").arg(host);
         return result;
     }
     if (const auto wait = queue.waitUntil.value(host); !wait.isForever() && !wait.hasExpired()) {
@@ -190,7 +190,7 @@ Result recognize(const QImage &image, const ModelPack &pack, const QString &apiK
     }
     if (status == unauthorized) {
         queue.refusedKeys.insert(refusalKey);
-        result.error = tr("%1 refused the API key; check it in Settings → Model packs").arg(host);
+        result.error = tr("%1 refused the API key; check it in Settings → Models and classes").arg(host);
         return result;
     }
     if (status == forbidden) { // the key may be fine, and only this model out of its reach

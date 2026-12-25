@@ -1027,7 +1027,7 @@ void DataController::recognizeInBackground(const QString &imagePath, const QStri
     const std::optional<ModelPack> pack = packManager ? packManager->pack(packId) : std::nullopt;
     const bool cloud = pack && pack->cloud;
     if (cloud && !packManager->cloudAllowed(packId)) {
-        failRecognition(imagePath, tr("\"%1\" recognises on %2. Allow sending photos there in Settings → Model packs.")
+        failRecognition(imagePath, tr("\"%1\" recognises on %2. Allow sending photos there in Settings → Models and classes.")
                                        .arg(pack->name.isEmpty() ? packId : pack->name, pack->cloud->host()));
         return;
     }

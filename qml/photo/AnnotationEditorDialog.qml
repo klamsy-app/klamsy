@@ -442,7 +442,7 @@ Popup {
                         Layout.rightMargin: Theme.space3
                         text: root.allowNewClass
                               ? qsTr("There are no classes yet. Type a name to create one.")
-                              : qsTr("There are no classes to choose because no model pack is installed. Add one in Settings › Model packs.")
+                              : qsTr("There are no classes to choose because no model pack is installed. Add one in Settings › Models and classes.")
                         wrapMode: Text.WordWrap
                         color: Theme.ink2
                         font.pixelSize: Theme.fontBody

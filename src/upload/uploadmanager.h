@@ -31,7 +31,7 @@ inline bool inRange(double iou)
 class UploadManager : public QObject
 {
     Q_OBJECT
-    // The pack whose destination the Model packs editor shows (usually the active pack).
+    // The pack whose destination the Where to send screen shows (usually the active pack).
     Q_PROPERTY(QString editingPackId READ editingPackId WRITE setEditingPackId NOTIFY editingPackChanged)
     Q_PROPERTY(QString destinationId READ destinationId WRITE setDestinationId NOTIFY destinationChanged)
     Q_PROPERTY(QVariantList destinations READ destinations NOTIFY destinationsChanged)

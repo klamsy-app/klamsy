@@ -4,11 +4,11 @@ A model pack teaches Klamsy one subject. It is a small folder with a model and t
 the model finds. Klamsy comes with a [COCO demo pack](../packs/coco-demo/README.md) that knows
 80 everyday things; you add any other subject as a pack.
 
-![Settings → Model packs](images/settings-packs.png)
+![Settings → Models and classes](images/settings-packs.png)
 
 ## Add a pack on the phone
 
-**Settings → Model packs**, then:
+**Settings → Models and classes**, then:
 
 - **Add a pack (.zip)** for a pack someone gave you, or one you made below.
 - **Add a cloud pack** for a model that runs on [Roboflow](https://roboflow.com) or on your own

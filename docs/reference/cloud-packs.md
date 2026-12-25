@@ -20,7 +20,7 @@ phone.
 | `ultralytics` | `owner/project/model` | Not yet tried against the real server, and not offered in the app's **Add a cloud pack**. [Platform shared inference](https://docs.ultralytics.com/platform/deploy/inference): the photo as a form upload to `https://platform.ultralytics.com/api/models/{model}/predict`, `conf` and `iou` from `postprocess` |
 | `http` | optional, fills `{model}` in `url` | described in full in the manifest, below |
 
-**The API key is not in the pack.** The user enters it on the pack's **Edit** page in Settings → Model packs. It is kept for the server's host (with its port, if the URL names one), so a key is only
+**The API key is not in the pack.** The user enters it on the pack's **Edit** page in Settings → Models and classes. It is kept for the server's host (with its port, if the URL names one), so a key is only
 ever sent to the server it was entered for; for an `http` pack it is kept for that pack and host,
 since one host can serve many tenants under different paths. **Nothing is sent until the user
 agrees**: the Edit page says where the photos go and has a checkbox to allow it. The consent is for
@@ -91,7 +91,7 @@ service.
 
 ## Add a cloud pack in the app
 
-**Settings → Model packs → Add a cloud pack** makes the same pack without writing a manifest:
+**Settings → Models and classes → Add a cloud pack** makes the same pack without writing a manifest:
 choose the service (a Roboflow model, a Roboflow Workflow or your own server), enter the model or the address and the API key, allow sending photos to the
 host it names, and optionally try one photo. The optional **Class names** field takes one class per
 line, `16 = helmet` style or just names in the model's order; it becomes the pack's inline `labels`.
