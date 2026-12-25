@@ -32,6 +32,9 @@ const QString legacyImageQualityKey = QStringLiteral("upload/imageQuality");
 const QString legacyImageQualityIniKey = QStringLiteral("imageQuality");
 const QString legacyPackDestinationGroup = QStringLiteral("upload/packDestination/");
 
+// A project's settings name the pack whose keys they use, so that no key is stored twice
+const QString keysFromKey = QStringLiteral("keysFrom");
+
 QString packGroup(const QString &packId)
 {
     return packSettingsRoot + packId + QLatin1Char('/');
@@ -99,6 +102,30 @@ bool UploadManager::packHasOwnSettings(const QString &packId) const
     return QSettings().contains(packGroup(packId) + QStringLiteral("destination"));
 }
 
+void UploadManager::setProjectKey(const QString &key)
+{
+    if (key == m_projectKey)
+        return;
+    m_projectKey = key;
+    emit destinationChanged();
+}
+
+void UploadManager::ensureProjectSettings(const QString &key, const QString &fromPackId)
+{
+    if (key.isEmpty() || packHasOwnSettings(key))
+        return;
+    const PackSettings settings = loadPackSettings(fromPackId);
+    if (!fromPackId.isEmpty())
+        QSettings().setValue(packGroup(key) + keysFromKey, fromPackId);
+    savePackSettings(key, settings);
+}
+
+void UploadManager::forgetProjectSettings(const QString &key)
+{
+    if (!key.isEmpty())
+        QSettings().remove(packGroup(key).chopped(1));
+}
+
 UploadManager::PackSettings UploadManager::loadPackSettings(const QString &packId) const
 {
     PackSettings out;
@@ -121,10 +148,23 @@ UploadManager::PackSettings UploadManager::loadPackSettings(const QString &packI
     out.roboflow.dataset = settings.value(root + QStringLiteral("roboflow/dataset")).toString();
     out.roboflow.split = normalizeSplit(
         settings.value(root + QStringLiteral("roboflow/split"), QStringLiteral("train")).toString());
-    out.httpApiKey = settings.value(root + QStringLiteral("http/apiKey")).toString();
-    out.roboflowApiKey = settings.value(root + QStringLiteral("roboflow/apiKey")).toString();
+    const QString keysFrom = settings.value(root + keysFromKey).toString();
+    // A key of its own, else the one of the pack referred to. An HTTP key goes only to the host
+    // it was given for
+    const auto secret = [&](const QString &name) {
+        if (settings.contains(root + name) || keysFrom.isEmpty())
+            return settings.value(root + name).toString();
+        const QString from = packGroup(keysFrom);
+        if (name == QLatin1String("http/apiKey")
+            && QUrl(out.http.fileUrl.trimmed()).host()
+                   != QUrl(settings.value(from + QStringLiteral("http/fileUrl")).toString().trimmed()).host())
+            return QString();
+        return settings.value(from + name).toString();
+    };
+    out.httpApiKey = secret(QStringLiteral("http/apiKey"));
+    out.roboflowApiKey = secret(QStringLiteral("roboflow/apiKey"));
     out.huggingFace.repo = settings.value(root + QStringLiteral("huggingface/repo")).toString();
-    out.huggingFaceToken = settings.value(root + QStringLiteral("huggingface/token")).toString();
+    out.huggingFaceToken = secret(QStringLiteral("huggingface/token"));
     out.photoSize = normalizePhotoSize(
         settings.value(root + QStringLiteral("photoSize"),
                        QString::fromLatin1(UploadDestination::photoSizeOriginal))
@@ -150,12 +190,19 @@ void UploadManager::savePackSettings(const QString &packId, const PackSettings &
     store.setValue(root + QStringLiteral("http/annotationUrl"), settings.http.annotationUrl);
     store.setValue(root + QStringLiteral("http/body"), settings.http.body);
     store.setValue(root + QStringLiteral("http/keyHeader"), settings.http.keyHeader);
-    store.setValue(root + QStringLiteral("http/apiKey"), settings.httpApiKey);
+    const QString keysFrom = store.value(root + keysFromKey).toString();
+    const auto saveSecret = [&](const QString &name, const QString &value) {
+        if (!keysFrom.isEmpty() && value == store.value(packGroup(keysFrom) + name).toString())
+            store.remove(root + name);
+        else
+            store.setValue(root + name, value);
+    };
+    saveSecret(QStringLiteral("http/apiKey"), settings.httpApiKey);
     store.setValue(root + QStringLiteral("roboflow/dataset"), settings.roboflow.dataset);
     store.setValue(root + QStringLiteral("roboflow/split"), settings.roboflow.split);
-    store.setValue(root + QStringLiteral("roboflow/apiKey"), settings.roboflowApiKey);
+    saveSecret(QStringLiteral("roboflow/apiKey"), settings.roboflowApiKey);
     store.setValue(root + QStringLiteral("huggingface/repo"), settings.huggingFace.repo);
-    store.setValue(root + QStringLiteral("huggingface/token"), settings.huggingFaceToken);
+    saveSecret(QStringLiteral("huggingface/token"), settings.huggingFaceToken);
     store.setValue(root + QStringLiteral("photoSize"), settings.photoSize);
     store.setValue(root + QStringLiteral("imageQuality"), settings.imageQuality);
     if (DuplicateBoxes::inRange(settings.duplicateBoxesIou))
@@ -296,12 +343,12 @@ void UploadManager::setPhotoSize(const QString &size)
 
 QString UploadManager::photoSizeForPack(const QString &packId) const
 {
-    return loadPackSettings(packId).photoSize;
+    return loadPackSettings(ownerOf(packId)).photoSize;
 }
 
 int UploadManager::imageQualityForPack(const QString &packId) const
 {
-    return loadPackSettings(packId).imageQuality;
+    return loadPackSettings(ownerOf(packId)).imageQuality;
 }
 
 int UploadManager::imageQuality() const
@@ -333,7 +380,7 @@ void UploadManager::setDuplicateBoxesIou(double iou)
 
 double UploadManager::duplicateBoxesIouForPack(const QString &packId) const
 {
-    return loadPackSettings(packId).duplicateBoxesIou;
+    return loadPackSettings(ownerOf(packId)).duplicateBoxesIou;
 }
 
 QVariantList UploadManager::destinations() const
@@ -564,7 +611,7 @@ void UploadManager::setRoboflowApiKey(const QString &key)
 
 bool UploadManager::gcpSendNeedsRegistrationForPack(const QString &packId, const QString &userName) const
 {
-    return cannotSendReasonForSettings(loadPackSettings(packId), userName)
+    return cannotSendReasonForSettings(loadPackSettings(ownerOf(packId)), userName)
            == UploadDestination::CannotSendReason::NeedsRegistration;
 }
 
@@ -586,21 +633,23 @@ bool UploadManager::gcpSendNeedsRegistrationForOwners(const QVariantList &annota
 
 QString UploadManager::destinationIdForPack(const QString &packId) const
 {
-    if (packId.isEmpty())
+    const QString owner = ownerOf(packId);
+    if (owner.isEmpty())
         return QString::fromLatin1(UploadDestination::noneId);
-    return loadPackSettings(packId).destinationId;
+    return loadPackSettings(owner).destinationId;
 }
 
 void UploadManager::setDestinationIdForPack(const QString &packId, const QString &id)
 {
-    if (packId.isEmpty())
+    const QString owner = ownerOf(packId);
+    if (owner.isEmpty())
         return;
     const QString next = normalizeDestinationId(id);
-    PackSettings settings = loadPackSettings(packId);
-    if (settings.destinationId == next && packHasOwnSettings(packId))
+    PackSettings settings = loadPackSettings(owner);
+    if (settings.destinationId == next && packHasOwnSettings(owner))
         return;
     settings.destinationId = next;
-    savePackSettings(packId, settings);
+    savePackSettings(owner, settings);
     emit destinationChanged();
 }
 
@@ -662,11 +711,12 @@ QVariantList UploadManager::destinationChoicesForPack(const QString &packId, int
                                                       const QVariantMap &packNames,
                                                       const QString &bundledPackId) const
 {
-    const PackSettings ownSettings = loadPackSettings(packId);
+    const PackSettings ownSettings = loadPackSettings(ownerOf(packId));
     const bool setUp = packUploadSetUp(packId);
     QList<UploadDestination::DestinationChoice> others;
     for (const QString &otherId : installedPackIds) {
-        if (otherId.isEmpty() || otherId == packId || !packUploadSetUp(otherId))
+        // In a project of one's own, its settings are the only place to send to
+        if (!m_projectKey.isEmpty() || otherId.isEmpty() || otherId == packId || !packUploadSetUp(otherId))
             continue;
         const PackSettings settings = loadPackSettings(otherId);
         UploadDestination::DestinationChoice choice;
@@ -708,7 +758,7 @@ QVariantList UploadManager::destinationChoicesForPack(const QString &packId, int
 
 bool UploadManager::packUploadSetUp(const QString &packId) const
 {
-    const PackSettings settings = loadPackSettings(packId);
+    const PackSettings settings = loadPackSettings(ownerOf(packId));
     if (settings.destinationId.isEmpty()
         || settings.destinationId == QLatin1String(UploadDestination::noneId)) {
         return false;
@@ -721,13 +771,13 @@ QString UploadManager::packDestinationLabel(const QString &packId) const
 {
     if (!packUploadSetUp(packId))
         return QStringLiteral("not set up");
-    return labelForPackSettings(loadPackSettings(packId));
+    return labelForPackSettings(loadPackSettings(ownerOf(packId)));
 }
 
 QVariantMap UploadManager::cannotSendPackStatus(const QString &packId, const QString &userName) const
 {
     QString text;
-    const auto code = cannotSendReasonForSettings(loadPackSettings(packId), userName, &text);
+    const auto code = cannotSendReasonForSettings(loadPackSettings(ownerOf(packId)), userName, &text);
     QString codeName = QStringLiteral("Ok");
     switch (code) {
     case UploadDestination::CannotSendReason::NotSetUp:
@@ -750,7 +800,7 @@ QVariantMap UploadManager::cannotSendPackStatus(const QString &packId, const QSt
 
 UploadManager::PackSettings UploadManager::packSettingsSnapshot(const QString &packId) const
 {
-    return loadPackSettings(packId);
+    return loadPackSettings(ownerOf(packId));
 }
 
 std::shared_ptr<UploadDestination::Interface>
@@ -865,7 +915,7 @@ QVariantList UploadManager::packSendRowsFromPhotos(const QVariantList &photos,
     for (const UploadDestination::PackSendRow &row : rows) {
         const QVariantList choices =
             destinationChoicesForPack(row.packId, row.photoCount, installed, names, bundledPackId);
-        const PackSettings sourceSettings = loadPackSettings(row.packId);
+        const PackSettings sourceSettings = loadPackSettings(ownerOf(row.packId));
         const bool ownOffered =
             row.setUp
             && !(UploadDestination::packPhotosDroppedByBundledOnlyDestination(row.packId,

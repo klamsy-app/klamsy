@@ -1945,6 +1945,7 @@ QVariantList DataController::ownProjects() const
             continue;
         out.append(QVariantMap{{"projectId", project.id},
                                {"name", project.name},
+                               {"description", project.description},
                                {"classes", int(ProjectStore::classes(db, project.id).size())}});
     }
     return out;
@@ -1993,6 +1994,100 @@ bool DataController::addModelToProject(const QString &packId)
     const bool used = activePackId() == packId || packManager->activate(packId);
     emit projectModelChanged();
     return used;
+}
+
+QString DataController::firstModelOfProject(int projectId) const
+{
+    return ProjectStore::modelsOfProject(sqlManager->database(), projectId).value(0);
+}
+
+QVariantMap DataController::projectDetails(int projectId) const
+{
+    const auto db = sqlManager->database();
+    const auto known = ProjectStore::projects(db);
+    for (const ProjectStore::Project &project : known) {
+        if (project.id != projectId)
+            continue;
+        const QStringList used = ProjectStore::modelsOfProject(db, projectId);
+        QVariantList models;
+        const QVariantList installed = packManager ? packManager->packs() : QVariantList();
+        for (const QVariant &entry : installed) {
+            const QString id = entry.toMap().value(QStringLiteral("id")).toString();
+            const std::optional<ModelPack> pack = packManager->pack(id);
+            // A cloud model recognises on its server alone, so it does not join others
+            if (!pack || (pack->cloud && !used.contains(id)))
+                continue;
+            models.append(QVariantMap{{"packId", id}, {"name", pack->name.isEmpty() ? id : pack->name},
+                                      {"used", used.contains(id)}});
+        }
+        return {{"projectId", project.id}, {"name", project.name}, {"description", project.description},
+                {"models", models}};
+    }
+    return {};
+}
+
+QString DataController::saveProject(int projectId, const QString &name, const QString &description)
+{
+    const auto db = sqlManager->database();
+    const auto known = ProjectStore::projects(db);
+    for (const ProjectStore::Project &project : known) {
+        if (project.id != projectId && project.originPackId.isNull() && ProjectStore::sameName(project.name, name))
+            return tr("Another project has this name");
+    }
+    QString error;
+    if (!ProjectStore::updateProject(db, projectId, name, description, &error)) {
+        qWarning() << "Project not saved:" << error;
+        return tr("The project was not saved");
+    }
+    emit currentProjectChanged();
+    return QString();
+}
+
+bool DataController::setModelOfProject(int projectId, const QString &packId, bool used)
+{
+    QString error;
+    if (m_projectLocked
+        || !ProjectStore::setExtraModel(sqlManager->database(), projectId, packId, used, &error)) {
+        qWarning() << "Models of the project not changed:" << error;
+        return false;
+    }
+    // The open project recognises with one of its models
+    if (projectId == currentProject() && used && packManager && !isModelOfProject(activePackId()))
+        packManager->activate(packId);
+    emit projectModelChanged();
+    return true;
+}
+
+QVariantList DataController::projectsToKeepBoxes(int projectId) const
+{
+    QVariantList out;
+    const auto known = ProjectStore::projects(sqlManager->database());
+    for (const ProjectStore::Project &project : known) {
+        if (project.id != projectId)
+            out.append(QVariantMap{{"projectId", project.id}, {"name", project.name}});
+    }
+    return out;
+}
+
+bool DataController::deleteProject(int projectId, int moveTo)
+{
+    if (m_projectLocked)
+        return false;
+    if (projectId == currentProject())
+        closeProject();
+    QString error;
+    if (!ProjectStore::deleteProject(sqlManager->database(), projectId,
+                                     moveTo > 0 ? std::optional<int>(moveTo) : std::nullopt, &error)) {
+        qWarning() << "Project not deleted:" << error;
+        return false;
+    }
+    // Boxes of the open photos may have moved into the project now shown
+    const QStringList hashes = openedImages.keys();
+    for (const QString &hash : hashes)
+        imagesPredictions.remove(hash);
+    emit projectDeleted(projectId);
+    emit currentProjectChanged();
+    return true;
 }
 
 bool DataController::openProject(int projectId)

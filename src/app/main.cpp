@@ -248,6 +248,22 @@ int main(int argc, char *argv[])
     applyNmsIouOverride();
     QObject::connect(&packManager, &PackManager::activeChanged, &app, applyNmsIouOverride);
     QObject::connect(&uploadManager, &UploadManager::destinationChanged, &app, applyNmsIouOverride);
+    // A project of one's own sends with its own settings
+    const auto projectSettingsKey = [](int projectId) {
+        return projectId > 0 ? QStringLiteral("project-%1").arg(projectId) : QString();
+    };
+    const auto useProjectSettings = [&]() {
+        const int projectId = dataController.currentProject();
+        const QString key = projectSettingsKey(projectId);
+        if (!key.isEmpty())
+            uploadManager.ensureProjectSettings(key, dataController.firstModelOfProject(projectId));
+        uploadManager.setProjectKey(key);
+    };
+    QObject::connect(&dataController, &DataController::currentProjectChanged, &uploadManager, useProjectSettings);
+    QObject::connect(&dataController, &DataController::projectDeleted, &uploadManager, [&](int projectId) {
+        uploadManager.forgetProjectSettings(projectSettingsKey(projectId));
+    });
+    useProjectSettings();
     controller.setUploadManager(&uploadManager);
     controller.setPackManager(&packManager);
     engine.rootContext()->setContextProperty("uploadManager", &uploadManager);

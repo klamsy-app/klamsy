@@ -326,6 +326,31 @@ bool DataController::addModelToProject(const QString &)
     return false;
 }
 
+QVariantMap DataController::projectDetails(int) const
+{
+    return {};
+}
+
+QString DataController::saveProject(int, const QString &, const QString &)
+{
+    return {};
+}
+
+bool DataController::setModelOfProject(int, const QString &, bool)
+{
+    return false;
+}
+
+QVariantList DataController::projectsToKeepBoxes(int) const
+{
+    return {};
+}
+
+bool DataController::deleteProject(int, int)
+{
+    return false;
+}
+
 bool DataController::openProject(int)
 {
     return false;

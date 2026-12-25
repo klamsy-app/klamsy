@@ -68,6 +68,42 @@ private slots:
 
     void init() { QSettings().clear(); }
 
+    void aProjectsSettingsStayItsOwn()
+    {
+        const QString model = QStringLiteral("model");
+        const QString keys = QStringLiteral("upload/pack/%1/roboflow/apiKey");
+        QSettings().setValue(QStringLiteral("upload/pack/model/destination"), QStringLiteral("none"));
+        QSettings().setValue(QStringLiteral("upload/pack/model/imageQuality"), 90);
+        QSettings().setValue(keys.arg(model), QStringLiteral("secret"));
+        UploadManager mgr;
+        mgr.ensureProjectSettings(QStringLiteral("project-1"), model);
+        mgr.ensureProjectSettings(QStringLiteral("project-2"), model);
+        // The key is referred to, not copied
+        QVERIFY(!QSettings().contains(keys.arg(QStringLiteral("project-1"))));
+        QCOMPARE(mgr.packSettingsSnapshot(QStringLiteral("project-1")).roboflowApiKey, QStringLiteral("secret"));
+
+        mgr.setEditingPackId(QStringLiteral("project-1"));
+        mgr.setImageQuality(50);
+        mgr.setPhotoSize(QStringLiteral("1024"));
+        QVERIFY(!QSettings().contains(keys.arg(QStringLiteral("project-1"))));
+        for (const QString &other : {model, QStringLiteral("project-2")}) {
+            QCOMPARE(mgr.imageQualityForPack(other), 90);
+            QCOMPARE(mgr.photoSizeForPack(other), QStringLiteral("original"));
+        }
+        // What is sent from a project goes by that project's settings, whatever model made the boxes
+        mgr.setProjectKey(QStringLiteral("project-1"));
+        QCOMPARE(mgr.imageQualityForPack(model), 50);
+        mgr.setProjectKey(QStringLiteral("project-2"));
+        QCOMPARE(mgr.imageQualityForPack(model), 90);
+        mgr.setProjectKey(QString());
+        QCOMPARE(mgr.imageQualityForPack(model), 90);
+
+        mgr.ensureProjectSettings(QStringLiteral("project-3"), QString());
+        QCOMPARE(mgr.destinationIdForPack(QStringLiteral("project-3")), QStringLiteral("none"));
+        mgr.forgetProjectSettings(QStringLiteral("project-1"));
+        QCOMPARE(mgr.imageQualityForPack(QStringLiteral("project-1")), 100);
+    }
+
     void settingsOfferOnlyAllowedTargets()
     {
         QStringList shown;

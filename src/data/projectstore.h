@@ -15,7 +15,7 @@
 // number means the same whichever models the project uses.
 namespace ProjectStore {
 
-inline constexpr int schemaVersion = 2;
+inline constexpr int schemaVersion = 3;
 
 // What the migration needs to know about model packs
 struct Packs {
@@ -112,7 +112,16 @@ struct Project {
     int id = 0;
     QString name;
     QString originPackId; // null for a project a person made
+    QString description;
 };
+
+// The name and the description of a project. False for an empty name
+bool updateProject(QSqlDatabase db, int projectId, const QString &name, const QString &description, QString *error);
+
+// Removes a project with its classes. Its boxes go to the project moveTo, under its classes of
+// the same names (added where it has none), or are removed when there is none. All or nothing,
+// except that classes added for the boxes stay.
+bool deleteProject(QSqlDatabase db, int projectId, std::optional<int> moveTo, QString *error);
 
 // Every project, the oldest first
 QList<Project> projects(QSqlDatabase db);

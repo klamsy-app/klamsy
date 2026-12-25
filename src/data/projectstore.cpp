@@ -144,6 +144,17 @@ bool createTables(const QSqlDatabase &db, QString *error)
     columns.finish();
     if (!hasProject && !run(db, QStringLiteral("ALTER TABLE Annotations ADD COLUMN ProjectID INTEGER"), {}, error))
         return false;
+    QSqlQuery projectColumns(db);
+    projectColumns.prepare(QStringLiteral("PRAGMA table_info(Projects)"));
+    if (!run(projectColumns, error))
+        return false;
+    bool hasDescription = false;
+    while (projectColumns.next())
+        hasDescription |= projectColumns.value(QStringLiteral("name")).toString() == QLatin1String("Description");
+    projectColumns.finish();
+    if (!hasDescription
+        && !run(db, QStringLiteral("ALTER TABLE Projects ADD COLUMN Description TEXT NOT NULL DEFAULT ''"), {}, error))
+        return false;
     return keepReplacedBoxes(db, error);
 }
 
@@ -918,13 +929,132 @@ QList<Project> projects(QSqlDatabase db)
 {
     QList<Project> out;
     QSqlQuery query(db);
-    if (!query.exec(QStringLiteral("SELECT ProjectID, Name, OriginPackID FROM Projects ORDER BY ProjectID")))
+    if (!query.exec(QStringLiteral("SELECT ProjectID, Name, OriginPackID, Description FROM Projects ORDER BY ProjectID")))
         return out;
     while (query.next()) {
         out.append({query.value(0).toInt(), query.value(1).toString(),
-                    query.value(2).isNull() ? QString() : query.value(2).toString()});
+                    query.value(2).isNull() ? QString() : query.value(2).toString(), query.value(3).toString()});
     }
     return out;
+}
+
+bool updateProject(QSqlDatabase db, int projectId, const QString &name, const QString &description, QString *error)
+{
+    QString ignored;
+    if (!error)
+        error = &ignored;
+    if (ClassName::tidied(name).isEmpty()) {
+        *error = QStringLiteral("a project needs a name");
+        return false;
+    }
+    return run(db, QStringLiteral("UPDATE Projects SET Name = ?, Description = ? WHERE ProjectID = ?"),
+               {ClassName::tidied(name), description.trimmed(), projectId}, error);
+}
+
+// The boxes of one annotation join another of the same photo
+static bool joinBoxes(const QSqlDatabase &db, const QDomDocument &from, int annotationId, const QByteArray &into,
+                      QString *error)
+{
+    QDomDocument document;
+    if (!document.setContent(into)) {
+        *error = QStringLiteral("an annotation cannot be read");
+        return false;
+    }
+    const QDomNodeList objects = from.elementsByTagName(QStringLiteral("object"));
+    for (int i = 0; i < objects.size(); ++i)
+        document.documentElement().appendChild(document.importNode(objects.at(i), true));
+    return run(db, QStringLiteral("UPDATE Annotations SET AnnotationXML = ?, UpdateDate = ? WHERE AnnotationID = ?"),
+               {document.toString(), QDateTime::currentDateTime().toString(Qt::ISODate), annotationId}, error);
+}
+
+bool deleteProject(QSqlDatabase db, int projectId, std::optional<int> moveTo, QString *error)
+{
+    QString ignored;
+    if (!error)
+        error = &ignored;
+    error->clear();
+    if (moveTo && *moveTo == projectId) {
+        *error = QStringLiteral("boxes cannot move to the project being deleted");
+        return false;
+    }
+    const auto annotations = annotationsOf(db, projectId, error);
+    if (!annotations)
+        return false;
+    // The class in the other project of every class the boxes use
+    QHash<int, int> numbers;
+    if (moveTo) {
+        QSet<int> used;
+        for (const StoredAnnotation &annotation : *annotations)
+            used.unite(classNumbers(annotation.xml));
+        const QList<Class> own = classes(db, projectId);
+        for (const int number : std::as_const(used)) {
+            QString name = QLatin1Char('#') + QString::number(number);
+            for (const Class &projectClass : own) {
+                if (projectClass.id == number)
+                    name = projectClass.name;
+            }
+            const auto there = classNamed(db, *moveTo, name, error);
+            if (!there)
+                return false;
+            numbers.insert(number, *there);
+        }
+    }
+    if (!db.transaction()) {
+        *error = db.lastError().text();
+        return false;
+    }
+    bool done = true;
+    for (const StoredAnnotation &annotation : *annotations) {
+        if (!done || !moveTo)
+            break;
+        QDomDocument document;
+        if (!document.setContent(annotation.xml))
+            continue;
+        const QDomNodeList objects = document.elementsByTagName(QStringLiteral("object"));
+        for (int i = 0; i < objects.size(); ++i) {
+            QDomElement name = objects.at(i).toElement().firstChildElement(QStringLiteral("name"));
+            bool ok = false;
+            const int number = name.text().toInt(&ok);
+            if (ok && numbers.contains(number))
+                name.firstChild().setNodeValue(QString::number(numbers.value(number)));
+        }
+        QSqlQuery there(db);
+        there.prepare(QStringLiteral("SELECT AnnotationID, AnnotationXML FROM Annotations "
+                                     "WHERE ProjectID = ? AND FileID = ?"));
+        there.addBindValue(*moveTo);
+        there.addBindValue(annotation.fileId);
+        done = run(there, error);
+        if (done && there.next()) {
+            const int id = there.value(0).toInt();
+            const QByteArray xml = there.value(1).toByteArray();
+            there.finish();
+            done = joinBoxes(db, document, id, xml, error);
+        } else if (done) {
+            there.finish();
+            done = run(db, QStringLiteral("UPDATE Annotations SET ProjectID = ?, AnnotationXML = ?, UpdateDate = ? "
+                                          "WHERE AnnotationID = ?"),
+                       {*moveTo, document.toString(), QDateTime::currentDateTime().toString(Qt::ISODate),
+                        annotation.annotationId}, error);
+        }
+    }
+    if (done && moveTo)
+        done = run(db, QStringLiteral("INSERT OR IGNORE INTO ProjectPhotos (ProjectID, FileID) "
+                                      "SELECT ?, FileID FROM ProjectPhotos WHERE ProjectID = ?"),
+                   {*moveTo, projectId}, error);
+    for (const char *table : {"Annotations", "Classes", "ProjectModels", "ModelClassMap", "ProjectPhotos",
+                              "ProjectSendHistory", "Projects"}) {
+        // The send history is made by the migration, only where the app had one
+        if (!db.tables().contains(QLatin1String(table)))
+            continue;
+        done = done && run(db, QStringLiteral("DELETE FROM %1 WHERE ProjectID = ?").arg(QLatin1String(table)),
+                           {projectId}, error);
+    }
+    if (done && db.commit())
+        return true;
+    if (done)
+        *error = db.lastError().text();
+    db.rollback();
+    return false;
 }
 
 QList<Class> classes(QSqlDatabase db, int projectId)

@@ -62,6 +62,13 @@ public:
     explicit UploadManager(QObject *parent = nullptr);
 
     QString editingPackId() const { return m_editingPackId; }
+    // While a project of one's own is open, its settings are used to send, whatever model made
+    // the boxes; empty otherwise
+    void setProjectKey(const QString &key);
+    // Gives a project its own settings the first time: a copy of a pack's, without its keys,
+    // which are referred to; the defaults when there is no pack
+    void ensureProjectSettings(const QString &key, const QString &fromPackId);
+    void forgetProjectSettings(const QString &key);
     void setEditingPackId(const QString &packId);
 
     QString destinationId() const;
@@ -212,6 +219,8 @@ private:
     void askRoboflow(const QString &packId, const QString &workspace, const QString &apiKey);
 
     QString m_editingPackId;
+    QString m_projectKey;
+    QString ownerOf(const QString &packId) const { return m_projectKey.isEmpty() ? packId : m_projectKey; }
     QNetworkAccessManager m_network;
 };
 

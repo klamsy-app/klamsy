@@ -321,6 +321,63 @@ private slots:
         QVERIFY(!db.tables().contains(QStringLiteral("Projects")));
     }
 
+    // The databases of earlier builds: before projects, and of a build that had them
+    void olderDatabasesReachTheCurrentSchema_data()
+    {
+        QTest::addColumn<int>("version");
+        QTest::newRow("0") << 0;
+        QTest::newRow("1") << 1;
+        QTest::newRow("2") << 2;
+    }
+
+    void olderDatabasesReachTheCurrentSchema()
+    {
+        QFETCH(int, version);
+        add(1, {17}, QVariant());
+        if (version == 2) {
+            QVERIFY2(migrate(), qPrintable(error));
+            exec("ALTER TABLE Projects DROP COLUMN Description");
+        }
+        exec(QStringLiteral("PRAGMA user_version = %1").arg(version));
+        QVERIFY2(migrate(), qPrintable(error));
+        QCOMPARE(value("PRAGMA user_version").toInt(), 3);
+        QCOMPARE(value("SELECT Description FROM Projects").toString(), QString());
+        QCOMPARE(value("SELECT COUNT(*) FROM Annotations WHERE ProjectID IS NOT NULL").toInt(), 1);
+        QVERIFY(backups().contains(QStringLiteral("before_schema_3.db")));
+    }
+
+    void aDeletedProjectsBoxesMoveUnderTheSameNames()
+    {
+        add(1, {17}, QVariant());
+        QVERIFY2(migrate(), qPrintable(error));
+        const auto gone = ProjectStore::createProject(db, "gone", std::nullopt, &error, {"nut", "bolt"});
+        const auto kept = ProjectStore::createProject(db, "kept", std::nullopt, &error, {"bolt"});
+        QVERIFY2(gone && kept, qPrintable(error));
+        QVERIFY(ProjectStore::updateProject(db, *kept, "kept", " parts ", &error));
+        QCOMPARE(ProjectStore::projects(db).last().description, QStringLiteral("parts"));
+        // The same photo has a box in both
+        const QString xml = QStringLiteral("<annotation><object><name>%1</name></object></annotation>");
+        exec(QStringLiteral("INSERT INTO Annotations (FileID, ProjectID, AnnotationXML) VALUES (7, %1, '%2')")
+                 .arg(*gone).arg(xml.arg(1))); // bolt, number 1 there and 0 in kept
+        exec(QStringLiteral("INSERT INTO Annotations (FileID, ProjectID, AnnotationXML) VALUES (7, %1, '%2')")
+                 .arg(*kept).arg(xml.arg(0)));
+        exec(QStringLiteral("INSERT INTO Annotations (FileID, ProjectID, AnnotationXML) VALUES (8, %1, '%2')")
+                 .arg(*gone).arg(xml.arg(0))); // nut, which kept lacks
+
+        QVERIFY2(ProjectStore::deleteProject(db, *gone, *kept, &error), qPrintable(error));
+        QCOMPARE(value(QStringLiteral("SELECT COUNT(*) FROM Projects WHERE ProjectID = %1").arg(*gone)).toInt(), 0);
+        const QString joined = value(QStringLiteral("SELECT AnnotationXML FROM Annotations WHERE FileID = 7")).toString();
+        QCOMPARE(joined.count(QStringLiteral("<name>0</name>")), 2);
+        const auto classes = ProjectStore::classes(db, *kept);
+        QCOMPARE(classes.size(), 2);
+        QCOMPARE(classes.last().name, QStringLiteral("nut"));
+        QVERIFY(value(QStringLiteral("SELECT AnnotationXML FROM Annotations WHERE FileID = 8")).toString()
+                    .contains(QStringLiteral("<name>%1</name>").arg(classes.last().id)));
+
+        QVERIFY2(ProjectStore::deleteProject(db, *kept, std::nullopt, &error), qPrintable(error));
+        QCOMPARE(value("SELECT COUNT(*) FROM Annotations WHERE FileID IN (7, 8)").toInt(), 0);
+    }
+
     void newerDatabaseIsLeftAlone()
     {
         exec("PRAGMA user_version = 99");

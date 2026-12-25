@@ -892,6 +892,17 @@ public:
     // The new project's number, or 0 with nothing made
     Q_INVOKABLE int createProject(const QString &name, const QString &classLines, const QString &modelPackId);
     Q_INVOKABLE bool openProject(int projectId);
+    // {projectId, name, description, models: [{packId, name, used}]} of a person's project
+    Q_INVOKABLE QVariantMap projectDetails(int projectId) const;
+    // Why the project was not saved; empty when it was
+    Q_INVOKABLE QString saveProject(int projectId, const QString &name, const QString &description);
+    Q_INVOKABLE bool setModelOfProject(int projectId, const QString &packId, bool used);
+    // The projects that can take the boxes of a project being deleted: {projectId, name}
+    Q_INVOKABLE QVariantList projectsToKeepBoxes(int projectId) const;
+    // moveTo is the project that takes the boxes, 0 to delete them
+    Q_INVOKABLE bool deleteProject(int projectId, int moveTo);
+    // The pack a new project's settings are copied from; empty without a model
+    QString firstModelOfProject(int projectId) const;
     // While photos are being sent the app stays in its project: the boxes, class names and
     // send history of the later photos are read from the project that is open
     Q_PROPERTY(bool projectLocked READ projectLocked NOTIFY projectLockedChanged)
@@ -1032,6 +1043,7 @@ public:
 signals:
     void currentProjectChanged();
     void projectModelChanged();
+    void projectDeleted(int projectId);
     void projectLockedChanged();
     void imagesPredictionsChanged();
     // The pack the photo's annotation was made with may have changed (photoPackId())
