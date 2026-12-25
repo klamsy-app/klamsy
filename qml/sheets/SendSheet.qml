@@ -422,9 +422,7 @@ Dialog {
         // Count-only for the other mode's radio — does not build destination choices.
         if (mode === "newChanged") {
             newChangedCount = modeCount
-            unboxedCount = ctrl.sendSheetPhotoCount
-                    ? ctrl.sendSheetPhotoCount("newChanged") - ctrl.sendSheetPhotoCount("newChangedBoxed")
-                    : 0
+            unboxedCount = ctrl.sendSheetUnboxedCount ? ctrl.sendSheetUnboxedCount() : 0
             openNowCount = ctrl.sendSheetPhotoCount
                     ? ctrl.sendSheetPhotoCount("openNow")
                     : countForMode("openNow")

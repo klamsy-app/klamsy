@@ -146,6 +146,7 @@ private slots:
                                "<object><name>2</name></object></annotation>";
         QDomDocument doc;
         QVERIFY(UploadDestination::withServerClassNumbers(voc, {{0, 62}, {2, 1}}).isEmpty());
+        QCOMPARE(UploadDestination::withServerClassNumbers(voc, {{0, 0}, {2, 2}, {3, 3}}), voc);
         QVERIFY(doc.setContent(UploadDestination::withServerClassNumbers(voc, {{0, 62}, {2, 1}, {3, 73}})));
         const QDomNodeList names = doc.elementsByTagName(QStringLiteral("name"));
         QCOMPARE(names.count(), 3);
@@ -3164,6 +3165,12 @@ private slots:
         QCOMPARE(boxed, QSet<QString>({QStringLiteral("fail1"), QStringLiteral("edit1"),
                                        QStringLiteral("cleared1")}));
         QCOMPARE(sql.selectUnsentSendBreakdown(QStringLiteral("birds"), 100, false, true).total(), 3);
+        // The photos left behind are counted past what one send takes
+        const int waiting = sql.selectUnsentFullImages(QStringLiteral("birds"), -1, false).size();
+        for (int i = 0; i < maxPhotosPerSync + 5; ++i)
+            insertPhoto(QStringLiteral("many%1").arg(i), QStringLiteral("many%1.jpg").arg(i), tSend,
+                        -1, -1, {}, {}, {}, false);
+        QCOMPARE(controller.sendSheetUnboxedCount(), waiting - 3 + maxPhotosPerSync + 5);
     }
 
     // photoNeedsSend is the bool form of classifySendReason; both are production predicates.

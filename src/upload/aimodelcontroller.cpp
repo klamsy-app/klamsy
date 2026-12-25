@@ -1856,6 +1856,17 @@ QVariantMap AiModelController::sendSheetBreakdown() const
     };
 }
 
+// Counted over the whole queue: both counts of one send stop at its size
+int AiModelController::sendSheetUnboxedCount() const
+{
+    if (!sqlManager)
+        return 0;
+    constexpr int noLimit = -1;
+    const QString bundled = dataController.bundledPackId();
+    return sqlManager->selectUnsentFullImages(bundled, noLimit, false).size()
+           - sqlManager->selectUnsentFullImages(bundled, noLimit, false, true).size();
+}
+
 QVariantMap AiModelController::sendSheetHeldBack(const QString &mode) const
 {
     int held = 0;

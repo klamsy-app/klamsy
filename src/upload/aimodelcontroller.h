@@ -147,6 +147,8 @@ public slots:
     Q_INVOKABLE QVariantList sendSheetPackRows(const QString &mode) const;
     // Breakdown of the new/changed queue (never sent / failed / boxes not sent / boxes changed).
     Q_INVOKABLE QVariantMap sendSheetBreakdown() const;
+    // Waiting photos without boxes, however many one send takes
+    Q_INVOKABLE int sendSheetUnboxedCount() const;
     // For the cloud: {photos, classes} of the mode's photos that stay behind for their classes
     Q_INVOKABLE QVariantMap sendSheetHeldBack(const QString &mode) const;
     // destinationOwnerByPackId: annotation pack id → owner pack id string (legacy) or a map
