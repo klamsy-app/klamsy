@@ -19,6 +19,7 @@ files, not other code. Without a usable folder the memory is off.
   "matching": {
     "minConfidence": 0.46,
     "minOtherConfidence": 0.30,
+    "otherProjectLead": 0.10,
     "chances": [[0.475, 0.50], [0.525, 0.53], [0.575, 0.60], [0.65, 0.68], [0.75, 0.76], [1.0, 0.82]],
     "otherChances": [[0.275, 0.05], [0.375, 0.10], [0.475, 0.17], [0.575, 0.23], [0.675, 0.35]]
   }
@@ -35,6 +36,7 @@ files, not other code. Without a usable folder the memory is off.
 | `output` | The output to read. Optional: the first one. |
 | `matching.minConfidence` | When the first name has less, no name is offered. |
 | `matching.minOtherConfidence` | A second or third name with less is left out. |
+| `matching.otherProjectLead` | The open project's third name gives way to the best name of another project when that one's chance is higher by at least this much. |
 | `matching.chances` | For the first name: pairs of confidence and the measured chance that such a name is right, both rising. Between the points the chance is interpolated; outside them it is that of the nearest point. |
 | `matching.otherChances` | The same for the names after the first. |
 
@@ -48,6 +50,11 @@ DINOv2-small with registers, measured on 200 photos of everyday objects with 40 
 right first names are kept, 30 % of the first names shown are wrong, and 27 % of the objects the memory
 does not know get a name (5 examples a class; 67, 33 and 19 % with one example). With 10 classes a
 name is right more often than the chance shown.
+
+`otherProjectLead` was measured by dividing the classes between two projects at random, and counting only
+the boxes where the third place was contested (40 classes, 5 examples each). At 0.10 the right name is
+shown 42 to 48 points more often when the object is one of the other project, and 1 to 4 points less often
+when it is one of the open project. A larger lead costs the first and hardly changes the second.
 
 **The ONNX file** must load in the ONNX Runtime the app ships (1.16.3) and have one input, a float
 tensor `[1, 3, size, size]`, and an output of one row of floats, such as `[1, 384]`. A model that

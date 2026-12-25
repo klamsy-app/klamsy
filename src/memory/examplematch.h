@@ -24,6 +24,9 @@ struct Calibration {
 struct Scale {
     double minConfidence = 1;      // the first name has less: no names, the object is not known
     double minOtherConfidence = 1; // a second or third name with less is left out
+    // How much higher the chance of another project's best name must be than that of the open
+    // project's third, to take its place
+    double otherProjectLead = 1;
     // Both rising. Names after the first are right far less often at the same confidence. No name
     // is given a higher chance than the last point's.
     QList<Calibration> chances;
@@ -32,6 +35,7 @@ struct Scale {
 
 inline constexpr int examplesPerScore = 3; // fewer when an object has fewer
 inline constexpr int maxNames = 3;
+inline constexpr int ownNamesFirst = 2; // places another project's name never takes
 
 // A class as people know it; the names come from the annotation database
 struct NamedClass {
@@ -51,7 +55,9 @@ struct Suggestion {
 QList<NamedClass> namedClasses(const QSqlDatabase &annotations);
 
 // Up to maxNames names, those of the project's own classes first and then those of other
-// projects, each part with the most confident first. Empty: nothing known is alike enough.
+// projects, each part with the most confident first. The third own name gives way to another
+// project's best name that is clearly likelier (Scale::otherProjectLead); places the project has
+// no name for go to other projects. Empty: nothing known is alike enough.
 // Classes that point to the same entry are one object, under the project's own name if it has
 // one. Classes of the same name count as one name, and it is the project's own class when there is
 // one, since a box with that name gets that class. Names the project hides are not offered.

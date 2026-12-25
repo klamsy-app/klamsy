@@ -19,7 +19,7 @@ const QString model = QStringLiteral("model-a");
 const QString otherModel = QStringLiteral("model-b");
 const QRectF box(10, 20, 100, 50);
 // The numbers of docs/reference/fingerprint-model.md
-const ExampleMatch::Scale measured{0.46, 0.30,
+const ExampleMatch::Scale measured{0.46, 0.30, 0.10,
                                    {{0.475, 0.50}, {0.525, 0.53}, {0.575, 0.60}, {0.65, 0.68}, {0.75, 0.76}, {1.0, 0.82}},
                                    {{0.275, 0.05}, {0.375, 0.10}, {0.475, 0.17}, {0.575, 0.23}, {0.675, 0.35}}};
 
@@ -414,6 +414,54 @@ private slots:
         QCOMPARE(offered(at(0), known, 3), QStringList({"jug", "mug", "cup"}));
     }
 
+    void theThirdPlaceGoesToAClearlyLikelierNameOfAnotherProject_data()
+    {
+        QTest::addColumn<int>("own");    // names of the open project, 60 degrees from the box
+        QTest::addColumn<double>("other"); // similarity of two of another project
+        QTest::addColumn<QStringList>("expected");
+        QTest::newRow("clearly likelier") << 4 << 0.95 << QStringList({"a", "b", "x"});
+        QTest::newRow("less likely") << 4 << 0.45 << QStringList({"a", "b", "c"});
+        QTest::newRow("equally likely") << 4 << 0.5 << QStringList({"a", "b", "c"});
+        QTest::newRow("two own") << 2 << 0.45 << QStringList({"a", "b", "x"});
+        QTest::newRow("one own") << 1 << 0.45 << QStringList({"a", "x", "y"});
+        QTest::newRow("none") << 0 << 0.55 << QStringList({"x", "y"});
+        QTest::newRow("no other fits") << 4 << -0.9 << QStringList({"a", "b", "c"});
+    }
+
+    void theThirdPlaceGoesToAClearlyLikelierNameOfAnotherProject()
+    {
+        QFETCH(int, own);
+        QFETCH(double, other);
+        QFETCH(QStringList, expected);
+        QList<ExampleMatch::NamedClass> known;
+        for (int i = 0; i < own; ++i) {
+            QVERIFY(add({1, i}, i, at(60 + 0.01 * i)));
+            known.append(named({1, i}, qPrintable(QString(QChar('a' + i)))));
+        }
+        QVERIFY(add({2, 0}, 10, alike(other)));
+        QVERIFY(add({2, 1}, 11, alike(other - 0.001)));
+        known.append({named({2, 0}, "x"), named({2, 1}, "y")});
+        const auto found = suggest(at(0), known);
+        QCOMPARE(names(found), expected);
+    }
+
+    void theLeadIsCountedInTheChanceShown()
+    {
+        for (int i = 0; i < 3; ++i)
+            QVERIFY(add({1, i}, i, at(60 + 0.01 * i)));
+        QVERIFY(add({2, 0}, 10, alike(0.6)));
+        const QList<ExampleMatch::NamedClass> known{named({1, 0}, "a"), named({1, 1}, "b"), named({1, 2}, "c"),
+                                                    named({2, 0}, "x")};
+        // "x" is first with 0.6 and a lead of 0.1; "c" has 0.6 less the 0.1 it is behind
+        const double x = 0.68 + (0.70 - 0.65) / (0.75 - 0.65) * (0.76 - 0.68);
+        const double c = 0.17 + (0.50 - 0.475) / (0.575 - 0.475) * (0.23 - 0.17);
+        ExampleMatch::Scale scale = measured;
+        scale.otherProjectLead = x - c - 0.001;
+        QCOMPARE(names(suggest(at(0), known, 1, scale)), QStringList({"a", "b", "x"}));
+        scale.otherProjectLead = x - c + 0.001;
+        QCOMPARE(names(suggest(at(0), known, 1, scale)), QStringList({"a", "b", "c"}));
+    }
+
     void classesOfOneNameAreOneChoice()
     {
         QVERIFY(add({1, 1}, 1, at(50)));
@@ -768,11 +816,12 @@ private:
     }
 
     QList<ExampleMatch::Suggestion> suggest(const Fingerprint &fingerprint,
-                                            const QList<ExampleMatch::NamedClass> &known, int projectId = 1)
+                                            const QList<ExampleMatch::NamedClass> &known, int projectId = 1,
+                                            const ExampleMatch::Scale &scale = measured)
     {
         const auto objects = store->classObjects(&error);
         return ExampleMatch::suggest(fingerprint, examples(), objects ? *objects : QHash<ClassRef, int>(),
-                                     known, projectId, measured);
+                                     known, projectId, scale);
     }
 
     static QStringList names(const QList<ExampleMatch::Suggestion> &suggestions)

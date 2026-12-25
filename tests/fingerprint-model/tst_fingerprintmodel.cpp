@@ -66,6 +66,7 @@ private slots:
         QCOMPARE(model->pad[1], 20.0f);
         QCOMPARE(model->scale.minConfidence, 0.4);
         QCOMPARE(model->scale.minOtherConfidence, 0.2);
+        QCOMPARE(model->scale.otherProjectLead, 0.1);
         QCOMPARE(model->scale.chances.size(), 2);
         QCOMPARE(model->scale.chances[1].chance, 0.7);
         QCOMPARE(model->scale.otherChances.size(), 1);
@@ -97,6 +98,7 @@ private slots:
         row("no threshold for others", "matching", "minOtherConfidence", QJsonValue());
         row("no chances for others", "matching", "otherChances", QJsonValue());
         row("threshold in percent", "matching", "minConfidence", 40);
+        row("no lead", "matching", "otherProjectLead", QJsonValue());
         row("no chances", "matching", "chances", QJsonArray());
         row("falling chances", "matching", "chances", QJsonArray{QJsonArray{0.4, 0.5}, QJsonArray{0.5, 0.4}});
         row("chances out of order", "matching", "chances", QJsonArray{QJsonArray{0.5, 0.3}, QJsonArray{0.4, 0.4}});
@@ -396,6 +398,7 @@ private:
                                   {"pad", QJsonArray{10, 20, 30}}}},
             {"matching", QJsonObject{{"minConfidence", 0.4},
                                      {"minOtherConfidence", 0.2},
+                                     {"otherProjectLead", 0.1},
                                      {"otherChances", QJsonArray{QJsonArray{0.4, 0.2}}},
                                      {"chances", QJsonArray{QJsonArray{0.4, 0.3}, QJsonArray{0.65, 0.7}}}}}};
         write(FingerprintModel::descriptionFile(), QJsonDocument(root).toJson());

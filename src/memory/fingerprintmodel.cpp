@@ -111,8 +111,10 @@ bool readScale(const QJsonObject &matching, ExampleMatch::Scale *scale)
 {
     const QJsonValue least = matching[QLatin1String("minConfidence")];
     const QJsonValue leastOther = matching[QLatin1String("minOtherConfidence")];
-    if (!isShare(least) || !isShare(leastOther))
+    const QJsonValue lead = matching[QLatin1String("otherProjectLead")];
+    if (!isShare(least) || !isShare(leastOther) || !isShare(lead))
         return false;
+    scale->otherProjectLead = lead.toDouble();
     scale->minConfidence = least.toDouble();
     scale->minOtherConfidence = leastOther.toDouble();
     return readChances(matching[QLatin1String("chances")], &scale->chances)
@@ -161,7 +163,7 @@ std::optional<FingerprintModel> FingerprintModel::load(const QString &dir, QStri
 
     model.output = root[QLatin1String("output")].toString();
     if (!readScale(root[QLatin1String("matching")].toObject(), &model.scale))
-        return refuse(QStringLiteral("\"matching\" needs \"minConfidence\", \"minOtherConfidence\", and \"chances\" and "
+        return refuse(QStringLiteral("\"matching\" needs \"minConfidence\", \"minOtherConfidence\", \"otherProjectLead\", and \"chances\" and "
                                      "\"otherChances\" that rise"));
 
     // Made from what counts and not written by hand, so that it cannot be forgotten

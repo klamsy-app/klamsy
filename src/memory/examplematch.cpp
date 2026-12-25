@@ -151,9 +151,13 @@ QList<Suggestion> suggest(const Fingerprint &fingerprint, const QList<ExampleSto
             continue;
         found.append({*name.named, confidence, chanceAt(confidence, isFirst ? scale.chances : scale.otherChances)});
     }
-    std::stable_partition(found.begin(), found.end(), [&](const Suggestion &suggestion) {
+    const auto others = std::stable_partition(found.begin(), found.end(), [&](const Suggestion &suggestion) {
         return suggestion.named.ref.projectId == projectId;
     });
+    const qsizetype own = std::distance(found.begin(), others);
+    if (own > ownNamesFirst && own < found.size()
+        && found[own].chance - found[ownNamesFirst].chance >= scale.otherProjectLead)
+        found.remove(ownNamesFirst, own - ownNamesFirst);
     found = found.first(std::min(found.size(), qsizetype(maxNames)));
 
     // Only one of them can be right
