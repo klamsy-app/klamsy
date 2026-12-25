@@ -85,7 +85,9 @@ public:
     bool open(const QString &path, QString *error);
     bool startedOver() const { return m_startedOver; }
 
-    // Remembers the object in a box. A box that is already remembered in the project is replaced.
+    // Remembers the object in a box. What the class remembers of the same box is replaced. A photo
+    // can have two boxes of different classes at one place, so when the box had another class
+    // before, keepOnly() removes that example.
     bool add(const ClassRef &owner, const QString &photoHash, const QRectF &rect,
              const QString &modelId, const Fingerprint &fingerprint, QString *error);
 
@@ -102,8 +104,8 @@ public:
     bool forgetClass(const ClassRef &owner, std::optional<int> moveTo, QString *error);
 
     // The project was deleted. Its examples follow its boxes, or go when there is no moveTo; those
-    // of a class that classNumbers leaves out go too. A box the other project remembers already
-    // under the same class keeps the example it has there. Links and "different objects" answers are treated as in
+    // of a class that classNumbers leaves out go too. A box both
+    // projects remember under one class is kept once. Links and "different objects" answers are treated as in
     // forgetClass(): the classes the boxes went to are not linked by this.
     bool forgetProject(int projectId, const std::optional<ProjectMove> &moveTo, QString *error);
 

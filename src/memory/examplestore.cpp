@@ -274,8 +274,8 @@ bool ExampleStore::add(const ClassRef &owner, const QString &photoHash, const QR
             return false;
         }
         if (!run(query, QStringLiteral("SELECT ExampleID, X, Y, Width, Height FROM Examples "
-                                       "WHERE PhotoHash = ? AND ProjectID = ? AND ModelID = ?"),
-                 {photoHash, owner.projectId, modelId}, error))
+                                       "WHERE PhotoHash = ? AND ProjectID = ? AND ClassID = ? AND ModelID = ?"),
+                 {photoHash, owner.projectId, owner.classId, modelId}, error))
             return false;
         QVariantList replaced;
         while (query.next()) {
@@ -297,21 +297,36 @@ bool ExampleStore::add(const ClassRef &owner, const QString &photoHash, const QR
     }, error);
 }
 
+// Makes a class hold what it may, inside a change: a box once, and no more than the limit
 bool ExampleStore::trim(const ClassRef &owner, const QString &modelId, QString *error)
 {
     QSqlQuery query(m_db);
-    if (!run(query, QStringLiteral("SELECT ExampleID, Fingerprint FROM Examples WHERE ModelID = ? "
+    if (!run(query, QStringLiteral("SELECT ExampleID, Fingerprint, X, Y, Width, Height, PhotoHash "
+                                   "FROM Examples WHERE ModelID = ? "
                                    "AND ProjectID = ? AND ClassID = ? ORDER BY ExampleID"),
              {modelId, owner.projectId, owner.classId}, error))
         return false;
     QVariantList ids;
+    QVariantList doubles;
     QList<Fingerprint> fingerprints;
+    QHash<QString, QList<QRectF>> boxes; // by photo
     while (query.next()) {
+        const QRectF rect = rectAt(query, 2);
+        QList<QRectF> &ofPhoto = boxes[query.value(6).toString()];
+        if (std::any_of(ofPhoto.cbegin(), ofPhoto.cend(), [&](const QRectF &other) { return sameBox(other, rect); })) {
+            doubles.append(query.value(0));
+            continue;
+        }
+        ofPhoto.append(rect);
         ids.append(query.value(0));
         fingerprints.append(unpacked(query.value(1).toByteArray()));
     }
     if (!readToTheEnd(query, error))
         return false;
+    for (const QVariant &id : std::as_const(doubles)) {
+        if (!run(m_db, QStringLiteral("DELETE FROM Examples WHERE ExampleID = ?"), {id}, error))
+            return false;
+    }
     while (ids.size() > maxExamplesPerClass) {
         const qsizetype extra = mostRedundant(fingerprints);
         if (!run(m_db, QStringLiteral("DELETE FROM Examples WHERE ExampleID = ?"), {ids[extra]}, error))
@@ -440,56 +455,33 @@ bool ExampleStore::forgetProject(int projectId, const std::optional<ProjectMove>
 }
 
 // Gives the examples of a project to the classes their boxes got in another, inside a change.
-// Those that find no place there stay.
+// Those of a class without a number there stay.
 bool ExampleStore::moveExamples(int projectId, const ProjectMove &moveTo, QString *error)
 {
-    struct Stored {
-        QVariant id;
-        int classId = 0;
-        QRectF rect;
-        QString photoHash;
-        QString modelId;
-    };
-    const auto ofProject = [&](int id) -> std::optional<QList<Stored>> {
-        QSqlQuery query(m_db);
-        if (!run(query, QStringLiteral("SELECT ExampleID, ClassID, X, Y, Width, Height, PhotoHash, ModelID "
-                                       "FROM Examples WHERE ProjectID = ? ORDER BY ExampleID"),
-                 {id}, error))
-            return std::nullopt;
-        QList<Stored> stored;
-        while (query.next()) {
-            stored.append({query.value(0), query.value(1).toInt(), rectAt(query, 2), query.value(6).toString(),
-                           query.value(7).toString()});
-        }
-        if (!readToTheEnd(query, error))
-            return std::nullopt;
-        return stored;
-    };
-    const auto moving = ofProject(projectId);
-    const auto present = ofProject(moveTo.projectId);
-    if (!moving || !present)
+    QSqlQuery query(m_db);
+    if (!run(query, QStringLiteral("SELECT ExampleID, ClassID, ModelID FROM Examples WHERE ProjectID = ?"),
+             {projectId}, error))
         return false;
-    QHash<std::pair<QString, QString>, QList<Box>> remembered; // {photo, model}: boxes
-    for (const Stored &example : *present)
-        remembered[{example.photoHash, example.modelId}].append({example.rect, example.classId});
-
+    struct Moving {
+        QVariant id;
+        int classId = 0; // there
+    };
+    QList<Moving> moving;
     QSet<std::pair<int, QString>> grown; // {class, model}
-    for (const Stored &example : *moving) {
-        const auto number = moveTo.classNumbers.constFind(example.classId);
+    while (query.next()) {
+        const auto number = moveTo.classNumbers.constFind(query.value(1).toInt());
         if (number == moveTo.classNumbers.cend())
             continue;
-        // A box of another name at the same place is another box: the photo has both now
-        const QList<Box> boxes = remembered.value({example.photoHash, example.modelId});
-        const bool known = std::any_of(boxes.cbegin(), boxes.cend(), [&](const Box &box) {
-            return box.classId == *number && sameBox(box.rect, example.rect);
-        });
-        if (known)
-            continue;
-        if (!ensureObject({moveTo.projectId, *number}, error)
+        moving.append({query.value(0), *number});
+        grown.insert({*number, query.value(2).toString()});
+    }
+    if (!readToTheEnd(query, error))
+        return false;
+    for (const Moving &example : std::as_const(moving)) {
+        if (!ensureObject({moveTo.projectId, example.classId}, error)
             || !run(m_db, QStringLiteral("UPDATE Examples SET ProjectID = ?, ClassID = ? WHERE ExampleID = ?"),
-                    {moveTo.projectId, *number, example.id}, error))
+                    {moveTo.projectId, example.classId, example.id}, error))
             return false;
-        grown.insert({*number, example.modelId});
     }
     return std::all_of(grown.cbegin(), grown.cend(), [&](const std::pair<int, QString> &entry) {
         return trim({moveTo.projectId, entry.first}, entry.second, error);

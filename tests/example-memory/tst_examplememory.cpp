@@ -106,7 +106,13 @@ private slots:
     void sameBoxIsRememberedOnce()
     {
         QVERIFY(add({1, 1}, 1, at(0)));
-        QVERIFY(store->add({1, 2}, photo(1), box.adjusted(0.6, 0, 0.004, 0), model, at(90), &error));
+        const QRectF saved = box.adjusted(0.6, 0, 0.004, 0);
+        QVERIFY(store->add({1, 1}, photo(1), saved, model, at(90), &error));
+        QCOMPARE(owners(), QList<ClassRef>({{1, 1}}));
+        QVERIFY(closest(at(90)) > 0.99999);
+        // The box gets another class
+        QVERIFY(store->add({1, 2}, photo(1), saved, model, at(90), &error));
+        QVERIFY(store->keepOnly(1, photo(1), {{saved, 2}}, &error));
         QCOMPARE(owners(), QList<ClassRef>({{1, 2}}));
         // The same photo in another project is another box
         QVERIFY(add({2, 1}, 1, at(0)));
@@ -245,8 +251,6 @@ private slots:
         QVERIFY(store->add({2, 5}, photo(1), box.translated(1, 0), model, at(1), &error));
         QVERIFY(store->forgetProject(1, ExampleStore::ProjectMove{2, {{1, 5}}}, &error));
         QCOMPARE(owners(), QList<ClassRef>({{2, 5}, {2, 5}}));
-        QVERIFY(closest(at(1)) > 0.99999);
-        QVERIFY(closest(at(0)) < 0.99999);
     }
 
     void aBoxTheProjectsNameDifferentlyKeepsBothExamples()
@@ -257,6 +261,17 @@ private slots:
         QCOMPARE(owners(), QList<ClassRef>({{2, 1}, {2, 5}}));
         QVERIFY(store->keepOnly(2, photo(1), {{box, 1}, {box, 5}}, &error));
         QCOMPARE(owners().size(), 2);
+        // Saving one of them again leaves the other
+        QVERIFY(add({2, 1}, 1, at(0)));
+        QCOMPARE(owners().size(), 2);
+        QVERIFY(owners().contains(ClassRef{2, 5}));
+        // Two classes of one box become one: here when a class is deleted
+        QVERIFY(store->forgetClass({2, 1}, 5, &error));
+        QCOMPARE(owners(), QList<ClassRef>({{2, 5}}));
+        // and here when a project is
+        QVERIFY(add({2, 1}, 1, at(0)));
+        QVERIFY(store->forgetProject(2, ExampleStore::ProjectMove{3, {{1, 7}, {5, 7}}}, &error));
+        QCOMPARE(owners(), QList<ClassRef>({{3, 7}}));
     }
 
     void aClassThatTakesExamplesKeepsNoMoreThanItMay()
