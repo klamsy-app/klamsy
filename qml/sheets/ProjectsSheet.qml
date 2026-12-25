@@ -56,9 +56,7 @@ KSheet {
     }
 
     function choose(projectId) {
-        if (projectId === 0) {
-            dataController.closeProject()
-        } else if (!dataController.openProject(projectId)) {
+        if (!dataController.openProject(projectId)) {
             message = qsTr("The project was not opened")
             return
         }
@@ -106,17 +104,6 @@ KSheet {
         wrapMode: Text.WordWrap
         color: Theme.danger
         font.pixelSize: Theme.fontBody
-    }
-
-    KListRow {
-        objectName: "projectsModelRow"
-        visible: root.step === "list"
-        Layout.fillWidth: true
-        text: (packManager && (packManager.active.name || packManager.activeId))
-              || qsTr("Without a model")
-        note: qsTr("With the model")
-        marked: dataController.currentProject === 0
-        onClicked: root.choose(0)
     }
 
     ListView {

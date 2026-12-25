@@ -308,6 +308,10 @@
 <context>
     <name>DataController</name>
     <message>
+        <source>My project</source>
+        <translation>Мій проєкт</translation>
+    </message>
+    <message>
         <source>Type a name</source>
         <translation>Введіть назву</translation>
     </message>
@@ -583,10 +587,6 @@
     <message>
         <source>%1 · no model</source>
         <translation>%1 · без моделі</translation>
-    </message>
-    <message>
-        <source>Left the project “%1”</source>
-        <translation>Ви вийшли з проєкту «%1»</translation>
     </message>
     <message>
         <source>A model did not run: %1</source>
@@ -1016,8 +1016,8 @@ a photo</source>
     </message>
     <message>
         <location filename="../packmanager.cpp" line="174"/>
-        <source>Pack &quot;%1&quot; added and in use</source>
-        <translation>Пакет «%1» додано, він використовується</translation>
+        <source>Pack &quot;%1&quot; added</source>
+        <translation>Пакет &quot;%1&quot; додано</translation>
     </message>
     <message>
         <location filename="../packmanager.cpp" line="191"/>
@@ -1728,10 +1728,6 @@ to return click Back button</source>
         <translation>Для проєкту %1</translation>
     </message>
     <message>
-        <source>Left the project “%1”</source>
-        <translation>Ви вийшли з проєкту «%1»</translation>
-    </message>
-    <message>
         <source>Models</source>
         <translation>Моделі</translation>
     </message>
@@ -1863,8 +1859,8 @@ to return click Back button</source>
         <translation>Далі</translation>
     </message>
     <message>
-        <source>Cloud pack added and in use</source>
-        <translation>Хмарний пакет додано й уже використовується</translation>
+        <source>Cloud pack added</source>
+        <translation>Хмарний пакет додано</translation>
     </message>
     <message>
         <source>Photos (*.jpg *.jpeg *.png)</source>
@@ -2824,14 +2820,6 @@ to return click Back button</source>
         <translation>Проєкт із такою назвою вже є</translation>
     </message>
     <message>
-        <source>Without a model</source>
-        <translation>Без моделі</translation>
-    </message>
-    <message>
-        <source>With the model</source>
-        <translation>З моделлю</translation>
-    </message>
-    <message>
         <source>Classes: %1</source>
         <translation>Класів: %1</translation>
     </message>
@@ -2867,6 +2855,10 @@ to return click Back button</source>
 <context>
     <name>ProjectModelSheet</name>
     <message>
+        <source>Cancel</source>
+        <translation>Скасувати</translation>
+    </message>
+    <message>
         <source>Add to this project?</source>
         <translation>Додати до цього проєкту?</translation>
     </message>
@@ -2877,10 +2869,6 @@ to return click Back button</source>
     <message>
         <source>Add to the project</source>
         <translation>Додати до проєкту</translation>
-    </message>
-    <message>
-        <source>No, just use the model</source>
-        <translation>Ні, лише користуватися моделлю</translation>
     </message>
 </context>
 <context>

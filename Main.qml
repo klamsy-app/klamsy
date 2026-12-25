@@ -2359,7 +2359,8 @@ ApplicationWindow {
                         const packId = mainWindow.photoPackId || packManager.activeId
                         // A cloud model's classes are its server's: only their names and links.
                         // A project of one's own has its own classes whatever the model
-                        if (dataController.currentProject === 0 && packId && packManager.packInfo(packId).cloud)
+                        if (packId && packManager.packInfo(packId).cloud
+                                && dataController.isProjectOfPack(dataController.currentProject, packId))
                             annotatePackEdit.openFor(packId)
                         else
                             projectClassesSheet.show(packId)
@@ -4722,7 +4723,19 @@ ApplicationWindow {
     ProjectModelSheet {
         id: projectModelSheet
         parent: Overlay.overlay
-        onLeftProject: (project) => mainWindow.showMessageWithTimer(qsTr("Left the project “%1”").arg(project))
+    }
+
+    // A model a person adds joins no project by itself
+    Connections {
+        target: packManager
+
+        function onPackAdded(id) {
+            // Later: the wizard that added it is still open, and closes itself first
+            Qt.callLater(() => {
+                if (dataController.currentProject > 0 && !dataController.isModelOfProject(id))
+                    projectModelSheet.ask(id, packManager.packInfo(id).name || id)
+            })
+        }
     }
 
     PackPickerSheet {

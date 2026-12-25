@@ -321,6 +321,13 @@ bool DataController::isModelOfProject(const QString &) const
     return false;
 }
 
+void DataController::useProjectModel() {}
+
+bool DataController::isProjectOfPack(int, const QString &) const
+{
+    return false;
+}
+
 bool DataController::addModelToProject(const QString &)
 {
     return false;
@@ -356,7 +363,6 @@ bool DataController::openProject(int)
     return false;
 }
 
-void DataController::closeProject() {}
 
 int DataController::currentProject() const
 {

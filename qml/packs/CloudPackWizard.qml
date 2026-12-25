@@ -518,7 +518,7 @@ Dialog {
                                 }
                                 wizard.saveError = packManager.createCloudPack(wizard.answers(true))
                                 if (wizard.saveError === "") {
-                                    wizard.packAdded(qsTr("Cloud pack added and in use"))
+                                    wizard.packAdded(qsTr("Cloud pack added"))
                                     wizard.close()
                                 }
                             }
@@ -561,7 +561,7 @@ Dialog {
                 }
                 wizard.saveError = packManager.createCloudPack(wizard.answers(true))
                 if (wizard.saveError === "") {
-                    wizard.packAdded(qsTr("Cloud pack added and in use"))
+                    wizard.packAdded(qsTr("Cloud pack added"))
                     wizard.close()
                 }
             }

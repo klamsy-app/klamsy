@@ -862,7 +862,6 @@ public:
     void setPackManager(PackManager *manager)
     {
         packManager = manager;
-        connect(manager, &PackManager::activeChanged, this, &DataController::leaveForeignProject);
         connect(manager, &PackManager::activeChanged, this, &DataController::projectModelChanged);
         if (!bundledPackId().isEmpty())
             sqlManager->assignPackToUnmarkedAnnotations(bundledPackId());
@@ -874,25 +873,28 @@ public:
     // The names the pack itself brings, without what a person added, renamed or deleted
     QVariantMap packClassNames(const QString &packId) const;
     ProjectStore::Packs projectPacks() const;
-    // The project a person opened, 0 while each pack works in its own
+    // The open project; 0 only when the projects could not be made
     Q_PROPERTY(int currentProject READ currentProject NOTIFY currentProjectChanged)
     int currentProject() const;
-    // Empty while no project a person made is open
-    Q_PROPERTY(QString currentProjectName READ currentProjectName NOTIFY currentProjectChanged)
+        Q_PROPERTY(QString currentProjectName READ currentProjectName NOTIFY currentProjectChanged)
     QString currentProjectName() const;
-    // False in a person's project that has no model: nothing is searched for on its photos
+    // False in a project that has no model: nothing is searched for on its photos
     Q_PROPERTY(bool projectHasModel READ projectHasModel NOTIFY projectModelChanged)
     bool projectHasModel() const;
     Q_INVOKABLE bool isModelOfProject(const QString &packId) const;
     // Adds a model to the open project and starts using it
     Q_INVOKABLE bool addModelToProject(const QString &packId);
-    // The projects a person made, the oldest first: projectId, name, classes (their count)
+    // Goes back to a model of the open project when the one in use is not among them
+    Q_INVOKABLE void useProjectModel();
+    // The project is the one of this pack, so the pack's own class names and links are its
+    Q_INVOKABLE bool isProjectOfPack(int projectId, const QString &packId) const;
+    // Every project, the oldest first: projectId, name, classes (their count)
     Q_INVOKABLE QVariantList ownProjects() const;
     // Makes a project and opens it. classLines has one class per line; modelPackId may be empty.
     // The new project's number, or 0 with nothing made
     Q_INVOKABLE int createProject(const QString &name, const QString &classLines, const QString &modelPackId);
     Q_INVOKABLE bool openProject(int projectId);
-    // {projectId, name, description, models: [{packId, name, used}]} of a person's project
+    // {projectId, name, description, models: [{packId, name, used}]} of a project
     Q_INVOKABLE QVariantMap projectDetails(int projectId) const;
     // Why the project was not saved; empty when it was
     Q_INVOKABLE QString saveProject(int projectId, const QString &name, const QString &description);
@@ -908,7 +910,6 @@ public:
     Q_PROPERTY(bool projectLocked READ projectLocked NOTIFY projectLockedChanged)
     bool projectLocked() const { return m_projectLocked; }
     void setProjectLocked(bool locked);
-    Q_INVOKABLE void closeProject();
     // Opens the project that was open when the app was closed
     void restoreProject();
     // Before a new annotation of a pack is written: a pack installed since the start has no
@@ -1165,12 +1166,8 @@ public:
 
 private:
     static inline const QString currentProjectKey = QStringLiteral("Projects/current");
-    void setCurrentProject(std::optional<int> projectId);
-    void leaveForeignProject();
+    void setCurrentProject(int projectId);
     bool m_projectLocked = false;
-    bool isProjectOfPack(int projectId, const QString &packId) const;
-    QString packOfProject; // the pack in use when the open project was last seen with it
-    // The boxes of every opened photo, as the project now shown stores them
     void readOpenedPredictions();
     // Boxes held in memory are read again from the database, which a class change rewrote
     void reloadPredictions();

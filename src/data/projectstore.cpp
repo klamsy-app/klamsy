@@ -587,7 +587,8 @@ bool ensureFirstProject(const QSqlDatabase &db, const Packs &packs, bool arrivin
 {
     if (packs.firstProjectName.isEmpty())
         return true;
-    if (!arriving) {
+    // Without a bundled model no project is the first by right: one is made when there is none
+    if (!arriving || packs.bundledId.isEmpty()) {
         const auto any = firstValue(db, QStringLiteral("SELECT ProjectID FROM Projects LIMIT 1"), {}, error);
         if (!any)
             return false;

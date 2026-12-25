@@ -159,7 +159,10 @@ private slots:
         QVERIFY(m_app->packs.activate(m_firstPack));
         QVERIFY(m_app->start(m_dir.path(), m_photo));
 
-        // Boxes outside any project of a person: the pack's own
+        // There is a project from the start
+        const int home = m_app->data.currentProject();
+        QVERIFY(home > 0);
+        QCOMPARE(m_app->data.currentProjectName(), QStringLiteral("My project"));
         edit(10);
         QCOMPARE(shown(), 10);
 
@@ -171,22 +174,31 @@ private slots:
         QCOMPARE(m_app->data.currentProject(), *two);
         QCOMPARE(m_app->data.currentProjectName(), QStringLiteral("two"));
         const QVariantList own = m_app->data.ownProjects();
-        QCOMPARE(own.size(), 2);
-        QCOMPARE(own.at(1).toMap().value(QStringLiteral("classes")).toInt(), 2);
+        QCOMPARE(own.size(), 3);
+        QCOMPARE(own.at(2).toMap().value(QStringLiteral("classes")).toInt(), 2);
         // A cloud model is in use, and the classes of one's own project can still grow
         QVERIFY(m_app->data.addClassToPack(m_firstPack, QStringLiteral("spring")) >= 0);
-        m_app->data.closeProject();
+        // In the pack's own project the classes are the server's
+        QVERIFY(m_app->data.openProject(home));
+        QSqlQuery origin(m_app->sql.database());
+        const auto setOrigin = [&](const QVariant &packId) {
+            origin.prepare(QStringLiteral("UPDATE Projects SET OriginPackID = ? WHERE ProjectID = ?"));
+            origin.addBindValue(packId);
+            origin.addBindValue(home);
+            return origin.exec();
+        };
+        QVERIFY(setOrigin(m_firstPack));
         QCOMPARE(m_app->data.addClassToPack(m_firstPack, QStringLiteral("spring")), -1);
+        QVERIFY(setOrigin(QString()));
 
         // While photos are sent the app stays where it is
         QVERIFY(m_app->data.openProject(*one));
         m_app->data.setProjectLocked(true);
         QVERIFY(!m_app->data.openProject(*two));
-        m_app->data.closeProject();
         QCOMPARE(m_app->data.createProject(QStringLiteral("three"), QString(), {}), 0);
         QCOMPARE(m_app->data.currentProject(), *one);
         m_app->data.setProjectLocked(false);
-        m_app->data.closeProject();
+        QVERIFY(m_app->data.openProject(home));
 
         // Switch: an open photo shows the boxes of the project it is now in
         QVERIFY(m_app->data.openProject(*one));
@@ -229,10 +241,9 @@ private slots:
         QCOMPARE(shown(), 200);
         QCOMPARE(without(stored(), *one), without(before, *one));
 
-        // Leave the project
+        // Back to the first project
         before = stored();
-        m_app->data.closeProject();
-        QCOMPARE(m_app->data.currentProject(), 0);
+        QVERIFY(m_app->data.openProject(home));
         QCOMPARE(shown(), 10);
         edit(30);
         QCOMPARE(stored().value(*one), before.value(*one));
@@ -257,17 +268,37 @@ private slots:
         edit(220);
         QCOMPARE(without(stored(), *two), without(before, *two));
 
-        // Another pack is a way out of the project
+        // Another pack coming into use leaves the project open, and nothing is looked for with it
+        QVERIFY(m_app->data.openProject(*one));
+        QVERIFY(m_app->data.addModelToProject(m_firstPack));
         before = stored();
         QSignalSpy left(&m_app->data, &DataController::currentProjectChanged);
         QVERIFY(m_app->packs.activate(m_secondPack));
-        QCOMPARE(left.size(), 1);
-        QCOMPARE(m_app->data.currentProject(), 0);
+        QCOMPARE(left.size(), 0);
+        QCOMPARE(m_app->data.currentProject(), *one);
+        QVERIFY(!m_app->data.projectHasModel());
         QCOMPARE(stored(), before);
-        edit(300);
-        QCOMPARE(stored().value(*one), before.value(*one));
-        QCOMPARE(stored().value(*two), before.value(*two));
+        // Not added: the project's own model is in use again
+        m_app->data.useProjectModel();
+        QCOMPARE(m_app->packs.activeId(), m_firstPack);
+        QVERIFY(m_app->data.projectHasModel());
     }
+
+    void theLastProjectStays()
+    {
+        QSettings().clear();
+        m_app = std::make_unique<App>(m_dir.filePath(QStringLiteral("last.db")));
+        QVERIFY(m_app->packs.activate(m_firstPack));
+        QVERIFY(m_app->start(m_dir.path(), m_photo));
+        const int home = m_app->data.currentProject();
+        QVERIFY(!m_app->data.deleteProject(home, 0));
+        QCOMPARE(m_app->data.currentProject(), home);
+
+        const int other = m_app->data.createProject(QStringLiteral("other"), QString(), {});
+        QVERIFY(m_app->data.deleteProject(other, 0));
+        QCOMPARE(m_app->data.currentProject(), home);
+    }
+
     void boxesOfAPersonsProjectDoNotNameThePacksClasses()
     {
         QSettings().clear();
@@ -276,7 +307,6 @@ private slots:
         QVERIFY(m_app->start(m_dir.path(), m_photo));
         QVERIFY(m_app->data.createProject(QStringLiteral("own"), QStringLiteral("bolt"), {}) > 0);
         edit(10);
-        m_app->data.closeProject();
 
         const auto classes = ProjectStore::classesOfPhoto(m_app->sql.database(), 1, m_firstPack);
         for (const ProjectStore::Class &projectClass : classes)

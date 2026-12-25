@@ -281,7 +281,6 @@ Dialog {
     ProjectModelSheet {
         id: projectModelSheet
         parent: Overlay.overlay
-        onLeftProject: project => packMessage.result = qsTr("Left the project “%1”").arg(project)
     }
 
     contentItem: Item {

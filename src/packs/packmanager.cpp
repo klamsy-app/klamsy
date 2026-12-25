@@ -193,8 +193,9 @@ void PackManager::importZip(const QString &url)
         emit classNamesChanged(id);
         QSettings().setValue(activeKey, id);
         apply(id);
+        emit packAdded(id);
         const auto p = pack(id);
-        emit importFinished(true, tr("Pack \"%1\" added and in use").arg(p && !p->name.isEmpty() ? p->name : id));
+        emit importFinished(true, tr("Pack \"%1\" added").arg(p && !p->name.isEmpty() ? p->name : id));
     });
     watcher->setFuture(QtConcurrent::run([source, cached, dir, reserved]() -> QPair<QString, QString> {
         QString error;
@@ -267,6 +268,7 @@ QString PackManager::createCloudPack(const QVariantMap &answers)
     emit classNamesChanged(*id);
     QSettings().setValue(activeKey, *id);
     apply(*id);
+    emit packAdded(*id);
     return QString();
 }
 

@@ -13,9 +13,10 @@ KSheet {
     property string packId: ""
     property string modelName: ""
 
-    signal leftProject(string project)
-
     title: qsTr("Add to this project?")
+
+    // Closed without adding it, a model that came into use by itself gives way to the project's own
+    onClosed: dataController.useProjectModel()
 
     function ask(id, name) {
         packId = id
@@ -39,23 +40,16 @@ KSheet {
             Layout.fillWidth: true
             text: qsTr("Add to the project")
             onClicked: {
-                root.close()
                 dataController.addModelToProject(root.packId)
+                root.close()
             }
         },
         KButton {
-            objectName: "projectModelOnly"
+            objectName: "projectModelCancel"
             Layout.fillWidth: true
             variant: "outline"
-            text: qsTr("No, just use the model")
-            onClicked: {
-                const project = dataController.currentProjectName
-                root.close()
-                dataController.closeProject()
-                if (root.packId !== packManager.activeId)
-                    packManager.activate(root.packId)
-                root.leftProject(project)
-            }
+            text: qsTr("Cancel")
+            onClicked: root.close()
         }
     ]
 }

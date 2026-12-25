@@ -367,7 +367,8 @@ KSheet {
 
     KButton {
         objectName: "projectClassesPackDetails"
-        visible: root.step === "list" && root.packId !== "" && dataController.currentProject === 0
+        visible: root.step === "list" && root.packId !== ""
+                 && dataController.isProjectOfPack(dataController.currentProject, root.packId)
         Layout.fillWidth: true
         variant: "outline"
         text: qsTr("Model names and links")

@@ -56,6 +56,7 @@ Item {
         property bool importing: false
 
         signal importFinished(bool success, string message)
+        signal packAdded(string id)
         signal classNamesChanged(string id)
         signal cloudSettingsChanged()
         signal cloudTestFinished(bool success, string message)
@@ -268,7 +269,8 @@ Item {
             currentProjectName = found ? found.name : ""
             return !!found
         }
-        function closeProject() { currentProject = 0; currentProjectName = "" }
+        function useProjectModel() {}
+        function isProjectOfPack(projectId, packId) { return false }
         function createProject(name, classLines, modelPackId) { return name.trim() === "" ? 0 : 3 }
         function clearCache() {}
         function backupDatabase() {}

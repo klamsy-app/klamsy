@@ -122,6 +122,8 @@ signals:
     void activeChanged();
     void importingChanged();
     void importFinished(bool success, const QString &message);
+    // A model a person just added, already in use
+    void packAdded(const QString &id);
     // message: what was found (class names when the server gives them) or why nothing was
     void cloudTestFinished(bool success, const QString &message);
 

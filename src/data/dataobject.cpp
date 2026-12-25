@@ -1675,6 +1675,7 @@ ProjectStore::Packs DataController::projectPacks() const
                 return names;
             }};
     packs.chosen = sqlManager->project();
+    packs.firstProjectName = tr("My project");
     return packs;
 }
 
@@ -1770,17 +1771,18 @@ int DataController::addClass(const QString &imagePath, const QString &name)
 
 int DataController::addClassToPack(const QString &packId, const QString &name)
 {
-    // The class numbers of a cloud model belong to its server; a person's project has its own
-    if (!sqlManager->project() && packManager
-        && packManager->packInfo(packId).contains(QStringLiteral("cloud")))
+    // The class numbers of a cloud model belong to its server, and so does the list of its own
+    // project; any other project has a list of its own
+    const std::optional<int> project = sqlManager->project();
+    const bool serverList = packManager && packManager->packInfo(packId).contains(QStringLiteral("cloud"))
+                            && (!project || isProjectOfPack(*project, packId));
+    if (serverList)
         return -1;
     const QVariantMap names = classNamesOfPack(packId);
     for (auto it = names.cbegin(); it != names.cend(); ++it) {
         if (ClassName::same(it.value().toString(), name)) {
             // A class a person asked for by name stays when the unused model classes go
-            if (sqlManager->project() || !packManager
-                || !packManager->packInfo(packId).contains(QStringLiteral("cloud")))
-                ProjectStore::classNamedForPack(sqlManager->database(), projectPacks(), packId, name, nullptr);
+            ProjectStore::classNamedForPack(sqlManager->database(), projectPacks(), packId, name, nullptr);
             return it.key().toInt();
         }
     }
@@ -1941,8 +1943,6 @@ QVariantList DataController::ownProjects() const
     const auto db = sqlManager->database();
     const auto known = ProjectStore::projects(db);
     for (const ProjectStore::Project &project : known) {
-        if (!project.originPackId.isNull())
-            continue;
         out.append(QVariantMap{{"projectId", project.id},
                                {"name", project.name},
                                {"description", project.description},
@@ -1996,6 +1996,13 @@ bool DataController::addModelToProject(const QString &packId)
     return used;
 }
 
+void DataController::useProjectModel()
+{
+    const QStringList models = ProjectStore::modelsOfProject(sqlManager->database(), currentProject());
+    if (packManager && !models.isEmpty() && !models.contains(activePackId()))
+        std::any_of(models.cbegin(), models.cend(), [this](const QString &id) { return packManager->activate(id); });
+}
+
 QString DataController::firstModelOfProject(int projectId) const
 {
     return ProjectStore::modelsOfProject(sqlManager->database(), projectId).value(0);
@@ -2031,7 +2038,7 @@ QString DataController::saveProject(int projectId, const QString &name, const QS
     const auto db = sqlManager->database();
     const auto known = ProjectStore::projects(db);
     for (const ProjectStore::Project &project : known) {
-        if (project.id != projectId && project.originPackId.isNull() && ProjectStore::sameName(project.name, name))
+        if (project.id != projectId && ProjectStore::sameName(project.name, name))
             return tr("Another project has this name");
     }
     QString error;
@@ -2076,18 +2083,22 @@ bool DataController::deleteProject(int projectId, int moveTo)
 {
     if (m_projectLocked)
         return false;
+    const auto db = sqlManager->database();
+    // A person is always in a project, so the last one stays
+    if (ProjectStore::projects(db).size() < 2)
+        return false;
     const bool wasOpen = projectId == currentProject();
-    if (wasOpen)
-        closeProject();
     QString error;
-    if (!ProjectStore::deleteProject(sqlManager->database(), projectId,
-                                     moveTo > 0 ? std::optional<int>(moveTo) : std::nullopt, &error)) {
+    if (!ProjectStore::deleteProject(db, projectId, moveTo > 0 ? std::optional<int>(moveTo) : std::nullopt, &error)) {
         qWarning() << "Project not deleted:" << error;
         return false;
     }
     emit projectDeleted(projectId);
     // Go where the boxes went. Otherwise they may have moved into the project now shown
-    if (!wasOpen || moveTo <= 0 || !openProject(moveTo)) {
+    if (wasOpen) {
+        const QList<ProjectStore::Project> left = ProjectStore::projects(db);
+        openProject(moveTo > 0 ? moveTo : left.first().id);
+    } else {
         readOpenedPredictions();
         emit currentProjectChanged();
     }
@@ -2100,18 +2111,9 @@ bool DataController::openProject(int projectId)
         return false;
     const auto db = sqlManager->database();
     const auto known = ProjectStore::projects(db);
-    const auto found = std::find_if(known.cbegin(), known.cend(), [projectId](const ProjectStore::Project &project) {
-        return project.id == projectId;
-    });
-    if (found == known.cend())
+    if (std::none_of(known.cbegin(), known.cend(),
+                     [projectId](const ProjectStore::Project &project) { return project.id == projectId; }))
         return false;
-    // A pack's own project is the one the app is in while that pack is in use
-    if (!found->originPackId.isNull()) {
-        if (activePackId() != found->originPackId && (!packManager || !packManager->activate(found->originPackId)))
-            return false;
-        closeProject();
-        return true;
-    }
     // The pack in use becomes one of the project's models; a project without any keeps it
     const QStringList models = ProjectStore::modelsOfProject(db, projectId);
     if (packManager && !models.isEmpty() && !models.contains(activePackId())) {
@@ -2124,18 +2126,19 @@ bool DataController::openProject(int projectId)
     return true;
 }
 
-void DataController::closeProject()
-{
-    if (m_projectLocked)
-        return;
-    setCurrentProject(std::nullopt);
-}
-
 void DataController::restoreProject()
 {
-    const int projectId = QSettings().value(currentProjectKey).toInt();
-    if (projectId > 0 && !openProject(projectId))
-        closeProject();
+    const int saved = QSettings().value(currentProjectKey).toInt();
+    if (saved > 0 && openProject(saved))
+        return;
+    // The project of the model in use, else the first one
+    const auto known = ProjectStore::projects(sqlManager->database());
+    for (const ProjectStore::Project &project : known) {
+        if (project.originPackId == activePackId() && openProject(project.id))
+            return;
+    }
+    if (!known.isEmpty())
+        openProject(known.first().id);
 }
 
 void DataController::setProjectLocked(bool locked)
@@ -2144,34 +2147,11 @@ void DataController::setProjectLocked(bool locked)
         return;
     m_projectLocked = locked;
     emit projectLockedChanged();
-    // A model chosen during the send takes effect now
-    if (!locked)
-        leaveForeignProject();
 }
 
-void DataController::leaveForeignProject()
+void DataController::setCurrentProject(int projectId)
 {
-    if (m_projectLocked)
-        return;
-    // Choosing a pack the open project does not use goes to that pack's own project
-    const std::optional<int> chosen = sqlManager->project();
-    // The same pack applied again, after a change to the packs, is no choice
-    if (!chosen || activePackId() == packOfProject)
-        return;
-    const QStringList models = ProjectStore::modelsOfProject(sqlManager->database(), *chosen);
-    if (models.contains(activePackId()))
-        packOfProject = activePackId();
-    else
-        closeProject();
-}
-
-void DataController::setCurrentProject(std::optional<int> projectId)
-{
-    if (projectId)
-        QSettings().setValue(currentProjectKey, *projectId);
-    else
-        QSettings().remove(currentProjectKey);
-    packOfProject = activePackId();
+    QSettings().setValue(currentProjectKey, projectId);
     if (sqlManager->project() == projectId)
         return;
     sqlManager->setProject(projectId);
