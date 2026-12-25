@@ -128,6 +128,17 @@ for entry in "${suites[@]}"; do
     echo
 done
 
+# The app itself starts: its own main() and the real Main.qml, which no suite loads
+echo "== app-start"
+if "$ROOT/scripts/test-app-start.sh"; then
+    rows+=("app-start|build-test-app-start|klamsy|PASS|")
+    pass=$((pass + 1))
+else
+    rows+=("app-start|build-test-app-start|klamsy|FAIL|the app did not start")
+    fail=$((fail + 1))
+fi
+echo
+
 echo "========================================"
 printf '%-22s %-28s %-24s %-6s %s\n' "SUITE" "BUILD_DIR" "BINARY" "RESULT" "NOTE"
 printf '%-22s %-28s %-24s %-6s %s\n' "-----" "---------" "------" "------" "----"

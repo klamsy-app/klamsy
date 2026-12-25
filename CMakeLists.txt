@@ -779,6 +779,14 @@ if(NOT ANDROID)
 endif()
 target_link_libraries(${BRAND_TARGET_NAME} PRIVATE onnxruntime)
 
+# The app checking itself (scripts/test-app-start.sh); never for a build that is shipped
+option(KLAMSY_APP_CHECK "Build the app to run the checks of tests/app and quit" OFF)
+if(KLAMSY_APP_CHECK)
+    target_sources(${BRAND_TARGET_NAME} PRIVATE tests/app/appcheck.cpp tests/app/appcheck.h)
+    target_include_directories(${BRAND_TARGET_NAME} PRIVATE tests/app)
+    target_compile_definitions(${BRAND_TARGET_NAME} PRIVATE KLAMSY_APP_CHECK)
+endif()
+
 
 #set_property(TARGET ${BRAND_TARGET_NAME} APPEND PROPERTY ANDROID_PACKAGE_SOURCE_DIR
              #${CMAKE_CURRENT_SOURCE_DIR}/android)

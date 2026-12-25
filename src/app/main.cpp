@@ -41,11 +41,17 @@
 #include "brand.h"
 #include "appinfo.h"
 #include "buildstamp.h"
+#ifdef KLAMSY_APP_CHECK
+#include "appcheck.h"
+#endif
 
 
 int main(int argc, char *argv[])
 {
     QGuiApplication app(argc, argv);
+#ifdef KLAMSY_APP_CHECK
+    AppCheck::isolateStorage();
+#endif
 
     // Brand tokens from :/brand/theme.json (Klamsy defaults when missing). Registered
     // before any QML so Theme.qml can import BrandLayer 1.0.
@@ -260,6 +266,9 @@ int main(int argc, char *argv[])
                      &dataController, SLOT(updateSettings(const Settings&)));
     settingsManager.loadSettings();
 
+#ifdef KLAMSY_APP_CHECK
+    AppCheck::showMessages();
+#endif
     // Load your QML file that uses the predictions variable
     const QUrl url("qrc:/Main.qml");
     QObject::connect(&engine, &QQmlApplicationEngine::objectCreationFailed,
@@ -267,7 +276,11 @@ int main(int argc, char *argv[])
         Qt::QueuedConnection);
     engine.load(url);
 
-    // Get the root object of your QML file
+    // The engine has already said why
+    if (engine.rootObjects().isEmpty()) {
+        qCritical("Main.qml could not be loaded");
+        return 1;
+    }
     QObject *item = engine.rootObjects().first();
 
     QObject::connect(item, SIGNAL(qmlProcessFirstImage(QString,bool)),
@@ -343,5 +356,9 @@ int main(int argc, char *argv[])
     // Quitting does not wait for a cloud pack's server, nor send the photos still queued
     QObject::connect(&app, &QCoreApplication::aboutToQuit, [] { CloudRecognizer::cancelAll(); });
 
+#ifdef KLAMSY_APP_CHECK
+    return AppCheck::run(item);
+#else
     return app.exec();
+#endif
 }
