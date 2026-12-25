@@ -1,6 +1,9 @@
 #include <memory>
 
 #include <QStandardPaths>
+#include <QStorageInfo>
+#include <QFileInfo>
+#include <QDir>
 #include <QGuiApplication>
 #include <QQmlApplicationEngine>
 #include <QtQuick/qquickitem.h>
@@ -226,6 +229,14 @@ int main(int argc, char *argv[])
             // The app writes the new layout only: with the old one it says so and does nothing else
             if (!ProjectStore::isCurrent(sqlManager->database())) {
                 QObject::connect(&engine, &QQmlApplicationEngine::quit, &QGuiApplication::quit);
+                const QString dataDir = QStandardPaths::writableLocation(QStandardPaths::AppDataLocation);
+                const QString copy = ProjectStore::backupPath(dataDir);
+                engine.rootContext()->setContextProperty(
+                    "storageDiskFull",
+                    ProjectStore::isOutOfSpace(error, QStorageInfo(dataDir).bytesAvailable(),
+                                               QFileInfo(sqlManager->database().databaseName()).size()));
+                engine.rootContext()->setContextProperty(
+                    "storageCopy", QFileInfo::exists(copy) ? QDir::toNativeSeparators(copy) : QString());
                 engine.load(QUrl("qrc:/qml/StorageProblem.qml"));
                 return engine.rootObjects().isEmpty() ? 1 : app.exec();
             }

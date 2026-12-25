@@ -3217,12 +3217,20 @@ to return click Back button</source>
 <context>
     <name>StorageProblem</name>
     <message>
-        <source>Klamsy could not update its data. Your photos and boxes are untouched.
-
-Free some space on this device and open Klamsy again.</source>
-        <translation>Klamsy не зміг оновити свої дані. Ваші фото й рамки не змінені.
-
-Звільніть трохи місця на пристрої та відкрийте Klamsy ще раз.</translation>
+        <source>Klamsy could not update its data. Your photos and boxes are untouched.</source>
+        <translation>Klamsy не зміг оновити свої дані. Ваші фото й рамки не змінені.</translation>
+    </message>
+    <message>
+        <source>Free some space on this device and open Klamsy again.</source>
+        <translation>Звільніть трохи місця на пристрої та відкрийте Klamsy ще раз.</translation>
+    </message>
+    <message>
+        <source>Open Klamsy again. If this repeats, please report it.</source>
+        <translation>Відкрийте Klamsy ще раз. Якщо це повториться, повідомте нам, будь ласка.</translation>
+    </message>
+    <message>
+        <source>A copy of the data is kept here: %1</source>
+        <translation>Копія даних лежить тут: %1</translation>
     </message>
     <message>
         <source>Close</source>

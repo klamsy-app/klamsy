@@ -468,6 +468,40 @@ private slots:
         QCOMPARE(xml.count(QStringLiteral("<object>")), 2);
     }
 
+    // A trigger stands in for whatever makes a statement fail once the tables are there
+    void aMigrationThatFailsInTheMiddleChangesNothing()
+    {
+        add(1, {17}, QVariant());
+        add(2, {0}, QStringLiteral("ore"));
+        const QString everything = QStringLiteral("SELECT type, name FROM sqlite_master ORDER BY 1, 2");
+        const QString boxesStored = QStringLiteral("SELECT * FROM Annotations ORDER BY AnnotationID");
+        exec("CREATE TRIGGER failing BEFORE UPDATE ON Annotations WHEN OLD.FileID = 2 "
+             "BEGIN SELECT RAISE(ABORT, 'broken in the middle'); END");
+        const QStringList tables = rows(everything);
+        const QStringList stored = rows(boxesStored);
+
+        QVERIFY(!migrate());
+        QVERIFY2(error.contains(QStringLiteral("broken in the middle")), qPrintable(error));
+        QVERIFY(!ProjectStore::isCurrent(db));
+        QCOMPARE(value("PRAGMA user_version").toInt(), 0);
+        QCOMPARE(rows(everything), tables);
+        QCOMPARE(rows(boxesStored), stored);
+        QVERIFY(backups().contains(QStringLiteral("before_schema_%1.db").arg(ProjectStore::schemaVersion)));
+
+        exec("DROP TRIGGER failing");
+        QVERIFY2(migrate(), qPrintable(error));
+        QCOMPARE(value("SELECT COUNT(*) FROM Projects").toInt(), 2);
+    }
+
+    void aDiskIsSaidToBeFullOnlyWhenItIs()
+    {
+        const qint64 gigabyte = qint64(1) << 30;
+        QVERIFY(ProjectStore::isOutOfSpace(QStringLiteral("database or disk is full"), gigabyte, 1000));
+        QVERIFY(ProjectStore::isOutOfSpace(QStringLiteral("cannot rename"), 1000, 1000));
+        QVERIFY(!ProjectStore::isOutOfSpace(QStringLiteral("no such column"), gigabyte, 1000));
+        QVERIFY(!ProjectStore::isOutOfSpace(QStringLiteral("no such column"), -1, 1000));
+    }
+
     // Without these a large library takes tens of seconds at every start
     void aPhotosRowsAreFoundByIndex()
     {

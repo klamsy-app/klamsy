@@ -14,6 +14,8 @@
 #include <QVariant>
 
 namespace ProjectStore {
+QString backupPath(const QString &backupDir);
+
 namespace {
 
 // The project of annotations made with no pack; empty, not null, so that SQL can find it
@@ -59,8 +61,7 @@ bool backup(const QSqlDatabase &db, const QString &backupDir, QString *error)
     }
     // One copy per schema step: a migration that keeps failing must not fill the storage. The
     // earlier copy is removed only once the new one is complete.
-    const QDir dir(backupDir);
-    const QString path = dir.filePath(QStringLiteral("before_schema_%1.db").arg(schemaVersion));
+    const QString path = backupPath(backupDir);
     const QString partial = path + QStringLiteral(".part");
     QFile::remove(partial);
     // A consistent copy of an open database, which copying the file is not
@@ -642,6 +643,19 @@ bool ensureFirstProject(const QSqlDatabase &db, const Packs &packs, bool arrivin
 }
 
 } // namespace
+
+QString backupPath(const QString &backupDir)
+{
+    return QDir(backupDir).filePath(QStringLiteral("before_schema_%1.db").arg(schemaVersion));
+}
+
+bool isOutOfSpace(const QString &error, qint64 freeBytes, qint64 databaseBytes)
+{
+    // Room for SQLite's journal beside the copy of a small database
+    constexpr qint64 spareBytes = 16 * 1024 * 1024;
+    return error.contains(QStringLiteral("disk is full"), Qt::CaseInsensitive)
+           || (freeBytes >= 0 && freeBytes < databaseBytes + spareBytes);
+}
 
 bool migrate(QSqlDatabase db, const Packs &given, const QString &backupDir, QString *error)
 {

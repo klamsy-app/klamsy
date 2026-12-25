@@ -19,7 +19,17 @@ ApplicationWindow {
             Layout.fillWidth: true
             wrapMode: Text.WordWrap
             horizontalAlignment: Text.AlignHCenter
-            text: qsTr("Klamsy could not update its data. Your photos and boxes are untouched.\n\nFree some space on this device and open Klamsy again.")
+            text: qsTr("Klamsy could not update its data. Your photos and boxes are untouched.") + "\n\n"
+                  + (storageDiskFull ? qsTr("Free some space on this device and open Klamsy again.")
+                                     : qsTr("Open Klamsy again. If this repeats, please report it."))
+        }
+        Label {
+            objectName: "storageCopyText"
+            Layout.fillWidth: true
+            visible: storageCopy !== ""
+            wrapMode: Text.WrapAtWordBoundaryOrAnywhere
+            horizontalAlignment: Text.AlignHCenter
+            text: qsTr("A copy of the data is kept here: %1").arg(storageCopy)
         }
         Button {
             Layout.alignment: Qt.AlignHCenter

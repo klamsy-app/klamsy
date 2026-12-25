@@ -44,6 +44,13 @@ bool isCurrent(QSqlDatabase db);
 // returned and *error says why. Running it again changes nothing.
 bool migrate(QSqlDatabase db, const Packs &packs, const QString &backupDir, QString *error);
 
+// The copy of the database that migrate() makes in backupDir
+QString backupPath(const QString &backupDir);
+
+// Whether a failed migrate() is for want of space: SQLite said so, or less is free than another
+// copy of the database takes. freeBytes below zero means it is not known
+bool isOutOfSpace(const QString &error, qint64 freeBytes, qint64 databaseBytes);
+
 struct Class {
     int id = 0;
     QString name;
