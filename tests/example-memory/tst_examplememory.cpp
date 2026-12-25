@@ -8,8 +8,10 @@
 #include <QSqlQuery>
 #include <QTemporaryDir>
 
+#include "examplematch.h"
 #include "examplestore.h"
 #include "fakefingerprinter.h"
+#include "projectstore.h"
 
 namespace {
 const QString model = QStringLiteral("model-a");
@@ -21,6 +23,12 @@ Fingerprint at(double degrees)
 {
     const double radians = qDegreesToRadians(degrees);
     return {float(std::cos(radians)), float(std::sin(radians))};
+}
+
+// A fingerprint this similar to at(0)
+Fingerprint alike(double similarity)
+{
+    return at(qRadiansToDegrees(std::acos(similarity)));
 }
 
 QString photo(int number)
@@ -254,7 +262,159 @@ private slots:
         QVERIFY(fingerprinter.fingerprint(image, QRectF(200, 200, 10, 10)).isEmpty());
     }
 
+    // The model was measured on 40 kinds of objects: 0.40 is where 4 of 5 right names are kept
+    void onlyNamesAlikeEnoughAreOffered()
+    {
+        QCOMPARE(ExampleMatch::minSimilarity, 0.40);
+        QVERIFY(add({1, 1}, 1, at(0)));
+        const QList<ExampleMatch::NamedClass> known{named({1, 1}, "cup")};
+        QCOMPARE(offered(alike(0.401), known), QStringList({"cup"}));
+        QVERIFY(offered(alike(0.399), known).isEmpty());
+        QVERIFY(offered(at(180), known).isEmpty());
+        QVERIFY(offered({}, known).isEmpty());
+        QVERIFY(offered({1, 0, 0}, known).isEmpty());
+        QVERIFY(offered(at(0), {}).isEmpty());
+    }
+
+    void theChanceShownIsTheMeasuredOne_data()
+    {
+        QTest::addColumn<double>("similarity");
+        QTest::addColumn<int>("percent");
+        QTest::newRow("just enough") << 0.4001 << 30;
+        QTest::newRow("0.45") << 0.45 << 36;
+        QTest::newRow("between points") << 0.50 << 45;
+        QTest::newRow("0.55") << 0.55 << 54;
+        QTest::newRow("0.65") << 0.65 << 70;
+        QTest::newRow("the same picture is not certain") << 1.0 << 70;
+    }
+
+    void theChanceShownIsTheMeasuredOne()
+    {
+        QFETCH(double, similarity);
+        QFETCH(int, percent);
+        QVERIFY(add({1, 1}, 1, at(0)));
+        const auto found = suggest(alike(similarity), {named({1, 1}, "cup")});
+        QCOMPARE(found.size(), 1);
+        QCOMPARE(qRound(found[0].chance * 100), percent);
+    }
+
+    void atMostThreeNamesTheMostAlikeFirst()
+    {
+        QList<ExampleMatch::NamedClass> known;
+        for (int i = 0; i < 5; ++i) {
+            // Two examples each: the better one counts
+            QVERIFY(add({1, i}, i, at(10 * (i + 1))));
+            QVERIFY(add({1, i}, 10 + i, at(120)));
+            known.append(named({1, i}, qPrintable(QString::number(i))));
+        }
+        const auto found = suggest(at(0), known);
+        QCOMPARE(names(found), QStringList({"0", "1", "2"}));
+        double total = 0;
+        for (const auto &suggestion : found)
+            total += suggestion.chance;
+        QVERIFY(total <= 1.0001);
+    }
+
+    void namesOfTheOpenProjectComeFirst()
+    {
+        QVERIFY(add({1, 1}, 1, at(50)));
+        QVERIFY(add({2, 1}, 2, at(0)));
+        QVERIFY(add({3, 1}, 3, at(20)));
+        const QList<ExampleMatch::NamedClass> known{named({1, 1}, "cup"), named({2, 1}, "mug"), named({3, 1}, "jug")};
+        const auto found = suggest(at(0), known);
+        QCOMPARE(names(found), QStringList({"cup", "mug", "jug"}));
+        QCOMPARE(found[1].named.projectName, QStringLiteral("project 2"));
+        QCOMPARE(offered(at(0), known, 3), QStringList({"jug", "mug", "cup"}));
+    }
+
+    void theSameNameIsOfferedOnce()
+    {
+        QVERIFY(add({1, 1}, 1, at(50)));
+        QVERIFY(add({2, 1}, 2, at(0)));
+        const auto found = suggest(at(0), {named({1, 1}, "cup"), named({2, 1}, "  Cup")});
+        QCOMPARE(names(found), QStringList({"cup"}));
+        QCOMPARE(found[0].named.ref, (ClassRef{1, 1}));
+    }
+
+    void hiddenAndUnknownClassesAreNotOffered()
+    {
+        QVERIFY(add({1, 1}, 1, at(0)));
+        QVERIFY(add({2, 1}, 2, at(0)));
+        QVERIFY(add({2, 2}, 3, at(10)));
+        auto hidden = named({1, 1}, "cup");
+        hidden.hidden = true;
+        // {2, 2} was deleted, so the annotation database does not list it
+        QVERIFY(offered(at(0), {hidden, named({2, 1}, "Cup")}).isEmpty());
+        // Hidden in another project only
+        QCOMPARE(offered(at(0), {hidden, named({2, 1}, "Cup")}, 2), QStringList({"Cup"}));
+    }
+
+    void anotherModelsExamplesAreNotCompared()
+    {
+        QVERIFY(store->add({1, 1}, photo(1), box, otherModel, at(0), &error));
+        QVERIFY(offered(at(0), {named({1, 1}, "cup")}).isEmpty());
+    }
+
+    void namesComeFromTheAnnotationDatabase()
+    {
+        const QString connection = QStringLiteral("annotations");
+        {
+            auto db = QSqlDatabase::addDatabase(QStringLiteral("QSQLITE"), connection);
+            db.setDatabaseName(dir->filePath(QStringLiteral("app.db")));
+            QVERIFY(db.open());
+            openAnnotations(db);
+            const auto kitchen = ProjectStore::createProject(db, QStringLiteral("Kitchen"), {}, &error, {"cup", "fork", "#2"});
+            const auto garden = ProjectStore::createProject(db, QStringLiteral("Garden"), {}, &error, {"rake"});
+            QVERIFY2(kitchen && garden, qPrintable(error));
+            QVERIFY(ProjectStore::deleteClass(db, *kitchen, 1, std::nullopt, &error));
+            QStringList list;
+            for (const auto &known : ExampleMatch::namedClasses(db))
+                list.append(known.projectName + QLatin1Char('/') + known.name);
+            QCOMPARE(list, QStringList({"Kitchen/cup", "Garden/rake"}));
+        }
+        QSqlDatabase::removeDatabase(connection);
+    }
+
 private:
+    static ExampleMatch::NamedClass named(const ClassRef &ref, const char *name)
+    {
+        return {ref, QString::fromUtf8(name), QStringLiteral("project %1").arg(ref.projectId), false};
+    }
+
+    QList<ExampleMatch::Suggestion> suggest(const Fingerprint &fingerprint,
+                                            const QList<ExampleMatch::NamedClass> &known, int projectId = 1)
+    {
+        const auto objects = store->classObjects(&error);
+        return ExampleMatch::suggest(fingerprint, examples(), objects ? *objects : QHash<ClassRef, int>(),
+                                     known, projectId);
+    }
+
+    static QStringList names(const QList<ExampleMatch::Suggestion> &suggestions)
+    {
+        QStringList list;
+        for (const auto &suggestion : suggestions)
+            list.append(suggestion.named.name);
+        return list;
+    }
+
+    QStringList offered(const Fingerprint &fingerprint, const QList<ExampleMatch::NamedClass> &known,
+                        int projectId = 1)
+    {
+        return names(suggest(fingerprint, known, projectId));
+    }
+
+    void openAnnotations(const QSqlDatabase &db)
+    {
+        QVERIFY(QSqlQuery(db).exec(QStringLiteral(
+            "CREATE TABLE Annotations (AnnotationID INTEGER PRIMARY KEY AUTOINCREMENT, UserID INTEGER, "
+            "FileID INTEGER, AnnotationXML TEXT, PackID TEXT, UpdateDate DATETIME)")));
+        const ProjectStore::Packs packs{QString(), QStringLiteral("Klamsy"),
+                                        [](const QString &) { return QString(); },
+                                        [](const QString &) { return QMap<int, QString>(); }};
+        QVERIFY2(ProjectStore::migrate(db, packs, dir->filePath(QStringLiteral("backup")), &error),
+                 qPrintable(error));
+    }
+
     bool add(const ClassRef &owner, int photoNumber, const Fingerprint &fingerprint)
     {
         return store->add(owner, photo(photoNumber), box, model, fingerprint, &error);

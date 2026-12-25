@@ -95,7 +95,8 @@ from the source tree). A new QML type goes in `CMakeLists.txt` and in `qml/qmldi
 - `src/data/sqldatamanager.*` — SQLite; `src/data/settingsmanager.*` — `config.ini`.
 - `src/memory/examplestore.*` — memory of examples: fingerprints of drawn boxes in an SQLite file of its
   own, shared by all projects. `fingerprinter.h` is the interface of the model that makes them; the app
-  has no such model yet and no screen uses the memory.
+  has no such model yet and no screen uses the memory. `examplematch.*` turns the nearest examples into
+  at most three names; the threshold and the chances shown are there and belong to the measured model.
 - `src/cloud/cloudconfig.*` — optional cloud backend from bundled `cloud-config.json`; without it, offline.
 - `src/data/annotationexport.*` — YOLO + COCO zip.
 - `src/app/appfeatures.*` — feature table for the resolved brand profile (see `brand/AGENTS.md`).

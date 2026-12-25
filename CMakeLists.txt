@@ -367,6 +367,7 @@ endif()
         src/app/brandtheme.cpp
         src/data/sqldatamanager.cpp
         src/data/projectstore.cpp
+        src/memory/examplematch.cpp
         src/memory/examplestore.cpp
         src/data/imagedata.cpp
         src/cloud/cloudapi.cpp
@@ -405,6 +406,7 @@ endif()
         src/detection/tightbox.h
         src/detection/detectionmerge.h
         src/data/projectstore.h
+        src/memory/examplematch.h
         src/memory/examplestore.h
         src/memory/fingerprinter.h
         src/data/imagedata.h

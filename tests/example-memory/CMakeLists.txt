@@ -16,6 +16,8 @@ include("${APP_DIR}/cmake/SourceDirs.cmake")
 add_executable(tst_examplememory
     tst_examplememory.cpp
     fakefingerprinter.h
+    "${APP_DIR}/src/data/projectstore.cpp"
+    "${APP_DIR}/src/memory/examplematch.cpp"
     "${APP_DIR}/src/memory/examplestore.cpp"
 )
 target_include_directories(tst_examplememory PRIVATE ${KLAMSY_SOURCE_DIRS})
