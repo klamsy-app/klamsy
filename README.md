@@ -12,6 +12,23 @@ Working with an AI coding agent? Start with [AGENTS.md](AGENTS.md).
 |---|---|---|
 | ![Take a photo](docs/images/camera.png) | ![Klamsy recognizes, you can draw](docs/images/photo-boxes.png) | ![You fix what it got wrong](docs/images/box-edit.png) |
 
+## Tighter boxes
+
+Draw a box roughly and Klamsy pulls its edges to the object, and says what it might be:
+"Looks like: …" with how sure it is. You choose the class; it is never chosen for you. It works for
+objects the model knows. Anything else, and a box much larger than its object, stays as you drew
+it. It is off until you turn it on: Klamsy offers it at your first box, and the switch is in
+Settings → Photos and boxes.
+
+<!-- GIF to film: docs/images/tight-box.gif (a rough box pulls tight, "Looks like: …") -->
+
+## Projects
+
+A project keeps its own boxes and its own list of classes. Start one empty, with your own class
+names, or with a model pack. It also works with no model: you draw and name the boxes yourself.
+
+<!-- GIF to film: docs/images/projects.gif (make a project, take a photo, draw and name a box) -->
+
 ## Get it
 
 - **Android:** download the APK from [Releases](../../releases), then check it is genuine:
