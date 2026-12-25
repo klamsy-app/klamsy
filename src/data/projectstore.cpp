@@ -76,8 +76,9 @@ bool backup(const QSqlDatabase &db, const QString &backupDir, QString *error)
 }
 
 // An earlier version of the app changes and deletes annotations by their photo alone, so there
-// one edit reaches the boxes of every project on it. The database itself keeps what was there,
-// the latest versions for each photo and project
+// one edit reaches the boxes of every project on it. The database itself keeps what was there:
+// for each photo and project the latest versions, and the first one of every day, so that many
+// edits in such a version do not push out what there was before them
 bool keepReplacedBoxes(const QSqlDatabase &db, QString *error)
 {
     constexpr int keptVersions = 20;
@@ -87,10 +88,16 @@ bool keepReplacedBoxes(const QSqlDatabase &db, QString *error)
         "VALUES (OLD.FileID, OLD.ProjectID, OLD.AnnotationXML, datetime('now')); "
         "DELETE FROM ReplacedBoxes WHERE FileID IS OLD.FileID AND ProjectID IS OLD.ProjectID AND ID NOT IN "
         "(SELECT ID FROM ReplacedBoxes WHERE FileID IS OLD.FileID AND ProjectID IS OLD.ProjectID "
-        "ORDER BY ID DESC LIMIT %4); END");
+        "ORDER BY ID DESC LIMIT %4) AND ID NOT IN "
+        "(SELECT MIN(ID) FROM ReplacedBoxes WHERE FileID IS OLD.FileID AND ProjectID IS OLD.ProjectID "
+        "GROUP BY date(ReplacedAt)); END");
     const QString statements[] = {
         QStringLiteral("CREATE TABLE IF NOT EXISTS ReplacedBoxes (ID INTEGER PRIMARY KEY AUTOINCREMENT, "
                        "FileID INTEGER, ProjectID INTEGER, AnnotationXML TEXT, ReplacedAt DATETIME)"),
+        QStringLiteral("CREATE INDEX IF NOT EXISTS ReplacedBoxesOfPhoto ON ReplacedBoxes (FileID, ProjectID)"),
+        // An earlier build's rules are replaced
+        QStringLiteral("DROP TRIGGER IF EXISTS keepChangedBoxes"),
+        QStringLiteral("DROP TRIGGER IF EXISTS keepDeletedBoxes"),
         keep.arg(QStringLiteral("keepChangedBoxes"), QStringLiteral("UPDATE OF AnnotationXML"),
                  QStringLiteral("OLD.AnnotationXML IS NOT NEW.AnnotationXML"), QString::number(keptVersions)),
         keep.arg(QStringLiteral("keepDeletedBoxes"), QStringLiteral("DELETE"), QStringLiteral("1"),

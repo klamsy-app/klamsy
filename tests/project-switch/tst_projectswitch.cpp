@@ -315,6 +315,10 @@ private slots:
 
         QSqlQuery query(m_app->sql.database());
         QVERIFY(query.exec(QStringLiteral("UPDATE Annotations SET AnnotationXML = '<annotation/>' WHERE FileID = 1")));
+        // More edits there than the number of versions kept
+        constexpr int manyEdits = 50;
+        for (int i = 0; i < manyEdits; ++i)
+            QVERIFY(query.exec(QStringLiteral("UPDATE Annotations SET AnnotationXML = '<edit%1/>' WHERE FileID = 1").arg(i)));
         QVERIFY(query.exec(QStringLiteral("DELETE FROM Annotations WHERE FileID = 1")));
 
         for (auto it = before.cbegin(); it != before.cend(); ++it) {
