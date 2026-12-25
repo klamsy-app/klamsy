@@ -14,7 +14,7 @@ AbstractButton {
     property bool marked: false
 
     focusPolicy: Qt.StrongFocus
-    implicitHeight: 52
+    implicitHeight: Math.max(52, contentItem.implicitHeight + Theme.space2)
     implicitWidth: 280
     opacity: enabled ? 1 : 0.4
     padding: 0
@@ -42,6 +42,8 @@ AbstractButton {
             color: Theme.ink
             font.pixelSize: Theme.fontBody
             font.weight: Font.Bold
+            wrapMode: Text.Wrap
+            maximumLineCount: 2
             elide: Text.ElideRight
         }
 

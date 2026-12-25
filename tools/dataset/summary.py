@@ -42,7 +42,7 @@ def point_yaml_at(folder):
 
 def main(argv=None):
     parser = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
-    parser.add_argument("zip", type=Path, help="the zip from Export annotations (YOLO + COCO)")
+    parser.add_argument("zip", type=Path, help="the zip from Export (YOLO + COCO)")
     parser.add_argument("--extract", type=Path, help="unpack the dataset into this folder")
     args = parser.parse_args(argv)
 

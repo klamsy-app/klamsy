@@ -1184,6 +1184,10 @@ ApplicationWindow {
 
     // The pack of the photo on screen: the one its annotation was made with, else the active one
     property string photoPackId: ""
+    // What the model of the open photo says about itself; a photo without boxes in a project
+    // without a model has none
+    readonly property string photoPackNotice:
+        dataController.projectHasModel || annotations.length > 0 ? (photoPack.notice || "") : ""
     readonly property bool photoOfOtherPack: photoPackId !== "" && photoPackId !== packManager.activeId
     // (packManager.packs is read so that these follow a pack being added or deleted)
     readonly property var photoPack: withProjectLabels(photoOfOtherPack ? (packManager.packs, packManager.packInfo(photoPackId)) : packManager.active)
@@ -3084,7 +3088,7 @@ ApplicationWindow {
                                                           && mainWindow.photoAnnotateActive
                     // Pack whose model notice is on the pill (dismiss hides that pack's note).
                     readonly property string noticePackId: {
-                        if (photoPack.notice && !mainWindow.packNoticeDismissed(photoPack.id))
+                        if (mainWindow.photoPackNotice && !mainWindow.packNoticeDismissed(photoPack.id))
                             return photoPack.id || ""
                         if (dataController.projectHasModel && packManager.active.notice
                                 && packManager.active.notice !== photoPack.notice
@@ -3139,9 +3143,9 @@ ApplicationWindow {
                                                ? qsTr("Annotated with the pack \"%1\", not the one in use").arg(photoPack.name || photoPack.id)
                                                : qsTr("Annotated with the pack \"%1\", which is not installed").arg(photoPackId));
                                 }
-                                if (photoPack.notice
+                                if (mainWindow.photoPackNotice
                                         && !mainWindow.packNoticeDismissed(photoPack.id))
-                                    lines.push(photoPack.notice);
+                                    lines.push(mainWindow.photoPackNotice);
                                 if (dataController.projectHasModel && packManager.active.notice
                                         && packManager.active.notice !== photoPack.notice
                                         && !mainWindow.packNoticeDismissed(packManager.activeId))

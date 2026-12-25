@@ -263,6 +263,7 @@ public:
     // could not be taken out. undoRemoveFromProject() brings back the last such removal
     Q_INVOKABLE bool removeFromProject(const QStringList &imagePaths, const QStringList &staying = {});
     Q_INVOKABLE bool undoRemoveFromProject();
+    Q_INVOKABLE int boxesOfProject(int projectId) const;
 
     Q_INVOKABLE void removeOpenedFileName(const QString& imagePath)
     {

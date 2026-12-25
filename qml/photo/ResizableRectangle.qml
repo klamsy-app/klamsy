@@ -46,10 +46,11 @@ Rectangle {
         if (mapped !== undefined && mapped !== null && mapped !== "")
             return mapped
         const fromPack = pack && pack.labels && pack.labels[id] ? pack.labels[id].name : ""
-        return fromPack || "#" + id
+        // A new box waiting for its class has no number to show
+        return fromPack || (classChosen ? "#" + id : "")
     }
     readonly property string classLabelText: {
-        if (!showConfidence)
+        if (!showConfidence || className === "")
             return className
         return className + " (100%)"
     }

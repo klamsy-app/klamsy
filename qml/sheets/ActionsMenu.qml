@@ -28,7 +28,7 @@ Controls.Menu {
     // reopening calls popup() straight after close(). close() emits closed at once.
     exit: null
 
-    readonly property string exportTitle: qsTr("Export annotations (YOLO + COCO)")
+    readonly property string exportTitle: qsTr("Export (YOLO + COCO)")
     function popupHost() {
         // Prefer a sized Overlay; an empty Overlay (some QQuickView / early Popup hosts)
         // makes popup() open with zero width and appear closed.
@@ -153,7 +153,6 @@ Controls.Menu {
         if (AppFeatures.serviceMenu || AppFeatures.localExport)
             raw.push({ kind: "export" })
         raw.push({ kind: "projects" })
-        raw.push({ kind: "classes" })
         raw.push({ kind: "settings" })
         raw.push({ kind: "sep" })
         if (context !== "camera") {
@@ -470,24 +469,6 @@ Controls.Menu {
         return name !== "" ? qsTr("Project: %1").arg(name) : qsTr("Projects")
     }
 
-    // Counts what the Classes entry opens: the classes of the open photo's pack, else of the
-    // one in use, those a person added included
-    function classesTitle() {
-        const pm = (typeof packManager !== "undefined") ? packManager : null
-        const dc = (typeof dataController !== "undefined") ? dataController : null
-        const window = (typeof mainWindow !== "undefined") ? mainWindow : null
-        const edits = window ? window.classesEdits : 0 // asked again after classes are edited
-        const packId = (window && window.photoPackId) || (pm && pm.activeId) || ""
-        // A project of one's own has classes with or without a pack
-        const inProject = !!dc && dc.currentProject > 0
-        let n = 0
-        if ((packId || inProject) && dc && typeof dc.classNamesOfPack === "function")
-            n = Object.keys(dc.classNamesOfPack(packId)).length
-        else if (packId && pm)
-            n = pm.classList(packId).length
-        return n > 0 ? qsTr("Classes (%1)").arg(n) : qsTr("Classes")
-    }
-
     function entryTitle(kind) {
         switch (kind) {
         case "photoTitle":
@@ -504,8 +485,6 @@ Controls.Menu {
             return qsTr("Send images")
         case "projects":
             return projectsTitle()
-        case "classes":
-            return classesTitle()
         case "settings":
             return qsTr("Settings")
         case "clearCache":
@@ -543,8 +522,6 @@ Controls.Menu {
             return "qrc:/icons/material/send.svg"
         case "projects":
             return "qrc:/icons/material/folder.svg"
-        case "classes":
-            return "qrc:/icons/material/label.svg"
         case "settings":
             return "qrc:/icons/material/settings.svg"
         }
@@ -567,8 +544,6 @@ Controls.Menu {
             return "sendImagesItem"
         case "projects":
             return "projectsItem"
-        case "classes":
-            return "classesItem"
         case "settings":
             return "actionsMenuSettingsRow"
         }
@@ -578,11 +553,6 @@ Controls.Menu {
     function entryEnabled(kind) {
         if (kind === "photoTitle")
             return false
-        if (kind === "classes") {
-            const pm = (typeof packManager !== "undefined") ? packManager : null
-            const dc = (typeof dataController !== "undefined") ? dataController : null
-            return !!(pm && pm.activeId) || !!(dc && dc.currentProject > 0)
-        }
         return true
     }
 
@@ -720,8 +690,7 @@ Controls.Menu {
                                     font.pixelSize: Theme.fontBody
                                     font.weight: rowRoot.kind === "photoTitle" ? Font.Bold : Font.Normal
                                     elide: Text.ElideRight
-                                    wrapMode: rowRoot.kind === "photoTitle" || rowRoot.kind === "photoPack"
-                                              ? Text.WordWrap : Text.NoWrap
+                                    wrapMode: Text.WordWrap
                                     maximumLineCount: 2
                                 }
                             }
@@ -866,23 +835,6 @@ Controls.Menu {
                     onTriggered: {
                         actionsMenu.dismiss()
                         actionsMenu.projectsRequested()
-                    }
-                }
-            }
-            DelegateChoice {
-                roleValue: "classes"
-                MenuItem {
-                    objectName: "classesItem"
-                    enabled: actionsMenu.entryEnabled("classes")
-                    text: actionsMenu.classesTitle()
-                    width: actionsMenu.width
-                    icon.source: "qrc:/icons/material/label.svg"
-                    icon.color: enabled ? Theme.ink : Theme.ink2
-                    icon.width: 28
-                    icon.height: 28
-                    onTriggered: {
-                        actionsMenu.dismiss()
-                        actionsMenu.classesRequested()
                     }
                 }
             }

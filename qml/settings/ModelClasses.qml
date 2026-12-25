@@ -5,7 +5,8 @@ import QtQuick 2.15
 import QtQuick.Controls 2.15
 import QtQuick.Layouts 1.15
 
-// The classes of one model, found by name when there are many; one opens its properties
+// The classes of one model, found by name when there are many. They are the model's: what a
+// project calls them is changed in the project
 ColumnLayout {
     id: root
     objectName: "modelClasses"
@@ -17,8 +18,6 @@ ColumnLayout {
         const typed = search.text.trim().toLowerCase()
         return typed ? classes.filter(c => c.display.toLowerCase().indexOf(typed) >= 0) : classes
     }
-
-    signal classChosen(var cls)
 
     function refresh() {
         classes = modelId && packManager ? packManager.classList(modelId) : []
@@ -51,8 +50,6 @@ ColumnLayout {
             objectName: "modelClassRow"
             Layout.fillWidth: true
             text: modelData.display
-            note: "›"
-            onClicked: root.classChosen(modelData)
         }
     }
 }

@@ -102,7 +102,7 @@
     </message>
     <message>
         <location filename="../qml/ActionsMenu.qml" line="56"/>
-        <source>Export annotations (YOLO + COCO)</source>
+        <source>Export (YOLO + COCO)</source>
         <translation>Експорт YOLO + COCO</translation>
     </message>
     <message>
@@ -2468,6 +2468,10 @@ to return click Back button</source>
         <source>Find a class</source>
         <translation>Знайти клас</translation>
     </message>
+    <message>
+        <source>No classes yet. Type a name to create the first one.</source>
+        <translation>Класів ще немає. Введіть назву, щоб створити перший.</translation>
+    </message>
 </context>
 <context>
     <name>PhotoPreviewControls</name>
@@ -2789,6 +2793,10 @@ to return click Back button</source>
     <message>
         <source>Delete the class and its boxes (%1)</source>
         <translation>Видалити клас разом із рамками (%1)</translation>
+    </message>
+    <message>
+        <source>Find or add a class</source>
+        <translation>Знайти або додати клас</translation>
     </message>
 </context>
 <context>
@@ -3185,6 +3193,26 @@ to return click Back button</source>
     <message>
         <source>Delete the boxes</source>
         <translation>Видалити рамки</translation>
+    </message>
+    <message>
+        <source>Delete project</source>
+        <translation>Видалити проєкт</translation>
+    </message>
+    <message>
+        <source>“%1” has no boxes.</source>
+        <translation>У проєкті «%1» немає рамок.</translation>
+    </message>
+    <message>
+        <source>The photos stay on the phone.</source>
+        <translation>Фото залишаються на телефоні.</translation>
+    </message>
+    <message numerus="yes">
+        <source>What happens to the %n box(es) of “%1”?</source>
+        <translation><numerusform>Що зробити з %n рамкою проєкту «%1»?</numerusform><numerusform>Що зробити з %n рамками проєкту «%1»?</numerusform><numerusform>Що зробити з %n рамками проєкту «%1»?</numerusform></translation>
+    </message>
+    <message>
+        <source>Cancel</source>
+        <translation>Скасувати</translation>
     </message>
 </context>
 <context>

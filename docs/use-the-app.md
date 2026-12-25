@@ -29,7 +29,7 @@ Klamsy is a bit clumsy, so check its work:
 
 ## 4. Export
 
-**Menu → Export annotations (YOLO + COCO)** makes one zip with your photos and boxes,
+**Menu → Export (YOLO + COCO)** makes one zip with your photos and boxes,
 ready for Roboflow, Hugging Face or your own training. The photos in it carry no GPS position,
 camera or time, so the zip is safe to share.
 

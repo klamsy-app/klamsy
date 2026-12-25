@@ -121,11 +121,13 @@ KSheet {
     RowLayout {
         visible: root.step === "list"
         Layout.fillWidth: true
+        // Room for the field's floating label
+        Layout.topMargin: Theme.space2
         spacing: Theme.space2
         KTextField {
             id: newName
             objectName: "projectClassesNewName"
-            placeholderText: qsTr("New class")
+            placeholderText: qsTr("Find or add a class")
             onAccepted: root.add()
         }
         KButton {
@@ -154,14 +156,19 @@ KSheet {
         Layout.preferredHeight: Math.min(contentHeight, root.height * root.listShare)
         clip: true
         boundsBehavior: Flickable.StopAtBounds
-        model: root.classes
+        model: {
+            const typed = (newName.field.displayText || newName.text).trim().toLowerCase()
+            return typed ? root.classes.filter(c => c.name.toLowerCase().indexOf(typed) >= 0)
+                         : root.classes
+        }
         delegate: RowLayout {
             id: classRow
             required property var modelData
             width: ListView.view.width
-            height: Theme.tapTarget + Theme.space2
+            height: Math.max(Theme.tapTarget + Theme.space2, classTexts.implicitHeight + Theme.space2)
             spacing: Theme.space2
             ColumnLayout {
+                id: classTexts
                 Layout.fillWidth: true
                 spacing: 0
                 Text {
@@ -178,7 +185,7 @@ KSheet {
                           + (classRow.modelData.fromModel
                              ? qsTr("Added by %1").arg(classRow.modelData.fromModel) + " · " : "")
                           + qsTr("Boxes: %1").arg(classRow.modelData.boxes)
-                    elide: Text.ElideRight
+                    wrapMode: Text.WordWrap
                     color: Theme.ink2
                     font.pixelSize: Theme.fontCaption
                 }

@@ -52,10 +52,13 @@ ColumnLayout {
         return false
     }
 
+    property int boxes: 0
+
     function askDelete() {
+        boxes = dataController.boxesOfProject(projectId)
         others = dataController.projectsToKeepBoxes(projectId)
-        keepBoxes.checked = others.length > 0
-        dropBoxes.checked = others.length === 0
+        keepBoxes.checked = boxes > 0 && others.length > 0
+        dropBoxes.checked = !keepBoxes.checked
         target.currentIndex = 0
         deleteDialog.open()
     }
@@ -166,7 +169,26 @@ ColumnLayout {
         width: Math.min(parent ? parent.width - Theme.space5 : 340, 420)
         modal: true
         title: qsTr("Delete the project?")
-        standardButtons: Dialog.Ok | Dialog.Cancel
+        footer: RowLayout {
+            spacing: Theme.space3
+            KButton {
+                objectName: "projectDeleteCancel"
+                Layout.fillWidth: true
+                Layout.margins: Theme.space2
+                variant: "outline"
+                text: qsTr("Cancel")
+                onClicked: deleteDialog.reject()
+            }
+            KButton {
+                objectName: "projectDeleteConfirm"
+                Layout.fillWidth: true
+                Layout.margins: Theme.space2
+                variant: "primary"
+                danger: true
+                text: qsTr("Delete project")
+                onClicked: deleteDialog.accept()
+            }
+        }
         onAccepted: {
             const moveTo = keepBoxes.checked ? root.others[target.currentIndex].projectId : 0
             if (dataController.deleteProject(root.projectId, moveTo)) {
@@ -186,13 +208,16 @@ ColumnLayout {
                 Layout.fillWidth: true
                 wrapMode: Text.WordWrap
                 textFormat: Text.PlainText
-                text: qsTr("What happens to the boxes of “%1”? The photos stay on the phone.").arg(root.details.name)
+                text: (root.boxes > 0
+                       ? qsTr("What happens to the %n box(es) of “%1”?", "", root.boxes)
+                       : qsTr("“%1” has no boxes.")).arg(root.details.name)
+                      + " " + qsTr("The photos stay on the phone.")
             }
             KRadio {
                 id: keepBoxes
                 objectName: "projectKeepBoxes"
                 Layout.fillWidth: true
-                visible: root.others.length > 0
+                visible: root.boxes > 0 && root.others.length > 0
                 text: qsTr("Keep them in another project")
             }
             ComboBox {
@@ -207,6 +232,7 @@ ColumnLayout {
                 id: dropBoxes
                 objectName: "projectDropBoxes"
                 Layout.fillWidth: true
+                visible: root.boxes > 0
                 text: qsTr("Delete the boxes")
             }
         }

@@ -122,6 +122,7 @@ int DataController::boxesInProject(const QStringList &) { return 0; }
 bool DataController::removeFromProject(const QStringList &, const QStringList &) { return true; }
 bool DataController::undoRemoveFromProject() { return false; }
 QMap<int, QString> DataController::exportNames(const QString &) const { return {}; }
+int DataController::boxesOfProject(int) const { return 0; }
 void DataController::ensureProjectOfPack(const QString &packId)
 {
     ProjectStore::Packs packs;

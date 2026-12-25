@@ -119,7 +119,7 @@ Item {
         expectMenuHas(actionsMenu, qsTr("Service"), false, out)
         expectMenuHas(actionsMenu, qsTr("Sync with server"), false, out)
 
-        expectMenuHas(actionsMenu, qsTr("Export annotations (YOLO + COCO)"),
+        expectMenuHas(actionsMenu, qsTr("Export (YOLO + COCO)"),
                       AppFeatures.serviceMenu || AppFeatures.localExport, out)
 
         // No two separators in a row. MenuSeparator has empty text and no subMenu;

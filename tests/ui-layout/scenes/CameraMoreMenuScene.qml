@@ -124,8 +124,8 @@ Item {
                 }
                 if (modelHas("clear"))
                     out.push("menu @" + rot + ": Clear must be hidden on camera")
-                if (!modelHas("classes"))
-                    out.push("menu @" + rot + ": Classes missing")
+                if (modelHas("classes"))
+                    out.push("menu @" + rot + ": Classes belong to a project, not to the menu")
                 if (!modelHas("settings"))
                     out.push("menu @" + rot + ": Settings missing")
                 phase = 3

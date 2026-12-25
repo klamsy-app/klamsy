@@ -205,6 +205,22 @@ void aModelsClassesComeAndGoWithIt(QObject *window)
           "a model taken out takes its unused classes");
 }
 
+// The class sheet stands on the keyboard, not behind it
+void theClassSheetStandsOnTheKeyboard(QObject *window)
+{
+    inWindow(window, QStringLiteral("dialog.open()"));
+    check(waitFor(window, QStringLiteral("dialog.opened")), "the class sheet opens");
+    inWindow(window, QStringLiteral(
+        "dialog.keyboardArea = Qt.rect(0, dialog.parent.height * 0.6, dialog.width, dialog.parent.height * 0.4)"));
+    check(inWindow(window, QStringLiteral(
+              "dialog.visualRect().y + dialog.visualRect().height <= dialog.keyboardArea.y + 1"
+              " && dialog.visualRect().y >= 0")).toBool(),
+          "the class sheet stands on the keyboard");
+    inWindow(window, QStringLiteral("dialog.close()"));
+    check(waitFor(window, QStringLiteral("!dialog.visible")), "the class sheet is put away");
+    inWindow(window, QStringLiteral("dialog.keyboardArea = Qt.rect(0, 0, 0, 0)"));
+}
+
 void editingAPhoto(QObject *window)
 {
     QImage photo(640, 480, QImage::Format_RGB32);
@@ -223,6 +239,7 @@ void editingAPhoto(QObject *window)
         return;
     wait(thumbnailMs);
     editedBoxIsSaved(window);
+    theClassSheetStandsOnTheKeyboard(window);
     undoIsDroppedWithTheClasses(window);
     aProjectWithoutAModel(window, url);
     aModelsClassesComeAndGoWithIt(window);

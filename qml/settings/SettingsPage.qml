@@ -233,12 +233,6 @@ Dialog {
         }
     }
 
-    ClassPropertiesDialog {
-        id: classProperties
-        parent: Overlay.overlay
-        onClosed: modelClassesPage.refresh()
-    }
-
     contentItem: Item {
         id: settingsHost
         implicitHeight: settingsColumn.implicitHeight
@@ -533,7 +527,6 @@ Dialog {
             ModelClasses {
                 id: modelClassesPage
                 modelId: settingsDialog.modelId
-                onClassChosen: cls => classProperties.openFor(settingsDialog.modelId, cls)
             }
 
             ProjectPage {

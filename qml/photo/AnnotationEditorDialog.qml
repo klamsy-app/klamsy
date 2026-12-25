@@ -115,10 +115,20 @@ Popup {
         return Math.min(maxH, headerChromeHeight + Math.max(rowH * 3, listWanted) + Theme.space4)
     }
 
-    readonly property int portraitBottomGap: {
-        if (typeof systemBarsInsets === "undefined" || !systemBarsInsets)
+    // Where the on-screen keyboard is, in the window's coordinates; empty while it is hidden
+    property rect keyboardArea: Qt.inputMethod.visible ? Qt.inputMethod.keyboardRectangle
+                                                       : Qt.rect(0, 0, 0, 0)
+    // How much of the window the keyboard covers; none where the window itself shrinks for it
+    readonly property real keyboardCover: {
+        if (!parent || keyboardArea.height <= 0 || keyboardArea.y <= 0)
             return 0
-        return systemBarsInsets.bottom
+        return Math.max(0, parent.height - keyboardArea.y)
+    }
+
+    readonly property int portraitBottomGap: {
+        const bars = typeof systemBarsInsets !== "undefined" && systemBarsInsets
+                   ? systemBarsInsets.bottom : 0
+        return Math.max(bars, keyboardCover)
     }
 
     function visualRect() {
@@ -131,8 +141,10 @@ Popup {
 
     readonly property real portraitSheetHeight: {
         const hostH = parent ? parent.height : 844
-        const maxH = hostH * maxSheetFraction / 100
-        return contentHeightFor(width, maxH)
+        const top = typeof systemBarsInsets !== "undefined" && systemBarsInsets
+                  ? systemBarsInsets.top : 0
+        const maxH = Math.min(hostH * maxSheetFraction / 100, hostH - portraitBottomGap - top)
+        return Math.min(contentHeightFor(width, maxH), maxH)
     }
 
     function layoutTurned() {
@@ -456,8 +468,19 @@ Popup {
                         Layout.bottomMargin: Theme.space3
                         spacing: Theme.space1
 
+                        Label {
+                            objectName: "annotationEditorNoClasses"
+                            visible: root.classCount === 0
+                            Layout.fillWidth: true
+                            Layout.alignment: Qt.AlignTop
+                            wrapMode: Text.WordWrap
+                            text: qsTr("No classes yet. Type a name to create the first one.")
+                            color: Theme.ink2
+                        }
+
                         ClassList {
                             id: classList
+                            visible: root.classCount > 0
                             objectName: "annotationEditorClassList"
                             namesMap: root.names
                             Layout.fillWidth: true

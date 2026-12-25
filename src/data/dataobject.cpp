@@ -2164,6 +2164,15 @@ bool DataController::removeFromProject(const QStringList &imagePaths, const QStr
     return done;
 }
 
+int DataController::boxesOfProject(int projectId) const
+{
+    int boxes = 0;
+    const auto counts = ProjectStore::boxCounts(sqlManager->database(), projectId);
+    for (const ProjectStore::BoxCount &count : counts)
+        boxes += count.boxes;
+    return boxes;
+}
+
 bool DataController::undoRemoveFromProject()
 {
     bool done = !m_removed.isEmpty();
