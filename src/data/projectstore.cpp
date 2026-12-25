@@ -581,6 +581,36 @@ bool sendHistoryPerProject(const QSqlDatabase &db, QString *error)
                   {}, error);
 }
 
+// The project of the bundled model becomes the person's first one, with a name of its own. It is
+// made and named once, on the way to this version, and again only when no project is left
+bool ensureFirstProject(const QSqlDatabase &db, const Packs &packs, bool arriving, QString *error)
+{
+    if (packs.firstProjectName.isEmpty())
+        return true;
+    if (!arriving) {
+        const auto any = firstValue(db, QStringLiteral("SELECT ProjectID FROM Projects LIMIT 1"), {}, error);
+        if (!any)
+            return false;
+        if (any->isValid())
+            return true;
+    }
+    const auto projectId = projectOfPack(db, packs, packs.bundledId.isEmpty() ? noPack : packs.bundledId, error);
+    if (!projectId)
+        return false;
+    QStringList taken;
+    const QList<Project> others = projects(db);
+    for (const Project &project : others) {
+        if (project.id != *projectId)
+            taken.append(project.name);
+    }
+    QString name = packs.firstProjectName;
+    for (int number = 2; std::any_of(taken.cbegin(), taken.cend(),
+                                     [&name](const QString &other) { return sameName(other, name); });
+         ++number)
+        name = QStringLiteral("%1 %2").arg(packs.firstProjectName).arg(number);
+    return run(db, QStringLiteral("UPDATE Projects SET Name = ? WHERE ProjectID = ?"), {name, *projectId}, error);
+}
+
 } // namespace
 
 bool migrate(QSqlDatabase db, const Packs &given, const QString &backupDir, QString *error)
@@ -604,9 +634,10 @@ bool migrate(QSqlDatabase db, const Packs &given, const QString &backupDir, QStr
         *error = db.lastError().text();
         return false;
     }
+    const bool arriving = version->toInt() < firstOnlyProjectsVersion;
     const bool done = createTables(db, error) && adoptBuiltInPack(db, packs, error)
                       && assignAnnotations(db, packs, error) && sendHistoryPerProject(db, error)
-                      && refreshClasses(db, packs, error)
+                      && ensureFirstProject(db, packs, arriving, error) && refreshClasses(db, packs, error)
                       && run(db, QStringLiteral("PRAGMA user_version = %1").arg(schemaVersion), {}, error);
     if (done && db.commit())
         return true;

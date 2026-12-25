@@ -37,6 +37,22 @@ class ProjectStoreTest : public QObject
 {
     Q_OBJECT
 
+private:
+    // Every box and class with the project it is in
+    QStringList boxesAndClasses()
+    {
+        QStringList rows;
+        QSqlQuery query(db);
+        const bool read = query.exec(QStringLiteral(
+            "SELECT 'box', ProjectID, FileID, AnnotationXML FROM Annotations UNION ALL "
+            "SELECT 'class', ProjectID, ClassID, Name FROM Classes ORDER BY 1, 2, 3, 4"));
+        while (read && query.next()) {
+            rows.append(query.value(0).toString() + query.value(1).toString() + QLatin1Char(' ')
+                        + query.value(2).toString() + QLatin1Char(' ') + query.value(3).toString());
+        }
+        return rows;
+    }
+
 private slots:
     void init()
     {
@@ -328,6 +344,7 @@ private slots:
         QTest::newRow("0") << 0;
         QTest::newRow("1") << 1;
         QTest::newRow("2") << 2;
+        QTest::newRow("3") << 3;
     }
 
     void olderDatabasesReachTheCurrentSchema()
@@ -340,10 +357,10 @@ private slots:
         }
         exec(QStringLiteral("PRAGMA user_version = %1").arg(version));
         QVERIFY2(migrate(), qPrintable(error));
-        QCOMPARE(value("PRAGMA user_version").toInt(), 3);
+        QCOMPARE(value("PRAGMA user_version").toInt(), ProjectStore::schemaVersion);
         QCOMPARE(value("SELECT Description FROM Projects").toString(), QString());
         QCOMPARE(value("SELECT COUNT(*) FROM Annotations WHERE ProjectID IS NOT NULL").toInt(), 1);
-        QVERIFY(backups().contains(QStringLiteral("before_schema_3.db")));
+        QVERIFY(backups().contains(QStringLiteral("before_schema_%1.db").arg(ProjectStore::schemaVersion)));
     }
 
     void aDeletedProjectsBoxesMoveUnderTheSameNames()
@@ -376,6 +393,53 @@ private slots:
 
         QVERIFY2(ProjectStore::deleteProject(db, *kept, std::nullopt, &error), qPrintable(error));
         QCOMPARE(value("SELECT COUNT(*) FROM Annotations WHERE FileID IN (7, 8)").toInt(), 0);
+    }
+
+    // What a person had while each model worked in a project of its own
+    void theBundledModelsProjectBecomesTheFirstProject()
+    {
+        add(1, {17, 17, 0}, bundled);
+        add(2, {0}, QStringLiteral("ore"));
+        QVERIFY2(migrate(), qPrintable(error));
+        const auto own = ProjectStore::createProject(db, "My Project", std::nullopt, &error, {"nut"});
+        QVERIFY2(own, qPrintable(error));
+        exec("PRAGMA user_version = 3");
+        const QStringList before = boxesAndClasses();
+        ProjectStore::Packs named = packs();
+        named.firstProjectName = QStringLiteral("My project");
+
+        // Interrupted on the way: nothing is changed, and the next start does it
+        exec("CREATE TRIGGER interrupted BEFORE UPDATE OF Name ON Projects BEGIN SELECT RAISE(ABORT, 'stop'); END");
+        QVERIFY(!ProjectStore::migrate(db, named, dir->path(), &error));
+        QCOMPARE(value("PRAGMA user_version").toInt(), 3);
+        QCOMPARE(boxesAndClasses(), before);
+        exec("DROP TRIGGER interrupted");
+
+        QVERIFY2(ProjectStore::migrate(db, named, dir->path(), &error), qPrintable(error));
+        QCOMPARE(boxesAndClasses(), before);
+        // Another project has the name already
+        QCOMPARE(value(QStringLiteral("SELECT Name FROM Projects WHERE OriginPackID = '%1'").arg(bundled)).toString(),
+                 QStringLiteral("My project 2"));
+        QCOMPARE(value("SELECT COUNT(*) FROM Projects").toInt(), 3);
+
+        // A name the person gives it stays
+        exec(QStringLiteral("UPDATE Projects SET Name = 'Shelf' WHERE OriginPackID = '%1'").arg(bundled));
+        QVERIFY2(ProjectStore::migrate(db, named, dir->path(), &error), qPrintable(error));
+        QCOMPARE(value(QStringLiteral("SELECT Name FROM Projects WHERE OriginPackID = '%1'").arg(bundled)).toString(),
+                 QStringLiteral("Shelf"));
+        QCOMPARE(boxesAndClasses(), before);
+    }
+
+    void aNewInstallHasOneProjectWithTheBundledModel()
+    {
+        ProjectStore::Packs named = packs();
+        named.firstProjectName = QStringLiteral("My project");
+        QVERIFY2(ProjectStore::migrate(db, named, dir->path(), &error), qPrintable(error));
+        QVERIFY2(ProjectStore::migrate(db, named, dir->path(), &error), qPrintable(error));
+        const auto made = ProjectStore::projects(db);
+        QCOMPARE(made.size(), 1);
+        QCOMPARE(made.first().name, QStringLiteral("My project"));
+        QCOMPARE(ProjectStore::modelsOfProject(db, made.first().id), QStringList{bundled});
     }
 
     void newerDatabaseIsLeftAlone()

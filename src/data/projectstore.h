@@ -15,7 +15,9 @@
 // number means the same whichever models the project uses.
 namespace ProjectStore {
 
-inline constexpr int schemaVersion = 3;
+inline constexpr int schemaVersion = 4;
+// From this version on there are only projects: the bundled model's is a person's first one
+inline constexpr int firstOnlyProjectsVersion = 4;
 
 // What the migration needs to know about model packs
 struct Packs {
@@ -28,6 +30,9 @@ struct Packs {
     std::function<QMap<int, QString>(const QString &packId)> modelNames = {};
     // The project a person opened: every pack then works in it, not in a project of its own
     std::optional<int> chosen = {};
+    // The name of a person's first project, the one of the bundled model; when unset, a model's
+    // project is made only for its boxes
+    QString firstProjectName = {};
 };
 
 // Creates the project tables when they are missing and gives every annotation without a project
