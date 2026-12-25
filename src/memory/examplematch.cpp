@@ -80,16 +80,11 @@ QList<Suggestion> suggest(const Fingerprint &fingerprint, const QList<ExampleSto
         return {};
 
     QHash<ClassRef, const NamedClass *> byRef;
-    QHash<QString, const NamedClass *> ownNames;
     QHash<int, Object> objects;
     for (const NamedClass &named : classes) {
         byRef.insert(named.ref, &named);
         if (named.ref.projectId != projectId)
             continue;
-        // Two classes of a project can have one name: the first that is offered stands for it
-        const NamedClass *&standing = ownNames[ClassName::tidied(named.name).toCaseFolded()];
-        if (!standing || (standing->hidden && !named.hidden))
-            standing = &named;
         if (const auto object = classObjects.constFind(named.ref); object != classObjects.cend())
             objects[*object].own = &named;
     }
@@ -110,6 +105,22 @@ QList<Suggestion> suggest(const Fingerprint &fingerprint, const QList<ExampleSto
         }
     }
 
+    // Two classes of a project can have one name. The one that stands for it is offered at all,
+    // then is the most alike, then comes first
+    const auto standing = [&](const NamedClass *named) {
+        const auto objectId = classObjects.constFind(named->ref);
+        const Object object = objectId == classObjects.cend() ? Object{} : objects.value(*objectId);
+        return std::tuple(!named->hidden, object.examples > 0, object.examples > 0 ? object.score() : 0);
+    };
+    QHash<QString, const NamedClass *> ownNames;
+    for (const NamedClass &named : classes) {
+        if (named.ref.projectId != projectId)
+            continue;
+        const NamedClass *&chosen = ownNames[ClassName::tidied(named.name).toCaseFolded()];
+        if (!chosen || standing(&named) > standing(chosen))
+            chosen = &named;
+    }
+
     // One name is one choice for the person, so two objects of a name do not compete: else a class
     // two projects have would never be ahead of itself
     QHash<QString, Name> byName;
@@ -118,8 +129,7 @@ QList<Suggestion> suggest(const Fingerprint &fingerprint, const QList<ExampleSto
             continue;
         const NamedClass *named = object.own ? object.own : object.other;
         const QString key = ClassName::tidied(named->name).toCaseFolded();
-        if (!object.own)
-            named = ownNames.value(key, named);
+        named = ownNames.value(key, named);
         const Name name{named, object.score()};
         const auto known = byName.find(key);
         if (known == byName.end())

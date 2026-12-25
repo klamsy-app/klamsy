@@ -498,6 +498,34 @@ private slots:
         QCOMPARE(suggest(at(0), known)[0].named.ref, (ClassRef{1, 8}));
     }
 
+    void aNameIsOfferedThoughTheRememberedClassOfItIsHidden()
+    {
+        QVERIFY(add({1, 3}, 1, at(0)));
+        QList<ExampleMatch::NamedClass> known{named({1, 3}, "cup"), named({1, 8}, "cup")};
+        known[0].hidden = true;
+        auto found = suggest(at(0), known);
+        QCOMPARE(names(found), QStringList({"cup"}));
+        QCOMPARE(found[0].named.ref, (ClassRef{1, 8}));
+        // Also when the other one is remembered as well, but less alike
+        QVERIFY(add({1, 8}, 2, at(40)));
+        found = suggest(at(0), known);
+        QCOMPARE(names(found), QStringList({"cup"}));
+        QCOMPARE(found[0].named.ref, (ClassRef{1, 8}));
+    }
+
+    void anotherProjectsNameGetsTheRememberedClassOfTheOpenOne()
+    {
+        QVERIFY(add({1, 8}, 1, at(45)));
+        QVERIFY(add({2, 1}, 2, at(0)));
+        QList<ExampleMatch::NamedClass> known{named({1, 3}, "cup"), named({1, 8}, "cup"), named({2, 1}, "cup")};
+        const auto found = suggest(at(0), known);
+        QCOMPARE(found.size(), 1);
+        QCOMPARE(found[0].named.ref, (ClassRef{1, 8}));
+        // Of two remembered ones, the more alike
+        QVERIFY(add({1, 3}, 3, at(60)));
+        QCOMPARE(suggest(at(0), known)[0].named.ref, (ClassRef{1, 8}));
+    }
+
     void anOwnNameWithoutExamplesIsOfferedAsOwn()
     {
         QVERIFY(add({2, 1}, 1, at(0)));
