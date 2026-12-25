@@ -149,7 +149,7 @@ Item {
             mainWindow.beginCaptureTimeline()
         // beginCaptureTimeline is a no-op when already locked; do not fire capture then.
         if (typeof mainWindow !== "undefined" && mainWindow
-                && !mainWindow.captureDetectPending) {
+                && !mainWindow.captureHandoff) {
             shutterCapturing = false
             return
         }

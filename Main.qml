@@ -344,12 +344,15 @@ ApplicationWindow {
         // Wait for the final gallery path only — never drop the freeze on a temp crop load.
         if (captureHandoffPath === "" || String(imageUrl) !== String(captureHandoffPath))
             return
+        logCapture("photo shown")
+        if (!captureDetectPending) {
+            // Nothing more is coming, as in a project without a model: unlock the shutter too
+            clearCaptureHandoffFlags()
+            return
+        }
         captureHandoff = false
         if (cameraScreen)
             cameraScreen.clearCaptureStill()
-        logCapture("photo shown")
-        if (!captureDetectPending)
-            captureT0 = 0
     }
 
     // A recognition result (or failure) is for the capture in flight only when it names the

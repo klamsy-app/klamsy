@@ -325,6 +325,7 @@ private slots:
             add("settings-back" + suffix, "SettingsBackScene", s.size);
             add("projects-back" + suffix, "ProjectsBackScene", s.size);
             add("sheet-inset" + suffix, "SheetInsetScene", s.size);
+            add("shutter-no-model" + suffix, "ShutterNoModelScene", s.size);
             add("pack-edit" + suffix, "PackEditScene", s.size);
             add("settings-huggingface" + suffix, "HuggingFaceSettingsScene", s.size);
             add("class-properties" + suffix, "ClassPropsScene", s.size);
@@ -777,6 +778,7 @@ private slots:
         // BoxEditTouchScene also asks C++ to deliver synthetic touches through the window.
         const bool waitReady = scene == QLatin1String("SendSheetScene")
             || scene == QLatin1String("SheetInsetScene")
+            || scene == QLatin1String("ShutterNoModelScene")
             || scene == QLatin1String("SendSheetLifecycleScene")
             || scene == QLatin1String("SendSheetReopenScene")
             || scene == QLatin1String("SendSheetLabelsScene")

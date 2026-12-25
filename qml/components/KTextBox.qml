@@ -13,6 +13,6 @@ TextArea {
         target: field.background
         property: "outlineColor"
         value: Theme.edge
-        when: !!field.background && field.background.outlineColor !== undefined && !field.hovered
+        when: !!field.background && "outlineColor" in field.background && !field.hovered
     }
 }
