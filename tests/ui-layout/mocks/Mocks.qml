@@ -269,7 +269,10 @@ Item {
             currentProjectName = found ? found.name : ""
             return !!found
         }
+        signal projectModelChanged()
         function useProjectModel() {}
+        function isModelOfProject(packId) { return false }
+        function addModelToProject(packId) { return true }
         function isProjectOfPack(projectId, packId) { return false }
         function createProject(name, classLines, modelPackId) { return name.trim() === "" ? 0 : 3 }
         function clearCache() {}

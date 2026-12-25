@@ -1264,6 +1264,26 @@ to return click Back button</source>
 <context>
     <name>SettingsPage</name>
     <message>
+        <source>Built in</source>
+        <translation>Вбудована</translation>
+    </message>
+    <message>
+        <source>In this project</source>
+        <translation>У цьому проєкті</translation>
+    </message>
+    <message>
+        <source>Installed: %1</source>
+        <translation>Встановлено: %1</translation>
+    </message>
+    <message>
+        <source>Preview before saving, flash</source>
+        <translation>Попередній перегляд, спалах</translation>
+    </message>
+    <message>
+        <source>Tighter boxes, confidence percent</source>
+        <translation>Щільніші рамки, відсотки впевненості</translation>
+    </message>
+    <message>
         <source>For the model pack %1</source>
         <translation>Для пакета моделі %1</translation>
     </message>
@@ -2989,6 +3009,34 @@ to return click Back button</source>
 <context>
     <name>ModelDetails</name>
     <message>
+        <source>A model only finds things. Classes, sending and photos are set in the project.</source>
+        <translation>Модель лише знаходить предмети. Класи, надсилання й фото налаштовуються в проєкті.</translation>
+    </message>
+    <message>
+        <source>About the model</source>
+        <translation>Про модель</translation>
+    </message>
+    <message>
+        <source>Add to the project</source>
+        <translation>Додати до проєкту</translation>
+    </message>
+    <message>
+        <source>Classes of the model</source>
+        <translation>Класи моделі</translation>
+    </message>
+    <message>
+        <source>Delete the model</source>
+        <translation>Видалити модель</translation>
+    </message>
+    <message>
+        <source>The built-in model cannot be deleted</source>
+        <translation>Вбудовану модель видалити не можна</translation>
+    </message>
+    <message>
+        <source>version %1</source>
+        <translation>версія %1</translation>
+    </message>
+    <message>
         <source>In use (version %1)</source>
         <translation>Використовується (версія %1)</translation>
     </message>
@@ -3034,6 +3082,14 @@ to return click Back button</source>
 </context>
 <context>
     <name>ProjectPage</name>
+    <message>
+        <source>In this project</source>
+        <translation>У цьому проєкті</translation>
+    </message>
+    <message>
+        <source>The only project cannot be deleted</source>
+        <translation>Єдиний проєкт видалити не можна</translation>
+    </message>
     <message>
         <source>Name</source>
         <translation>Назва</translation>

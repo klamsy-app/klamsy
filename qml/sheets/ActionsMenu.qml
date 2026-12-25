@@ -924,7 +924,7 @@ Controls.Menu {
                 projectId: projectId || 0
             })
             // Settings closes first: what an action says or asks appears over the photo.
-            // It closes as with OK, so what was changed there is saved
+            // Closing saves what was changed there
             page.actionRequested.connect(kind => {
                 page.accept()
                 activateEntry(kind)

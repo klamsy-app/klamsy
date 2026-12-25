@@ -11,74 +11,71 @@ ColumnLayout {
     objectName: "modelDetails"
 
     property string modelId
-    readonly property bool used: !!packManager && modelId === packManager.activeId
     readonly property var pack: (packManager && packManager.packs.find(p => p.id === modelId)) || ({})
     // Asked again whenever the installed packs change
     readonly property int classCount: modelId && packManager && packManager.packs
                                       ? packManager.classList(modelId).length : 0
     readonly property bool editable: AppFeatures.packEditing && !pack.bundled
 
-    signal useRequested()
     signal sectionRequested(string section)
     signal editRequested()
     signal deleteRequested()
 
-    spacing: Theme.space2
+    // Counts the changes of the project's models, for the page to ask again
+    property int projectModels: 0
+    readonly property bool inProject: projectModels >= 0 && !!dataController && modelId !== ""
+                                      && dataController.isModelOfProject(modelId)
+
+    spacing: Theme.space3
+
+    Connections {
+        target: dataController
+        ignoreUnknownSignals: true
+        function onProjectModelChanged() { root.projectModels += 1 }
+        function onCurrentProjectChanged() { root.projectModels += 1 }
+    }
 
     Label {
         Layout.fillWidth: true
-        visible: root.used
         wrapMode: Text.WordWrap
-        text: root.pack.version ? qsTr("In use (version %1)").arg(root.pack.version) : qsTr("In use")
+        text: qsTr("A model only finds things. Classes, sending and photos are set in the project.")
         font.weight: Font.Bold
-        color: Theme.ink
+        color: Theme.ink2
     }
-    KButton {
-        objectName: "modelUse"
+    KCardRow {
+        objectName: "modelAdd"
         Layout.fillWidth: true
-        visible: !root.used
+        visible: !root.inProject && !!dataController && dataController.currentProject > 0
         enabled: !!packManager && !packManager.importing
-        text: qsTr("Use")
-        onClicked: root.useRequested()
+        arrow: false
+        text: qsTr("Add to the project")
+        note: dataController ? dataController.currentProjectName : ""
+        onClicked: dataController.addModelToProject(root.modelId)
     }
-    KListRow {
+    KCardRow {
         objectName: "modelClassesRow"
         Layout.fillWidth: true
-        text: qsTr("Classes")
-        note: root.classCount + "  ›"
+        text: qsTr("Classes of the model")
+        note: root.classCount
         onClicked: root.sectionRequested("modelClasses")
     }
-    KListRow {
-        objectName: "modelSendRow"
-        Layout.fillWidth: true
-        visible: AppFeatures.sending
-        text: qsTr("Where to send")
-        note: "›"
-        onClicked: root.sectionRequested("send")
-    }
-    KListRow {
-        objectName: "modelPhotosRow"
-        Layout.fillWidth: true
-        text: qsTr("Photos and boxes")
-        note: "›"
-        onClicked: root.sectionRequested("photos")
-    }
-    KButton {
+    KCardRow {
         objectName: "packEditButton"
         Layout.fillWidth: true
         visible: root.editable
         enabled: !!packManager && !packManager.importing
-        variant: "outline"
-        text: qsTr("Edit")
+        text: qsTr("About the model")
+        note: root.pack.version ? qsTr("version %1").arg(root.pack.version) : ""
         onClicked: root.editRequested()
     }
-    KButton {
+    KCardRow {
         objectName: "packDeleteButton"
         Layout.fillWidth: true
-        visible: root.editable
-        enabled: !!packManager && !packManager.importing
-        danger: true
-        text: qsTr("Delete")
+        visible: AppFeatures.packEditing
+        enabled: root.editable && !!packManager && !packManager.importing
+        arrow: false
+        text: qsTr("Delete the model")
+        note: root.pack.bundled ? qsTr("The built-in model cannot be deleted") : ""
         onClicked: root.deleteRequested()
     }
 }

@@ -1,6 +1,7 @@
 import "../.."
 import ".."
 import "../sheets"
+import "../components"
 import QtQuick 2.15
 import QtQuick.Controls 2.15
 import QtQuick.Layouts 1.15
@@ -10,28 +11,14 @@ import "../components/RotatedAnchor.js" as RotatedAnchor
 Dialog {
     id: settingsDialog
     objectName: "settingsDialog"
-    // Keep clear of the status and navigation bars (edge-to-edge). Turned mode uses a
-    // full-window host and an upright panel, so margins stay 0 then.
-    topMargin: useTurnedLayout ? 0 : systemBarsInsets.top
-    bottomMargin: useTurnedLayout ? 0 : systemBarsInsets.bottom
-    leftMargin: useTurnedLayout ? 0 : systemBarsInsets.left
-    rightMargin: useTurnedLayout ? 0 : systemBarsInsets.right
+    // The whole window: the content keeps clear of the system bars itself
+    margins: 0
     title: ""
     padding: 0
     modal: true
     dim: true
 
-    Overlay.modal: Rectangle {
-        color: Theme.photoScrim
-    }
-
-    // Centred and never larger than the window; the page scrolls when it is taller than what is
-    // left (a landscape phone), so the buttons below stay in reach
-    readonly property real widthShare: 0.9
-    readonly property real heightShare: 0.94
-    readonly property real maxWidth: 720
-    readonly property int turnedPreferredWidth: 720
-    readonly property int scrollBarReserve: Theme.space5
+    readonly property real maxWidth: 720 // of the column of rows, on a wide window
     // The service actions of the Diagnostics screen, each {kind, title}; the opener runs them
     property var diagnostics: []
     property string aboutTitle: ""
@@ -57,21 +44,32 @@ Dialog {
         const found = packManager.packs.find(pack => pack.id === targetId)
         return found && found.name ? found.name : targetId
     }
+    readonly property string lookNote: {
+        const scheme = Theme.colorScheme === "Light" ? qsTr("Light")
+                       : Theme.colorScheme === "Dark" ? qsTr("Dark") : qsTr("System")
+        if (typeof appLanguage === "undefined" || !appLanguage)
+            return scheme
+        const language = appLanguage.choice === "uk" ? "Українська"
+                         : appLanguage.choice === "en" ? "English" : qsTr("As on the phone")
+        return scheme + " · " + language
+    }
     readonly property var sections: {
         const all = [
             { id: "models", title: qsTr("Models"), shown: true,
-              note: packManager && packManager.activeId
-                    ? (packManager.active.name || packManager.activeId) : "" },
-            { id: "boxes", title: qsTr("Boxes"), shown: true, note: "" },
-            { id: "look", title: qsTr("Look and language"), shown: true, note: "" },
-            { id: "camera", title: qsTr("Camera"), shown: true, note: "" },
+              note: packManager ? qsTr("Installed: %1").arg(packManager.packs.length) : "" },
+            { id: "boxes", title: qsTr("Boxes"), shown: true,
+              note: qsTr("Tighter boxes, confidence percent") },
+            { id: "look", title: qsTr("Look and language"), shown: true, note: lookNote },
+            { id: "camera", title: qsTr("Camera"), shown: true,
+              note: qsTr("Preview before saving, flash") },
             { id: "account", title: qsTr("Account"), shown: true,
               note: SettingsManager && SettingsManager.userName
                     ? SettingsManager.userName : qsTr("Not signed in") },
             { id: "diagnostics", title: qsTr("Diagnostics"),
               shown: AppFeatures.logging || diagnostics.length > 0, note: "" },
             // Opens over the photo, not as a screen of Settings
-            { id: "about", title: aboutTitle, shown: aboutTitle !== "", note: "" }
+            { id: "about", title: aboutTitle, shown: aboutTitle !== "",
+              note: Qt.application.version }
         ]
         return all.filter(section => section.shown)
     }
@@ -95,7 +93,7 @@ Dialog {
         else if (currentSection === "model") {
             modelId = ""
             currentSection = "models"
-        } else if (currentSection === "project")
+        } else if (currentSection === "project" || currentSection === "list")
             close()
         else
             currentSection = "list"
@@ -104,16 +102,6 @@ Dialog {
     function openModel(id) {
         modelId = id
         currentSection = "model"
-    }
-
-    // A project that does not use the model is asked about, never left in silence
-    function useModel(id) {
-        if (dataController && dataController.currentProject > 0 && !dataController.isModelOfProject(id)) {
-            const pack = packManager.packs.find(candidate => candidate.id === id)
-            projectModelSheet.ask(id, pack && pack.name ? pack.name : id)
-        } else {
-            packManager.activate(id)
-        }
     }
 
     function editTarget() {
@@ -129,12 +117,6 @@ Dialog {
     Component.onCompleted: editTarget()
 
     property int openRotation: 0
-    property real laidBoxX: 0
-    property real laidBoxY: 0
-    property real laidBoxW: 300
-    property real laidBoxH: 400
-    property real laidPanelW: 300
-    property real laidPanelH: 400
     property real laidPanelRotation: 0
     readonly property bool useTurnedLayout: openRotation !== 0
     readonly property int liveDeviceRotation: {
@@ -143,46 +125,27 @@ Dialog {
         return RotatedAnchor.liveRotation(deviceOrientation)
     }
 
-    readonly property real portraitWidth: {
-        if (!parent)
-            return maxWidth
-        return Math.min(maxWidth, parent.width * widthShare)
-    }
-    readonly property real portraitHeight: {
-        if (!parent)
-            return 480
-        // Popup margins already keep clear of systemBarsInsets; size to that band.
-        const avail = Math.max(0, parent.height - topMargin - bottomMargin)
-        const bodyH = settingsColumn.implicitHeight
-                      + (settingsFooter.visible ? settingsFooter.implicitHeight : 0)
-                      + Theme.space4
-        return Math.min(Math.max(bodyH, Theme.tapTarget * 6), avail * heightShare)
-    }
+    readonly property var insets: typeof systemBarsInsets !== "undefined" && systemBarsInsets
+                                  ? systemBarsInsets : ({ top: 0, bottom: 0, left: 0, right: 0 })
+    readonly property rect safeArea: Qt.rect(insets.left, insets.top,
+                                             width - insets.left - insets.right,
+                                             height - insets.top - insets.bottom)
+    readonly property bool sideways: openRotation === 90 || openRotation === 270
+    readonly property real laidPanelW: sideways ? safeArea.height : safeArea.width
+    readonly property real laidPanelH: sideways ? safeArea.width : safeArea.height
 
-    width: useTurnedLayout ? (parent ? parent.width : 390) : portraitWidth
-    height: useTurnedLayout ? (parent ? parent.height : 844) : portraitHeight
-    x: useTurnedLayout ? 0 : (parent ? Math.round((parent.width - width) / 2) : 0)
-    y: useTurnedLayout ? 0 : (parent ? Math.round((parent.height - height) / 2) : 0)
-
-    // The buttons' own fill would cover the dialog's edge; some styles read its size, so it is
-    // hidden and stays
-    Binding {
-        target: settingsDialog.footer ? settingsDialog.footer.background : null
-        property: "visible"
-        value: false
-        when: target !== null
-    }
+    x: 0
+    y: 0
+    width: parent ? parent.width : 390
+    height: parent ? parent.height : 844
 
     background: Rectangle {
-        color: useTurnedLayout ? "transparent" : Theme.surface
-        radius: useTurnedLayout ? 0 : Theme.radiusCard
-        border.color: useTurnedLayout ? "transparent" : Theme.edge
+        color: Theme.background
     }
 
+    // Where the content is, as seen on the screen
     function visualRect() {
-        if (!useTurnedLayout)
-            return Qt.rect(x, y, width, height)
-        return Qt.rect(laidBoxX, laidBoxY, laidBoxW, laidBoxH)
+        return safeArea
     }
 
     function panelItem() {
@@ -194,17 +157,8 @@ Dialog {
             laidPanelRotation = 0
             return
         }
-        const insets = (typeof systemBarsInsets !== "undefined") ? systemBarsInsets : null
-        const placed = RotatedAnchor.centredDialogLayout(parent.width, parent.height,
-                                                         openRotation, insets, Theme.space2,
-                                                         turnedPreferredWidth)
-        laidBoxX = placed.box.x
-        laidBoxY = placed.box.y
-        laidBoxW = placed.box.width
-        laidBoxH = placed.box.height
-        laidPanelW = placed.panel.width
-        laidPanelH = placed.panel.height
-        laidPanelRotation = placed.rotation
+        laidPanelRotation = RotatedAnchor.centredDialogLayout(parent.width, parent.height, openRotation,
+                                                              insets, 0, maxWidth).rotation
     }
 
 
@@ -228,7 +182,9 @@ Dialog {
             layoutTurned()
     }
 
+    // There is no button to confirm with: what was changed is saved on the way out
     onClosed: {
+        SettingsManager ? SettingsManager.saveSettings() : ""
         projectPage.save()
         if (typeof uploadManager !== "undefined" && uploadManager && packManager)
             uploadManager.editingPackId = packManager.activeId
@@ -278,74 +234,45 @@ Dialog {
         onClosed: modelClassesPage.refresh()
     }
 
-    ProjectModelSheet {
-        id: projectModelSheet
-        parent: Overlay.overlay
-    }
-
     contentItem: Item {
         id: settingsHost
-        implicitWidth: useTurnedLayout ? laidPanelW : settingsColumn.implicitWidth
-        implicitHeight: useTurnedLayout ? laidPanelH : settingsColumn.implicitHeight
-        width: settingsDialog.availableWidth
-        height: settingsDialog.availableHeight
-
-        MouseArea {
-            anchors.fill: parent
-            visible: useTurnedLayout
-            onClicked: settingsDialog.reject()
-        }
+        implicitHeight: settingsColumn.implicitHeight
 
         Item {
             id: visualBox
             objectName: "settingsVisualBox"
-            anchors.fill: useTurnedLayout ? undefined : parent
-            x: useTurnedLayout ? settingsDialog.laidBoxX : 0
-            y: useTurnedLayout ? settingsDialog.laidBoxY : 0
-            width: useTurnedLayout ? settingsDialog.laidBoxW : parent.width
-            height: useTurnedLayout ? settingsDialog.laidBoxH : parent.height
-
-            MouseArea {
-                anchors.fill: parent
-                onClicked: { }
-            }
+            x: settingsDialog.safeArea.x
+            y: settingsDialog.safeArea.y
+            width: settingsDialog.safeArea.width
+            height: settingsDialog.safeArea.height
 
             Item {
                 id: rotatedPanel
                 objectName: "settingsRotatedPanel"
                 anchors.centerIn: parent
-                width: useTurnedLayout ? settingsDialog.laidPanelW : parent.width
-                height: useTurnedLayout ? settingsDialog.laidPanelH : parent.height
+                width: settingsDialog.laidPanelW
+                height: settingsDialog.laidPanelH
                 transformOrigin: Item.Center
-                rotation: useTurnedLayout ? settingsDialog.laidPanelRotation : 0
+                rotation: settingsDialog.laidPanelRotation
                 clip: true
-
-                Rectangle {
-                    anchors.fill: parent
-                    visible: useTurnedLayout
-                    radius: Theme.radiusCard
-                    color: Theme.surface
-                    border.color: Theme.edge
-                }
 
     ColumnLayout {
         id: settingsColumn
-        anchors.fill: parent
-        anchors.leftMargin: Theme.space3
-        anchors.rightMargin: Theme.space3
-        anchors.topMargin: useTurnedLayout ? Theme.space3 : 0
-        anchors.bottomMargin: useTurnedLayout ? Theme.space3 : 0
+        anchors.top: parent.top
+        anchors.bottom: parent.bottom
+        anchors.horizontalCenter: parent.horizontalCenter
+        width: Math.min(parent.width - 2 * Theme.space4, settingsDialog.maxWidth)
 
         // The screen's title, with the way back to the list
         RowLayout {
             Layout.fillWidth: true
-            Layout.topMargin: useTurnedLayout ? 0 : Theme.space3
+            Layout.topMargin: Theme.space3
+            Layout.bottomMargin: Theme.space3
             spacing: Theme.space2
 
             KButton {
                 objectName: "settingsBack"
-                visible: settingsDialog.currentSection !== "list" && settingsDialog.currentSection !== "project"
-                variant: "outline"
+                variant: "icon"
                 iconSource: "qrc:/icons/material/arrow_back.svg"
                 Accessible.name: qsTr("Back")
                 onClicked: settingsDialog.goUp()
@@ -360,11 +287,6 @@ Dialog {
                 color: Theme.ink
             }
         }
-
-        RowLayout {
-            Layout.fillWidth: true
-            Layout.fillHeight: true
-            spacing: 0
 
         Flickable {
             id: pagesFlick
@@ -399,15 +321,13 @@ Dialog {
             }
 
             // The sections; each opens as its own screen
-            GridLayout {
+            ColumnLayout {
                 id: listPage
-                columns: 1
-                rowSpacing: 0
-                columnSpacing: Theme.space3
+                spacing: Theme.space3
 
                 Repeater {
                     model: settingsDialog.sections
-                    KListRow {
+                    KCardRow {
                         required property var modelData
                         objectName: "settingsSection-" + modelData.id
                         Layout.fillWidth: true
@@ -423,48 +343,45 @@ Dialog {
                 }
             }
 
-            // Models and classes: switching or adding a pack takes effect at once, without OK
+            // Models: adding or deleting one takes effect at once
             ColumnLayout {
                 id: modelPage
+                spacing: Theme.space3
+                // Counts the changes of the project's models, for the rows to ask again
+                property int projectModels: 0
+
+                Connections {
+                    target: dataController
+                    ignoreUnknownSignals: true
+                    function onProjectModelChanged() { modelPage.projectModels += 1 }
+                    function onCurrentProjectChanged() { modelPage.projectModels += 1 }
+                }
+
                 Label {
                     Layout.fillWidth: true
+                    visible: packManager.packs.length === 0
                     wrapMode: Text.WordWrap
-                    font.bold: true
-                    text: packManager.activeId
-                          ? qsTr("In use: %1").arg(packManager.active.name || packManager.activeId)
-                            + (packManager.active.version ? " " + qsTr("(version %1)").arg(packManager.active.version) : "")
-                          : qsTr("No model pack: photos are not recognised")
+                    text: qsTr("No model pack: photos are not recognised")
                 }
 
                 Repeater {
                     model: packManager.packs
 
-                    RowLayout {
-                        id: packRow
+                    KCardRow {
                         required property var modelData
-                        readonly property bool used: modelData.id === packManager.activeId
+                        objectName: "settingsPackRow"
                         Layout.fillWidth: true
-                        spacing: Theme.space2
-
-                        KListRow {
-                            objectName: "settingsPackRow"
-                            Layout.fillWidth: true
-                            Layout.minimumWidth: 0
-                            text: packRow.modelData.name
-                                  + (packRow.modelData.version ? " " + packRow.modelData.version : "")
-                                  + (packRow.modelData.bundled ? " " + qsTr("(built in)") : "")
-                            note: "›"
-                            marked: packRow.used
-                            onClicked: settingsDialog.openModel(packRow.modelData.id)
+                        text: modelData.name + (modelData.version ? " " + modelData.version : "")
+                        note: {
+                            const notes = []
+                            if (modelData.bundled)
+                                notes.push(qsTr("Built in"))
+                            if (modelPage.projectModels >= 0 && dataController
+                                    && dataController.isModelOfProject(modelData.id))
+                                notes.push(qsTr("In this project"))
+                            return notes.join(" · ")
                         }
-                        KButton {
-                            objectName: "settingsPackUse"
-                            visible: !packRow.used
-                            enabled: !packManager.importing
-                            variant: "outline"
-                            text: qsTr("Use")
-                            onClicked: settingsDialog.useModel(packRow.modelData.id)
-                        }
+                        onClicked: settingsDialog.openModel(modelData.id)
                     }
                 }
 
@@ -599,7 +516,6 @@ Dialog {
             ModelDetails {
                 id: modelDetailsPage
                 modelId: settingsDialog.modelId
-                onUseRequested: settingsDialog.useModel(modelId)
                 onSectionRequested: section => settingsDialog.currentSection = section
                 onEditRequested: packEdit.openFor(modelId)
                 onDeleteRequested: {
@@ -919,8 +835,9 @@ Dialog {
 
                 Repeater {
                     model: settingsDialog.diagnostics
-                    KListRow {
+                    KCardRow {
                         required property var modelData
+                        arrow: false
                         objectName: "settingsAction-" + modelData.kind
                         Layout.fillWidth: true
                         text: modelData.title
@@ -932,74 +849,29 @@ Dialog {
         }
         }
 
-        KScrollBar {
-            id: settingsScrollBar
-            moving: pagesFlick.moving
-            objectName: "settingsScrollBar"
-            Layout.fillHeight: true
-            Layout.preferredWidth: settingsDialog.scrollBarReserve
-            orientation: Qt.Vertical
-            policy: pagesFlick.contentHeight > pagesFlick.height
-                    ? ScrollBar.AlwaysOn : ScrollBar.AlwaysOff
-            size: pagesFlick.visibleArea.heightRatio
-            position: pagesFlick.visibleArea.yPosition
-            onPositionChanged: {
-                if (!pressed)
-                    return
-                pagesFlick.contentY = position * pagesFlick.contentHeight
-            }
-        }
         }
 
-        DialogButtonBox {
-            id: turnedSettingsButtons
-            visible: useTurnedLayout
-            Layout.fillWidth: true
-            Button {
-                objectName: "settingsOk"
-                text: qsTr("OK")
-                DialogButtonBox.buttonRole: DialogButtonBox.AcceptRole
-                onClicked: settingsDialog.accept()
-            }
-            Button {
-                objectName: "settingsCancel"
-                text: qsTr("Cancel")
-                DialogButtonBox.buttonRole: DialogButtonBox.RejectRole
-                onClicked: settingsDialog.reject()
-            }
-        }
-    }
+                // In the margin beside the pages, so that showing it moves nothing
+                KScrollBar {
+                    id: settingsScrollBar
+                    objectName: "settingsScrollBar"
+                    moving: pagesFlick.moving
+                    anchors.right: parent.right
+                    y: settingsColumn.y + pagesFlick.y
+                    height: pagesFlick.height
+                    orientation: Qt.Vertical
+                    policy: pagesFlick.contentHeight > pagesFlick.height
+                            ? ScrollBar.AlwaysOn : ScrollBar.AlwaysOff
+                    size: pagesFlick.visibleArea.heightRatio
+                    position: pagesFlick.visibleArea.yPosition
+                    onPositionChanged: {
+                        if (pressed)
+                            pagesFlick.contentY = position * pagesFlick.contentHeight
+                    }
+                }
             }
         }
     }
 
-    // Save and Cancel buttons (portrait). Turned mode uses turnedSettingsButtons inside the panel.
     standardButtons: Dialog.NoButton
-    footer: DialogButtonBox {
-        id: settingsFooter
-        visible: !settingsDialog.useTurnedLayout
-        height: visible ? Math.max(implicitHeight, Theme.tapTarget) : 0
-        Button {
-            implicitHeight: Theme.tapTarget
-            objectName: "settingsOk"
-            text: qsTr("OK")
-            DialogButtonBox.buttonRole: DialogButtonBox.AcceptRole
-            onClicked: settingsDialog.accept()
-        }
-        Button {
-            implicitHeight: Theme.tapTarget
-            objectName: "settingsCancel"
-            text: qsTr("Cancel")
-            DialogButtonBox.buttonRole: DialogButtonBox.RejectRole
-            onClicked: settingsDialog.reject()
-        }
-    }
-
-    onAccepted: {
-        SettingsManager ? SettingsManager.saveSettings() : ""
-    }
-
-    onRejected: {
-        SettingsManager ? SettingsManager.loadSettings() : ""
-    }
 }

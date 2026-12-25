@@ -14,6 +14,7 @@ ColumnLayout {
     property var details: ({ name: "", description: "", models: [] })
     property var others: [] // the projects that can take the boxes when this one goes
     property string message: ""
+    property bool only: false // the last project cannot be deleted
 
     signal sectionRequested(string section)
     signal classesRequested()
@@ -22,6 +23,7 @@ ColumnLayout {
     function refresh() {
         const found = projectId > 0 ? dataController.projectDetails(projectId) : ({})
         details = found.projectId ? found : ({ name: "", description: "", models: [] })
+        only = projectId > 0 && dataController.projectsToKeepBoxes(projectId).length === 0
         nameField.text = details.name
         descriptionField.text = details.description
         settingsDialog.projectName = details.name
@@ -102,34 +104,40 @@ ColumnLayout {
         }
     }
 
-    KListRow {
+    Label {
+        Layout.fillWidth: true
+        Layout.topMargin: Theme.space3
+        text: qsTr("In this project")
+        font.weight: Font.ExtraBold
+        color: Theme.ink2
+    }
+    KCardRow {
         objectName: "projectClassesRow"
         Layout.fillWidth: true
         text: qsTr("Classes")
-        note: "›"
         onClicked: root.classesRequested()
     }
-    KListRow {
+    KCardRow {
         objectName: "projectSendRow"
         Layout.fillWidth: true
         visible: AppFeatures.sending
         text: qsTr("Where to send")
-        note: "›"
         onClicked: root.sectionRequested("send")
     }
-    KListRow {
+    KCardRow {
         objectName: "projectPhotosRow"
         Layout.fillWidth: true
         text: qsTr("Photos and boxes")
-        note: "›"
         onClicked: root.sectionRequested("photos")
     }
-    KButton {
+    KCardRow {
         objectName: "projectDelete"
         Layout.fillWidth: true
         Layout.topMargin: Theme.space3
-        danger: true
+        enabled: !root.only
+        arrow: false
         text: qsTr("Delete the project")
+        note: root.only ? qsTr("The only project cannot be deleted") : ""
         onClicked: root.askDelete()
     }
 

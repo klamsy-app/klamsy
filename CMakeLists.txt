@@ -585,6 +585,7 @@ endif()
         "qml/style/Motion.qml"
         "qml/components/KButton.qml"
         "qml/components/KChip.qml"
+        "qml/components/KCardRow.qml"
         "qml/components/KListRow.qml"
         "qml/components/MarkIcon.qml"
         "qml/components/KProgress.qml"
