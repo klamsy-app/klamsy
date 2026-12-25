@@ -4,6 +4,10 @@
 <context>
     <name>ActionsMenu</name>
     <message>
+        <source>Copy to another project</source>
+        <translation>Копіювати в інший проєкт</translation>
+    </message>
+    <message>
         <source>Project: %1</source>
         <translation>Проєкт: %1</translation>
     </message>
@@ -308,6 +312,10 @@
 <context>
     <name>DataController</name>
     <message>
+        <source>The photo was not copied. The project may have boxes on it already.</source>
+        <translation>Фото не скопійовано. Можливо, в проєкті вже є рамки на ньому.</translation>
+    </message>
+    <message>
         <source>My project</source>
         <translation>Мій проєкт</translation>
     </message>
@@ -584,6 +592,10 @@
 </context>
 <context>
     <name>Main</name>
+    <message>
+        <source>Copied to “%1”</source>
+        <translation>Скопійовано в «%1»</translation>
+    </message>
     <message>
         <source>%1 · no model</source>
         <translation>%1 · без моделі</translation>
@@ -3117,6 +3129,17 @@ to return click Back button</source>
         <location filename="../qml/SettingsPage.qml" line="332"/>
         <source>Image Quality: </source>
         <translation>Якість зображення: </translation>
+    </message>
+</context>
+<context>
+    <name>CopyPhotoSheet</name>
+    <message>
+        <source>Copy to another project</source>
+        <translation>Копіювати в інший проєкт</translation>
+    </message>
+    <message>
+        <source>The photo and its boxes are copied. The two are changed separately afterwards.</source>
+        <translation>Фото й рамки копіюються. Далі кожна копія змінюється окремо.</translation>
     </message>
 </context>
 </TS>

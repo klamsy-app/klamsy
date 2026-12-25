@@ -200,6 +200,15 @@ void editingAPhoto(QObject *window)
         "dataController.openProject(dataController.ownProjects().find(p => p.name === \"check\").projectId)"));
     check(waitFor(window, QStringLiteral("imageListView.model.count === 1")),
           "a project opened again shows its photos");
+    inWindow(window, QStringLiteral(
+        "dataController.insertOrUpdatePrediction(imageListView.model.get(0).originalImage,"
+        " [{x: 100, y: 100, width: 60, height: 40, confidence: 1.0, class: \"0\"}]);"
+        "copyOpenPhoto(dataController.ownProjects().find(p => p.name === \"bare\").projectId, \"bare\");"
+        "dataController.openProject(dataController.ownProjects().find(p => p.name === \"bare\").projectId)"));
+    check(waitFor(window, QStringLiteral("imageListView.model.count === 1"
+                                         " && dataController.getImagesPredictionsByFileName("
+                                         "imageListView.model.get(0).originalImage).length > 0")),
+          "a copied photo is in the other project with its boxes");
 }
 
 } // namespace

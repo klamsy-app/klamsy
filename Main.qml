@@ -633,6 +633,24 @@ ApplicationWindow {
             cameraScreen.state = "PhotoCapture"
     }
 
+    function copyOpenPhoto(projectId, name) {
+        const row = imageListView.currentIndex >= 0 ? imageListView.model.get(imageListView.currentIndex) : null
+        if (!row)
+            return
+        const path = String(row.originalImage)
+        const problem = dataController.copyPhotoToProject(path, projectId)
+        if (problem !== "") {
+            showMessageWithTimer(problem)
+            return
+        }
+        // The photo is in the other project's strip when it is opened
+        const list = JSON.parse(sessionSettings.value(stripKey(projectId), "[]"))
+        if (list.indexOf(path) < 0)
+            list.push(path)
+        sessionSettings.setValue(stripKey(projectId), JSON.stringify(list))
+        showMessageWithTimer(qsTr("Copied to “%1”").arg(name))
+    }
+
     function saveSession() {
         var list = [];
         for (var i = 0; i < imageListView.model.count; i++) {
@@ -2381,6 +2399,11 @@ ApplicationWindow {
                         return mainWindow.photoPackSubtitleText
                     }
                     onProjectsRequested: mainWindow.showProjects()
+                    onCopyPhotoRequested: {
+                        // A box left in edit mode is saved first, so that the copy has it
+                        mainWindow.endSelectionEdit()
+                        copyPhotoSheet.show()
+                    }
                     onClassesRequested: {
                         // A box left in edit mode is saved first: afterwards its class may be gone
                         mainWindow.endSelectionEdit()
@@ -4746,6 +4769,12 @@ ApplicationWindow {
             anchors.horizontalCenter: parent.horizontalCenter
 
         }*/
+    }
+
+    CopyPhotoSheet {
+        id: copyPhotoSheet
+        parent: Overlay.overlay
+        onChosen: (projectId, name) => mainWindow.copyOpenPhoto(projectId, name)
     }
 
     ProjectModelSheet {

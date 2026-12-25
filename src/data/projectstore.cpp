@@ -999,7 +999,98 @@ static bool joinBoxes(const QSqlDatabase &db, const QDomDocument &from, int anno
                {document.toString(), QDateTime::currentDateTime().toString(Qt::ISODate), annotationId}, error);
 }
 
-bool deleteProject(QSqlDatabase db, int projectId, std::optional<int> moveTo, QString *error)
+// The class of the project "to" for every class the boxes use, by name, added where it has none
+static std::optional<QHash<int, int>> classesIn(const QSqlDatabase &db, int from, int to,
+                                                const QList<StoredAnnotation> &annotations, QString *error)
+{
+    QSet<int> used;
+    for (const StoredAnnotation &annotation : annotations)
+        used.unite(classNumbers(annotation.xml));
+    const QList<Class> own = classes(db, from);
+    QHash<int, int> numbers;
+    for (const int number : std::as_const(used)) {
+        QString name = numberName(number);
+        for (const Class &projectClass : own) {
+            if (projectClass.id == number)
+                name = projectClass.name;
+        }
+        const auto there = classNamed(db, to, name, error);
+        if (!there)
+            return std::nullopt;
+        numbers.insert(number, *there);
+    }
+    return numbers;
+}
+
+static void renumber(QDomDocument &document, const QHash<int, int> &numbers)
+{
+    const QDomNodeList objects = document.elementsByTagName(QStringLiteral("object"));
+    for (int i = 0; i < objects.size(); ++i) {
+        QDomElement name = objects.at(i).toElement().firstChildElement(QStringLiteral("name"));
+        bool ok = false;
+        const int number = name.text().toInt(&ok);
+        if (ok && numbers.contains(number))
+            name.firstChild().setNodeValue(QString::number(numbers.value(number)));
+    }
+}
+
+bool copyPhoto(QSqlDatabase db, int fileId, int from, int to, QString *error)
+{
+    QString ignored;
+    if (!error)
+        error = &ignored;
+    error->clear();
+    if (from == to) {
+        *error = QStringLiteral("the photo is in this project");
+        return false;
+    }
+    auto annotations = annotationsOf(db, from, error);
+    if (!annotations)
+        return false;
+    annotations->removeIf([fileId](const StoredAnnotation &annotation) { return annotation.fileId != fileId; });
+    const auto boxesThere = firstValue(db, QStringLiteral("SELECT AnnotationID FROM Annotations WHERE ProjectID = ? "
+                                                          "AND FileID = ? AND AnnotationXML LIKE '%<object>%'"),
+                                       {to, fileId}, error);
+    if (!boxesThere)
+        return false;
+    if (boxesThere->isValid()) {
+        *error = QStringLiteral("the project has boxes on this photo already");
+        return false;
+    }
+    const auto numbers = classesIn(db, from, to, *annotations, error);
+    if (!numbers)
+        return false;
+    if (!db.transaction()) {
+        *error = db.lastError().text();
+        return false;
+    }
+    // An annotation without boxes there gives way to the copy
+    bool done = annotations->isEmpty()
+                || run(db, QStringLiteral("DELETE FROM Annotations WHERE ProjectID = ? AND FileID = ?"),
+                       {to, fileId}, error);
+    for (const StoredAnnotation &annotation : std::as_const(*annotations)) {
+        QDomDocument document;
+        if (!done || !document.setContent(annotation.xml))
+            continue;
+        renumber(document, *numbers);
+        done = run(db, QStringLiteral("INSERT INTO Annotations (UserID, FileID, AnnotationName, AnnotationXML, "
+                                      "PackID, UpdateDate, ProjectID) SELECT UserID, FileID, AnnotationName, ?, "
+                                      "PackID, ?, ? FROM Annotations WHERE AnnotationID = ?"),
+                   {document.toString(), QDateTime::currentDateTime().toString(Qt::ISODate), to,
+                    annotation.annotationId}, error);
+    }
+    done = done && run(db, QStringLiteral("INSERT OR IGNORE INTO ProjectPhotos (ProjectID, FileID) VALUES (?, ?)"),
+                       {to, fileId}, error);
+    if (done && db.commit())
+        return true;
+    if (done)
+        *error = db.lastError().text();
+    db.rollback();
+    return false;
+}
+
+bool deleteProject(QSqlDatabase db, int projectId, std::optional<int> moveTo, QString *error,
+                   QHash<int, int> *classesThere)
 {
     QString ignored;
     if (!error)
@@ -1012,24 +1103,12 @@ bool deleteProject(QSqlDatabase db, int projectId, std::optional<int> moveTo, QS
     const auto annotations = annotationsOf(db, projectId, error);
     if (!annotations)
         return false;
-    // The class in the other project of every class the boxes use
     QHash<int, int> numbers;
     if (moveTo) {
-        QSet<int> used;
-        for (const StoredAnnotation &annotation : *annotations)
-            used.unite(classNumbers(annotation.xml));
-        const QList<Class> own = classes(db, projectId);
-        for (const int number : std::as_const(used)) {
-            QString name = QLatin1Char('#') + QString::number(number);
-            for (const Class &projectClass : own) {
-                if (projectClass.id == number)
-                    name = projectClass.name;
-            }
-            const auto there = classNamed(db, *moveTo, name, error);
-            if (!there)
-                return false;
-            numbers.insert(number, *there);
-        }
+        const auto there = classesIn(db, projectId, *moveTo, *annotations, error);
+        if (!there)
+            return false;
+        numbers = *there;
     }
     if (!db.transaction()) {
         *error = db.lastError().text();
@@ -1042,14 +1121,7 @@ bool deleteProject(QSqlDatabase db, int projectId, std::optional<int> moveTo, QS
         QDomDocument document;
         if (!document.setContent(annotation.xml))
             continue;
-        const QDomNodeList objects = document.elementsByTagName(QStringLiteral("object"));
-        for (int i = 0; i < objects.size(); ++i) {
-            QDomElement name = objects.at(i).toElement().firstChildElement(QStringLiteral("name"));
-            bool ok = false;
-            const int number = name.text().toInt(&ok);
-            if (ok && numbers.contains(number))
-                name.firstChild().setNodeValue(QString::number(numbers.value(number)));
-        }
+        renumber(document, numbers);
         QSqlQuery there(db);
         there.prepare(QStringLiteral("SELECT AnnotationID, AnnotationXML FROM Annotations "
                                      "WHERE ProjectID = ? AND FileID = ?"));
@@ -1081,8 +1153,11 @@ bool deleteProject(QSqlDatabase db, int projectId, std::optional<int> moveTo, QS
         done = done && run(db, QStringLiteral("DELETE FROM %1 WHERE ProjectID = ?").arg(QLatin1String(table)),
                            {projectId}, error);
     }
-    if (done && db.commit())
+    if (done && db.commit()) {
+        if (classesThere)
+            *classesThere = numbers;
         return true;
+    }
     if (done)
         *error = db.lastError().text();
     db.rollback();

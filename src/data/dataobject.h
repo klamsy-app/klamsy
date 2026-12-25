@@ -903,6 +903,9 @@ public:
     Q_INVOKABLE QVariantList projectsToKeepBoxes(int projectId) const;
     // moveTo is the project that takes the boxes, 0 to delete them
     Q_INVOKABLE bool deleteProject(int projectId, int moveTo);
+    // Copies a photo of the open project and its boxes to another. Why it was not copied; empty
+    // when it was
+    Q_INVOKABLE QString copyPhotoToProject(const QString &imagePath, int projectId);
     // The pack a new project's settings are copied from; empty without a model
     QString firstModelOfProject(int projectId) const;
     // While photos are being sent the app stays in its project: the boxes, class names and

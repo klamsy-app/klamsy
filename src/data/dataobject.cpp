@@ -2105,6 +2105,17 @@ bool DataController::deleteProject(int projectId, int moveTo)
     return true;
 }
 
+QString DataController::copyPhotoToProject(const QString &imagePath, int projectId)
+{
+    const auto [exists, fileId] = sqlManager->isFilesContainsFile(getImageHashByPath(imagePath));
+    QString error;
+    if (!exists || !ProjectStore::copyPhoto(sqlManager->database(), fileId, currentProject(), projectId, &error)) {
+        qWarning() << "Photo not copied:" << error;
+        return tr("The photo was not copied. The project may have boxes on it already.");
+    }
+    return QString();
+}
+
 bool DataController::openProject(int projectId)
 {
     if (m_projectLocked)

@@ -629,6 +629,7 @@ endif()
         "qml/sheets/PackPickerSheet.qml"
         "qml/sheets/ProjectClassesSheet.qml"
         "qml/sheets/ProjectsSheet.qml"
+        "qml/sheets/CopyPhotoSheet.qml"
         "qml/sheets/ProjectModelSheet.qml"
         "qml/sheets/PhotoInfoSheet.qml"
         "qml/sheets/AboutSheet.qml"

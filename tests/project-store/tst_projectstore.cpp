@@ -61,7 +61,7 @@ private slots:
         db.setDatabaseName(dir->filePath(QStringLiteral("app.db")));
         QVERIFY(db.open());
         exec("CREATE TABLE Annotations (AnnotationID INTEGER PRIMARY KEY AUTOINCREMENT, UserID INTEGER, "
-             "FileID INTEGER, AnnotationXML TEXT, PackID TEXT, UpdateDate DATETIME)");
+             "FileID INTEGER, AnnotationName TEXT, AnnotationXML TEXT, PackID TEXT, UpdateDate DATETIME)");
         exec("PRAGMA journal_mode = DELETE");
     }
 
@@ -381,7 +381,10 @@ private slots:
         exec(QStringLiteral("INSERT INTO Annotations (FileID, ProjectID, AnnotationXML) VALUES (8, %1, '%2')")
                  .arg(*gone).arg(xml.arg(0))); // nut, which kept lacks
 
-        QVERIFY2(ProjectStore::deleteProject(db, *gone, *kept, &error), qPrintable(error));
+        QHash<int, int> classesThere;
+        QVERIFY2(ProjectStore::deleteProject(db, *gone, *kept, &error, &classesThere), qPrintable(error));
+        // nut was 0 and became a new class, bolt was 1 and is 0 there
+        QCOMPARE(classesThere, (QHash<int, int>{{0, 1}, {1, 0}}));
         QCOMPARE(value(QStringLiteral("SELECT COUNT(*) FROM Projects WHERE ProjectID = %1").arg(*gone)).toInt(), 0);
         const QString joined = value(QStringLiteral("SELECT AnnotationXML FROM Annotations WHERE FileID = 7")).toString();
         QCOMPARE(joined.count(QStringLiteral("<name>0</name>")), 2);
@@ -440,6 +443,27 @@ private slots:
         QCOMPARE(made.size(), 1);
         QCOMPARE(made.first().name, QStringLiteral("My project"));
         QCOMPARE(ProjectStore::modelsOfProject(db, made.first().id), QStringList{bundled});
+    }
+
+    void aCopiedPhotosBoxesAreSeparate()
+    {
+        QVERIFY2(migrate(), qPrintable(error));
+        const auto from = ProjectStore::createProject(db, "from", std::nullopt, &error, {"nut", "bolt"});
+        const auto to = ProjectStore::createProject(db, "to", std::nullopt, &error, {"bolt"});
+        QVERIFY2(from && to, qPrintable(error));
+        const QString box = QStringLiteral("<annotation><object><name>1</name></object></annotation>");
+        exec(QStringLiteral("INSERT INTO Annotations (FileID, ProjectID, AnnotationXML) VALUES (7, %1, '%2')")
+                 .arg(*from).arg(box));
+
+        QVERIFY2(ProjectStore::copyPhoto(db, 7, *from, *to, &error), qPrintable(error));
+        const QString of = QStringLiteral("SELECT AnnotationXML FROM Annotations WHERE FileID = 7 AND ProjectID = %1");
+        QVERIFY(value(of.arg(*to)).toString().contains(QStringLiteral("<name>0</name>"))); // bolt there
+        QVERIFY(value(of.arg(*from)).toString().contains(QStringLiteral("<name>1</name>")));
+        QCOMPARE(value(QStringLiteral("SELECT COUNT(*) FROM ProjectPhotos WHERE ProjectID = %1").arg(*to)).toInt(), 1);
+
+        // A second copy would double the boxes
+        QVERIFY(!ProjectStore::copyPhoto(db, 7, *from, *to, &error));
+        QCOMPARE(value("SELECT COUNT(*) FROM Annotations WHERE FileID = 7").toInt(), 2);
     }
 
     void newerDatabaseIsLeftAlone()
