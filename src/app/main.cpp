@@ -9,6 +9,7 @@
 #include <QFont>
 #include <QFontDatabase>
 #include <QTranslator>
+#include <QtConcurrentRun>
 
 #include "classlistmodel.h"
 #include "aimodelcontroller.h"
@@ -253,6 +254,12 @@ int main(int argc, char *argv[])
         OnnxDetector::setNmsIouOverride(DuplicateBoxes::inRange(stored) ? float(stored) : -1.f);
     };
     applyNmsIouOverride();
+    // A project's other models are loaded again when they are next needed. Freed off the main
+    // thread, which must not wait for a recognition that is running
+    QObject::connect(&app, &QGuiApplication::applicationStateChanged, &app, [](Qt::ApplicationState state) {
+        if (state == Qt::ApplicationSuspended)
+            static_cast<void>(QtConcurrent::run([]() { OnnxDetector::keepOnly({}); }));
+    });
     QObject::connect(&packManager, &PackManager::activeChanged, &app, applyNmsIouOverride);
     QObject::connect(&uploadManager, &UploadManager::destinationChanged, &app, applyNmsIouOverride);
     // A project of one's own sends with its own settings

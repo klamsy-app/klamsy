@@ -4,6 +4,7 @@
 
 #include <onnxruntime_cxx_api.h>
 
+#include <QScopeGuard>
 #include <QElapsedTimer>
 #include <QFile>
 #include <QMutex>
@@ -812,9 +813,9 @@ QList<QVariantMap> recognizeDownTo(const QImage &image, float lowest)
     float &limit = loaded.model->config.postprocess.confidence;
     const float ofPack = limit;
     limit = qMin(ofPack, lowest);
-    const QList<QVariantMap> objects = detect(*loaded.model, image, iouOverride, 0);
-    limit = ofPack;
-    return objects;
+    // Also put back when the run throws, as out of memory on a large photo
+    const auto restore = qScopeGuard([&limit, ofPack]() { limit = ofPack; });
+    return detect(*loaded.model, image, iouOverride, 0);
 }
 
 QList<QVariantMap> recognizeWith(const QString &dir, const QImage &image, QString *error)
@@ -834,9 +835,14 @@ QList<QVariantMap> recognizeWith(const QString &dir, const QImage &image, QStrin
             fail(QStringLiteral("failed to load the model: %1").arg(QString::fromUtf8(e.what())));
         }
     }
+    float iouOverride = -1.f;
+    {
+        QMutexLocker settingsLock(&nmsSettings.mutex);
+        iouOverride = nmsSettings.iouOverride;
+    }
     QList<QVariantMap> predictions;
     if (model)
-        predictions = detect(*model, image, -1.f, timer.restart());
+        predictions = detect(*model, image, iouOverride, timer.restart());
     if (error)
         *error = loaded.lastError;
     loaded.lastError = activeError;
