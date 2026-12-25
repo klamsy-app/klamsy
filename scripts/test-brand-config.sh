@@ -752,7 +752,7 @@ assert_android_sdk_versions_after_project() {
     local cmake=$ROOT/CMakeLists.txt
     if ! awk '
         /^project\(/ { seen_project=1 }
-        /set\(androidMinSdkVersion 24\)/ { min24=1 }
+        /set\(androidMinSdkVersion 28\)/ { min28=1 }
         /set\(androidTargetSdkVersion 36\)/ { tgt36=1 }
         /QT_ANDROID_MIN_SDK_VERSION/ {
             if (!seen_project) { early=1 }
@@ -762,14 +762,14 @@ assert_android_sdk_versions_after_project() {
             if (!seen_project) { early=1 }
             tgt_prop=1
         }
-        END { exit (seen_project && min24 && tgt36 && min_prop && tgt_prop && !early) ? 0 : 1 }
+        END { exit (seen_project && min28 && tgt36 && min_prop && tgt_prop && !early) ? 0 : 1 }
     ' "$cmake"; then
-        echo "CMakeLists.txt must set androidMinSdkVersion 24 and androidTargetSdkVersion 36 after project()"
+        echo "CMakeLists.txt must set androidMinSdkVersion 28 and androidTargetSdkVersion 36 after project()"
         return 1
     fi
-    if ! grep -q 'set(androidMinSdkVersion 24)' "$cmake" \
+    if ! grep -q 'set(androidMinSdkVersion 28)' "$cmake" \
             || ! grep -q 'set(androidTargetSdkVersion 36)' "$cmake"; then
-        echo "CMakeLists.txt must set androidMinSdkVersion 24 and androidTargetSdkVersion 36"
+        echo "CMakeLists.txt must set androidMinSdkVersion 28 and androidTargetSdkVersion 36"
         return 1
     fi
     return 0
@@ -899,7 +899,7 @@ assert_default_brand_is_klamsy() {
         echo "brand/klamsy/brand.cmake missing"
         return 1
     fi
-    if ! grep -q 'set(BRAND_DIR "brand/klamsy")' "$ROOT/cmake/Brand.cmake"; then
+    if ! grep -q 'set(_klamsy_brand_dir_request "brand/klamsy")' "$ROOT/cmake/Brand.cmake"; then
         echo "cmake/Brand.cmake does not default BRAND_DIR to brand/klamsy"
         return 1
     fi

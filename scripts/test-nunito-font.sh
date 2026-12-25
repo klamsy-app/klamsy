@@ -22,7 +22,11 @@ check() {
 has_ofl() { [[ -f $ROOT/resources/fonts/nunito/OFL.txt ]] && grep -q 'SIL Open Font License' "$ROOT/resources/fonts/nunito/OFL.txt"; }
 has_ttf() { [[ -f $ROOT/resources/fonts/nunito/Nunito-Variable.ttf ]] && [[ $(wc -c <"$ROOT/resources/fonts/nunito/Nunito-Variable.ttf") -gt 100000 ]]; }
 has_notice() { grep -q 'Nunito' "$ROOT/THIRD_PARTY_NOTICES.md" && grep -q 'fonts/nunito' "$ROOT/THIRD_PARTY_NOTICES.md"; }
-has_cmake() { grep -q 'fonts/nunito/Nunito-Variable.ttf' "$ROOT/CMakeLists.txt"; }
+# The build bundles the fonts the brand's theme.json lists
+has_cmake() {
+    grep -q 'fonts/nunito/Nunito-Variable.ttf' "$ROOT/brand/klamsy/theme.json" \
+        && grep -q 'KLAMSY_BRAND_FONT_RESOURCES' "$ROOT/CMakeLists.txt"
+}
 has_load() { grep -q 'Nunito-Variable.ttf' "$ROOT/src/app/main.cpp" && grep -q 'QFontDatabase' "$ROOT/src/app/main.cpp"; }
 
 cyrillic_in_ttf() {
