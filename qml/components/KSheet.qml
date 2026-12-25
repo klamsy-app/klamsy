@@ -178,6 +178,15 @@ Popup {
             Qt.callLater(layoutTurnedOverlay)
     }
 
+    // A sheet opened from the top of the screen stays at the top, under the header, so that a
+    // menu opened from another one does not jump across the screen
+    property bool dropsFromTop: false
+    readonly property real portraitTopGap: {
+        const bars = typeof systemBarsInsets !== "undefined" && systemBarsInsets
+                   ? systemBarsInsets.top : 0
+        return bars + Theme.tapTarget + Theme.space2
+    }
+
     // Where the on-screen keyboard is, in the window's coordinates; empty while it is hidden
     property rect keyboardArea: Qt.inputMethod.visible ? Qt.inputMethod.keyboardRectangle
                                                        : Qt.rect(0, 0, 0, 0)
@@ -198,7 +207,7 @@ Popup {
         // Panel bounds only (popup itself is full-window for the scrim).
         if (!useTurnedLayout) {
             const h = portraitSheetHeight
-            return Qt.rect(0, height - h - portraitBottomGap, width, h)
+            return Qt.rect(0, dropsFromTop ? portraitTopGap : height - h - portraitBottomGap, width, h)
         }
         return Qt.rect(laidBoxX, laidBoxY, laidBoxW, laidBoxH)
     }
@@ -278,7 +287,9 @@ Popup {
 
     readonly property real portraitSheetHeight: {
         const hostH = parent ? parent.height : 844
-        return Math.min(sheetColumn.implicitHeight + Theme.space5, (hostH - keyboardCover) * 0.92)
+        const room = dropsFromTop ? hostH - portraitTopGap - portraitBottomGap
+                                  : (hostH - keyboardCover) * 0.92
+        return Math.min(sheetColumn.implicitHeight + Theme.space5, room)
     }
 
     contentItem: Item {
@@ -316,6 +327,7 @@ Popup {
             z: 1
             x: useTurnedLayout ? root.laidBoxX : 0
             y: useTurnedLayout ? root.laidBoxY
+                               : root.dropsFromTop ? root.portraitTopGap
                                : (parent.height - root.portraitSheetHeight - root.portraitBottomGap)
             width: useTurnedLayout ? root.laidBoxW : parent.width
             height: useTurnedLayout ? root.laidBoxH : root.portraitSheetHeight

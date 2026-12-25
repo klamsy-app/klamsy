@@ -10,6 +10,7 @@ import QtQuick.Layouts
 KSheet {
     id: root
     objectName: "projectsSheet"
+    dropsFromTop: true
 
     property string step: "list" // list | new
     property var projects: []

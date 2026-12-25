@@ -707,7 +707,7 @@ Dialog {
                 CheckBox {
                     objectName: "usePreviewCheck"
                     Layout.fillWidth: true
-                    text: qsTr("Ask before keeping each photo")
+                    text: qsTr("Preview before saving")
                     checked: SettingsManager ? SettingsManager.usePreview : false
                     onCheckedChanged: SettingsManager ? SettingsManager.setUsePreview(checked) : ""
                 }

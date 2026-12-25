@@ -1744,8 +1744,8 @@ to return click Back button</source>
         <translation>Обрати</translation>
     </message>
     <message>
-        <source>Ask before keeping each photo</source>
-        <translation>Запитувати перед збереженням кожного фото</translation>
+        <source>Preview before saving</source>
+        <translation>Попередній перегляд</translation>
     </message>
     <message>
         <source>After a shot you see the photo and choose to keep it or take another.</source>

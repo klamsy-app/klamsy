@@ -8,6 +8,7 @@ import QtQuick.Layouts
 KSheet {
     id: root
     objectName: "projectModelSheet"
+    dropsFromTop: true
 
     property string packId: ""
     property string modelName: ""

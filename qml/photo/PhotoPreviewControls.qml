@@ -1,6 +1,7 @@
 // Still-capture confirmation on photoChrome (between shutter and annotate).
 import "../.."
 import ".."
+import "../components"
 import QtQuick
 import QtMultimedia
 import QtQuick.Layouts
@@ -26,7 +27,7 @@ Item {
         height: Theme.tapTarget
         variant: "icon"
         overPhoto: true
-        iconSource: "qrc:/icons/material/left.svg"
+        iconSource: "qrc:/icons/material/arrow_back.svg"
         onClicked: captureSelected()
     }
 
@@ -51,7 +52,16 @@ Item {
         height: 84
         variant: "icon"
         overPhoto: true
-        iconSource: "qrc:/icons/material/OK.svg"
+        Accessible.name: qsTr("Keep this photo?")
+        contentItem: Item {
+            // The same tick as everywhere else, large enough for the button
+            MarkIcon {
+                anchors.centerIn: parent
+                width: 40
+                height: 40
+                color: Theme.detectionLabelInk
+            }
+        }
         onClicked: {
             cameraUI.state = "PhotoAnnotate"
         }
@@ -64,9 +74,10 @@ Item {
     KButton {
         objectName: "previewRetakeTextButton"
         anchors.left: parent.left
-        anchors.bottom: parent.bottom
+        anchors.verticalCenter: sendCapture.verticalCenter
         anchors.margins: Theme.space4
         variant: "tonal"
+        iconSource: "qrc:/icons/material/retake.svg"
         text: qsTr("Retake")
         onClicked: captureSelected()
     }
