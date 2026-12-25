@@ -156,7 +156,7 @@
           "objectName": "actionsMenuSettingsRow",
           "opens": "settingsDialog",
           "closes": [
-            "tap:settingsCancel",
+            "tap:settingsBack",
             "back"
           ],
           "visibleWhen": "always",
@@ -383,7 +383,7 @@
           "objectName": "actionsMenuSettingsRow",
           "opens": "settingsVisualBox",
           "closes": [
-            "tap:settingsCancel",
+            "tap:settingsBack",
             "back"
           ],
           "visibleWhen": "always",
@@ -436,7 +436,7 @@
           "objectName": "packPickerAdd",
           "opens": "settingsVisualBox",
           "closes": [
-            "tap:settingsCancel",
+            "tap:settingsBack",
             "back"
           ],
           "visibleWhen": "always",
@@ -628,7 +628,7 @@
           "visibleWhen": "always",
           "tapOnly": true,
           "skipMatrix": true,
-          "note": "Send footer buttons often report 0\u00d70 under software/offscreen; covered by send-sheet baselines"
+          "note": "Send footer buttons often report 0×0 under software/offscreen; covered by send-sheet baselines"
         },
         {
           "objectName": "sendButton",
@@ -637,7 +637,7 @@
           "visibleWhen": "always",
           "tapOnly": true,
           "skipMatrix": true,
-          "note": "Send footer buttons often report 0\u00d70 under software/offscreen; covered by send-sheet baselines"
+          "note": "Send footer buttons often report 0×0 under software/offscreen; covered by send-sheet baselines"
         }
       ]
     },
@@ -677,25 +677,11 @@
       "target": "settingsVisualBox",
       "requireFields": [
         "settingsSection-models",
-        "settingsOk"
+        "settingsBack"
       ],
       "controls": [
         {
           "objectName": "settingsSection-models",
-          "opens": null,
-          "closes": [],
-          "visibleWhen": "always",
-          "tapOnly": true
-        },
-        {
-          "objectName": "settingsSection-send",
-          "opens": null,
-          "closes": [],
-          "visibleWhen": "always",
-          "tapOnly": true
-        },
-        {
-          "objectName": "settingsSection-photos",
           "opens": null,
           "closes": [],
           "visibleWhen": "always",
@@ -765,7 +751,27 @@
       "startVariant": "settings-5",
       "target": "settingsVisualBox",
       "requireFields": [
-        "showConfidenceCheck"
+        "photosPackName",
+        "settingsBack"
+      ],
+      "controls": [
+        {
+          "objectName": "settingsBack",
+          "opens": null,
+          "closes": [],
+          "visibleWhen": "always",
+          "tapOnly": true
+        }
+      ]
+    },
+    {
+      "id": "settings-boxes",
+      "scene": "VisualDialogScene",
+      "startVariant": "settings-8",
+      "target": "settingsVisualBox",
+      "requireFields": [
+        "showConfidenceCheck",
+        "settingsBack"
       ],
       "controls": [
         {
@@ -898,8 +904,7 @@
       "target": "settingsVisualBox",
       "requireFields": [
         "addCloudPackButton",
-        "settingsOk",
-        "settingsCancel"
+        "settingsBack"
       ],
       "controls": [
         {
@@ -933,20 +938,6 @@
         },
         {
           "objectName": "addZipPackButton",
-          "opens": null,
-          "closes": [],
-          "visibleWhen": "always",
-          "tapOnly": true
-        },
-        {
-          "objectName": "settingsOk",
-          "opens": null,
-          "closes": [],
-          "visibleWhen": "always",
-          "tapOnly": true
-        },
-        {
-          "objectName": "settingsCancel",
           "opens": null,
           "closes": [],
           "visibleWhen": "always",
@@ -1351,7 +1342,7 @@
           "assertVisible": "settingsVisualBox"
         },
         {
-          "tap": "settingsCancel"
+          "tap": "settingsBack"
         },
         {
           "waitMs": 240
@@ -1604,7 +1595,7 @@
       "maxDiffShare": 0.02,
       "requireFields": [
         "settingsSection-models",
-        "settingsOk"
+        "settingsBack"
       ]
     },
     {
@@ -1615,8 +1606,7 @@
       "target": "settingsVisualBox",
       "maxDiffShare": 0.02,
       "requireFields": [
-        "settingsBack",
-        "settingsOk"
+        "settingsBack"
       ]
     },
     {
@@ -1627,8 +1617,20 @@
       "target": "settingsVisualBox",
       "maxDiffShare": 0.02,
       "requireFields": [
+        "photosPackName",
+        "settingsBack"
+      ]
+    },
+    {
+      "id": "settings-boxes",
+      "scene": "VisualDialogScene",
+      "variant": "settings-8",
+      "group": "settings",
+      "target": "settingsVisualBox",
+      "maxDiffShare": 0.02,
+      "requireFields": [
         "showConfidenceCheck",
-        "settingsOk"
+        "settingsBack"
       ]
     },
     {
@@ -1640,7 +1642,7 @@
       "maxDiffShare": 0.02,
       "requireFields": [
         "usePreviewCheck",
-        "settingsOk"
+        "settingsBack"
       ]
     },
     {
@@ -1652,7 +1654,7 @@
       "maxDiffShare": 0.02,
       "requireFields": [
         "enableLoggingCheck",
-        "settingsOk"
+        "settingsBack"
       ]
     },
     {
@@ -1663,7 +1665,7 @@
       "target": "settingsVisualBox",
       "maxDiffShare": 0.02,
       "requireFields": [
-        "settingsOk",
+        "settingsBack",
         "addCloudPackButton"
       ]
     },
@@ -1676,7 +1678,7 @@
       "maxDiffShare": 0.02,
       "requireFields": [
         "colorSchemeSegments",
-        "settingsOk"
+        "settingsBack"
       ]
     },
     {
@@ -1688,7 +1690,7 @@
       "maxDiffShare": 0.02,
       "requireFields": [
         "settingsUserNameField",
-        "settingsOk"
+        "settingsBack"
       ]
     },
     {
@@ -1839,11 +1841,11 @@
       "reason": "menu row/panel not hittable or not visible in visual fixture (upright Menu vs rotated overlay)"
     },
     {
-      "id": "tap-camera-menu-actionsMenuSettingsRow-settingsCancel-r0-dark",
+      "id": "tap-camera-menu-actionsMenuSettingsRow-settingsBack-r0-dark",
       "reason": "menu row/panel not hittable or not visible in visual fixture (upright Menu vs rotated overlay)"
     },
     {
-      "id": "tap-camera-menu-actionsMenuSettingsRow-settingsCancel-r270-dark",
+      "id": "tap-camera-menu-actionsMenuSettingsRow-settingsBack-r270-dark",
       "reason": "menu row/panel not hittable or not visible in visual fixture (upright Menu vs rotated overlay)"
     },
     {
@@ -1871,11 +1873,11 @@
       "reason": "menu row/panel not hittable or not visible in visual fixture (upright Menu vs rotated overlay)"
     },
     {
-      "id": "tap-menu-root-actionsMenuSettingsRow-settingsCancel-r0-dark",
+      "id": "tap-menu-root-actionsMenuSettingsRow-settingsBack-r0-dark",
       "reason": "menu row/panel not hittable or not visible in visual fixture (upright Menu vs rotated overlay)"
     },
     {
-      "id": "tap-menu-root-actionsMenuSettingsRow-settingsCancel-r270-dark",
+      "id": "tap-menu-root-actionsMenuSettingsRow-settingsBack-r270-dark",
       "reason": "menu row/panel not hittable or not visible in visual fixture (upright Menu vs rotated overlay)"
     },
     {
@@ -1943,11 +1945,11 @@
       "reason": "synthetic tap centre maps outside the window under this rotation"
     },
     {
-      "id": "tap-pack-picker-packPickerAdd-settingsCancel-r0-dark",
+      "id": "tap-pack-picker-packPickerAdd-settingsBack-r0-dark",
       "reason": "pack picker control not visible or reopen blocked in fixture"
     },
     {
-      "id": "tap-pack-picker-packPickerAdd-settingsCancel-r270-dark",
+      "id": "tap-pack-picker-packPickerAdd-settingsBack-r270-dark",
       "reason": "synthetic tap centre maps outside the window under this rotation"
     },
     {
@@ -2107,11 +2109,11 @@
       "reason": "menu row/panel not hittable or not visible in visual fixture (upright Menu vs rotated overlay)"
     },
     {
-      "id": "tap-camera-menu-actionsMenuSettingsRow-settingsCancel-r0-light",
+      "id": "tap-camera-menu-actionsMenuSettingsRow-settingsBack-r0-light",
       "reason": "menu row/panel not hittable or not visible in visual fixture (upright Menu vs rotated overlay)"
     },
     {
-      "id": "tap-camera-menu-actionsMenuSettingsRow-settingsCancel-r270-light",
+      "id": "tap-camera-menu-actionsMenuSettingsRow-settingsBack-r270-light",
       "reason": "menu row/panel not hittable or not visible in visual fixture (upright Menu vs rotated overlay)"
     },
     {
@@ -2139,11 +2141,11 @@
       "reason": "menu row/panel not hittable or not visible in visual fixture (upright Menu vs rotated overlay)"
     },
     {
-      "id": "tap-menu-root-actionsMenuSettingsRow-settingsCancel-r0-light",
+      "id": "tap-menu-root-actionsMenuSettingsRow-settingsBack-r0-light",
       "reason": "menu row/panel not hittable or not visible in visual fixture (upright Menu vs rotated overlay)"
     },
     {
-      "id": "tap-menu-root-actionsMenuSettingsRow-settingsCancel-r270-light",
+      "id": "tap-menu-root-actionsMenuSettingsRow-settingsBack-r270-light",
       "reason": "menu row/panel not hittable or not visible in visual fixture (upright Menu vs rotated overlay)"
     },
     {
@@ -2211,11 +2213,11 @@
       "reason": "synthetic tap centre maps outside the window under this rotation"
     },
     {
-      "id": "tap-pack-picker-packPickerAdd-settingsCancel-r0-light",
+      "id": "tap-pack-picker-packPickerAdd-settingsBack-r0-light",
       "reason": "pack picker control not visible or reopen blocked in fixture"
     },
     {
-      "id": "tap-pack-picker-packPickerAdd-settingsCancel-r270-light",
+      "id": "tap-pack-picker-packPickerAdd-settingsBack-r270-light",
       "reason": "synthetic tap centre maps outside the window under this rotation"
     },
     {
@@ -2379,11 +2381,11 @@
       "reason": "menu row/panel not hittable or not visible in visual fixture (upright Menu vs rotated overlay)"
     },
     {
-      "id": "tap-camera-menu-actionsMenuSettingsRow-settingsCancel-r180-dark",
+      "id": "tap-camera-menu-actionsMenuSettingsRow-settingsBack-r180-dark",
       "reason": "menu row/panel not hittable or not visible in visual fixture (upright Menu vs rotated overlay)"
     },
     {
-      "id": "tap-camera-menu-actionsMenuSettingsRow-settingsCancel-r90-dark",
+      "id": "tap-camera-menu-actionsMenuSettingsRow-settingsBack-r90-dark",
       "reason": "menu row/panel not hittable or not visible in visual fixture (upright Menu vs rotated overlay)"
     },
     {
@@ -2411,11 +2413,11 @@
       "reason": "menu row/panel not hittable or not visible in visual fixture (upright Menu vs rotated overlay)"
     },
     {
-      "id": "tap-menu-root-actionsMenuSettingsRow-settingsCancel-r180-dark",
+      "id": "tap-menu-root-actionsMenuSettingsRow-settingsBack-r180-dark",
       "reason": "menu row/panel not hittable or not visible in visual fixture (upright Menu vs rotated overlay)"
     },
     {
-      "id": "tap-menu-root-actionsMenuSettingsRow-settingsCancel-r90-dark",
+      "id": "tap-menu-root-actionsMenuSettingsRow-settingsBack-r90-dark",
       "reason": "menu row/panel not hittable or not visible in visual fixture (upright Menu vs rotated overlay)"
     },
     {
@@ -2479,11 +2481,11 @@
       "reason": "synthetic tap centre maps outside the window under this rotation"
     },
     {
-      "id": "tap-pack-picker-packPickerAdd-settingsCancel-r180-dark",
+      "id": "tap-pack-picker-packPickerAdd-settingsBack-r180-dark",
       "reason": "pack picker control not visible or reopen blocked in fixture"
     },
     {
-      "id": "tap-pack-picker-packPickerAdd-settingsCancel-r90-dark",
+      "id": "tap-pack-picker-packPickerAdd-settingsBack-r90-dark",
       "reason": "synthetic tap centre maps outside the window under this rotation"
     },
     {
@@ -2635,11 +2637,11 @@
       "reason": "menu row/panel not hittable or not visible in visual fixture (upright Menu vs rotated overlay)"
     },
     {
-      "id": "tap-camera-menu-actionsMenuSettingsRow-settingsCancel-r180-light",
+      "id": "tap-camera-menu-actionsMenuSettingsRow-settingsBack-r180-light",
       "reason": "menu row/panel not hittable or not visible in visual fixture (upright Menu vs rotated overlay)"
     },
     {
-      "id": "tap-camera-menu-actionsMenuSettingsRow-settingsCancel-r90-light",
+      "id": "tap-camera-menu-actionsMenuSettingsRow-settingsBack-r90-light",
       "reason": "menu row/panel not hittable or not visible in visual fixture (upright Menu vs rotated overlay)"
     },
     {
@@ -2667,11 +2669,11 @@
       "reason": "menu row/panel not hittable or not visible in visual fixture (upright Menu vs rotated overlay)"
     },
     {
-      "id": "tap-menu-root-actionsMenuSettingsRow-settingsCancel-r180-light",
+      "id": "tap-menu-root-actionsMenuSettingsRow-settingsBack-r180-light",
       "reason": "menu row/panel not hittable or not visible in visual fixture (upright Menu vs rotated overlay)"
     },
     {
-      "id": "tap-menu-root-actionsMenuSettingsRow-settingsCancel-r90-light",
+      "id": "tap-menu-root-actionsMenuSettingsRow-settingsBack-r90-light",
       "reason": "menu row/panel not hittable or not visible in visual fixture (upright Menu vs rotated overlay)"
     },
     {
@@ -2735,11 +2737,11 @@
       "reason": "synthetic tap centre maps outside the window under this rotation"
     },
     {
-      "id": "tap-pack-picker-packPickerAdd-settingsCancel-r180-light",
+      "id": "tap-pack-picker-packPickerAdd-settingsBack-r180-light",
       "reason": "pack picker control not visible or reopen blocked in fixture"
     },
     {
-      "id": "tap-pack-picker-packPickerAdd-settingsCancel-r90-light",
+      "id": "tap-pack-picker-packPickerAdd-settingsBack-r90-light",
       "reason": "synthetic tap centre maps outside the window under this rotation"
     },
     {

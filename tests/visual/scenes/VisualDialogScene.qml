@@ -12,7 +12,8 @@ Item {
     property string variant: "settings-0"
     // Screen per number in a settings variant
     readonly property var settingsScreens: ["models", "look", "account", "list", "send",
-                                            "photos", "camera", "diagnostics"]
+                                            "photos", "camera", "diagnostics",
+                                            "boxes"]
     property string colorScheme: "Light"
     property bool ready: false
     readonly property string targetObjectName: {
@@ -35,6 +36,12 @@ Item {
     Rectangle {
         anchors.fill: parent
         color: Theme.background
+    }
+
+    // The Boxes page offers what only the app window has
+    QtObject {
+        id: mainWindow
+        property bool showConfidence: false
     }
 
     SettingsPage {
@@ -73,14 +80,15 @@ Item {
 
     function fieldNamesForVariant() {
         const settingsFields = {
-            "settings-0": ["addCloudPackButton", "settingsOk"],
+            "settings-0": ["addCloudPackButton", "settingsBack"],
             "settings-1": ["colorSchemeSegments"],
             "settings-2": ["settingsUserNameField"],
-            "settings-3": ["settingsSection-models", "settingsOk"],
-            "settings-4": ["settingsBack", "settingsOk"],
-            "settings-5": ["showConfidenceCheck"],
+            "settings-3": ["settingsSection-models", "settingsBack"],
+            "settings-4": ["settingsBack"],
+            "settings-5": ["photosPackName"],
             "settings-6": ["usePreviewCheck", "useFlashCheck"],
-            "settings-7": ["enableLoggingCheck"]
+            "settings-7": ["enableLoggingCheck"],
+            "settings-8": ["showConfidenceCheck"]
         }
         if (settingsFields[variant])
             return settingsFields[variant]

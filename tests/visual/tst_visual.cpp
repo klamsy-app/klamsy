@@ -1612,6 +1612,29 @@ private:
         return true;
     }
 
+    // A page that scrolls is moved as far as it takes to show the item
+    static void scrollIntoView(QQuickItem *item)
+    {
+        for (QQuickItem *parent = item->parentItem(); parent; parent = parent->parentItem()) {
+            if (!parent->inherits("QQuickFlickable"))
+                continue;
+            auto *content = parent->property("contentItem").value<QQuickItem *>();
+            if (!content)
+                return;
+            const double top = item->mapToItem(content, QPointF(0, 0)).y();
+            const double bottom = top + item->height();
+            const double at = parent->property("contentY").toDouble();
+            if (bottom > at + parent->height())
+                parent->setProperty("contentY", bottom - parent->height());
+            else if (top < at)
+                parent->setProperty("contentY", top);
+            else
+                return;
+            QTest::qWait(settleMs);
+            return;
+        }
+    }
+
     bool tapNamed(SceneHost *host, const QString &name, QString *error)
     {
         QQuickItem *item = findTargetItem(host->hostObj, name);
@@ -1628,6 +1651,7 @@ private:
                          .arg(item->opacity());
             return false;
         }
+        scrollIntoView(item);
         const QPointF centre = item->mapToScene(
             QPointF(item->width() / 2.0, item->height() / 2.0));
         return performTouchAt(host->window, centre.toPoint(), error);
