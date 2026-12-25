@@ -43,6 +43,10 @@ my-pack/
 | `infoUrl` | no | | http(s) page the info button opens when a class has no link of its own |
 | `notice` | no | | text shown under every photo while the pack is used |
 
+`translations` (optional) gives the pack's `name` and `notice` in another language, keyed by the
+two-letter code of the language the app is in: `{"uk": {"name": "…", "notice": "…"}}`. A missing
+entry falls back to the values above. Class names are not translated: they go into the export.
+
 A pack that fails to load turns recognition off, and the app says why when you open a photo.
 
 ## Formats

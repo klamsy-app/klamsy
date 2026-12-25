@@ -1,5 +1,6 @@
 #include "packlibrary.h"
 
+#include <QLocale>
 #include <QDir>
 #include <QDirIterator>
 #include <QFile>
@@ -540,6 +541,29 @@ private slots:
         QCOMPARE(packs[1].id, QStringLiteral("b"));
         QCOMPARE(packs[2].id, QStringLiteral("a"));
         QCOMPARE(errors.size(), 2); // the id that does not match its folder, the broken manifest
+    }
+
+    void namesThePackInTheAppsLanguage()
+    {
+        QTemporaryDir dir;
+        writeFile(dir.filePath(QStringLiteral("manifest.json")),
+                  R"({"id": "demo", "name": "Things", "model": "model.onnx", "format": "rfdetr",
+                      "notice": "Check it.",
+                      "translations": {"uk": {"name": "Речі", "notice": "Перевірте."}}})");
+        const QLocale before;
+        QString error;
+
+        QLocale::setDefault(QLocale(QLocale::Ukrainian, QLocale::Ukraine));
+        const auto ukrainian = ModelPack::load(dir.path(), &error);
+        QLocale::setDefault(QLocale(QLocale::German, QLocale::Germany));
+        const auto german = ModelPack::load(dir.path(), &error);
+        QLocale::setDefault(before);
+
+        QVERIFY2(ukrainian && german, qPrintable(error));
+        QCOMPARE(ukrainian->name, QStringLiteral("Речі"));
+        QCOMPARE(ukrainian->notice, QStringLiteral("Перевірте."));
+        QCOMPARE(german->name, QStringLiteral("Things"));
+        QCOMPARE(german->notice, QStringLiteral("Check it."));
     }
 
     void listsWithoutABundledPack()
