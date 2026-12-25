@@ -3,7 +3,11 @@
 #include <QDir>
 #include <QElapsedTimer>
 #include <QGuiApplication>
+#include <QImage>
+#include <QQmlContext>
+#include <QQmlExpression>
 #include <QQuickWindow>
+#include <QUrl>
 #include <QSettings>
 #include <QStandardPaths>
 
@@ -27,14 +31,138 @@ void keepQmlErrors(QtMsgType type, const QMessageLogContext &context, const QStr
     defaultHandler(type, context, message);
 }
 
-// Lets the window finish what it starts on the next turns of the event loop
-void settle()
+void wait(int ms)
 {
-    constexpr int settleMs = 17000; // past the splash, which waits 15 s for a camera
     QElapsedTimer timer;
     timer.start();
-    while (timer.elapsed() < settleMs)
+    while (timer.elapsed() < ms)
         QCoreApplication::processEvents(QEventLoop::AllEvents, 50);
+}
+
+// Runs a line of JavaScript as Main.qml would, with its ids and functions
+QVariant inWindow(QObject *window, const QString &code)
+{
+    QQmlExpression expression(qmlContext(window), window, code);
+    const QVariant result = expression.evaluate();
+    if (expression.hasError())
+        qmlErrors << expression.error().toString();
+    return result;
+}
+
+bool waitFor(QObject *window, const QString &condition)
+{
+    constexpr int timeoutMs = 10000;
+    QElapsedTimer timer;
+    timer.start();
+    while (!inWindow(window, condition).toBool()) {
+        if (timer.elapsed() > timeoutMs)
+            return false;
+        wait(50);
+    }
+    return true;
+}
+
+int failures = 0;
+
+void check(bool passed, const char *what)
+{
+    if (passed) {
+        qInfo("PASS: %s", what);
+    } else {
+        ++failures;
+        qCritical("FAIL: %s", what);
+    }
+}
+
+// The pages and sheets that are only created when asked for
+void openEveryPage(QObject *window)
+{
+    static const char *const pages[] = {
+        "actionsMenu.open()", "actionsMenu.openSettings(\"models\")", "actionsMenu.openSettings(\"sending\")",
+        "actionsMenu.openSettings(\"\")", "projectsSheet.show()", "packPicker.open()",
+    };
+    for (const char *page : pages) {
+        const int before = qmlErrors.size();
+        inWindow(window, QLatin1String(page));
+        wait(500);
+        check(qmlErrors.size() == before, page);
+    }
+}
+
+// The x of the first box stored for the open photo, -1 without one
+double storedX(QObject *window)
+{
+    return inWindow(window, QStringLiteral(
+        "(function() { const boxes = dataController.getImagesPredictionsByFileName(imageUrl);"
+        " return boxes.length ? Number(boxes[0].x) : -1 })()")).toDouble();
+}
+
+// Puts one box on the open photo, takes it into edit mode and moves it
+bool moveABoxInEditMode(QObject *window)
+{
+    inWindow(window, QStringLiteral(
+        "annotations = [{x: 100, y: 100, width: 60, height: 40, confidence: 1.0, class: \"0\"}];"
+        "dataController.insertOrUpdatePrediction(imageUrl, annotations);"
+        "drawRectangles(annotations);"
+        "onCreateResizableRectangle((mainImage.width - scaledImageWidth) / 2 + 70 * widthScaleFactor,"
+        " (mainImage.height - scaledImageHeight) / 2 + 80 * heightScaleFactor,"
+        " 60 * widthScaleFactor, 40 * heightScaleFactor, \"0\", 0, false);"
+        "selectedRectangle.x += 40 * widthScaleFactor"));
+    wait(200);
+    return inWindow(window, QStringLiteral("selectedRectangle !== null")).toBool()
+           && qAbs(storedX(window) - 100) < 1;
+}
+
+// Whatever leaves the photo's project or its classes saves the box under edit first
+void editedBoxIsSaved(QObject *window)
+{
+    static const char *const ways[][2] = {
+        {"packPicker.open()", "the box under edit is saved when the model list opens"},
+        {"showProjects()", "the box under edit is saved when the projects open"},
+        {"actionsMenu.classesRequested()", "the box under edit is saved when the classes open"},
+    };
+    for (const auto &way : ways) {
+        check(moveABoxInEditMode(window), "a box is under edit");
+        inWindow(window, QLatin1String(way[0]));
+        wait(500);
+        check(inWindow(window, QStringLiteral("selectedRectangle === null")).toBool()
+              && storedX(window) > 120, way[1]);
+        inWindow(window, QStringLiteral("packPicker.close(); projectsSheet.close();"
+                                        "annotatePackEdit.close(); projectClassesSheet.close()"));
+        wait(300);
+    }
+}
+
+// A deleted box cannot come back once the classes have changed: its class may be gone
+void undoIsDroppedWithTheClasses(QObject *window)
+{
+    moveABoxInEditMode(window);
+    inWindow(window, QStringLiteral("deleteCurrentAnnotationInDialog()"));
+    check(inWindow(window, QStringLiteral("canUndoRemove")).toBool(), "a deleted box can be given back");
+    inWindow(window, QStringLiteral("refreshClasses()"));
+    check(!inWindow(window, QStringLiteral("canUndoRemove")).toBool(),
+          "no Undo after the classes were refreshed");
+}
+
+void editingAPhoto(QObject *window)
+{
+    QImage photo(640, 480, QImage::Format_RGB32);
+    photo.fill(Qt::darkGreen);
+    photo.save(QDir::current().filePath(QStringLiteral("photo.jpg")));
+    const QString url = QUrl::fromLocalFile(QDir::current().filePath(QStringLiteral("photo.jpg"))).toString();
+
+    check(inWindow(window, QStringLiteral("dataController.createProject(\"check\", \"bolt\\nnut\", \"\") > 0")).toBool(),
+          "a project is created");
+    inWindow(window, QStringLiteral(
+        "cameraScreen.state = \"PhotoAnnotate\"; imageUrl = \"%1\"; qmlProcessFirstImage(\"%1\", false)").arg(url));
+    const bool shown = waitFor(window, QStringLiteral(
+        "mainImage.status === Image.Ready && scaledImageWidth > 0 && widthScaleFactor > 0"));
+    check(shown, "a photo is shown");
+    if (!shown)
+        return;
+    wait(2000); // its thumbnail and record are made on another thread
+    editedBoxIsSaved(window);
+    undoIsDroppedWithTheClasses(window);
 }
 
 } // namespace
@@ -59,21 +187,25 @@ int run(QObject *window)
         qCritical("FAIL: the root of Main.qml is not a window");
         return 1;
     }
-    settle();
+    // Past the splash, which waits 15 s for a camera
+    wait(17000);
 
     const QString shot = qEnvironmentVariable("KLAMSY_APP_CHECK_SHOT");
     if (!shot.isEmpty() && !quickWindow->grabWindow().save(shot))
         qWarning("The window was not saved to %s", qPrintable(shot));
 
+    editingAPhoto(quickWindow);
+    openEveryPage(quickWindow); // last: what it opens stays open
+
     // Taking the app apart at exit is no part of the check
     qInstallMessageHandler(defaultHandler);
     if (!qmlErrors.isEmpty()) {
-        qCritical("FAIL: the app started with %d QML errors:\n%s", int(qmlErrors.size()),
+        ++failures;
+        qCritical("FAIL: %d QML errors:\n%s", int(qmlErrors.size()),
                   qPrintable(qmlErrors.join(QLatin1Char('\n'))));
-        return 1;
     }
-    qInfo("PASS: the app started and showed its window");
-    return 0;
+    qInfo("%s: the app started and ran its checks", failures ? "FAIL" : "PASS");
+    return failures ? 1 : 0;
 }
 
 } // namespace AppCheck
