@@ -198,6 +198,12 @@ bool isNumberOnly(const Class &projectClass);
 QList<int> unknownToServer(const QList<int> &boxClasses, const QMap<int, QString> &serverClasses,
                            const QList<Class> &projectClasses);
 
+// The number the server knows each of a photo's classes by. modelClasses is
+// modelClassesOfPack() of the server's model: the model's number is sent for a class linked to
+// it under another one. A class the server does not know has no entry.
+QHash<int, int> serverNumbers(const QList<int> &boxClasses, const QMap<int, QString> &serverClasses,
+                              const QList<Class> &projectClasses, const QHash<int, int> &modelClasses);
+
 } // namespace ProjectStore
 
 #endif // PROJECTSTORE_H

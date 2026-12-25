@@ -88,6 +88,9 @@ Dialog {
 
     property string mode: "newChanged" // newChanged | openNow | allAnnotated
     property var packRows: []
+    // Classes of the project with boxes that the cloud does not have
+    property var cloudLeftOut: []
+    readonly property bool sendsToCloud: (packRows || []).some(row => row.destinationId === "gcp")
     property var breakdown: ({ neverSent: 0, failedEarlier: 0, boxesNotSent: 0, boxesChanged: 0 })
     // Mode radio counts — filled in refresh(); avoid re-calling sendSheetPackRows from bindings.
     property int newChangedCount: 0
@@ -401,6 +404,9 @@ Dialog {
                 rows[i].packName = info.name
         }
         packRows = rows
+        cloudLeftOut = (typeof dataController !== "undefined" && dataController
+                        && dataController.classesCloudLeavesOut)
+                ? dataController.classesCloudLeavesOut() : []
         const modeCount = photoCountFromRows(rows)
         annotatedCount = ctrl.annotatedPhotoCount ? ctrl.annotatedPhotoCount() : 0
         // Count-only for the other mode's radio — does not build destination choices.
@@ -646,6 +652,16 @@ Dialog {
                 onClicked: sheet.showHelp(whereToSendLabel.text, sheet.whereToSendHelp)
             }
             Item { Layout.fillWidth: true }
+        }
+
+        Label {
+            objectName: "sendCloudLeftOut"
+            Layout.fillWidth: true
+            visible: sheet.sendsToCloud && sheet.cloudLeftOut.length > 0
+            text: qsTr("The cloud does not know %1: those boxes are not sent.")
+                    .arg(sheet.cloudLeftOut.join(", "))
+            textFormat: Text.PlainText
+            wrapMode: Text.WordWrap
         }
 
         // Height follows real delegate heights; capped so the sheet stays usable; scroll when needed.

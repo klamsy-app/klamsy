@@ -116,6 +116,8 @@ QStringList DataController::classesUnknownToServer(const QString &hash)
 {
     return hash.contains(QStringLiteral("ownclass")) ? QStringList{QStringLiteral("палета")} : QStringList{};
 }
+QHash<int, int> DataController::cloudClassNumbers(const QString &) { return {}; }
+QStringList DataController::classesCloudLeavesOut() { return {}; }
 void DataController::ensureProjectOfPack(const QString &packId)
 {
     ProjectStore::Packs packs;

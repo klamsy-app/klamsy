@@ -2317,7 +2317,25 @@ QVariantMap DataController::packClassNames(const QString &packId) const
     return names;
 }
 
-QStringList DataController::classesUnknownToServer(const QString &hash)
+QMap<int, QString> DataController::cloudClasses() const
+{
+    // The server knows the classes of the built-in pack, those it has synced included
+    QMap<int, QString> serverClasses;
+    const QVariantMap names = packClassNames(bundledPackId());
+    for (auto it = names.cbegin(); it != names.cend(); ++it)
+        serverClasses.insert(it.key().toInt(), it.value().toString());
+    return serverClasses;
+}
+
+QHash<int, int> DataController::cloudNumbersOf(const QList<int> &classes,
+                                               const QList<ProjectStore::Class> &projectClasses) const
+{
+    return ProjectStore::serverNumbers(
+        classes, cloudClasses(), projectClasses,
+        ProjectStore::modelClassesOfPack(sqlManager->database(), bundledPackId(), sqlManager->project()));
+}
+
+QList<int> DataController::boxClassesOf(const QString &hash)
 {
     ensurePredictionsLoaded(hash);
     QList<int> boxClasses;
@@ -2327,27 +2345,63 @@ QStringList DataController::classesUnknownToServer(const QString &hash)
         const int number = prediction.value(QStringLiteral("class")).toString().toInt(&ok);
         boxClasses.append(ok ? number : -1);
     }
+    return boxClasses;
+}
 
-    // The server knows the classes of the built-in pack, those it has synced included
-    QMap<int, QString> serverClasses;
-    const QVariantMap names = packClassNames(bundledPackId());
-    for (auto it = names.cbegin(); it != names.cend(); ++it)
-        serverClasses.insert(it.key().toInt(), it.value().toString());
-
+QList<ProjectStore::Class> DataController::classesForCloud(const QString &hash)
+{
     const auto [exists, fileId] = sqlManager->isFilesContainsFile(hash);
-    const auto projectClasses = ProjectStore::classesOfPhoto(sqlManager->database(), exists ? fileId : -1,
-                                                             photoPackIdByHash(hash),
-                                                              sqlManager->project());
+    return ProjectStore::classesOfPhoto(sqlManager->database(), exists ? fileId : -1, photoPackIdByHash(hash),
+                                        sqlManager->project());
+}
+
+QHash<int, int> DataController::cloudClassNumbers(const QString &hash)
+{
+    const QList<int> boxClasses = boxClassesOf(hash);
+    return cloudNumbersOf(boxClasses, classesForCloud(hash));
+}
+
+QStringList DataController::classesUnknownToServer(const QString &hash)
+{
+    const QList<int> boxClasses = boxClassesOf(hash);
+    const QList<ProjectStore::Class> projectClasses = classesForCloud(hash);
+    const QHash<int, int> numbers = cloudNumbersOf(boxClasses, projectClasses);
+
     QStringList unknown;
-    for (const int number : ProjectStore::unknownToServer(boxClasses, serverClasses, projectClasses)) {
+    for (const int number : boxClasses) {
+        if (numbers.contains(number))
+            continue;
         QString name = QStringLiteral("#%1").arg(number);
         for (const ProjectStore::Class &projectClass : projectClasses) {
             if (projectClass.id == number)
                 name = projectClass.name;
         }
-        unknown.append(name);
+        if (!unknown.contains(name))
+            unknown.append(name);
     }
     return unknown;
+}
+
+QStringList DataController::classesCloudLeavesOut()
+{
+    const auto db = sqlManager->database();
+    const std::optional<int> chosen = sqlManager->project();
+    if (!chosen)
+        return {};
+    const QList<ProjectStore::Class> projectClasses = ProjectStore::classes(db, *chosen);
+    const QHash<int, ProjectStore::BoxCount> counts = ProjectStore::boxCounts(db, *chosen);
+    QList<int> used;
+    for (const ProjectStore::Class &projectClass : projectClasses) {
+        if (counts.value(projectClass.id).boxes > 0)
+            used.append(projectClass.id);
+    }
+    const QHash<int, int> numbers = cloudNumbersOf(used, projectClasses);
+    QStringList names;
+    for (const ProjectStore::Class &projectClass : projectClasses) {
+        if (used.contains(projectClass.id) && !numbers.contains(projectClass.id))
+            names.append(projectClass.name);
+    }
+    return names;
 }
 
 QString DataController::photoPackId(const QString &imagePath) const

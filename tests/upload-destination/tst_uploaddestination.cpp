@@ -8,6 +8,7 @@
 #include "test_aimodelcontroller.h"
 #include "uploadmanager.h"
 
+#include <QDomDocument>
 #include <QBuffer>
 #include <QColor>
 #include <QCoreApplication>
@@ -130,6 +131,18 @@ private:
     static QTemporaryDir m_settingsIsolationDir;
 
 private slots:
+    void theCloudGetsItsOwnClassNumbersAndNoUnknownBox()
+    {
+        const QByteArray voc = "<annotation><object><name>0</name></object><object><name>3</name></object>"
+                               "<object><name>2</name></object></annotation>";
+        QDomDocument doc;
+        QVERIFY(doc.setContent(UploadDestination::withServerClassNumbers(voc, {{0, 62}, {2, 1}})));
+        const QDomNodeList names = doc.elementsByTagName(QStringLiteral("name"));
+        QCOMPARE(names.count(), 2);
+        QCOMPARE(names.at(0).toElement().text(), QStringLiteral("62"));
+        QCOMPARE(names.at(1).toElement().text(), QStringLiteral("1"));
+    }
+
     void roboflowProjectsAreAskedForWithTheKeyInAHeader()
     {
         const QNetworkRequest first = UploadDestination::roboflowListRequest(QString(), " secret ");

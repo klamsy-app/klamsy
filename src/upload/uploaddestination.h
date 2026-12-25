@@ -5,6 +5,7 @@
 #include <QDateTime>
 #include <QImage>
 #include <QList>
+#include <QHash>
 #include <QMap>
 #include <QNetworkReply>
 #include <QNetworkRequest>
@@ -180,8 +181,11 @@ std::optional<OutgoingRequest> roboflowAnnotationRequest(const RoboflowSettings 
 // VOC XML (the app's current annotation) → Roboflow JSON body with YOLO lines + labelmap.
 std::optional<QByteArray> roboflowAnnotationBodyFromVoc(const QByteArray &vocXml,
                                                         const QMap<int, QString> &labelmap, QString *error);
+// GCP body: the class number in <name> as the server has it. A box of a class with no entry is
+// left out.
+QByteArray withServerClassNumbers(const QByteArray &vocXml, const QHash<int, int> &numbers);
 // HTTP destination: class INDEX in <name> → pack label, add <source><pack>…</pack>, drop <path>.
-// GCP keeps the raw VOC from populateXmlDoc (byte-identical); do not run this for gcp.
+// Not for GCP, which has withServerClassNumbers().
 std::optional<QByteArray> httpAnnotationBodyFromVoc(const QByteArray &vocXml,
                                                     const QMap<int, QString> &labelmap,
                                                     const QString &packId, QString *error);

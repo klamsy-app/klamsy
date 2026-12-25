@@ -368,9 +368,9 @@ QString AiModelController::refusalOfDestination(const QString &hash, const Photo
     };
     if (dataController.annotatedWithOtherPack(hash))
         return tr("%1 does not accept photos from this model pack").arg(destination());
-    // Sending the other boxes alone would make the photo look fully labelled
+    // Boxes of classes the cloud lacks stay behind; a photo left without any would look empty
     const QStringList unknown = dataController.classesUnknownToServer(hash);
-    if (!unknown.isEmpty())
+    if (!unknown.isEmpty() && dataController.cloudClassNumbers(hash).isEmpty())
         return tr("%1 does not know these classes: %2. The photo is not sent.")
             .arg(destination(), unknown.join(QStringLiteral(", ")));
     return QString();
@@ -774,8 +774,11 @@ void AiModelController::sendAnnotationToSaveGoogle(const QString &hash, const Ph
         send.annotationBody = *yolo;
         QFileInfo stem(fileName);
         send.annotationFileName = stem.completeBaseName() + QStringLiteral(".txt");
+    } else if (UploadDestination::restrictsUploadToBundledPack(destId)) {
+        send.annotationBody =
+            UploadDestination::withServerClassNumbers(annotation, dataController.cloudClassNumbers(hash));
     } else if (destId == QLatin1String(UploadDestination::httpId)) {
-        // Own server: class labels + photo pack id, no device path. GCP keeps the raw VOC above.
+        // Own server: class labels + photo pack id, no device path.
         QMap<int, QString> labelmap;
         const QString annoPackId = plan.annotationPackId;
         const QVariantMap names = dataController.classNamesOfPack(annoPackId);

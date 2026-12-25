@@ -702,6 +702,21 @@ private slots:
                  QList<int>({91, 17, 5, -1}));
     }
 
+    void theServerGetsTheModelsNumberForALinkedClass()
+    {
+        const QMap<int, QString> server{{1, "person"}, {62, "tv"}, {73, "laptop"}};
+        // The project numbers its own way: tv was typed first, person and laptop came with the model
+        const QList<ProjectStore::Class> project{{0, "tv", false, false}, {1, "laptop", false, true},
+                                                 {2, "person", false, true}, {3, "diduh", false, false},
+                                                 {4, "monitor", false, false}};
+        const QHash<int, int> models{{0, 62}, {1, 73}, {2, 1}, {3, -1}, {4, 62}};
+        QCOMPARE(ProjectStore::serverNumbers({0, 1, 2, 3, 4, 0}, server, project, models),
+                 (QHash<int, int>{{0, 62}, {1, 73}, {2, 1}}));
+        // A number the server itself has, linked to no other, goes as it is
+        QCOMPARE(ProjectStore::serverNumbers({62}, server, {{62, "tv", false, true}}, {}),
+                 (QHash<int, int>{{62, 62}}));
+    }
+
     void theClassesOfAPhotoAreThoseOfItsProject()
     {
         add(1, {17}, QVariant());

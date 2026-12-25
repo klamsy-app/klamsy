@@ -31,7 +31,8 @@ Sending *annotated* photos to a destination (the Send sheet). Separate from clou
   which can be another host than the one the consent checkbox names; the settings text says so. Test against `tests/upload-destination/fake_hub.h`,
   not a real account.
 - GCP requests: file + annotation endpoints with the same query parameters; GCP only sends photos
-  annotated with the built-in pack. HTTP and Roboflow send each photo to the destination of its
+  annotated with the built-in pack. Class numbers go as the model has them (`ModelClassMap`); a box
+  of a class GCP does not have is left out, and a photo with no other box is not sent. HTTP and Roboflow send each photo to the destination of its
   `Annotations.PackID`. A pack without a destination shows as "not set up" on the Send sheet and
   is never dropped silently.
 - The Duplicate boxes overlap stored here overrides the pack's `postprocess.iou` for on-device

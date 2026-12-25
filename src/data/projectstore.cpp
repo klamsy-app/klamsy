@@ -1441,6 +1441,28 @@ QList<int> unknownToServer(const QList<int> &boxClasses, const QMap<int, QString
     return unknown;
 }
 
+QHash<int, int> serverNumbers(const QList<int> &boxClasses, const QMap<int, QString> &serverClasses,
+                              const QList<Class> &projectClasses, const QHash<int, int> &modelClasses)
+{
+    const QList<int> unknown = unknownToServer(boxClasses, serverClasses, projectClasses);
+    QHash<int, int> numbers;
+    for (const int number : boxClasses) {
+        const int modelClass = modelClasses.value(number, -1);
+        if (modelClass < 0 || !serverClasses.contains(modelClass)) {
+            if (!unknown.contains(number))
+                numbers.insert(number, number);
+            continue;
+        }
+        // A class a person added or renamed stands for the model's only under the same name
+        const auto found = std::find_if(projectClasses.cbegin(), projectClasses.cend(),
+                                        [number](const Class &projectClass) { return projectClass.id == number; });
+        if (found != projectClasses.cend()
+            && (found->verified || ClassName::same(found->name, serverClasses.value(modelClass))))
+            numbers.insert(number, modelClass);
+    }
+    return numbers;
+}
+
 QList<Class> classesOfPack(QSqlDatabase db, const QString &packId, std::optional<int> chosen)
 {
     // No annotation has this file id, so the pack decides

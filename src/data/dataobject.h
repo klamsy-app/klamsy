@@ -873,6 +873,11 @@ public:
     // The names the pack itself brings, without what a person added, renamed or deleted
     QVariantMap packClassNames(const QString &packId) const;
     ProjectStore::Packs projectPacks() const;
+    // The classes the cloud has, by its numbers
+    QMap<int, QString> cloudClasses() const;
+    QHash<int, int> cloudNumbersOf(const QList<int> &classes, const QList<ProjectStore::Class> &projectClasses) const;
+    QList<int> boxClassesOf(const QString &hash);
+    QList<ProjectStore::Class> classesForCloud(const QString &hash);
     // The open project; 0 only when the projects could not be made
     Q_PROPERTY(int currentProject READ currentProject NOTIFY currentProjectChanged)
     int currentProject() const;
@@ -961,6 +966,10 @@ public:
     QString bundledPackId() const { return packManager ? packManager->bundledId() : QString(); }
     // The names of the photo's box classes that the cloud does not know; empty when it knows all
     QStringList classesUnknownToServer(const QString &hash);
+    // The number the cloud knows each class of the photo's boxes by; none for a class it lacks
+    QHash<int, int> cloudClassNumbers(const QString &hash);
+    // The classes of the open project that have boxes and that the cloud lacks
+    Q_INVOKABLE QStringList classesCloudLeavesOut();
 
     Q_INVOKABLE void getObjectsMap() { // TODO this functionality should not be in Data controller class, create a new class that handles  such sql queries,
         // calls to API should be via aimodelcontroller ot better to create a new class, fetch settings should be via settings manager and sending signal here (in a hurry there is pretty messy and this class should be refactored)

@@ -410,6 +410,19 @@ private slots:
         QCOMPARE(others.size(), 1);
     }
 
+    void aClassOfAPersonsOwnStaysBehindTheCloud()
+    {
+        QSettings().clear();
+        m_app = std::make_unique<App>(m_dir.filePath(QStringLiteral("cloud.db")));
+        QVERIFY(m_app->packs.activate(m_firstPack));
+        QVERIFY(m_app->start(m_dir.path(), m_photo));
+        const int project = m_app->data.createProject(QStringLiteral("own"), QStringLiteral("diduh"), {});
+        QVERIFY(m_app->data.openProject(project));
+        QVERIFY(m_app->data.classesCloudLeavesOut().isEmpty());
+        edit(100);
+        QCOMPARE(m_app->data.classesCloudLeavesOut(), QStringList{QStringLiteral("diduh")});
+    }
+
     void boxesAnOlderAppReplacesCanBeRecovered()
     {
         QSettings().clear();

@@ -2200,6 +2200,10 @@ to return click Back button</source>
         <source>JPEG quality: %1%</source>
         <translation>Якість JPEG: %1%</translation>
     </message>
+    <message>
+        <source>The cloud does not know %1: those boxes are not sent.</source>
+        <translation>Хмара не знає %1: ці рамки не надсилаються.</translation>
+    </message>
 </context>
 <context>
     <name>AboutSheet</name>

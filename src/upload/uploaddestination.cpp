@@ -531,6 +531,28 @@ std::optional<QByteArray> roboflowAnnotationBodyFromVoc(const QByteArray &vocXml
     return QJsonDocument(body).toJson(QJsonDocument::Compact);
 }
 
+QByteArray withServerClassNumbers(const QByteArray &vocXml, const QHash<int, int> &numbers)
+{
+    QDomDocument doc;
+    if (!doc.setContent(vocXml))
+        return vocXml;
+    const QDomNodeList found = doc.documentElement().elementsByTagName(QStringLiteral("object"));
+    QList<QDomElement> objects;
+    for (int i = 0; i < found.count(); ++i)
+        objects.append(found.at(i).toElement());
+    for (QDomElement object : std::as_const(objects)) {
+        QDomElement name = object.firstChildElement(QStringLiteral("name"));
+        bool ok = false;
+        const int number = name.text().trimmed().toInt(&ok);
+        if (!ok || !numbers.contains(number)) {
+            object.parentNode().removeChild(object);
+            continue;
+        }
+        name.firstChild().setNodeValue(QString::number(numbers.value(number)));
+    }
+    return doc.toByteArray();
+}
+
 std::optional<QByteArray> httpAnnotationBodyFromVoc(const QByteArray &vocXml,
                                                     const QMap<int, QString> &labelmap,
                                                     const QString &packId, QString *error)
