@@ -1738,7 +1738,12 @@ ApplicationWindow {
 
     Connections {
         target: deviceFileDeleter
-        function onFinished(deleted, notDeletedCount) {
+        function onFinished(deleted, notDeletedCount, refusedByTrash) {
+            // Nothing was deleted and nothing changes until the user agrees to delete for good
+            if (deleted.length === 0 && refusedByTrash.length > 0) {
+                noTrashSheet.ask(refusedByTrash.length)
+                return
+            }
             const staying = mainWindow.stripPaths().filter(path => deleted.indexOf(path) < 0)
             dataController.forgetPhotos(deleted, staying)
             mainWindow.removedPhotos = null
@@ -1746,6 +1751,10 @@ ApplicationWindow {
             mainWindow.removeFromStrip(deleted, false)
             if (notDeletedCount === 0) {
                 showMessageWithTimer(qsTr("Deleted %n photo(s) from this device", "", deleted.length))
+                return
+            }
+            if (refusedByTrash.length > 0) {
+                noTrashSheet.ask(refusedByTrash.length)
                 return
             }
             showPopupMessage(qsTr("Some files were not deleted"),
@@ -5295,6 +5304,52 @@ ApplicationWindow {
         }
     }
 
+    // A disk without a trash: deleting there is for good, so it is asked separately
+    KSheet {
+        id: noTrashSheet
+        objectName: "noTrashSheet"
+        parent: Overlay.overlay
+        title: qsTr("Could not move to the trash")
+        anchorMode: "corner"
+        property int files: 0
+
+        function ask(count) {
+            files = count
+            open()
+        }
+
+        Text {
+            Layout.fillWidth: true
+            text: qsTr("%n file(s) are still on this device: their disk may have no trash. Deleted for good, they cannot be brought back, and the photos leave every project.", "", noTrashSheet.files)
+            color: Theme.ink
+            font.pixelSize: Theme.fontBody
+            wrapMode: Text.WordWrap
+        }
+
+        footer: RowLayout {
+            Layout.fillWidth: true
+            spacing: Theme.space3
+            KButton {
+                objectName: "noTrashCancel"
+                Layout.fillWidth: true
+                variant: "outline"
+                text: qsTr("Cancel")
+                onClicked: noTrashSheet.close()
+            }
+            KButton {
+                objectName: "noTrashConfirm"
+                Layout.fillWidth: true
+                variant: "primary"
+                danger: true
+                text: qsTr("Delete for good")
+                onClicked: {
+                    noTrashSheet.close()
+                    deviceFileDeleter.deleteRefusedForGood()
+                }
+            }
+        }
+    }
+
     // Photos were removed, or their boxes: one tap gives them back
     Rectangle {
         objectName: "removePhotosUndoPill"
@@ -5388,7 +5443,7 @@ ApplicationWindow {
             projectsSheet.goBack()
             return
         }
-        for (const sheet of [noDestinationSheet, photoMenuSheet, copyPhotoSheet, projectModelSheet, clearCacheSheet, sendAnnotationAgainDialog]) {
+        for (const sheet of [noDestinationSheet, photoMenuSheet, copyPhotoSheet, projectModelSheet, clearCacheSheet, noTrashSheet, sendAnnotationAgainDialog]) {
             if (sheet.opened) {
                 close.accepted = false
                 sheet.close()

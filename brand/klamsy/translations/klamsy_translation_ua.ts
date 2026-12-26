@@ -1154,6 +1154,22 @@ a photo</source>
         <source>Move to trash</source>
         <translation>У кошик</translation>
     </message>
+    <message>
+        <source>Could not move to the trash</source>
+        <translation>Не вдалося перемістити в кошик</translation>
+    </message>
+    <message numerus="yes">
+        <source>%n file(s) are still on this device: their disk may have no trash. Deleted for good, they cannot be brought back, and the photos leave every project.</source>
+        <translation>
+            <numerusform>%n файл досі на пристрої: на його диску може не бути кошика. Видалений назавжди, він не повернеться, а фото зникне з усіх проєктів.</numerusform>
+            <numerusform>%n файли досі на пристрої: на їхньому диску може не бути кошика. Видалені назавжди, вони не повернуться, а фото зникнуть з усіх проєктів.</numerusform>
+            <numerusform>%n файлів досі на пристрої: на їхньому диску може не бути кошика. Видалені назавжди, вони не повернуться, а фото зникнуть з усіх проєктів.</numerusform>
+        </translation>
+    </message>
+    <message>
+        <source>Delete for good</source>
+        <translation>Видалити назавжди</translation>
+    </message>
     <message numerus="yes">
         <source>Remove %n photo(s) from the device?</source>
         <translation><numerusform>Прибрати %n фото з пристрою?</numerusform><numerusform>Прибрати %n фото з пристрою?</numerusform><numerusform>Прибрати %n фото з пристрою?</numerusform></translation>

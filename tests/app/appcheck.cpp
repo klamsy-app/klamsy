@@ -286,7 +286,7 @@ void aDeletedPhotoIsNotBroughtBackByItsBoxUnderEdit(QObject *window)
     check(moveABoxInEditMode(window), "a box is under edit on the photo");
     const QString gonePath = inWindow(window, QStringLiteral(
         "(function() { const path = String(imageListView.model.get(imageListView.currentIndex).originalImage);"
-        " deviceFileDeleter.finished([path], 0); return path })()")).toString();
+        " deviceFileDeleter.finished([path], 0, []); return path })()")).toString();
     check(!gonePath.isEmpty(), "the photo's file was reported deleted");
     wait(openMs);
     check(inWindow(window, QStringLiteral(
@@ -294,6 +294,18 @@ void aDeletedPhotoIsNotBroughtBackByItsBoxUnderEdit(QObject *window)
           "no box is written back to a photo deleted from the device");
     check(inWindow(window, QStringLiteral("stripPaths().map(String).indexOf(\"%1\") < 0").arg(gonePath)).toBool(),
           "the deleted photo is not in the strip");
+}
+
+// A disk without a trash: nothing is forgotten before the question is answered
+void deletingForGoodIsAskedWhenTheTrashRefuses(QObject *window)
+{
+    const int photos = inWindow(window, QStringLiteral("imageListView.model.count")).toInt();
+    inWindow(window, QStringLiteral("deviceFileDeleter.finished([], 1, [\"/no-trash/photo.jpg\"])"));
+    check(waitFor(window, QStringLiteral("noTrashSheet.opened")), "deleting for good is asked when the trash refuses");
+    check(photos > 0 && inWindow(window, QStringLiteral("imageListView.model.count")).toInt() == photos,
+          "no photo leaves before the answer");
+    inWindow(window, QStringLiteral("noTrashSheet.close()"));
+    check(waitFor(window, QStringLiteral("!noTrashSheet.visible")), "the question closes");
 }
 
 // Whatever leaves the photo's project or its classes saves the box under edit first
@@ -799,6 +811,7 @@ void editingAPhoto(QObject *window)
     wait(thumbnailMs);
     aNameThatIsTakenIsNotDroppedSilently(window);
     aDeletedPhotoIsNotBroughtBackByItsBoxUnderEdit(window);
+    deletingForGoodIsAskedWhenTheTrashRefuses(window);
 }
 
 } // namespace

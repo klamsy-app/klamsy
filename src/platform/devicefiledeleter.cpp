@@ -6,6 +6,7 @@
 #include <QUrl>
 
 #include <optional>
+#include <utility>
 
 #if defined(Q_OS_ANDROID)
 #include <QJniEnvironment>
@@ -64,8 +65,9 @@ private:
 };
 #endif
 
-DeviceFileDeleter::DeviceFileDeleter(QObject *parent)
+DeviceFileDeleter::DeviceFileDeleter(QObject *parent, std::function<bool(const QString &)> toTrash)
     : QObject(parent)
+    , m_toTrash(toTrash ? std::move(toTrash) : [](const QString &path) { return QFile::moveToTrash(path); })
 {
 #if defined(Q_OS_ANDROID)
     m_systemDeleteReceiver = std::make_unique<SystemDeleteReceiver>(this);
@@ -145,12 +147,28 @@ void DeviceFileDeleter::deleteFiles(const QStringList &paths)
     QtAndroidPrivate::startIntentSender(confirmation, systemDeleteRequestCode,
                                         m_systemDeleteReceiver.get());
 #else
-    QStringList notDeleted;
+    m_refused.clear();
     for (const QString &path : paths) {
         const QString localPath = localPathOf(path);
         if (localPath.isEmpty() || !QFileInfo::exists(localPath))
             continue;
-        if (!QFile::moveToTrash(localPath))
+        if (!m_toTrash(localPath))
+            m_refused.append(path);
+    }
+    finish(paths, m_refused);
+#endif
+}
+
+void DeviceFileDeleter::deleteRefusedForGood()
+{
+#if !defined(Q_OS_ANDROID)
+    if (m_busy || m_refused.isEmpty())
+        return;
+    const QStringList paths = std::exchange(m_refused, {});
+    QStringList notDeleted;
+    for (const QString &path : paths) {
+        const QString localPath = localPathOf(path);
+        if (QFileInfo::exists(localPath) && !QFile::remove(localPath))
             notDeleted.append(path);
     }
     finish(paths, notDeleted);
@@ -190,5 +208,5 @@ void DeviceFileDeleter::finish(const QStringList &paths, const QStringList &notD
         if (!notDeleted.contains(path))
             deleted.append(path);
     }
-    emit finished(deleted, notDeleted.size());
+    emit finished(deleted, notDeleted.size(), m_refused);
 }
