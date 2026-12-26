@@ -178,6 +178,12 @@ void aStripReadsOnlyWhatIsShown(QObject *window)
     inWindow(window, QStringLiteral("showAllPhotos(); allPhotosPage.selecting = true; allPhotosPage.selectAll()"));
     check(waitFor(window, QStringLiteral("allPhotosPage.opened && allPhotosPage.tickedPaths.length === %1").arg(count)),
           "Select all ticks every photo of the filter");
+    check(waitFor(window, QStringLiteral(
+              "(function() { let ticks = 0; const walk = item => {"
+              " if (item.objectName === \"tileTick\" && item.visible) ++ticks;"
+              " for (const child of item.children) walk(child) };"
+              " walk(allPhotosPage.contentItem); return ticks > 0 })()")),
+          "a chosen photo shows a tick");
     inWindow(window, QStringLiteral("allPhotosPage.goBack()"));
     check(inWindow(window, QStringLiteral("allPhotosPage.opened && !allPhotosPage.selecting")).toBool(),
           "Back ends the selection first");
