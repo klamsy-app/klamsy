@@ -1431,6 +1431,8 @@ std::optional<QString> DataController::saveCopyOfImage(const QString& imagePath,
 
 
 #include <QElapsedTimer>
+#include <QSqlQuery>
+#include <QSqlError>
 
 #include <atomic>
 #include <cmath>
@@ -2050,6 +2052,12 @@ QVariantList DataController::ownProjects() const
     QVariantList out;
     const auto db = sqlManager->database();
     const auto known = ProjectStore::projects(db);
+    QHash<int, int> photosIn;
+    QSqlQuery query(db);
+    if (!query.exec(QStringLiteral("SELECT ProjectID, COUNT(*) FROM ProjectPhotos GROUP BY ProjectID")))
+        qWarning() << "Photos of the projects not counted:" << query.lastError().text();
+    while (query.next())
+        photosIn.insert(query.value(0).toInt(), query.value(1).toInt());
     for (const ProjectStore::Project &project : known) {
         // A person's class that a model joined stays theirs
         int yours = 0;
@@ -2069,6 +2077,7 @@ QVariantList DataController::ownProjects() const
                                {"classes", yours + fromModels},
                                {"yours", yours},
                                {"fromModels", fromModels},
+                               {"photos", photosIn.value(project.id)},
                                {"modelName", modelName}});
     }
     return out;

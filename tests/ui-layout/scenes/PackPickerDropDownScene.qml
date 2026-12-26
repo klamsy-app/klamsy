@@ -5,14 +5,13 @@ import "../../../qml"
 // Pack picker drop-down at 390×844: from a top-centre chip at rotation 0 the panel
 // sits below and centred on the chip; at fake rotation 90 and 270 with the chip on
 // the holder's top edge the visual AABB touches the chip side and grows toward
-// the centre; Projects at its visual centre emits projectsRequested.
+// the centre.
 Item {
     id: frame
     width: 390
     height: 844
     property bool ready: false
     property var collectedProblems: []
-    property int projectsCount: 0
 
     readonly property int chipHeight: 36
     readonly property int chipWidth: 160
@@ -78,7 +77,6 @@ Item {
     PackPickerSheet {
         id: packPicker
         parent: frame
-        onProjectsRequested: frame.projectsCount += 1
     }
 
     function nearly(a, b, tol) {
@@ -175,21 +173,6 @@ Item {
                          + Math.round(boxCy) + " vs " + Math.round(chipCy))
         }
 
-        // Projects: tap at its visual centre.
-        const before = frame.projectsCount
-        const button = packPicker.projectsControl
-        const centre = button.mapToItem(frame, button.width * 0.5, button.height * 0.5)
-        if (centre.x < box.x - tol || centre.y < box.y - tol
-                || centre.x > box.x + box.width + tol
-                || centre.y > box.y + box.height + tol)
-            out.push("rotation " + rot + ": Projects centre not in visual box "
-                     + Math.round(centre.x) + "," + Math.round(centre.y))
-        button.clicked()
-        if (frame.projectsCount !== before + 1)
-            out.push("rotation " + rot + ": Projects tap did not emit projectsRequested")
-
-        if (packPicker.opened)
-            out.push("rotation " + rot + ": picker still open after Projects")
     }
 
     Timer {

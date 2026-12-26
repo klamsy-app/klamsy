@@ -5044,10 +5044,8 @@ ApplicationWindow {
             if (opened)
                 mainWindow.endSelectionEdit()
         }
-        onProjectsRequested: mainWindow.showProjects()
         onRefusedWhileSending: mainWindow.showMessageWithTimer(qsTr("Wait until the photos are sent"))
         onModelTappedInProject: (packId, name) => projectModelSheet.ask(packId, name)
-        onProjectPageRequested: actionsMenu.openSettings("project", dataController.currentProject)
     }
 
     AllPhotosPage {

@@ -419,13 +419,6 @@
           "visibleWhen": "always",
           "tapOnly": true,
           "skipMatrix": true
-        },
-        {
-          "objectName": "packPickerProjects",
-          "opens": null,
-          "closes": [],
-          "visibleWhen": "always",
-          "tapOnly": true
         }
       ]
     },

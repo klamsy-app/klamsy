@@ -12,6 +12,9 @@ AbstractButton {
     property bool showSwatch: false
     property string note: ""
     property bool marked: false
+    // The mark as a box at the left, for rows of which several can be ticked
+    property bool boxed: false
+    readonly property int boxSize: 24
     property color textColor: Theme.ink
 
     focusPolicy: Qt.StrongFocus
@@ -25,6 +28,24 @@ AbstractButton {
     contentItem: RowLayout {
         spacing: Theme.space3
         anchors.verticalCenter: parent.verticalCenter
+
+        Rectangle {
+            visible: control.boxed
+            Layout.preferredWidth: control.boxSize
+            Layout.preferredHeight: control.boxSize
+            radius: 7
+            color: control.marked ? Theme.primary : "transparent"
+            border.width: 2
+            border.color: Theme.primary
+
+            MarkIcon {
+                visible: control.marked
+                anchors.centerIn: parent
+                width: 16
+                height: 16
+                color: Theme.background
+            }
+        }
 
         Rectangle {
             visible: control.showSwatch
@@ -56,7 +77,7 @@ AbstractButton {
         }
 
         MarkIcon {
-            visible: control.marked
+            visible: control.marked && !control.boxed
             color: Theme.primary
             Layout.preferredWidth: 18
             Layout.preferredHeight: 18

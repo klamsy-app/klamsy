@@ -16,6 +16,58 @@ Item {
     visible: overlayOpen
     z: 10000
 
+    // What is chosen, under the name of what it is; a tap unfolds the choices
+    component DropDownHeader: AbstractButton {
+        property string caption
+        property string value
+        property bool unfolded: false
+        implicitHeight: 64
+        Accessible.name: caption + ", " + value
+        contentItem: RowLayout {
+            spacing: Theme.space2
+            Column {
+                Layout.fillWidth: true
+                Text {
+                    width: parent.width
+                    text: caption
+                    color: Theme.ink2
+                    font.pixelSize: Theme.fontCaption
+                }
+                Text {
+                    width: parent.width
+                    text: value
+                    textFormat: Text.PlainText
+                    color: Theme.ink
+                    font.pixelSize: Theme.fontTitle
+                    font.weight: Font.Bold
+                    wrapMode: Text.WrapAtWordBoundaryOrAnywhere
+                }
+            }
+            IconImage {
+                source: "qrc:/icons/material/expand_more.svg"
+                sourceSize.width: 24
+                sourceSize.height: 24
+                color: Theme.ink2
+                rotation: unfolded ? 180 : 0
+            }
+        }
+    }
+
+    // The choices of one drop-down, set apart from the other
+    component DropDownList: Rectangle {
+        default property alias rows: inner.data
+        implicitHeight: inner.implicitHeight
+        radius: Theme.radiusSmall
+        color: Theme.surface
+        Column {
+            id: inner
+            anchors.left: parent.left
+            anchors.right: parent.right
+            anchors.leftMargin: Theme.space3
+            anchors.rightMargin: Theme.space1
+        }
+    }
+
     readonly property string title: openProject > 0 ? dataController.currentProjectName
                                                     : qsTr("Models")
     // An open project lists only its own models; a tap says which of them recognises
@@ -34,7 +86,6 @@ Item {
     readonly property int panelBottomPad: Theme.space5
 
     property bool overlayOpen: false
-    readonly property alias projectsControl: projectsButton
     property int openRotation: 0
     property var anchorItem: null
     // Captured host-space AABB of the anchor at open (survives anchor teardown).
@@ -46,18 +97,13 @@ Item {
 
     readonly property bool opened: overlayOpen
 
-    // The other projects, unfolded from the title; folded again each time the panel opens
+    // Two drop-downs, one unfolded at a time; both folded each time the panel opens
     property bool projectsUnfolded: false
+    property bool modelsUnfolded: false
     readonly property var otherChoices: openProject > 0 && overlayOpen && projectsUnfolded
                                         ? dataController.ownProjects() : []
-    onProjectsUnfoldedChanged: {
-        if (overlayOpen)
-            layoutPanel()
-    }
 
     signal projectChosen(int projectId)
-    signal projectPageRequested()
-    signal projectsRequested()
     // A model was tapped that would leave the project while its photos are being sent
     signal refusedWhileSending()
     // A model was tapped that the open project does not use
@@ -69,17 +115,12 @@ Item {
     readonly property string tickedLabel: {
         const on = rows.filter(pack => ticked.indexOf(pack.id) >= 0)
         if (on.length === 0)
-            return qsTr("No model ticked")
+            return qsTr("No model")
         if (on.length === 1)
             return on[0].name
         return on.length === rows.length ? qsTr("All models (%1)").arg(on.length)
                                          : qsTr("%1 of %2 models").arg(on.length).arg(rows.length)
     }
-    onTickedChanged: {
-        if (overlayOpen)
-            layoutPanel()
-    }
-
     function toggle(packId) {
         if (dataController.projectLocked) {
             close()
@@ -166,12 +207,7 @@ Item {
     }
 
     function measuredContentHeight() {
-        // A project adds the row of its page, and one that says so when it has no model
-        // With several models: what is ticked, a row for all, and the word on a cloud one
-        const count = otherChoices.length
-                      + rows.length + (openProject > 0 ? (rows.length === 0 ? 2 : 1) : 0)
-                      + (openProject > 0 && rows.length > 1 ? 2 : 0) + (hasCloudRow ? 1 : 0)
-        return panelTopPad + titleLineHeight + count * rowHeight + panelBottomPad
+        return panelTopPad + listColumn.implicitHeight + panelBottomPad
     }
 
     // Visual AABB of the drop-down in host coordinates.
@@ -179,22 +215,15 @@ Item {
         return Qt.rect(visualBox.x, visualBox.y, visualBox.width, visualBox.height)
     }
 
-    function findRow(objectName) {
-        if (!listColumn)
-            return null
-        for (let i = 0; i < listColumn.children.length; ++i) {
-            const child = listColumn.children[i]
-            if (!child)
-                continue
+    function findRow(objectName, within) {
+        const item = within || listColumn
+        for (let i = 0; item && i < item.children.length; ++i) {
+            const child = item.children[i]
             if (child.objectName === objectName)
                 return child
-            if (child.children) {
-                for (let j = 0; j < child.children.length; ++j) {
-                    const nested = child.children[j]
-                    if (nested && nested.objectName === objectName)
-                        return nested
-                }
-            }
+            const nested = findRow(objectName, child)
+            if (nested)
+                return nested
         }
         return null
     }
@@ -240,6 +269,7 @@ Item {
         openRotation = liveDeviceRotation
         captureAnchor(anchor)
         projectsUnfolded = false
+        modelsUnfolded = false
         overlayOpen = true
         layoutPanel()
         panelOpacity = 0
@@ -337,181 +367,106 @@ Item {
                     border.width: 1
                 }
 
-                Column {
+                Item {
                     id: bodyColumn
                     anchors.fill: parent
                     anchors.leftMargin: sheet.panelPad
                     anchors.rightMargin: sheet.panelPad
                     anchors.topMargin: sheet.panelTopPad
                     anchors.bottomMargin: sheet.panelBottomPad
-                    spacing: 0
-
-                    // The projects sit in the title line, so that the list keeps its height when turned
-                    RowLayout {
-                        width: parent.width
-                        height: sheet.titleLineHeight
-                        spacing: Theme.space2
-
-                        AbstractButton {
-                            objectName: "packPickerTitle"
-                            Layout.fillWidth: true
-                            Layout.fillHeight: true
-                            enabled: sheet.openProject > 0
-                            Accessible.name: sheet.title
-                            onClicked: sheet.projectsUnfolded = !sheet.projectsUnfolded
-                            contentItem: RowLayout {
-                                spacing: Theme.space1
-                                Text {
-                                    Layout.fillWidth: true
-                                    Layout.maximumWidth: implicitWidth
-                                    text: sheet.title
-                                    textFormat: Text.PlainText
-                                    color: Theme.ink
-                                    font.pixelSize: Theme.fontTitle
-                                    font.weight: Font.ExtraBold
-                                    elide: Text.ElideRight
-                                }
-                                IconImage {
-                                    visible: sheet.openProject > 0
-                                    source: "qrc:/icons/material/expand_more.svg"
-                                    sourceSize.width: 20
-                                    sourceSize.height: 20
-                                    color: Theme.ink2
-                                    rotation: sheet.projectsUnfolded ? 180 : 0
-                                }
-                                Item { Layout.fillWidth: true }
-                            }
-                        }
-
-                        AbstractButton {
-                            id: projectsButton
-                            objectName: "packPickerProjects"
-                            Layout.fillHeight: true
-                            Layout.maximumWidth: parent.width / 2
-                            Accessible.name: projectsText.text
-                            onClicked: {
-                                sheet.close()
-                                sheet.projectsRequested()
-                            }
-                            contentItem: Text {
-                                id: projectsText
-                                text: qsTr("Projects")
-                                color: Theme.primary
-                                font.pixelSize: Theme.fontBody
-                                font.weight: Font.Bold
-                                horizontalAlignment: Text.AlignRight
-                                verticalAlignment: Text.AlignVCenter
-                                elide: Text.ElideRight
-                            }
-                        }
-                    }
-
                     Flickable {
                         id: listFlick
-                        width: parent.width
-                        height: Math.max(0, parent.height - sheet.titleLineHeight)
+                        anchors.fill: parent
                         clip: true
                         contentWidth: width
                         contentHeight: listColumn.implicitHeight
                         boundsBehavior: Flickable.StopAtBounds
                         interactive: contentHeight > height + 1
+                        ScrollBar.vertical: KScrollBar {
+                            id: panelBar
+                            policy: listFlick.interactive ? ScrollBar.AsNeeded : ScrollBar.AlwaysOff
+                        }
 
                         Column {
                             id: listColumn
-                            width: parent.width
-                            spacing: 0
-
-                            Repeater {
-                                model: sheet.otherChoices
-                                KListRow {
-                                    required property var modelData
-                                    objectName: "packPickerProject"
-                                    width: listColumn.width
-                                    text: modelData.name
-                                    marked: modelData.projectId === sheet.openProject
-                                    onClicked: {
-                                        // Closing takes this row down, and what it knows with it
-                                        const chosen = modelData.projectId
-                                        const panel = sheet
-                                        panel.close()
-                                        if (chosen !== panel.openProject)
-                                            panel.projectChosen(chosen)
-                                    }
-                                }
-                            }
+                            width: listFlick.width - panelBar.strip
+                            spacing: Theme.space2
+                            // The panel is as tall as what it holds, up to the edge of the screen
+                            onImplicitHeightChanged: if (sheet.overlayOpen) Qt.callLater(sheet.layoutPanel)
 
                             Text {
-                                objectName: "packPickerTicked"
                                 width: listColumn.width
-                                height: sheet.rowHeight
-                                visible: sheet.openProject > 0 && sheet.rows.length > 1
-                                text: sheet.tickedLabel
+                                height: sheet.titleLineHeight
+                                visible: sheet.openProject === 0
+                                text: sheet.title
                                 textFormat: Text.PlainText
-                                color: Theme.ink2
-                                font.pixelSize: Theme.fontBody
+                                color: Theme.ink
+                                font.pixelSize: Theme.fontTitle
+                                font.weight: Font.ExtraBold
+                                verticalAlignment: Text.AlignVCenter
                                 elide: Text.ElideRight
-                                verticalAlignment: Text.AlignVCenter
                             }
 
-                            KListRow {
-                                objectName: "packPickerAll"
+                            DropDownHeader {
+                                objectName: "packPickerTitle"
                                 width: listColumn.width
-                                visible: sheet.openProject > 0 && sheet.rows.length > 1
-                                text: qsTr("All models")
-                                // All that can work together: a cloud model is left out
-                                marked: sheet.rows.length > 1 && sheet.rows.every(
-                                            pack => sheet.ticked.indexOf(pack.id) >= 0
-                                                    || dataController.isCloudModel(pack.id))
-                                        && sheet.ticked.length > 0
+                                visible: sheet.openProject > 0
+                                caption: qsTr("Project")
+                                value: sheet.title
+                                unfolded: sheet.projectsUnfolded
                                 onClicked: {
-                                    if (dataController.projectLocked) {
-                                        sheet.close()
-                                        sheet.refusedWhileSending()
-                                    } else {
-                                        dataController.setAllModelsTicked(sheet.openProject, !marked)
-                                    }
+                                    sheet.modelsUnfolded = false
+                                    sheet.projectsUnfolded = !sheet.projectsUnfolded
                                 }
                             }
 
-                            Repeater {
-                                model: sheet.rows
-                                KListRow {
-                                    required property var modelData
-                                    objectName: "packPickerRow"
-                                    width: listColumn.width
-                                    enabled: !(packManager && packManager.importing)
-                                    text: modelData.name
-                                    note: {
-                                        if (!packManager)
-                                            return ""
-                                        const n = packManager.classList(modelData.id).length
-                                        return n === 1 ? qsTr("1 class")
-                                                       : qsTr("%1 classes").arg(n)
-                                    }
-                                    marked: sheet.openProject > 0
-                                            ? sheet.ticked.indexOf(modelData.id) >= 0
-                                            : !!packManager && modelData.id === packManager.activeId
-                                    onClicked: {
-                                        if (sheet.openProject > 0)
-                                            sheet.toggle(modelData.id)
-                                        else
-                                            sheet.choose(modelData.id, modelData.name)
-                                    }
-                                }
-                            }
-
-                            Text {
+                            DropDownList {
+                                visible: sheet.otherChoices.length > 0
                                 width: listColumn.width
-                                height: sheet.rowHeight
-                                visible: sheet.hasCloudRow
-                                text: qsTr("A cloud model works alone")
-                                color: Theme.ink2
-                                font.pixelSize: Theme.fontBody
-                                wrapMode: Text.WordWrap
-                                verticalAlignment: Text.AlignVCenter
+
+                                Repeater {
+                                    model: sheet.otherChoices
+                                    KListRow {
+                                        required property var modelData
+                                        objectName: "packPickerProject"
+                                        width: parent.width
+                                        text: modelData.name
+                                        note: qsTr("Photos: %1").arg(modelData.photos || 0)
+                                        marked: modelData.projectId === sheet.openProject
+                                        onClicked: {
+                                            // Closing takes this row down, and what it knows with it
+                                            const chosen = modelData.projectId
+                                            const panel = sheet
+                                            panel.close()
+                                            if (chosen !== panel.openProject)
+                                                panel.projectChosen(chosen)
+                                        }
+                                    }
+                                }
+                            }
+
+                            Rectangle {
+                                width: listColumn.width
+                                height: 1
+                                visible: sheet.openProject > 0
+                                color: Theme.outline
+                            }
+
+                            DropDownHeader {
+                                objectName: "packPickerModel"
+                                width: listColumn.width
+                                visible: sheet.openProject > 0 && sheet.rows.length > 0
+                                caption: qsTr("Model")
+                                value: sheet.tickedLabel
+                                unfolded: sheet.modelsUnfolded
+                                onClicked: {
+                                    sheet.projectsUnfolded = false
+                                    sheet.modelsUnfolded = !sheet.modelsUnfolded
+                                }
                             }
 
                             Text {
+                                objectName: "packPickerNoModel"
                                 width: listColumn.width
                                 height: sheet.rowHeight
                                 visible: sheet.openProject > 0 && sheet.rows.length === 0
@@ -522,15 +477,74 @@ Item {
                                 verticalAlignment: Text.AlignVCenter
                             }
 
-                            KListRow {
-                                objectName: "packPickerProjectPage"
+                            DropDownList {
+                                id: modelList
                                 width: listColumn.width
-                                visible: sheet.openProject > 0
-                                text: qsTr("Open project page")
-                                note: "›"
-                                onClicked: {
-                                    sheet.close()
-                                    sheet.projectPageRequested()
+                                visible: sheet.openProject === 0 || (sheet.modelsUnfolded && sheet.rows.length > 0)
+
+                                Column {
+                                    id: modelRows
+                                    width: parent.width
+
+                                KListRow {
+                                    objectName: "packPickerAll"
+                                    boxed: sheet.openProject > 0
+                                    width: modelRows.width
+                                    visible: sheet.openProject > 0 && sheet.rows.length > 1
+                                    text: qsTr("All models")
+                                    // All that can work together: a cloud model is left out
+                                    marked: sheet.rows.length > 1 && sheet.rows.every(
+                                                pack => sheet.ticked.indexOf(pack.id) >= 0
+                                                        || dataController.isCloudModel(pack.id))
+                                            && sheet.ticked.length > 0
+                                    onClicked: {
+                                        if (dataController.projectLocked) {
+                                            sheet.close()
+                                            sheet.refusedWhileSending()
+                                        } else {
+                                            dataController.setAllModelsTicked(sheet.openProject, !marked)
+                                        }
+                                    }
+                                }
+
+                                Repeater {
+                                    model: sheet.rows
+                                    KListRow {
+                                        required property var modelData
+                                        objectName: "packPickerRow"
+                                        boxed: sheet.openProject > 0
+                                        width: modelRows.width
+                                        enabled: !(packManager && packManager.importing)
+                                        text: modelData.name
+                                        note: {
+                                            if (!packManager)
+                                                return ""
+                                            const n = packManager.classList(modelData.id).length
+                                            return n === 1 ? qsTr("1 class")
+                                                           : qsTr("%1 classes").arg(n)
+                                        }
+                                        marked: sheet.openProject > 0
+                                                ? sheet.ticked.indexOf(modelData.id) >= 0
+                                                : !!packManager && modelData.id === packManager.activeId
+                                        onClicked: {
+                                            if (sheet.openProject > 0)
+                                                sheet.toggle(modelData.id)
+                                            else
+                                                sheet.choose(modelData.id, modelData.name)
+                                        }
+                                    }
+                                }
+
+                                    Text {
+                                        width: modelRows.width
+                                        height: sheet.rowHeight
+                                        visible: sheet.hasCloudRow
+                                        text: qsTr("A cloud model works alone")
+                                        color: Theme.ink2
+                                        font.pixelSize: Theme.fontBody
+                                        wrapMode: Text.WordWrap
+                                        verticalAlignment: Text.AlignVCenter
+                                    }
                                 }
                             }
                         }

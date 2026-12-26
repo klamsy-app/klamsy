@@ -2753,6 +2753,22 @@ to return click Back button</source>
         <source>A cloud model works alone</source>
         <translation>Хмарна модель працює сама</translation>
     </message>
+    <message>
+        <source>Model</source>
+        <translation>Модель</translation>
+    </message>
+    <message>
+        <source>No model</source>
+        <translation>Без моделі</translation>
+    </message>
+    <message>
+        <source>Photos: %1</source>
+        <translation>Фото: %1</translation>
+    </message>
+    <message>
+        <source>Project</source>
+        <translation>Проєкт</translation>
+    </message>
 </context>
 <context>
     <name>PhotoInfoSheet</name>

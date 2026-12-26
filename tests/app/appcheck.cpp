@@ -396,14 +396,21 @@ void theTitlePanelShowsTheProject(QObject *window)
     wait(openMs);
     inWindow(window, QStringLiteral("packPicker.open(); packPicker.projectsUnfolded = true"));
     wait(openMs);
-    check(inWindow(window, QStringLiteral("packPicker.findRow(\"packPickerProjectPage\").visible")).toBool(),
-          "the panel leads to the page of the project");
-    inWindow(window, QStringLiteral("packPicker.findRow(\"packPickerProjectPage\").clicked()"));
+    // Models under a list of their own, never open together with the projects
+    check(inWindow(window, QStringLiteral(
+              "(function() { const model = packPicker.findRow(\"packPickerModel\");"
+              " if (!model.visible) return packPicker.findRow(\"packPickerNoModel\").visible;"
+              " model.clicked(); const one = packPicker.modelsUnfolded && !packPicker.projectsUnfolded;"
+              " packPicker.findRow(\"packPickerTitle\").clicked();"
+              " return one && packPicker.projectsUnfolded && !packPicker.modelsUnfolded })()")).toBool(),
+          "the panel has a list of projects and a list of models, one unfolded at a time");
     wait(openMs);
-    check(inWindow(window, QStringLiteral("!packPicker.opened && actionsMenu.settingsPage.opened"
-                                          " && actionsMenu.settingsPage.currentSection === \"project\"")).toBool(),
-          "that row opens the page of the project");
-    inWindow(window, QStringLiteral("actionsMenu.settingsPage.close()"));
+    check(inWindow(window, QStringLiteral(
+              "(function() { const box = packPicker.visualRect();"
+              " const flick = packPicker.findRow(\"packPickerTitle\").parent.parent.parent;"
+              " return flick.contentHeight <= flick.height + 1 || box.height >= packPicker.height * 0.7 })()")).toBool(),
+          "the panel grows with what it holds");
+    inWindow(window, QStringLiteral("packPicker.close()"));
     wait(openMs);
 }
 
