@@ -935,6 +935,13 @@ public:
     // Makes a project and opens it. classLines has one class per line; modelPackId may be empty.
     // The new project's number, or 0 with nothing made
     Q_INVOKABLE int createProject(const QString &name, const QString &classLines, const QString &modelPackId);
+    // The screen of all photos of the open project. Filters: 0 all, 1 without boxes, 2 with
+    // boxes, 3 with boxes not sent
+    Q_INVOKABLE QVariantList photoFilterCounts() const;
+    // [{day: "2026-12-25", count: 3}], newest first
+    Q_INVOKABLE QVariantList photoDays(int filter) const;
+    // [{path, boxes}] of one day, newest first
+    Q_INVOKABLE QVariantList photosOfDay(int filter, const QString &day, int offset, int limit) const;
     Q_INVOKABLE bool openProject(int projectId);
     // {projectId, name, description, models: [{packId, name, used}]} of a project
     Q_INVOKABLE QVariantMap projectDetails(int projectId) const;

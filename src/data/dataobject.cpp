@@ -2307,6 +2307,32 @@ QStringList DataController::photosOfProject() const
     return sqlManager->photosOfProject();
 }
 
+QVariantList DataController::photoFilterCounts() const
+{
+    QVariantList counts;
+    for (int filter = SqlDataManager::AllPhotos; filter <= SqlDataManager::PhotosNotSent; ++filter)
+        counts.append(sqlManager->countPhotos(static_cast<SqlDataManager::PhotoFilter>(filter)));
+    return counts;
+}
+
+QVariantList DataController::photoDays(int filter) const
+{
+    QVariantList days;
+    const auto listed = sqlManager->photoDays(static_cast<SqlDataManager::PhotoFilter>(filter));
+    for (const auto &[day, count] : listed)
+        days.append(QVariantMap{{QStringLiteral("day"), day}, {QStringLiteral("count"), count}});
+    return days;
+}
+
+QVariantList DataController::photosOfDay(int filter, const QString &day, int offset, int limit) const
+{
+    QVariantList photos;
+    const auto listed = sqlManager->photosOfDay(static_cast<SqlDataManager::PhotoFilter>(filter), day, offset, limit);
+    for (const auto &[path, boxes] : listed)
+        photos.append(QVariantMap{{QStringLiteral("path"), path}, {QStringLiteral("boxes"), boxes}});
+    return photos;
+}
+
 void DataController::adoptSavedStrips()
 {
     const int open = currentProject();

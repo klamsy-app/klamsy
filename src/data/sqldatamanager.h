@@ -108,6 +108,14 @@ public:
     bool updateAnnotationSendByHash(const QString &fileHash, const SendHistoryRecord &record);
     std::optional<SendHistoryRecord> fillSendHistoryRecordFromQuery(const QSqlQuery &query);
     std::vector<std::pair<QString, QString> > selectUnsentFiles(int limit);
+    // The open project's photos for the screen of all of them: which are listed, the days they
+    // were added on, newest first with how many on each, and one day's photos a page at a time
+    enum PhotoFilter { AllPhotos, PhotosWithoutBoxes, PhotosWithBoxes, PhotosNotSent };
+    int countPhotos(PhotoFilter filter) const;
+    QList<QPair<QString, int>> photoDays(PhotoFilter filter) const;
+    // The path of each photo and how many boxes it has, newest first
+    QList<QPair<QString, int>> photosOfDay(PhotoFilter filter, const QString &day, int offset, int limit) const;
+
 public slots:
     QString getDatabaseVersion();
     void setDatabaseVersion(const QString &newVersion);
@@ -143,6 +151,8 @@ public slots:
         bool onlyBundledPack = true, bool withBoxesOnly = false);
 
 private:
+    // FROM and WHERE of the photos of the open project that the filter lists
+    QString listedPhotos(PhotoFilter filter) const;
     std::optional<int> m_project;
     // The rows of the chosen project; without one, those of no project a person made: its boxes
     // and history are reached only while it is open

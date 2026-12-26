@@ -1547,6 +1547,80 @@ QStringList SqlDataManager::photosOfProject() const
     return paths;
 }
 
+namespace {
+
+const QString dayOfPhoto = QStringLiteral("COALESCE(substr(Files.UpdateDate, 1, 10), '')");
+
+} // namespace
+
+QString SqlDataManager::listedPhotos(PhotoFilter filter) const
+{
+    QString sql = QStringLiteral(" FROM ProjectPhotos JOIN Files ON Files.FileID = ProjectPhotos.FileID"
+                                 " WHERE ProjectPhotos.ProjectID = %1").arg(m_project.value_or(0));
+    const QString ofPhoto = QStringLiteral(" FROM Annotations WHERE Annotations.FileID = Files.FileID")
+                            + projectCondition();
+    const QString hasBoxes = QStringLiteral("EXISTS (SELECT 1") + ofPhoto
+                             + QStringLiteral(" AND AnnotationXML LIKE '%<object>%')");
+    if (filter == PhotosWithoutBoxes)
+        sql += QStringLiteral(" AND NOT ") + hasBoxes;
+    else if (filter != AllPhotos)
+        sql += QStringLiteral(" AND ") + hasBoxes;
+    if (filter != PhotosNotSent)
+        return sql;
+    // Sent: the server accepted boxes no older than those the photo has now
+    return sql + QStringLiteral(" AND NOT EXISTS (SELECT 1 FROM ") + sendTable()
+           + QStringLiteral(" AS SendHistory WHERE SendHistory.FileID = Files.FileID ")
+           + (sendHistoryHasProjects() ? sendRowsCondition() : QString())
+           + QStringLiteral(" AND SendHistory.SendAnnotationStatus = %1").arg(sendStatus::succeeded)
+           + QStringLiteral(" AND (SendHistory.SendAnnotationDate IS NULL OR SendHistory.SendAnnotationDate"
+                            " >= (SELECT COALESCE(MAX(UpdateDate), '')") + ofPhoto + QStringLiteral(")))");
+}
+
+int SqlDataManager::countPhotos(PhotoFilter filter) const
+{
+    QSqlQuery query(db);
+    if (!query.exec(QStringLiteral("SELECT COUNT(*)") + listedPhotos(filter)) || !query.next()) {
+        qWarning() << "Photos not counted:" << query.lastError().text();
+        return 0;
+    }
+    return query.value(0).toInt();
+}
+
+QList<QPair<QString, int>> SqlDataManager::photoDays(PhotoFilter filter) const
+{
+    QList<QPair<QString, int>> days;
+    QSqlQuery query(db);
+    query.setForwardOnly(true);
+    if (!query.exec(QStringLiteral("SELECT %1 AS Day, COUNT(*)").arg(dayOfPhoto) + listedPhotos(filter)
+                    + QStringLiteral(" GROUP BY Day ORDER BY Day DESC")))
+        qWarning() << "Days of the photos not read:" << query.lastError().text();
+    while (query.next())
+        days.append({query.value(0).toString(), query.value(1).toInt()});
+    return days;
+}
+
+QList<QPair<QString, int>> SqlDataManager::photosOfDay(PhotoFilter filter, const QString &day, int offset,
+                                                       int limit) const
+{
+    QList<QPair<QString, int>> photos;
+    QSqlQuery query(db);
+    query.setForwardOnly(true);
+    // A box is one object element of the annotation text
+    query.prepare(QStringLiteral("SELECT Files.FileName, (SELECT COALESCE(SUM((length(AnnotationXML) - "
+                                 "length(replace(AnnotationXML, '<object>', ''))) / length('<object>')), 0) "
+                                 "FROM Annotations WHERE Annotations.FileID = Files.FileID%1)").arg(projectCondition())
+                  + listedPhotos(filter)
+                  + QStringLiteral(" AND %1 = ? ORDER BY Files.FileID DESC LIMIT ? OFFSET ?").arg(dayOfPhoto));
+    query.addBindValue(day.isNull() ? QStringLiteral("") : day);
+    query.addBindValue(limit);
+    query.addBindValue(offset);
+    if (!query.exec())
+        qWarning() << "Photos of a day not read:" << query.lastError().text();
+    while (query.next())
+        photos.append({query.value(0).toString(), query.value(1).toInt()});
+    return photos;
+}
+
 void SqlDataManager::adoptPhoto(const QString &path, int projectId)
 {
     QSqlQuery query(db);

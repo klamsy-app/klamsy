@@ -348,6 +348,21 @@ bool DataController::setAllModelsTicked(int, bool)
     return false;
 }
 
+QVariantList DataController::photoFilterCounts() const
+{
+    return {};
+}
+
+QVariantList DataController::photoDays(int) const
+{
+    return {};
+}
+
+QVariantList DataController::photosOfDay(int, const QString &, int, int) const
+{
+    return {};
+}
+
 bool DataController::isModelOfProject(const QString &) const
 {
     return false;

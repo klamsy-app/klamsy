@@ -665,6 +665,47 @@ private slots:
     }
 
     // The offer to undo goes with a change of project, and so does the undo
+    // The screen of all photos: counts by filter, days newest first, one day a page at a time
+    void photosAreListedByDayAndFilter()
+    {
+        startClearProject();
+        const QString empty = addPhoto(QStringLiteral("listed-a"), -1);
+        const QString sent = addPhoto(QStringLiteral("listed-bb"), 100);
+        const QString waiting = addPhoto(QStringLiteral("listed-ccc"), 200);
+        QVERIFY(!empty.isEmpty() && !sent.isEmpty() && !waiting.isEmpty());
+        QSqlQuery query(m_app->sql.database());
+        const auto run = [&query](const QString &sql, const QString &path) {
+            query.prepare(sql);
+            query.addBindValue(path);
+            return query.exec();
+        };
+        QVERIFY2(run(QStringLiteral("UPDATE Files SET UpdateDate = '2026-12-01T10:00:00' WHERE FileName = ?"), empty),
+                 qPrintable(query.lastError().text()));
+        const QString filter = QStringLiteral("SELECT FileID FROM Files WHERE FileName = ?");
+        QVERIFY2(run(QStringLiteral("DELETE FROM ProjectSendHistory WHERE FileID = (%1)").arg(filter), sent),
+                 qPrintable(query.lastError().text()));
+        QVERIFY2(run(QStringLiteral("INSERT INTO ProjectSendHistory (FileID, FileHash, SendAnnotationDate, "
+                                    "SendAnnotationStatus, ProjectID) SELECT FileID, FileHash, '2999-01-01T00:00:00', "
+                                    "%1, %2 FROM Files WHERE FileName = ?")
+                             .arg(int(sendStatus::succeeded)).arg(m_app->data.currentProject()), sent),
+                 qPrintable(query.lastError().text()));
+
+        // With the photo the project was started with: it has no box and was added today
+        const int blank = m_app->data.photoFilterCounts().at(0).toInt() - 3;
+        QCOMPARE(m_app->data.photoFilterCounts(), (QVariantList{3 + blank, 1 + blank, 2, 1}));
+        const QVariantList days = m_app->data.photoDays(0);
+        QCOMPARE(days.size(), 2);
+        QCOMPARE(days.last().toMap().value(QStringLiteral("day")).toString(), QStringLiteral("2026-12-01"));
+        QCOMPARE(days.last().toMap().value(QStringLiteral("count")).toInt(), 1);
+        const QString today = days.first().toMap().value(QStringLiteral("day")).toString();
+        const QVariantList page = m_app->data.photosOfDay(2, today, 0, 1);
+        QCOMPARE(page.size(), 1);
+        QCOMPARE(page.first().toMap().value(QStringLiteral("path")).toString(), waiting);
+        QCOMPARE(page.first().toMap().value(QStringLiteral("boxes")).toInt(), 1);
+        QCOMPARE(m_app->data.photosOfDay(2, today, 1, 1).first().toMap().value(QStringLiteral("path")).toString(), sent);
+        QCOMPARE(m_app->data.photosOfDay(3, today, 0, 10).size(), 1);
+    }
+
     void aRemovalCanBeUndoneOnlyInsideTheProjectItWasMadeIn()
     {
         QSettings().clear();
