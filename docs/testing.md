@@ -3,6 +3,9 @@
 How to run every check, what each one proves, and what only a real phone can show. The commands
 are for macOS and Linux; on Windows run the scripts from Git Bash or WSL.
 
+The tests write every SQLite change to the disk, so build and run them on an internal disk: on an
+external hard disk one suite takes minutes instead of seconds.
+
 ## Commands
 
 | When | Command | Takes |

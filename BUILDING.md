@@ -70,7 +70,8 @@ works except recognition until you [add one](#model-pack).
 
 Desktop builds need **Qt 6.8 or newer** (the previous LTS; any later Qt 6 works). Android and
 release builds use exactly **Qt 6.12.1**, the current LTS. Every platform needs **CMake 3.18+**
-(3.20 for the presets) and **Ninja**. Turn on
+(3.20 for the presets) and **Ninja**; a newer Qt
+asks for a newer CMake (Qt 6.12 for 3.25, and Qt 6.11 does not configure with 3.23). Turn on
 the secret check before your first commit (needs [gitleaks](https://github.com/gitleaks/gitleaks)):
 
 ```sh
