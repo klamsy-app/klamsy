@@ -188,6 +188,10 @@ void aProjectWithoutAModel(QObject *window, const QString &url)
           "choosing a model in a project asks first");
     inWindow(window, QStringLiteral("projectModelSheet.close(); imageUrl = \"%1\"").arg(url));
     wait(openMs);
+    inWindow(window, QStringLiteral("annotations = [{x: 1, y: 1, width: 9, height: 9, class: 0}]"));
+    check(inWindow(window, QStringLiteral("annotations.length === 1 && photoPackNotice === \"\"")).toBool(),
+          "boxes in a project without a model bring no model notice");
+    inWindow(window, QStringLiteral("annotations = []"));
 }
 
 // The classes of a model are in the project as soon as it is added, and go with it

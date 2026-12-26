@@ -1194,10 +1194,9 @@ ApplicationWindow {
 
     // The pack of the photo on screen: the one its annotation was made with, else the active one
     property string photoPackId: ""
-    // What the model of the open photo says about itself; a photo without boxes in a project
-    // without a model has none
+    // What the model of the open photo says about itself; a project without a model says nothing
     readonly property string photoPackNotice:
-        dataController.projectHasModel || annotations.length > 0 ? (photoPack.notice || "") : ""
+        dataController.projectHasModel ? (photoPack.notice || "") : ""
     readonly property bool photoOfOtherPack: photoPackId !== "" && photoPackId !== packManager.activeId
     // (packManager.packs is read so that these follow a pack being added or deleted)
     readonly property var photoPack: withProjectLabels(photoOfOtherPack ? (packManager.packs, packManager.packInfo(photoPackId)) : packManager.active)
@@ -2933,7 +2932,8 @@ ApplicationWindow {
                         if (!item)
                             return
                         item.notice = Qt.binding(function() {
-                            return packManager.active.notice || photoPack.notice || ""
+                            return dataController.projectHasModel
+                                   ? (packManager.active.notice || photoPack.notice || "") : ""
                         })
                         item.predictions = Qt.binding(function() {
                             const out = []
