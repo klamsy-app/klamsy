@@ -321,7 +321,10 @@ Item {
             return (open ? 2 : 9) + (open ? 1 : 4) + (open ? 3 : 22) + (open ? 2 : 5)
                     + (open ? 1 : 3)
         }
+        property var packRowsHook: null
         function sendSheetPackRows(mode) {
+            if (packRowsHook)
+                return packRowsHook(mode)
             const active = packManagerObj.activeId
             // Three packs so the sheet must show all rows (and scroll if needed).
             function dest(owner, id, label, identity) {

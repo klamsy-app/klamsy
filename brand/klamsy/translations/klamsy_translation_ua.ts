@@ -2372,6 +2372,14 @@ to return click Back button</source>
         <source>Choose a destination for this project.</source>
         <translation>Виберіть, куди надсилати фото проєкту.</translation>
     </message>
+    <message>
+        <source>This destination takes only photos of the built-in model. Choose another one.</source>
+        <translation>Це призначення приймає лише фото вбудованої моделі. Виберіть інше.</translation>
+    </message>
+    <message>
+        <source>Not sent: %1. This destination takes only photos of the built-in model.</source>
+        <translation>Не буде надіслано: %1. Це призначення приймає лише фото вбудованої моделі.</translation>
+    </message>
 </context>
 <context>
     <name>AboutSheet</name>

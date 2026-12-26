@@ -106,6 +106,8 @@ Dialog {
     property string destinationName: ""
     signal destinationRequested()
     property int unboxedCount: 0
+    // Photos of a project that its destination does not take
+    property int refusedCount: 0
     readonly property string sendMode: modeFor(mode, includeUnboxed)
 
     function includesUnboxed(choice) {
@@ -140,7 +142,6 @@ Dialog {
     // Mode radio counts — filled in refresh(); avoid re-calling sendSheetPackRows from bindings.
     property int newChangedCount: 0
     property int projectCount: 0
-    property int annotatedCount: 0
     // Ticked pack ids — a real property so Send.enabled re-evaluates (itemAtIndex does not notify).
     property var checkedIds: []
     // Annotation pack id → { ownerPackId, photoSize, imageQuality } frozen from the combo
@@ -194,6 +195,8 @@ Dialog {
             return qsTr("No photo with boxes is waiting to be sent.")
         if (packRows.length === 0)
             return qsTr("No photos to send.")
+        if (inProject && refusedCount > 0 && checkedIds.length === 0)
+            return qsTr("This destination takes only photos of the built-in model. Choose another one.")
         if (!checkedIds || checkedIds.length === 0)
             return inProject ? qsTr("Choose a destination for this project.")
                              : qsTr("Tick at least one model to send.")
@@ -472,6 +475,8 @@ Dialog {
                 ids.push(rows[i].packId)
         }
         checkedIds = ids
+        refusedCount = inProject ? photoCountFromRows(rows.filter(
+                                       row => row.setUp && !row.defaultOwnerPackId)) : 0
         // Destination choice resets every open/refresh — never writes pack settings.
         const owners = {}
         for (let i = 0; i < rows.length; ++i) {
@@ -508,8 +513,9 @@ Dialog {
         packList.model = packRows
         packList.remeasureHeight()
         const uploads = resolvedUploadManager()
-        destinationName = uploads && typeof uploads.packDestinationLabel === "function" && pm.activeId
-                ? uploads.packDestinationLabel(pm.activeId) : ""
+        // Asked with no model installed too: in a project the destination is the project's
+        destinationName = inProject && uploads && typeof uploads.packDestinationLabel === "function"
+                ? uploads.packDestinationLabel(pm.activeId || "") : ""
     }
 
     function openSheet() {
@@ -580,6 +586,18 @@ Dialog {
                 text: qsTr("Change")
                 onClicked: sheet.destinationRequested()
             }
+        }
+
+        Label {
+            objectName: "sendRefusedNote"
+            Layout.fillWidth: true
+            // With nothing left to send, the line under the list says it
+            visible: sheet.inProject && sheet.refusedCount > 0 && sheet.checkedIds.length > 0
+            text: qsTr("Not sent: %1. This destination takes only photos of the built-in model.")
+                  .arg(sheet.refusedCount)
+            textFormat: Text.PlainText
+            wrapMode: Text.WordWrap
+            color: Theme.ink2
         }
 
         Label {

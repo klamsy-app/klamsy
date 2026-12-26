@@ -377,6 +377,7 @@ private slots:
             true);
         add("send-sheet-disabled-reason", "SendSheetDisabledReasonScene", small, 0,
             QStringLiteral("full"), true);
+        add("project-send", "ProjectSendScene", small, 0, QStringLiteral("full"), true);
         add("project-class-about", "ProjectClassAboutScene", small, 0, QStringLiteral("full"), true);
         // Sheet closed before run; destroy only after handlers return (callLater)
         add("send-sheet-lifecycle", "SendSheetLifecycleScene", portrait, 0, QStringLiteral("full"),
@@ -787,6 +788,7 @@ private slots:
             || scene == QLatin1String("SendSheetSizeQualityScene")
             || scene == QLatin1String("SendSheetActiveFirstScene")
             || scene == QLatin1String("SendSheetDisabledReasonScene")
+            || scene == QLatin1String("ProjectSendScene")
             || scene == QLatin1String("PhotoPreviewFitScene")
             || scene == QLatin1String("LassoGeometryScene")
             || scene == QLatin1String("PhotoBoxPressScene")
