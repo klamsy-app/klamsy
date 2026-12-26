@@ -234,6 +234,8 @@ Dialog {
         standardButtons: Dialog.Yes | Dialog.No
         onAccepted: {
             packMessage.result = packManager.removePack(packId)
+            // The open project goes on with another of its models
+            dataController.useProjectModel()
             if (settingsDialog.modelId === packId) {
                 settingsDialog.modelId = ""
                 settingsDialog.currentSection = "models"

@@ -872,6 +872,34 @@ private slots:
         QCOMPARE(told.size(), 3);
     }
 
+    // A cloud model recognises alone, however it came to be ticked, and again each time its
+    // project is opened; a deleted model recognises nothing
+    void theTickedCloudModelIsTheOneThatRecognises()
+    {
+        startClearProject();
+        DataController &d = m_app->data;
+        const int project = d.createProject(QStringLiteral("two models"), m_firstPack, {});
+        const int other = d.createProject(QStringLiteral("one model"), m_firstPack, {});
+        QVERIFY(d.setModelOfProject(project, m_firstPack, true));
+        QVERIFY(d.setModelTicked(project, m_firstPack, true));
+        QVERIFY(d.setModelOfProject(other, m_firstPack, true));
+        QVERIFY(d.openProject(project));
+        QVERIFY(d.addModelToProject(m_secondPack));
+        d.useProjectModel(); // as closing the models panel does
+        QCOMPARE(m_app->packs.activeId(), m_secondPack);
+        QCOMPARE(d.recognisingModels(), QStringList{m_secondPack});
+
+        QVERIFY(d.openProject(other));
+        QVERIFY(d.openProject(project));
+        QCOMPARE(d.recognisingModels(), QStringList{m_secondPack});
+
+        const QString third = addPack(QStringLiteral("third"));
+        QVERIFY(!third.isEmpty());
+        QVERIFY(d.addModelToProject(third));
+        QCOMPARE(m_app->packs.removePack(third), QString());
+        QVERIFY(!d.recognisingModels().contains(third));
+    }
+
     void aRemovalCanBeUndoneOnlyInsideTheProjectItWasMadeIn()
     {
         QSettings().clear();

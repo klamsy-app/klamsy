@@ -1794,7 +1794,8 @@ void DataController::findTightBox(const QString &imagePath, qreal x, qreal y, qr
 {
     // A cloud model would get the photo again: only a model on the device looks
     const std::optional<ModelPack> pack = packManager ? packManager->pack(activePackId()) : std::nullopt;
-    if (!pack || pack->cloud || width <= 0 || height <= 0)
+    // Nor does one the open project has switched off
+    if (!pack || pack->cloud || width <= 0 || height <= 0 || !recognisingModels().contains(activePackId()))
         return;
     const QRectF drawn(x - width / 2, y - height / 2, width, height);
     const QString localPath = QQmlFile::urlToLocalFileOrQrc(imagePath);
@@ -2137,7 +2138,10 @@ QStringList DataController::recognisingModels() const
     QStringList ticked = ProjectStore::tickedModelsOfProject(sqlManager->database(), *project);
     if (ticked.contains(active) && isCloudModel(active))
         return {active};
-    ticked.removeIf([this](const QString &id) { return isCloudModel(id); });
+    // A deleted model recognises nothing, though the project still has its row
+    ticked.removeIf([this](const QString &id) {
+        return isCloudModel(id) || (packManager && !packManager->pack(id));
+    });
     return ticked;
 }
 
@@ -2211,8 +2215,15 @@ void DataController::useProjectModel()
     const QStringList models = ProjectStore::modelsOfProject(sqlManager->database(), currentProject());
     if (packManager && !models.isEmpty() && !models.contains(activePackId()))
         std::any_of(models.cbegin(), models.cend(), [this](const QString &id) { return packManager->activate(id); });
-    // A ticked cloud model works only while it is the one in use
-    const QStringList ticked = ProjectStore::tickedModelsOfProject(sqlManager->database(), currentProject());
+    useTickedCloudModel(currentProject());
+}
+
+// A ticked cloud model works only while it is the one in use
+void DataController::useTickedCloudModel(int projectId)
+{
+    if (!packManager)
+        return;
+    const QStringList ticked = ProjectStore::tickedModelsOfProject(sqlManager->database(), projectId);
     for (const QString &id : ticked) {
         if (isCloudModel(id) && id != activePackId()) {
             packManager->activate(id);
@@ -2624,6 +2635,7 @@ bool DataController::openProject(int projectId)
         if (!activated)
             qWarning() << "No model of the project could be used";
     }
+    useTickedCloudModel(projectId);
     setCurrentProject(projectId);
     return true;
 }
@@ -2794,6 +2806,9 @@ bool DataController::useModel(int projectId, const QString &packId, bool used)
     }
     if (!joined.isEmpty())
         emit modelJoinedClasses(joined);
+    // A model that comes in ticked is under the rule a tick is: a cloud model recognises alone
+    if (used && ProjectStore::tickedModelsOfProject(sqlManager->database(), projectId).contains(packId))
+        setModelTicked(projectId, packId, true);
     emit projectModelChanged();
     return true;
 }
