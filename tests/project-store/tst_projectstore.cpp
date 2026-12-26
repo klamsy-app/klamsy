@@ -1,9 +1,11 @@
 #include <QDomDocument>
+#include <QElapsedTimer>
 #include <QtTest>
 
 #include <QSqlDatabase>
 #include <QSqlError>
 #include <QSqlQuery>
+#include <QRegularExpression>
 #include <QTemporaryDir>
 
 #include "projectstore.h"
@@ -367,6 +369,99 @@ private slots:
         QVERIFY(backups().contains(QStringLiteral("before_schema_%1.db").arg(ProjectStore::schemaVersion)));
     }
 
+    // A database as an older app left it, made here by its schema: photos with boxes of several
+    // models, of none, of a model no longer installed, boxes the model does not name, empty and
+    // unreadable annotations, two annotations of one photo, and a send row for most photos.
+    void aBigOlderDatabaseLosesNoRowNoBoxNoSendStateOnUpdate_data()
+    {
+        QTest::addColumn<int>("version");
+        QTest::newRow("before projects") << 0;
+        QTest::newRow("first projects") << 1;
+        QTest::newRow("before descriptions") << 2;
+        QTest::newRow("previous") << 3;
+    }
+
+    void aBigOlderDatabaseLosesNoRowNoBoxNoSendStateOnUpdate()
+    {
+        QFETCH(int, version);
+        exec("CREATE TABLE SendHistory (SendID INTEGER PRIMARY KEY AUTOINCREMENT, FileID INTEGER NOT NULL, "
+             "FileHash TEXT NOT NULL UNIQUE, SendFileName TEXT, SendFileDate DATETIME, SendFileStatus INTEGER, "
+             "SendFileComment TEXT, SendAnnotationDate DATETIME, SendAnnotationStatus INTEGER, "
+             "SendAnnotationComment TEXT)");
+        const QList<QVariant> packsOfRows{QVariant(), QVariant(QString(bundled)), QStringLiteral("ore"),
+                                          QStringLiteral("gone")};
+        for (int file = 1; file <= 240; ++file) {
+            QList<int> numbers;
+            for (int box = 0; box < file % 5; ++box)
+                numbers << (file * 7 + box * 13) % 61;
+            add(file, numbers, packsOfRows.at(file % packsOfRows.size()));
+            if (file % 10 == 0)
+                add(file, {(file + 3) % 17}, packsOfRows.at((file + 1) % packsOfRows.size()));
+            if (file % 33 == 0)
+                exec(QStringLiteral("UPDATE Annotations SET AnnotationXML = 'not xml' WHERE FileID = %1 AND AnnotationID = "
+                                    "(SELECT MIN(AnnotationID) FROM Annotations WHERE FileID = %1)").arg(file));
+            if (file % 9 != 0)
+                exec(QStringLiteral("INSERT INTO SendHistory (FileID, FileHash, SendFileName, SendFileStatus, "
+                                    "SendAnnotationStatus) VALUES (%1, 'hash%1', 'f%1.jpg', %2, %3)")
+                         .arg(file).arg(file % 3 == 0 ? 1 : 2).arg(file % 4 == 0 ? QStringLiteral("NULL") : QStringLiteral("2")));
+        }
+        if (version == 2) {
+            QVERIFY2(migrate(), qPrintable(error));
+            exec("ALTER TABLE Projects DROP COLUMN Description");
+        }
+        exec(QStringLiteral("PRAGMA user_version = %1").arg(version));
+        const QString oldBoxes = QStringLiteral("SELECT AnnotationID, UserID, FileID, AnnotationName, AnnotationXML, "
+                                                "PackID, UpdateDate FROM Annotations ORDER BY AnnotationID");
+        const QString oldSends = QStringLiteral("SELECT * FROM SendHistory ORDER BY SendID");
+        const QStringList boxesBefore = rows(oldBoxes);
+        const QStringList sendsBefore = rows(oldSends);
+        QCOMPARE(boxesBefore.size(), 264);
+
+        QVERIFY2(migrate(), qPrintable(error));
+        QCOMPARE(rows(oldBoxes), boxesBefore);
+        QCOMPARE(rows(oldSends), sendsBefore);
+        QVERIFY(backups().contains(QStringLiteral("before_schema_%1.db").arg(ProjectStore::schemaVersion)));
+
+        // Every annotation is in a project, its photo is in that project, and every class number its
+        // boxes use is a live class of that project
+        QCOMPARE(value("SELECT COUNT(*) FROM Annotations WHERE ProjectID IS NULL OR ProjectID = 0").toInt(), 0);
+        QCOMPARE(value("SELECT COUNT(*) FROM Annotations a WHERE NOT EXISTS (SELECT 1 FROM ProjectPhotos p "
+                       "WHERE p.ProjectID = a.ProjectID AND p.FileID = a.FileID)").toInt(), 0);
+        const QRegularExpression name(QStringLiteral("<name>(\\d+)</name>"));
+        QSqlQuery all(QStringLiteral("SELECT AnnotationID, ProjectID, AnnotationXML FROM Annotations"), db);
+        int checked = 0;
+        while (all.next()) {
+            auto numbers = name.globalMatch(all.value(2).toString());
+            while (numbers.hasNext()) {
+                const int number = numbers.next().captured(1).toInt();
+                QVERIFY2(value(QStringLiteral("SELECT COUNT(*) FROM Classes WHERE ProjectID = %1 AND ClassID = %2 "
+                                              "AND Deleted = 0").arg(all.value(1).toInt()).arg(number)).toInt() == 1,
+                         qPrintable(QStringLiteral("annotation %1 uses class %2 its project lacks")
+                                        .arg(all.value(0).toInt()).arg(number)));
+                ++checked;
+            }
+        }
+        QVERIFY(checked > 200);
+        // Every send row is kept, with its statuses, in the project of its photo
+        const QStringList sendStates = rows("SELECT FileHash, IFNULL(SendFileStatus, 'n'), IFNULL(SendAnnotationStatus, 'n') "
+                                            "FROM SendHistory ORDER BY FileHash");
+        const QStringList perProject = rows("SELECT DISTINCT FileHash, IFNULL(SendFileStatus, 'n'), IFNULL(SendAnnotationStatus, 'n') "
+                                            "FROM ProjectSendHistory WHERE FileHash IN (SELECT FileHash FROM SendHistory) "
+                                            "ORDER BY FileHash");
+        // (a photo in a second project starts there without a send state, so that it is sent there too)
+        const QSet<QString> kept(perProject.cbegin(), perProject.cend());
+        for (const QString &state : sendStates)
+            QVERIFY2(kept.contains(state), qPrintable(QStringLiteral("send state lost: %1").arg(state)));
+        QCOMPARE(value("SELECT COUNT(DISTINCT FileHash) FROM ProjectSendHistory WHERE FileHash IN "
+                       "(SELECT FileHash FROM SendHistory)").toInt(), sendStates.size());
+
+        // A second start changes nothing at all
+        const QStringList once = dump() + rows("SELECT * FROM ProjectSendHistory");
+        QVERIFY2(migrate(), qPrintable(error));
+        QCOMPARE(dump() + rows("SELECT * FROM ProjectSendHistory"), once);
+        QCOMPARE(rows(oldBoxes), boxesBefore);
+    }
+
     void aDeletedProjectsBoxesMoveUnderTheSameNames()
     {
         add(1, {17}, QVariant());
@@ -634,6 +729,207 @@ private slots:
                         .toInt() > 0);
     }
 
+    // Slow set: KLAMSY_SLOW_TESTS=1. A project of 20 000 photos must start and copy a photo in
+    // well under a second. Measured 2026-12-25 (laptop): update 0.27 s, second start 17 ms, copy 28 ms;
+    // the version before 0283334: 11.5 s, 3.7 s and about 2.8 s per copy. Limits leave 10x and more.
+    void aBigProjectStartsAndCopiesQuickly()
+    {
+        if (qEnvironmentVariableIsEmpty("KLAMSY_SLOW_TESTS"))
+            QSKIP("slow set: run with KLAMSY_SLOW_TESTS=1 before a release");
+        constexpr int photos = 20000;
+        exec("CREATE TABLE SendHistory (SendID INTEGER PRIMARY KEY AUTOINCREMENT, FileID INTEGER NOT NULL, "
+             "FileHash TEXT NOT NULL UNIQUE, SendFileName TEXT, SendFileDate DATETIME, SendFileStatus INTEGER, "
+             "SendFileComment TEXT, SendAnnotationDate DATETIME, SendAnnotationStatus INTEGER, "
+             "SendAnnotationComment TEXT)");
+        QVERIFY2(migrate(), qPrintable(error));
+        const auto a = ProjectStore::createProject(db, "a", std::nullopt, &error, {"nut"});
+        const auto b = ProjectStore::createProject(db, "b", std::nullopt, &error, {"nut"});
+        QVERIFY(a && b);
+        QVERIFY(db.transaction());
+        exec(QStringLiteral("WITH RECURSIVE c(x) AS (SELECT 1 UNION ALL SELECT x+1 FROM c WHERE x<%1) "
+                            "INSERT INTO SendHistory (FileID, FileHash, SendFileName, SendFileStatus) "
+                            "SELECT x, 'h'||x, 'f', 1 FROM c").arg(photos));
+        exec(QStringLiteral("WITH RECURSIVE c(x) AS (SELECT 1 UNION ALL SELECT x+1 FROM c WHERE x<%1) "
+                            "INSERT INTO ProjectPhotos SELECT %2, x FROM c").arg(photos).arg(*a));
+        exec(QStringLiteral("WITH RECURSIVE c(x) AS (SELECT 1 UNION ALL SELECT x+1 FROM c WHERE x<%1) "
+                            "INSERT INTO ProjectPhotos SELECT %2, x FROM c WHERE x % 2 = 0").arg(photos).arg(*b));
+        QVERIFY(db.commit());
+
+        QElapsedTimer timer;
+        timer.start();
+        QVERIFY2(migrate(), qPrintable(error));
+        QVERIFY2(timer.elapsed() < 3000, qPrintable(QStringLiteral("first start took %1 ms").arg(timer.elapsed())));
+        timer.restart();
+        QVERIFY2(migrate(), qPrintable(error));
+        QVERIFY2(timer.elapsed() < 1000, qPrintable(QStringLiteral("second start took %1 ms").arg(timer.elapsed())));
+        for (const int photo : {5, 7, 9}) {
+            timer.restart();
+            QVERIFY2(ProjectStore::copyPhoto(db, photo, *a, *b, &error), qPrintable(error));
+            QVERIFY2(timer.elapsed() < 1000, qPrintable(QStringLiteral("copy took %1 ms").arg(timer.elapsed())));
+        }
+        // Nothing was lost by being quick: every photo is still in project a, and copies are in b
+        QCOMPARE(value(QStringLiteral("SELECT COUNT(*) FROM ProjectPhotos WHERE ProjectID = %1").arg(*a)).toInt(), photos);
+        QVERIFY(value(QStringLiteral("SELECT COUNT(*) FROM ProjectPhotos WHERE ProjectID = %1 AND FileID IN (5, 7, 9)").arg(*b)).toInt() == 3);
+    }
+
+    void aJoinKeepsEveryRealBoxOnBothWays_data()
+    {
+        QTest::addColumn<QString>("theirs");     // boxes of the project that stays: "class left,class left"
+        QTest::addColumn<QString>("mine");       // boxes of the project joined into it
+        QTest::addColumn<QString>("mineDate");   // UpdateDate as stored; "-" for none
+        QTest::addColumn<QString>("theirDate");
+        QTest::addColumn<QStringList>("kept");   // "class:left", sorted
+        QTest::addColumn<int>("joined");
+
+        const QString early = QStringLiteral("2026-12-01T10:00:00");
+        const QString late = QStringLiteral("2026-12-02T10:00:00");
+        // Real neighbours of one class (IoU 0.9) are two boxes, not one
+        QTest::newRow("neighbours, the source is later")
+            << "0 101" << "0 100,0 110" << late << early << QStringList{"0:100", "0:110"} << 1;
+        QTest::newRow("neighbours, the target is later")
+            << "0 101" << "0 100,0 110" << early << late << QStringList{"0:101", "0:110"} << 1;
+        QTest::newRow("the same neighbours on both sides")
+            << "0 100,0 110" << "0 100,0 110" << late << early << QStringList{"0:100", "0:110"} << 0;
+        QTest::newRow("both neighbours moved")
+            << "0 102,0 112" << "0 100,0 110" << late << early << QStringList{"0:100", "0:110"} << 2;
+        QTest::newRow("three against two")
+            << "0 108,0 502" << "0 100,0 110,0 500" << late << early
+            << QStringList{"0:100", "0:110", "0:500"} << 2;
+        // Dates that cannot tell: the box already in the target stays, none is lost
+        QTest::newRow("equal dates") << "0 325" << "0 355" << early << early << QStringList{"0:325"} << 1;
+        QTest::newRow("the source has no date") << "0 325" << "0 355" << "-" << early << QStringList{"0:325"} << 1;
+        QTest::newRow("the target has no date") << "0 325" << "0 355" << early << "-" << QStringList{"0:355"} << 1;
+        QTest::newRow("neither has a date") << "0 325" << "0 355" << "-" << "-" << QStringList{"0:325"} << 1;
+        QTest::newRow("a date that is no date") << "0 325" << "0 355" << "garbage" << early << QStringList{"0:325"} << 1;
+        // Dates written in other forms compare as the moments they are
+        QTest::newRow("a date with a space") << "0 325" << "0 355" << "2026-12-02 10:00:00" << early
+                                             << QStringList{"0:355"} << 1;
+        QTest::newRow("a space date later than a T date")
+            << "0 325" << "0 355" << early << "2026-12-01 11:00:00" << QStringList{"0:325"} << 1;
+        QTest::newRow("UTC against another zone")
+            << "0 325" << "0 355" << "2026-12-01T10:00:00Z" << "2026-12-01T09:00:00-05:00"
+            << QStringList{"0:325"} << 1;
+        QTest::newRow("milliseconds") << "0 325" << "0 355" << "2026-12-01T10:00:00.500"
+                                      << "2026-12-01T10:00:00.100" << QStringList{"0:355"} << 1;
+    }
+
+    void aJoinKeepsEveryRealBoxOnBothWays()
+    {
+        QFETCH(QString, theirs);
+        QFETCH(QString, mine);
+        QFETCH(QString, mineDate);
+        QFETCH(QString, theirDate);
+        QFETCH(QStringList, kept);
+        QFETCH(int, joined);
+        QVERIFY2(migrate(), qPrintable(error));
+        for (const bool copy : {false, true}) {
+            exec("DELETE FROM Annotations");
+            const auto from = ProjectStore::createProject(db, QStringLiteral("from%1").arg(copy), std::nullopt, &error,
+                                                          {"gift", "x"});
+            const auto to = ProjectStore::createProject(db, QStringLiteral("to%1").arg(copy), std::nullopt, &error,
+                                                        {"gift", "x"});
+            QVERIFY(from && to);
+            putAnnotation(*to, theirs, theirDate);
+            putAnnotation(*from, mine, mineDate);
+            int count = 0;
+            if (copy)
+                QVERIFY2(ProjectStore::copyPhoto(db, 7, *from, *to, &error, &count), qPrintable(error));
+            else
+                QVERIFY2(ProjectStore::deleteProject(db, *from, *to, &error, nullptr, &count), qPrintable(error));
+            QCOMPARE(boxesOfPhoto(*to), kept);
+            QCOMPARE(count, joined);
+        }
+    }
+
+    void joinedBoxesTakeTheClassNumbersOfTheTarget()
+    {
+        QVERIFY2(migrate(), qPrintable(error));
+        const auto from = ProjectStore::createProject(db, "from", std::nullopt, &error, {"gift", "x"});
+        const auto to = ProjectStore::createProject(db, "to", std::nullopt, &error, {"x", "gift"});
+        QVERIFY(from && to);
+        putAnnotation(*to, "1 325,0 100", "2026-12-01T10:00:00");
+        putAnnotation(*from, "0 355,1 100", "2026-12-02T10:00:00");
+        QVERIFY2(ProjectStore::copyPhoto(db, 7, *from, *to, &error), qPrintable(error));
+        // gift is 0 in the source and 1 in the target; x the other way round
+        QCOMPARE(boxesOfPhoto(*to), (QStringList{"0:100", "1:355"}));
+        QStringList names;
+        for (const ProjectStore::Class &projectClass : ProjectStore::classes(db, *to))
+            names.append(QStringLiteral("%1=%2").arg(projectClass.id).arg(projectClass.name));
+        QCOMPARE(names, (QStringList{"0=x", "1=gift"}));
+    }
+
+    void aClassDeletedInTheTargetComesBackWithTheBox()
+    {
+        QVERIFY2(migrate(), qPrintable(error));
+        const auto from = ProjectStore::createProject(db, "from", std::nullopt, &error, {"gift"});
+        const auto to = ProjectStore::createProject(db, "to", std::nullopt, &error, {"x", "gift"});
+        QVERIFY(from && to);
+        QVERIFY2(ProjectStore::deleteClass(db, *to, 1, std::nullopt, &error), qPrintable(error));
+        putAnnotation(*to, "0 100", "2026-12-01T10:00:00");
+        putAnnotation(*from, "0 355", "2026-12-02T10:00:00");
+        QVERIFY2(ProjectStore::copyPhoto(db, 7, *from, *to, &error), qPrintable(error));
+        QCOMPARE(boxesOfPhoto(*to), (QStringList{"0:100", "1:355"}));
+        const QList<ProjectStore::Class> classes = ProjectStore::classes(db, *to);
+        QCOMPARE(classes.size(), 2);
+        for (const ProjectStore::Class &projectClass : classes)
+            QVERIFY(!projectClass.deleted);
+    }
+
+    void copyingThePhotoAgainAddsNothing()
+    {
+        QVERIFY2(migrate(), qPrintable(error));
+        const auto from = ProjectStore::createProject(db, "from", std::nullopt, &error, {"gift"});
+        const auto to = ProjectStore::createProject(db, "to", std::nullopt, &error, {"gift"});
+        QVERIFY(from && to);
+        putAnnotation(*from, "0 355,0 600", "2026-12-02T10:00:00");
+        for (int i = 0; i < 25; ++i)
+            QVERIFY2(ProjectStore::copyPhoto(db, 7, *from, *to, &error), qPrintable(error));
+        QCOMPARE(boxesOfPhoto(*to), (QStringList{"0:355", "0:600"}));
+        QCOMPARE(value(QStringLiteral("SELECT COUNT(*) FROM Annotations WHERE ProjectID = %1").arg(*to)).toInt(), 1);
+    }
+
+    void aJoinThatFailsChangesNothing()
+    {
+        QVERIFY2(migrate(), qPrintable(error));
+        for (const bool copy : {false, true}) {
+            exec("DELETE FROM Annotations");
+            const auto from = ProjectStore::createProject(db, QStringLiteral("from%1").arg(copy), std::nullopt, &error,
+                                                          {"gift", "x"});
+            const auto to = ProjectStore::createProject(db, QStringLiteral("to%1").arg(copy), std::nullopt, &error,
+                                                        {"x"});
+            QVERIFY(from && to);
+            putAnnotation(*to, "0 325", "2026-12-01T10:00:00");
+            putAnnotation(*from, "0 355,1 500", "2026-12-02T10:00:00");
+            const QStringList before = boxesAndClasses();
+            const int memberships = value("SELECT COUNT(*) FROM ProjectPhotos").toInt();
+            exec("CREATE TRIGGER stopJoin BEFORE UPDATE OF AnnotationXML ON Annotations "
+                 "BEGIN SELECT RAISE(ABORT, 'no room'); END");
+            const bool done = copy ? ProjectStore::copyPhoto(db, 7, *from, *to, &error)
+                                   : ProjectStore::deleteProject(db, *from, *to, &error);
+            exec("DROP TRIGGER stopJoin");
+            QVERIFY(!done);
+            QCOMPARE(boxesAndClasses(), before);
+            QCOMPARE(value("SELECT COUNT(*) FROM ProjectPhotos").toInt(), memberships);
+            QCOMPARE(value(QStringLiteral("SELECT COUNT(*) FROM Projects WHERE ProjectID = %1").arg(*from)).toInt(), 1);
+        }
+    }
+
+    void aJoinThatChangesNothingLeavesTheAnnotationAlone()
+    {
+        QVERIFY2(migrate(), qPrintable(error));
+        const auto from = ProjectStore::createProject(db, "from", std::nullopt, &error, {"gift"});
+        const auto to = ProjectStore::createProject(db, "to", std::nullopt, &error, {"gift"});
+        QVERIFY(from && to);
+        const QString early = QStringLiteral("2026-12-01T10:00:00");
+        putAnnotation(*to, "0 355", early);
+        putAnnotation(*from, "0 355", "2026-12-02T10:00:00");
+        QVERIFY2(ProjectStore::copyPhoto(db, 7, *from, *to, &error), qPrintable(error));
+        // The send queue picks a photo up again when its boxes are newer than its last send
+        QCOMPARE(value(QStringLiteral("SELECT UpdateDate FROM Annotations WHERE ProjectID = %1").arg(*to)).toString(),
+                 early);
+        QCOMPARE(value(QStringLiteral("SELECT COUNT(*) FROM ReplacedBoxes WHERE ProjectID = %1").arg(*to)).toInt(), 0);
+    }
+
     void aDeletedProjectLeavesNoCopiesOfItsBoxes()
     {
         QVERIFY2(migrate(), qPrintable(error));
@@ -808,6 +1104,125 @@ private slots:
         QVERIFY2(ProjectStore::useModel(db, packs(), *own, bundled, false, nullptr, &error), qPrintable(error));
         QVERIFY2(ProjectStore::useModel(db, packs(), *own, bundled, true, nullptr, &error), qPrintable(error));
         QCOMPARE(rows(list), QStringList({"0|Cat|0|0", "1|diduh|0|0", "2|person|1|1"}));
+    }
+
+    // A model of 80 classes (0 person, 62 tv) and a second one that shares two names with it
+    static ProjectStore::Packs widePacks()
+    {
+        ProjectStore::Packs wide = packs();
+        wide.classNames = [](const QString &id) {
+            QMap<int, QString> names;
+            if (id == QLatin1String("coco")) {
+                for (int i = 0; i < 80; ++i)
+                    names.insert(i, i == 0 ? QStringLiteral("person") : i == 62 ? QStringLiteral("tv") : QStringLiteral("c%1").arg(i));
+            } else if (id == QLatin1String("second")) {
+                names = {{0, QStringLiteral("tv")}, {1, QStringLiteral("c9")}, {2, QStringLiteral("only_second")}};
+            }
+            return names;
+        };
+        return wide;
+    }
+
+    QStringList classesOf(int project, const QString &where = QString())
+    {
+        return rows(QStringLiteral("SELECT ClassID, Name, Deleted, Verified, Kept, Hidden FROM Classes "
+                                   "WHERE ProjectID = %1 %2 ORDER BY ClassID").arg(project).arg(where));
+    }
+
+    int modelClassNumber(int project, const QString &pack, int modelClass)
+    {
+        return value(QStringLiteral("SELECT ClassID FROM ModelClassMap WHERE ProjectID = %1 AND PackID = '%2' "
+                                    "AND ModelClass = %3").arg(project).arg(pack).arg(modelClass)).toInt();
+    }
+
+    void aModelAddedRemovedAndAddedAgainChangesNoNumberAndNoBox()
+    {
+        QVERIFY2(migrate(), qPrintable(error));
+        const auto own = ProjectStore::createProject(db, "own", std::nullopt, &error, {"tv", "bolt"});
+        QVERIFY(own);
+        QStringList joined;
+        const ProjectStore::Packs wide = widePacks();
+        QVERIFY2(ProjectStore::useModel(db, wide, *own, "coco", true, &joined, &error), qPrintable(error));
+        QCOMPARE(joined, QStringList{"tv"});
+        const int person = modelClassNumber(*own, "coco", 0);
+        const int five = modelClassNumber(*own, "coco", 5);
+        const int six = modelClassNumber(*own, "coco", 6);
+        const int seven = modelClassNumber(*own, "coco", 7);
+        const int eight = modelClassNumber(*own, "coco", 8);
+        // The person's own tv and the model's tv are one class
+        QCOMPARE(modelClassNumber(*own, "coco", 62), 0);
+
+        // Boxes on the person's class, on a model class, and on one that is not the first
+        exec(QStringLiteral("INSERT INTO Annotations (FileID, ProjectID, AnnotationXML) VALUES (7, %1, '%2')")
+                 .arg(*own).arg(QString::fromUtf8(boxes({0, person, five}))));
+        exec(QStringLiteral("INSERT INTO ProjectPhotos (ProjectID, FileID) VALUES (%1, 7)").arg(*own));
+        // What a person did to three classes of the model
+        QVERIFY2(ProjectStore::renameClass(db, *own, six, "my six", &error), qPrintable(error));
+        QVERIFY2(ProjectStore::deleteClass(db, *own, seven, std::nullopt, &error), qPrintable(error));
+        exec(QStringLiteral("UPDATE Classes SET Hidden = 1 WHERE ProjectID = %1 AND ClassID = %2").arg(*own).arg(eight));
+        const QStringList before = classesOf(*own);
+        const QString boxesBefore = value(QStringLiteral("SELECT AnnotationXML FROM Annotations WHERE ProjectID = %1")
+                                              .arg(*own)).toString();
+
+        QVERIFY2(ProjectStore::useModel(db, wide, *own, "coco", false, nullptr, &error), qPrintable(error));
+        // The classes the boxes use are still there, with their numbers and names
+        const QStringList alive = classesOf(*own, "AND Deleted = 0");
+        for (const int number : {0, person, five})
+            QVERIFY2(!classesOf(*own, QStringLiteral("AND Deleted = 0 AND ClassID = %1").arg(number)).isEmpty(),
+                     qPrintable(QStringLiteral("class %1 with a box is gone: %2").arg(number).arg(alive.join(" "))));
+        QCOMPARE(value(QStringLiteral("SELECT AnnotationXML FROM Annotations WHERE ProjectID = %1").arg(*own)).toString(),
+                 boxesBefore);
+
+        QVERIFY2(ProjectStore::useModel(db, wide, *own, "coco", true, &joined, &error), qPrintable(error));
+        QCOMPARE(classesOf(*own), before);
+        QCOMPARE(modelClassNumber(*own, "coco", 5), five);
+        QCOMPARE(value(QStringLiteral("SELECT AnnotationXML FROM Annotations WHERE ProjectID = %1").arg(*own)).toString(),
+                 boxesBefore);
+    }
+
+    void aClassMadeWhileAModelIsOutIsNotTakenByTheModelWhenItReturns()
+    {
+        QVERIFY2(migrate(), qPrintable(error));
+        const auto own = ProjectStore::createProject(db, "own", std::nullopt, &error, {"bolt"});
+        QVERIFY(own);
+        const ProjectStore::Packs wide = widePacks();
+        QStringList joined;
+        QVERIFY2(ProjectStore::useModel(db, wide, *own, "coco", true, &joined, &error), qPrintable(error));
+        QVERIFY2(ProjectStore::useModel(db, wide, *own, "coco", false, nullptr, &error), qPrintable(error));
+        const auto made = ProjectStore::classNamed(db, *own, "c9", &error);
+        QVERIFY(made);
+        const int number = *made;
+        exec(QStringLiteral("INSERT INTO Annotations (FileID, ProjectID, AnnotationXML) VALUES (7, %1, '%2')")
+                 .arg(*own).arg(QString::fromUtf8(boxes({number}))));
+        QVERIFY2(ProjectStore::useModel(db, wide, *own, "coco", true, &joined, &error), qPrintable(error));
+        // One live class named c9, the one the person made; the box still points at it
+        QCOMPARE(classesOf(*own, "AND Deleted = 0 AND Name = 'c9'").size(), 1);
+        QVERIFY(classesOf(*own, "AND Deleted = 0 AND Name = 'c9'").first().startsWith(QString::number(number) + "|"));
+        QVERIFY2(ProjectStore::useModel(db, wide, *own, "coco", false, nullptr, &error), qPrintable(error));
+        QCOMPARE(classesOf(*own, QStringLiteral("AND Deleted = 0 AND ClassID = %1").arg(number)).size(), 1);
+    }
+
+    void twoModelsThatShareANameShareTheClass()
+    {
+        QVERIFY2(migrate(), qPrintable(error));
+        const auto own = ProjectStore::createProject(db, "own", std::nullopt, &error, {"bolt"});
+        QVERIFY(own);
+        const ProjectStore::Packs wide = widePacks();
+        QStringList joined;
+        QVERIFY2(ProjectStore::useModel(db, wide, *own, "coco", true, &joined, &error), qPrintable(error));
+        QVERIFY2(ProjectStore::useModel(db, wide, *own, "second", true, &joined, &error), qPrintable(error));
+        QCOMPARE(classesOf(*own, "AND Deleted = 0 AND Name = 'tv'").size(), 1);
+        QCOMPARE(classesOf(*own, "AND Deleted = 0 AND Name = 'c9'").size(), 1);
+        QCOMPARE(classesOf(*own, "AND Deleted = 0 AND Name = 'only_second'").size(), 1);
+        const int tv = modelClassNumber(*own, "coco", 62);
+        QCOMPARE(modelClassNumber(*own, "second", 0), tv);
+        // Taking one model away leaves what the other still brings
+        QVERIFY2(ProjectStore::useModel(db, wide, *own, "coco", false, nullptr, &error), qPrintable(error));
+        QCOMPARE(classesOf(*own, "AND Deleted = 0 AND Name = 'tv'").size(), 1);
+        QCOMPARE(classesOf(*own, "AND Deleted = 0 AND Name = 'c9'").size(), 1);
+        QCOMPARE(classesOf(*own, "AND Deleted = 0 AND Name = 'only_second'").size(), 1);
+        QVERIFY2(ProjectStore::useModel(db, wide, *own, "second", false, nullptr, &error), qPrintable(error));
+        QCOMPARE(classesOf(*own, "AND Deleted = 0 AND Name = 'only_second'").size(), 0);
     }
 
     void theServerGetsTheModelsNumberForALinkedClass()
@@ -1087,6 +1502,57 @@ private:
         if (!migrate())
             return -1;
         return ProjectStore::createProject(db, "p", std::nullopt, &error).value_or(-1);
+    }
+
+    // "class left,class left": boxes 200 wide and 100 tall
+    static QString boxesXml(const QString &boxes)
+    {
+        QString out;
+        for (const QString &box : boxes.split(QLatin1Char(','), Qt::SkipEmptyParts)) {
+            const QStringList parts = box.split(QLatin1Char(' '));
+            const int left = parts.at(1).toInt();
+            out += QStringLiteral("<object><name>%1</name><bndbox><xmin>%2</xmin><ymin>0</ymin><xmax>%3</xmax>"
+                                  "<ymax>100</ymax></bndbox></object>")
+                       .arg(parts.at(0)).arg(left).arg(left + 200);
+        }
+        return QStringLiteral("<annotation>%1</annotation>").arg(out);
+    }
+
+    // The annotation of photo 7 in a project; a date of "-" is stored as none
+    void putAnnotation(int project, const QString &boxes, const QString &date)
+    {
+        QSqlQuery query(db);
+        query.prepare(QStringLiteral("INSERT INTO Annotations (FileID, ProjectID, AnnotationXML, UpdateDate) "
+                                     "VALUES (7, ?, ?, ?)"));
+        query.addBindValue(project);
+        query.addBindValue(boxesXml(boxes));
+        query.addBindValue(date == QLatin1String("-") ? QVariant() : QVariant(date));
+        QVERIFY2(query.exec(), qPrintable(query.lastError().text()));
+    }
+
+    // "class:left" of every box photo 7 has in the project, sorted
+    QStringList boxesOfPhoto(int project)
+    {
+        QStringList boxes;
+        QSqlQuery query(db);
+        query.prepare(QStringLiteral("SELECT AnnotationXML FROM Annotations WHERE FileID = 7 AND ProjectID = ?"));
+        query.addBindValue(project);
+        if (!query.exec())
+            return {};
+        while (query.next()) {
+            QDomDocument document;
+            if (!document.setContent(query.value(0).toString()))
+                continue;
+            const QDomNodeList objects = document.elementsByTagName(QStringLiteral("object"));
+            for (int i = 0; i < objects.size(); ++i) {
+                const QDomElement object = objects.at(i).toElement();
+                boxes.append(object.firstChildElement(QStringLiteral("name")).text() + QLatin1Char(':')
+                             + object.firstChildElement(QStringLiteral("bndbox"))
+                                   .firstChildElement(QStringLiteral("xmin")).text());
+            }
+        }
+        boxes.sort();
+        return boxes;
     }
 
     bool migrate() { return ProjectStore::migrate(db, packs(), dir->filePath("backup"), &error); }

@@ -3179,6 +3179,76 @@ private slots:
         QCOMPARE(controller.sendSheetUnboxedCount(), waiting - 3 + maxPhotosPerSync + 5);
     }
 
+    // A photo is added to the queue with the rows a real send leaves
+    static void addQueuedPhoto(SqlDataManager &sql, const QString &hash, int fileStatus, int annoStatus, bool hasBoxes)
+    {
+        const QDateTime sent = QDateTime(QDate(2026, 11, 27), QTime(0, 44, 17));
+        FileRecord file;
+        file.fileName = hash + QStringLiteral(".jpg");
+        file.fileHash = hash;
+        file.updateDate = sent;
+        const int fileId = sql.addFile(file);
+        QVERIFY(fileId > 0);
+        SendHistoryRecord send;
+        send.fileID = fileId;
+        send.fileHash = hash;
+        send.sendFileName = file.fileName;
+        send.sendFileDate = fileStatus < 0 ? QDateTime() : sent;
+        send.sendFileStatus = fileStatus;
+        send.sendAnnotationDate = annoStatus < 0 ? QDateTime() : sent;
+        send.sendAnnotationStatus = annoStatus;
+        QVERIFY(sql.insertOrUpdateSendHistoryRecord(send));
+        if (hasBoxes) {
+            AnnotationRecord anno;
+            anno.fileID = fileId;
+            anno.annotationName = file.fileName + QStringLiteral(".xml");
+            anno.annotationXML = QStringLiteral("<annotation><object><name>0</name></object></annotation>");
+            anno.updateDate = sent.addSecs(-10);
+            QVERIFY(sql.addAnnotation(anno));
+        }
+    }
+
+    // The cloud refuses a photo with a class it lacks; the photo stays in the queue as failed.
+    // 100 of them must not keep every newer photo out of one send.
+    void photosRefusedForTheirClassesDoNotKeepNewOnesOutOfASend()
+    {
+        SqlDataManager sql(QStringLiteral(":memory:"));
+        QVERIFY(sql.initialize());
+        for (int i = 0; i < 150; ++i)
+            addQueuedPhoto(sql, QStringLiteral("refused%1").arg(i), sendStatus::succeeded, sendStatus::failed, true);
+        for (int i = 0; i < 10; ++i)
+            addQueuedPhoto(sql, QStringLiteral("fresh%1").arg(i), -1, -1, false);
+        int fresh = 0;
+        for (const auto &row : sql.selectUnsentFullImages(QStringLiteral("birds"), maxPhotosPerSync, false))
+            fresh += row.second.startsWith(QLatin1String("fresh"));
+        QCOMPARE(fresh, 10);
+    }
+
+    // Both counts of one send stop at its size; the sheet's "without boxes stay behind" must not
+    void theWaitingPhotosWithoutBoxesAreCountedPastOneSend_data()
+    {
+        QTest::addColumn<int>("unboxed");
+        QTest::addColumn<int>("boxed");
+        QTest::newRow("170 waiting, 20 with boxes") << 150 << 20;
+        QTest::newRow("5 150 waiting, 150 with boxes") << 5000 << 150;
+        QTest::newRow("70 waiting, 40 with boxes") << 30 << 40;
+    }
+
+    void theWaitingPhotosWithoutBoxesAreCountedPastOneSend()
+    {
+        QFETCH(int, unboxed);
+        QFETCH(int, boxed);
+        SqlDataManager sql(QStringLiteral(":memory:"));
+        QVERIFY(sql.initialize());
+        for (int i = 0; i < unboxed; ++i)
+            addQueuedPhoto(sql, QStringLiteral("plain%1").arg(i), -1, -1, false);
+        for (int i = 0; i < boxed; ++i)
+            addQueuedPhoto(sql, QStringLiteral("boxed%1").arg(i), -1, -1, true);
+        DataController data(&sql);
+        TestAiModelController controller(data, &sql);
+        QCOMPARE(controller.sendSheetUnboxedCount(), unboxed);
+    }
+
     // photoNeedsSend is the bool form of classifySendReason; both are production predicates.
     void classifySendReasonMatchesPhotoNeedsSend()
     {
