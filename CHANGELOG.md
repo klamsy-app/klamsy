@@ -7,6 +7,8 @@ supported once you use projects.
 
 ### Added
 
+- Models of a project: its page and the menu list them, a model can be taken out or added, and a
+  cloud model gives the local ones their ticks back when it is unticked.
 - Projects, each with its own boxes, classes, models, upload target and photo settings. A project
   also works with no model.
 - Your own classes: add, rename, hide and delete.
@@ -48,6 +50,8 @@ supported once you use projects.
 
 ### Fixed
 
+- On Windows, class names of a model that keeps them in a separate file could not be changed
+  (also in 0.1.0).
 - Boxes are kept whole when a write or the database update fails; if the update fails, the app
   says so and leaves the data as it was.
 - A key goes only to the server (scheme, host and port) it was given for.
