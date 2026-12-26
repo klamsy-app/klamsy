@@ -2438,6 +2438,7 @@ bool DataController::deleteProject(int projectId, int moveTo)
         qWarning() << "Project not deleted:" << error;
         return false;
     }
+    withdrawUntickedCloudRequests(); // photos of the project that wait for a cloud model stay here
     emit projectDeleted(projectId);
     if (joined > 0)
         emit boxesJoined(joined);

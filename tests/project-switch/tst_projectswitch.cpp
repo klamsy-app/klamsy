@@ -1194,17 +1194,18 @@ private slots:
     }
 
     // A photo that waits its turn for a cloud model is not sent once the model is unticked or
-    // taken out
+    // taken out, or its project deleted
     void aWaitingPhotoIsNotSentToAnUntickedCloudModel_data()
     {
-        QTest::addColumn<bool>("takenOut");
-        QTest::newRow("unticked") << false;
-        QTest::newRow("taken out of the project") << true;
+        QTest::addColumn<QString>("how");
+        QTest::newRow("unticked") << QStringLiteral("unticked");
+        QTest::newRow("taken out of the project") << QStringLiteral("taken out");
+        QTest::newRow("its project deleted") << QStringLiteral("deleted");
     }
 
     void aWaitingPhotoIsNotSentToAnUntickedCloudModel()
     {
-        QFETCH(bool, takenOut);
+        QFETCH(QString, how);
         startClearProject();
         DataController &d = m_app->data;
         const QString cloud = addPack(QStringLiteral("queued"));
@@ -1225,7 +1226,12 @@ private slots:
         QVERIFY(!addPhoto(QStringLiteral("waiting"), -1, true).isEmpty());
         QTRY_COMPARE(cloudPhotosSent.load(), 1);
         QVERIFY(d.openProject(other)); // the model in use stays, only the tick goes
-        QVERIFY(takenOut ? d.removeModelFromProject(project, cloud) : d.setModelTicked(project, cloud, false));
+        if (how == QLatin1String("unticked"))
+            QVERIFY(d.setModelTicked(project, cloud, false));
+        else if (how == QLatin1String("taken out"))
+            QVERIFY(d.removeModelFromProject(project, cloud));
+        else
+            QVERIFY(d.deleteProject(project, 0));
         cloudAnswer.release();
         QTest::qWait(1000);
         QCOMPARE(cloudPhotosSent.load(), 1);
