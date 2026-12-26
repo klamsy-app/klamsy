@@ -1122,6 +1122,73 @@ private slots:
         QVERIFY(!d.removeModelFromProject(project, m_firstPack));
     }
 
+    // A cloud model recognises alone and gives the ticks back when it goes; a person's own ticks win
+    void aCloudModelGivesTheTicksBack()
+    {
+        const QString first = installLocal(QStringLiteral("local-one"));
+        const QString second = installLocal(QStringLiteral("local-two"));
+        QVERIFY(!first.isEmpty() && !second.isEmpty());
+        const auto cleanUp = qScopeGuard([&]() {
+            QDir(first).removeRecursively();
+            QDir(second).removeRecursively();
+        });
+        startClearProject();
+        DataController &d = m_app->data;
+        const QString one = QStringLiteral("local-one");
+        const QString two = QStringLiteral("local-two");
+        const QString cloud = addPack(QStringLiteral("alone"));
+        const QString other = addPack(QStringLiteral("alone-too"));
+        QVERIFY(!one.isEmpty() && !two.isEmpty() && !cloud.isEmpty() && !other.isEmpty());
+        const int project = d.createProject(QStringLiteral("ticks"), QString(), QString());
+        QVERIFY(project > 0 && d.openProject(project));
+        for (const QString &id : {one, two})
+            QVERIFY(d.setModelOfProject(project, id, true));
+        QVERIFY(d.setModelTicked(project, two, false)); // one of the two was off before
+        const auto db = [&]() { return m_app->sql.database(); };
+        const auto ticked = [&]() { return ProjectStore::tickedModelsOfProject(db(), project); };
+        const auto tick = [&](const QString &id, bool on) { return d.setModelOfProject(project, id, on); };
+        QCOMPARE(ticked(), QStringList{one});
+
+        QVERIFY(tick(cloud, true));
+        // Every reader takes a model switched off by the cloud as not ticked
+        QCOMPARE(ticked(), QStringList{cloud});
+        QCOMPARE(d.recognisingModels(), QStringList{cloud});
+        QVERIFY(ProjectStore::extraModelsOfPack(db(), cloud, project).isEmpty());
+        d.restoreProject(); // a start of the app
+        QCOMPARE(ticked(), QStringList{cloud});
+        QVERIFY(tick(cloud, false));
+        QCOMPARE(ticked(), QStringList{one});
+
+        // One cloud model after another: the locals still come back
+        QVERIFY(tick(cloud, true) && tick(other, true));
+        QCOMPARE(ticked(), QStringList{other});
+        QVERIFY(tick(other, false));
+        QCOMPARE(ticked(), QStringList{one});
+
+        QVERIFY(tick(cloud, true));
+        QVERIFY(d.removeModelFromProject(project, cloud));
+        QCOMPARE(ticked(), QStringList{one});
+
+        QVERIFY(tick(other, true));
+        QCOMPARE(m_app->packs.removePack(other), QString());
+        QCOMPARE(d.recognisingModels(), QStringList{one});
+
+        // "All models", and a person's own tick in between
+        QVERIFY(tick(cloud, true) && d.setAllModelsTicked(project, true));
+        QVERIFY(tick(cloud, true) && tick(two, true));
+        QCOMPARE(ticked(), QStringList{two});
+        QVERIFY(tick(cloud, true) && tick(cloud, false));
+        QCOMPARE(ticked(), QStringList{two});
+
+        // Another project never starts with a model held by a cloud one
+        QVERIFY(tick(cloud, true));
+        const int next = d.createProject(QStringLiteral("after ticks"), QString(), QString());
+        QSqlQuery held(db());
+        QVERIFY(held.exec(QStringLiteral("SELECT COUNT(*) FROM ProjectModels WHERE ProjectID = %1 AND Ticked = %2")
+                              .arg(next).arg(ProjectStore::ModelTick::offByCloud)) && held.next());
+        QCOMPARE(held.value(0).toInt(), 0);
+    }
+
     // The model in use may be one the project switched off: then a ticked one looks at the box
     void aDrawnBoxIsSnappedByAModelTheProjectHasTicked()
     {

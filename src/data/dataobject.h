@@ -902,6 +902,13 @@ public:
     {
         packManager = manager;
         connect(manager, &PackManager::activeChanged, this, &DataController::projectModelChanged);
+        // A cloud model that was deleted gives back what it switched off
+        connect(manager, &PackManager::packsChanged, this, [this]() {
+            const auto known = ProjectStore::projects(sqlManager->database());
+            for (const ProjectStore::Project &project : known)
+                giveBackTicks(project.id);
+            emit projectModelChanged();
+        });
         if (!bundledPackId().isEmpty())
             sqlManager->assignPackToUnmarkedAnnotations(bundledPackId());
     }
@@ -941,6 +948,7 @@ public:
     // Goes back to a model of the open project when the one in use is not among them
     Q_INVOKABLE void useProjectModel();
     void useTickedCloudModel(int projectId);
+    void giveBackTicks(int projectId);
     QStringList recognisingModelsOf(int projectId) const;
     // The project is the one of this pack, so the pack's own class names and links are its
     Q_INVOKABLE bool isProjectOfPack(int projectId, const QString &packId) const;

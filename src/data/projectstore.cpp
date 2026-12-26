@@ -944,8 +944,8 @@ QStringList extraModelsOfPack(QSqlDatabase db, const QString &packId, std::optio
     QSqlQuery query(db);
     const QString sql = QStringLiteral(
         "SELECT m.PackID FROM ProjectModels m JOIN Projects p ON p.ProjectID = m.ProjectID "
-        "WHERE %1 AND m.PackID <> :pack AND m.Enabled = 1 AND m.Ticked = 1 ORDER BY m.Position, m.PackID")
-                            .arg(projectOfPackCondition(chosen));
+        "WHERE %1 AND m.PackID <> :pack AND m.Enabled = 1 AND m.Ticked = %2 ORDER BY m.Position, m.PackID")
+                            .arg(projectOfPackCondition(chosen), QString::number(ModelTick::on));
     // Fails only where the projects could not be made: then there is no other model
     if (!execForPack(query, sql, packId))
         return packs;
@@ -995,8 +995,9 @@ QStringList tickedModelsOfProject(QSqlDatabase db, int projectId)
     QStringList packs;
     QSqlQuery query(db);
     query.prepare(QStringLiteral("SELECT PackID FROM ProjectModels WHERE ProjectID = ? AND Enabled = 1 "
-                                 "AND Ticked = 1 ORDER BY Position, PackID"));
+                                 "AND Ticked = ? ORDER BY Position, PackID"));
     query.addBindValue(projectId);
+    query.addBindValue(ModelTick::on);
     if (!query.exec())
         return packs;
     while (query.next())
@@ -1010,7 +1011,26 @@ bool setModelTicked(QSqlDatabase db, int projectId, const QString &packId, bool 
     if (!error)
         error = &ignored;
     return run(db, QStringLiteral("UPDATE ProjectModels SET Ticked = ? WHERE ProjectID = ? AND PackID = ?"),
-               {ticked ? 1 : 0, projectId, packId}, error);
+               {ticked ? ModelTick::on : ModelTick::off, projectId, packId}, error);
+}
+
+bool switchOffByCloud(QSqlDatabase db, int projectId, const QString &packId, QString *error)
+{
+    QString ignored;
+    if (!error)
+        error = &ignored;
+    return run(db, QStringLiteral("UPDATE ProjectModels SET Ticked = ? WHERE ProjectID = ? AND PackID = ? "
+                                  "AND Ticked = ?"),
+               {ModelTick::offByCloud, projectId, packId, ModelTick::on}, error);
+}
+
+bool settleSwitchedOff(QSqlDatabase db, int projectId, bool tickedAgain, QString *error)
+{
+    QString ignored;
+    if (!error)
+        error = &ignored;
+    return run(db, QStringLiteral("UPDATE ProjectModels SET Ticked = ? WHERE ProjectID = ? AND Ticked = ?"),
+               {tickedAgain ? ModelTick::on : ModelTick::off, projectId, ModelTick::offByCloud}, error);
 }
 
 bool setExtraModel(QSqlDatabase db, int projectId, const QString &packId, bool used, QString *error)

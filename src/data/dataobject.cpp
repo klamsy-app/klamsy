@@ -2191,12 +2191,20 @@ bool DataController::setModelTicked(int projectId, const QString &packId, bool t
         return false;
     m_reportedFailedModels.clear();
     QString error;
-    bool done = ProjectStore::setModelTicked(db, projectId, packId, ticked, &error);
+    // What a person says about a local model wins over what a cloud model switched off
+    bool done = isCloudModel(packId) || ProjectStore::settleSwitchedOff(db, projectId, false, &error);
+    done = done && ProjectStore::setModelTicked(db, projectId, packId, ticked, &error);
     // A cloud model recognises alone
     for (const QString &other : models) {
-        if (done && ticked && other != packId && (isCloudModel(packId) || isCloudModel(other)))
+        if (!done || !ticked || other == packId)
+            continue;
+        if (isCloudModel(other))
             done = ProjectStore::setModelTicked(db, projectId, other, false, &error);
+        else if (isCloudModel(packId))
+            done = ProjectStore::switchOffByCloud(db, projectId, other, &error);
     }
+    if (done)
+        giveBackTicks(projectId);
     if (!done)
         qWarning() << "Model not ticked:" << error;
     if (done && ticked && isCloudModel(packId) && projectId == currentProject())
@@ -2238,6 +2246,18 @@ bool DataController::addModelToProject(const QString &packId)
     const bool used = activePackId() == packId || packManager->activate(packId);
     emit projectModelChanged();
     return used;
+}
+
+// Once no cloud model is ticked, the models one switched off are ticked again
+void DataController::giveBackTicks(int projectId)
+{
+    const auto db = sqlManager->database();
+    const QStringList ticked = ProjectStore::tickedModelsOfProject(db, projectId);
+    if (std::any_of(ticked.cbegin(), ticked.cend(), [this](const QString &id) { return isCloudModel(id); }))
+        return;
+    QString error;
+    if (!ProjectStore::settleSwitchedOff(db, projectId, true, &error))
+        qWarning() << "Models not ticked again:" << error;
 }
 
 void DataController::useProjectModel()
@@ -2859,6 +2879,8 @@ bool DataController::useModel(int projectId, const QString &packId, bool used)
     }
     if (!joined.isEmpty())
         emit modelJoinedClasses(joined);
+    if (!used)
+        giveBackTicks(projectId);
     // A model that comes in ticked is under the rule a tick is: a cloud model recognises alone
     if (used && ProjectStore::tickedModelsOfProject(sqlManager->database(), projectId).contains(packId))
         setModelTicked(projectId, packId, true);

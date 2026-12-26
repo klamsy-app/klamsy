@@ -97,6 +97,10 @@ QStringList modelsOfProject(QSqlDatabase db, int projectId);
 // Those of them that are ticked to recognise
 QStringList tickedModelsOfProject(QSqlDatabase db, int projectId);
 bool setModelTicked(QSqlDatabase db, int projectId, const QString &packId, bool ticked, QString *error);
+// Marks a ticked model as switched off by a cloud model, which recognises alone
+bool switchOffByCloud(QSqlDatabase db, int projectId, const QString &packId, QString *error);
+// The models a cloud model switched off: ticked again, or left off for good
+bool settleSwitchedOff(QSqlDatabase db, int projectId, bool tickedAgain, QString *error);
 
 // Adds a pack to a project's models or takes it out. Its links stay, so that adding it again
 // brings the same classes back.
@@ -137,6 +141,13 @@ QMap<int, QString> shownNames(const QMap<int, QString> &packNames, const QList<C
 // typed ones; an empty line or a name it already has adds none. All or nothing.
 std::optional<int> createProject(QSqlDatabase db, const QString &name, std::optional<int> classesFrom,
                                  QString *error, const QStringList &classNames = {});
+
+// What ProjectModels.Ticked holds. Readers ask for "on": every other value is not ticked
+namespace ModelTick {
+inline constexpr int off = 0;
+inline constexpr int on = 1;
+inline constexpr int offByCloud = 2; // ticked again when the cloud model goes
+}
 
 struct Project {
     int id = 0;
