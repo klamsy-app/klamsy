@@ -65,6 +65,8 @@ public:
     std::optional<RemovedPhoto> takeBoxesOfPhoto(int fileId);
     // The photo whose file is gone leaves every project; its Files row stays
     bool forgetPhoto(int fileId);
+    // Whether the photo has an annotation again in the open project
+    bool hasAnnotation(int fileId) const;
     bool putPhotoBack(const RemovedPhoto &removed);
     AnnotationRecord selectAnnotation(const QString &annotationID);
 

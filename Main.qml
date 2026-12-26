@@ -1478,8 +1478,8 @@ ApplicationWindow {
         clearedPhotos = null
         if (!dataController.clearAnnotations(paths))
             showMessageWithTimer(qsTr("Not every box could be removed"))
-        else
-            clearedPhotos = paths
+        // Also after a partial failure: what was cleared can be given back
+        clearedPhotos = paths
         if (paths.indexOf(String(imageUrl)) >= 0) {
             annotations = []
             mainImage.removeRectangles()

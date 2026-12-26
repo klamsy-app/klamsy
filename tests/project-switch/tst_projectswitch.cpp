@@ -119,6 +119,50 @@ private:
 
     void edit(int left) { m_app->data.insertOrUpdatePrediction(m_photo, box(left)); }
 
+    // Another photo of its own pixels, in the open project and with a box when left >= 0
+    QString addPhoto(const QString &name, int left)
+    {
+        QImage image(photoWidth, photoHeight, QImage::Format_RGB32);
+        image.fill(Qt::gray);
+        image.setPixel(name.size(), name.size() + 1, 0xFF112233);
+        for (const QChar c : name)
+            image.setPixel(c.unicode() % photoWidth, 5, 0xFFAA0000 | c.unicode());
+        const QString file = m_dir.filePath(name + QStringLiteral(".png"));
+        const QString path = QUrl::fromLocalFile(file).toString();
+        if (!image.save(file) || !m_app->data.processImageByPath(path, false))
+            return {};
+        if (left >= 0)
+            m_app->data.insertOrUpdatePrediction(path, box(left));
+        return path;
+    }
+
+    int rowsOfOpenProject() const
+    {
+        QSqlQuery query(m_app->sql.database());
+        const bool ok = query.exec(QStringLiteral("SELECT COUNT(*) FROM Annotations WHERE ProjectID = %1")
+                                       .arg(m_app->data.currentProject()));
+        return ok && query.next() ? query.value(0).toInt() : -1;
+    }
+
+    // The left edge of the one box of this photo, or -1 without one
+    int leftOf(const QString &path) const
+    {
+        const QList<QVariantMap> boxes = m_app->data.getImagesPredictionsByFileName(path);
+        if (boxes.size() != 1)
+            return -1;
+        return boxes.first().value(QStringLiteral("x")).toInt() - boxes.first().value(QStringLiteral("width")).toInt() / 2;
+    }
+
+    void startClearProject()
+    {
+        QSettings().clear();
+        m_app = std::make_unique<App>(m_dir.filePath(QStringLiteral("clear-%1.db").arg(QTest::currentTestFunction())));
+        QVERIFY(m_app->packs.activate(m_firstPack));
+        QVERIFY(m_app->start(m_dir.path(), m_photo));
+        const int project = m_app->data.createProject(QStringLiteral("clearing"), QStringLiteral("diduh"), {});
+        QVERIFY(project > 0 && m_app->data.openProject(project));
+    }
+
     QString addPack(const QString &name)
     {
         const QStringList before = m_app->packs.packIds();
@@ -539,6 +583,102 @@ private slots:
         d.adoptSavedStrips();
         QCOMPARE(d.photosOfProject().size(), belonged ? 0 : 1);
         QVERIFY(!settings.contains(QStringLiteral("Session/openedImages_%1").arg(project)));
+    }
+
+    // Clearing a photo's boxes can be undone until the photo is edited again; one photo in one
+    // project never holds two rows of boxes, whatever the order of clear, draw and undo
+    void aPhotoNeverHoldsTwoRowsOfBoxes_data()
+    {
+        QTest::addColumn<QStringList>("steps");
+        QTest::addColumn<int>("shownAtTheEnd");
+        QTest::newRow("clear, draw, undo") << QStringList{"clear", "draw", "undo"} << 200;
+        QTest::newRow("clear, undo, draw") << QStringList{"clear", "undo", "draw"} << 200;
+        QTest::newRow("clear, draw, clear, undo") << QStringList{"clear", "draw", "clear", "undo"} << 200;
+        QTest::newRow("clear, undo, clear, undo") << QStringList{"clear", "undo", "clear", "undo"} << 100;
+        QTest::newRow("clear, clear, undo") << QStringList{"clear", "clear", "undo"} << -1;
+        QTest::newRow("clear, draw, undo, undo") << QStringList{"clear", "draw", "undo", "undo"} << 200;
+    }
+
+    void aPhotoNeverHoldsTwoRowsOfBoxes()
+    {
+        QFETCH(QStringList, steps);
+        QFETCH(int, shownAtTheEnd);
+        startClearProject();
+        edit(100);
+        for (const QString &step : std::as_const(steps)) {
+            if (step == QLatin1String("clear"))
+                m_app->data.clearAnnotations({m_photo});
+            else if (step == QLatin1String("draw"))
+                edit(200);
+            else
+                m_app->data.undoClearAnnotations();
+            QVERIFY2(rowsOfOpenProject() <= 1, qPrintable(QStringLiteral("two rows after %1").arg(step)));
+        }
+        QCOMPARE(shown(), shownAtTheEnd);
+    }
+
+    void theFirstNewBoxEndsTheUndoOfAClear()
+    {
+        startClearProject();
+        edit(100);
+        QVERIFY(m_app->data.clearAnnotations({m_photo}));
+        edit(200);
+        QVERIFY(!m_app->data.undoClearAnnotations());
+        QCOMPARE(shown(), 200);
+        QCOMPARE(rowsOfOpenProject(), 1);
+        // and asking again changes nothing
+        QVERIFY(!m_app->data.undoClearAnnotations());
+        QCOMPARE(shown(), 200);
+    }
+
+    void severalPhotosClearedOneEditedTheOthersComeBack()
+    {
+        startClearProject();
+        edit(100);
+        const QString b = addPhoto(QStringLiteral("clear-b"), 300);
+        const QString c = addPhoto(QStringLiteral("clear-c"), 400);
+        QVERIFY(!b.isEmpty() && !c.isEmpty());
+        QCOMPARE(rowsOfOpenProject(), 3);
+        QVERIFY(m_app->data.clearAnnotations({m_photo, b, c}));
+        QCOMPARE(rowsOfOpenProject(), 0);
+        m_app->data.insertOrUpdatePrediction(b, box(350));
+        m_app->data.undoClearAnnotations();
+        QCOMPARE(leftOf(b), 350);   // the edited one keeps the new box
+        QCOMPARE(shown(), 100);     // the others are back
+        QCOMPARE(leftOf(c), 400);
+        QCOMPARE(rowsOfOpenProject(), 3);
+    }
+
+    void aSecondClearIsTheOneUndoTakesBack()
+    {
+        startClearProject();
+        edit(100);
+        QVERIFY(m_app->data.clearAnnotations({m_photo}));
+        edit(200);
+        QVERIFY(m_app->data.clearAnnotations({m_photo}));
+        QVERIFY(m_app->data.undoClearAnnotations());
+        QCOMPARE(shown(), 200);
+        QCOMPARE(rowsOfOpenProject(), 1);
+    }
+
+    void whenOneOfSeveralFailsTheOthersCanBeUndone()
+    {
+        startClearProject();
+        edit(100);
+        const QString b = addPhoto(QStringLiteral("clear-fail"), 300);
+        QVERIFY(!b.isEmpty());
+        QSqlQuery query(m_app->sql.database());
+        QVERIFY(query.exec(QStringLiteral("SELECT MAX(FileID) FROM Annotations")) && query.next());
+        const int failing = query.value(0).toInt();
+        QVERIFY(query.exec(QStringLiteral("CREATE TRIGGER refuse_delete BEFORE DELETE ON Annotations "
+                                          "WHEN OLD.FileID = %1 BEGIN SELECT RAISE(ABORT, 'refused'); END").arg(failing)));
+        QVERIFY(!m_app->data.clearAnnotations({m_photo, b}));
+        QCOMPARE(shown(), -1);
+        QCOMPARE(leftOf(b), 300);
+        QVERIFY(m_app->data.undoClearAnnotations());
+        QCOMPARE(shown(), 100);
+        QCOMPARE(leftOf(b), 300);
+        QCOMPARE(rowsOfOpenProject(), 2);
     }
 
     void anExportKeepsTheNameOfEveryNumberItEverGave()

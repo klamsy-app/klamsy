@@ -574,6 +574,14 @@ bool SqlDataManager::forgetPhoto(int fileId)
     return false;
 }
 
+bool SqlDataManager::hasAnnotation(int fileId) const
+{
+    QSqlQuery query(db);
+    query.prepare(QStringLiteral("SELECT 1 FROM Annotations WHERE FileID = ?") + projectCondition());
+    query.addBindValue(fileId);
+    return query.exec() && query.next();
+}
+
 bool SqlDataManager::putPhotoBack(const RemovedPhoto &removed)
 {
     if (!db.transaction())

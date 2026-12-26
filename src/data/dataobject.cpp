@@ -2273,8 +2273,19 @@ bool DataController::clearAnnotations(const QStringList &imagePaths)
 bool DataController::undoClearAnnotations()
 {
     bool done = !m_cleared.isEmpty();
-    for (const RemovedPhoto &cleared : std::as_const(m_cleared))
-        done = sqlManager->putPhotoBack(cleared) && done;
+    int restored = 0;
+    for (const RemovedPhoto &cleared : std::as_const(m_cleared)) {
+        if (cleared.annotations.isEmpty())
+            continue;
+        // A box drawn since ends the offer for that photo: its old boxes are not put beside it
+        if (sqlManager->hasAnnotation(cleared.annotations.first().value(QStringLiteral("FileID")).toInt()))
+            continue;
+        if (sqlManager->putPhotoBack(cleared))
+            ++restored;
+        else
+            done = false;
+    }
+    done = done && restored > 0;
     m_cleared.clear();
     readOpenedPredictions();
     return done;
