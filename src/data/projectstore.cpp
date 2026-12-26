@@ -1264,8 +1264,18 @@ static bool joinBoxes(const QSqlDatabase &db, const VersionedBoxes &from, const 
     // An annotation that stays as it was is not rewritten: the photo would be sent again for nothing
     if (!changed)
         return true;
-    return run(db, QStringLiteral("UPDATE Annotations SET AnnotationXML = ?, UpdateDate = ? WHERE AnnotationID = ?"),
-               {document.toString(), QDateTime::currentDateTime().toString(Qt::ISODate), into.annotationId}, error);
+    // Dated by the edits it carries, not by the joining: a later edit elsewhere must still win
+    QDateTime edited = incomingLater ? from.updated : into.updated;
+    if (!edited.isValid())
+        edited = QDateTime::currentDateTime();
+    if (!run(db, QStringLiteral("UPDATE Annotations SET AnnotationXML = ?, UpdateDate = ? WHERE AnnotationID = ?"),
+             {document.toString(), edited.toString(Qt::ISODate), into.annotationId}, error))
+        return false;
+    // The date no longer tells that the boxes changed since they were sent, so the send row does
+    return !db.tables().contains(QStringLiteral("ProjectSendHistory"))
+           || run(db, QStringLiteral("UPDATE ProjectSendHistory SET SendAnnotationStatus = NULL, "
+                                     "SendAnnotationDate = NULL WHERE FileID = ? AND ProjectID = ?"),
+                  {into.fileId, projectId}, error);
 }
 
 // The annotation of the photo in a project; none when it has none there

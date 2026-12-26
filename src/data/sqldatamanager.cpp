@@ -1472,7 +1472,8 @@ QList<QPair<QString, QString>> SqlDataManager::selectUnsentFullImages(const QStr
         %6
         GROUP BY Files.FileID
         -- A photo that failed goes last: one the server refuses must not hold back the new ones
-        ORDER BY COALESCE(MAX(SendHistory.SendFileStatus = %2 OR SendHistory.SendAnnotationStatus = %2), 0),
+        ORDER BY COALESCE(MAX(SendHistory.SendFileStatus IN (%1, %2)
+                              OR SendHistory.SendAnnotationStatus IN (%1, %2)), 0),
                  Files.FileID
         LIMIT :limit
     )")

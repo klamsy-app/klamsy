@@ -3249,6 +3249,74 @@ private slots:
         QCOMPARE(controller.sendSheetUnboxedCount(), unboxed);
     }
 
+    // Both kinds of failed attempt (the image did not go, the boxes did not go) wait for the
+    // photos that were never tried, however many of them there are
+    void photosThatFailedEitherWayGoAfterTheNewOnes()
+    {
+        SqlDataManager sql(QStringLiteral(":memory:"));
+        QVERIFY(sql.initialize());
+        for (int i = 0; i < 120; ++i)
+            addQueuedPhoto(sql, QStringLiteral("imagefailed%1").arg(i), sendStatus::rescheduled, -1, false);
+        for (int i = 0; i < 120; ++i)
+            addQueuedPhoto(sql, QStringLiteral("boxesfailed%1").arg(i), sendStatus::succeeded, sendStatus::failed, true);
+        for (int i = 0; i < 30; ++i)
+            addQueuedPhoto(sql, QStringLiteral("fresh%1").arg(i), -1, -1, false);
+        QStringList firstPress;
+        for (const auto &row : sql.selectUnsentFullImages(QStringLiteral("birds"), maxPhotosPerSync, false))
+            firstPress << row.second;
+        QCOMPARE(firstPress.size(), maxPhotosPerSync);
+        for (int i = 0; i < 30; ++i)
+            QVERIFY2(firstPress.contains(QStringLiteral("fresh%1").arg(i)), qPrintable(QStringLiteral("fresh%1 left out").arg(i)));
+    }
+
+    // The held-back line is about the whole queue, not the part one send takes
+    void theHeldBackLineCountsEveryPhotoTheCloudRefuses()
+    {
+        SqlDataManager sql(QStringLiteral(":memory:"));
+        QVERIFY(sql.initialize());
+        for (int i = 0; i < 150; ++i)
+            addQueuedPhoto(sql, QStringLiteral("ownclass%1").arg(i), sendStatus::succeeded, sendStatus::failed, true);
+        for (int i = 0; i < 10; ++i)
+            addQueuedPhoto(sql, QStringLiteral("fresh%1").arg(i), -1, -1, false);
+        DataController data(&sql);
+        TestAiModelController controller(data, &sql);
+        const QVariantMap held = controller.sendSheetHeldBack(QStringLiteral("newChanged"));
+        QCOMPARE(held.value(QStringLiteral("photos")).toInt(), 150);
+        QCOMPARE(held.value(QStringLiteral("classes")).toStringList(), QStringList{QStringLiteral("палета")});
+    }
+
+    // One press of Send takes everything that can go, past the size of a batch, and lists a
+    // photo the cloud refuses once
+    void oneSendReachesEveryPhotoThatCanGo()
+    {
+        SqlDataManager sql(QStringLiteral(":memory:"));
+        QVERIFY(sql.initialize());
+        constexpr int canGo = 130;
+        constexpr int refused = 150;
+        constexpr int failedOnTheNetwork = 5;
+        for (int i = 0; i < refused; ++i)
+            addQueuedPhoto(sql, QStringLiteral("ownclass%1").arg(i), sendStatus::succeeded, sendStatus::failed, true);
+        for (int i = 0; i < failedOnTheNetwork; ++i)
+            addQueuedPhoto(sql, QStringLiteral("netfailed%1").arg(i), sendStatus::succeeded, sendStatus::failed, true);
+        for (int i = 0; i < canGo; ++i)
+            addQueuedPhoto(sql, QStringLiteral("fresh%1").arg(i), -1, -1, false);
+
+        QHash<QString, int> attempts;
+        QSet<QString> sent;
+        DataController data(&sql);
+        TestAiModelController controller(data, &sql);
+        for (const QVariant &photo : controller.sendSheetPhotos(QStringLiteral("newChanged"))) {
+            const QString hash = photo.toMap().value(QStringLiteral("fileHash")).toString();
+            ++attempts[hash];
+            if (!hash.startsWith(QLatin1String("ownclass")))
+                sent.insert(hash);
+        }
+        QCOMPARE(sent.size(), canGo + failedOnTheNetwork);
+        QCOMPARE(attempts.size(), canGo + failedOnTheNetwork + refused);
+        for (auto it = attempts.cbegin(); it != attempts.cend(); ++it)
+            QVERIFY2(it.value() == 1, qPrintable(it.key() + QStringLiteral(" was tried %1 times").arg(it.value())));
+    }
+
     // photoNeedsSend is the bool form of classifySendReason; both are production predicates.
     void classifySendReasonMatchesPhotoNeedsSend()
     {

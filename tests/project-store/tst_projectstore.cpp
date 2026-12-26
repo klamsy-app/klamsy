@@ -930,6 +930,54 @@ private slots:
         QCOMPARE(value(QStringLiteral("SELECT COUNT(*) FROM ReplacedBoxes WHERE ProjectID = %1").arg(*to)).toInt(), 0);
     }
 
+    // A join that changes a photo's boxes is dated by the edits it carries, not by the moment of
+    // the join: the later of the two annotations' dates
+    void aJoinThatChangesBoxesTakesTheLaterDateOfTheTwo_data()
+    {
+        QTest::addColumn<QString>("incoming");
+        QTest::addColumn<QString>("target");
+        QTest::addColumn<QString>("expected");
+        QTest::newRow("incoming is later") << "2026-12-02T10:00:00" << "2026-11-01T10:00:00" << "2026-12-02T10:00:00";
+        QTest::newRow("target is later") << "2026-11-01T10:00:00" << "2026-12-02T10:00:00" << "2026-12-02T10:00:00";
+        QTest::newRow("target has no date") << "2026-12-02T10:00:00" << "-" << "2026-12-02T10:00:00";
+    }
+
+    void aJoinThatChangesBoxesTakesTheLaterDateOfTheTwo()
+    {
+        QFETCH(QString, incoming);
+        QFETCH(QString, target);
+        QFETCH(QString, expected);
+        QVERIFY2(migrate(), qPrintable(error));
+        const auto from = ProjectStore::createProject(db, "from", std::nullopt, &error);
+        const auto to = ProjectStore::createProject(db, "to", std::nullopt, &error);
+        QVERIFY(from && to);
+        for (const int project : {*from, *to})
+            exec(QStringLiteral("INSERT INTO ProjectPhotos (ProjectID, FileID) VALUES (%1, 7)").arg(project));
+        putAnnotation(*from, "0 10,1 900", incoming);
+        putAnnotation(*to, "0 12", target);
+        QVERIFY2(ProjectStore::copyPhoto(db, 7, *from, *to, &error), qPrintable(error));
+        QCOMPARE(boxesOfPhoto(*to).size(), 2); // the join did change the target
+        QCOMPARE(value(QStringLiteral("SELECT UpdateDate FROM Annotations WHERE ProjectID = %1").arg(*to)).toString(), expected);
+    }
+
+    // The stamp of a join must not make old boxes beat a later edit in a third project
+    void aLaterEditSurvivesAJoinThatPassedThroughAnotherProject()
+    {
+        QVERIFY2(migrate(), qPrintable(error));
+        const auto p1 = ProjectStore::createProject(db, "p1", std::nullopt, &error);
+        const auto p2 = ProjectStore::createProject(db, "p2", std::nullopt, &error);
+        const auto p3 = ProjectStore::createProject(db, "p3", std::nullopt, &error);
+        QVERIFY(p1 && p2 && p3);
+        for (const int project : {*p1, *p2, *p3})
+            exec(QStringLiteral("INSERT INTO ProjectPhotos (ProjectID, FileID) VALUES (%1, 7)").arg(project));
+        putAnnotation(*p1, "0 10", "2026-12-01T10:00:00");        // edited on 1 December
+        putAnnotation(*p2, "0 12,0 600", "2026-11-01T10:00:00");  // old, one box more
+        putAnnotation(*p3, "0 14", "2026-12-02T10:00:00");        // edited later, on 2 December
+        QVERIFY2(ProjectStore::copyPhoto(db, 7, *p1, *p2, &error), qPrintable(error));
+        QVERIFY2(ProjectStore::copyPhoto(db, 7, *p2, *p3, &error), qPrintable(error));
+        QCOMPARE(boxesOfPhoto(*p3), (QStringList{"0:14", "0:600"}));
+    }
+
     void aDeletedProjectLeavesNoCopiesOfItsBoxes()
     {
         QVERIFY2(migrate(), qPrintable(error));

@@ -42,6 +42,11 @@
 #include <memory>
 
 namespace {
+// SQLite takes a negative LIMIT as none
+constexpr int wholeQueue = -1;
+} // namespace
+
+namespace {
 // HTTP success range used when a generic upload destination answers (not the GCP JSON schema)
 constexpr int httpSuccessMin = 200;
 constexpr int httpSuccessMaxExclusive = 300;
@@ -1765,8 +1770,10 @@ QVariantList AiModelController::sendSheetPhotos(const QString &mode) const
     }
     // Default: new and changed (status-based DB queue). Do not filter to the bundled pack —
     // the sheet routes per pack and shows "not set up" instead of dropping silently.
+    // The whole queue: one press sends it all, in the batches of sendPhotoList, and tries a
+    // photo that a server refuses once
     const auto unsent = sqlManager->selectUnsentFullImages(dataController.bundledPackId(),
-                                                           maxPhotosPerSync, false,
+                                                           wholeQueue, false,
                                                            mode == QLatin1String("newChangedBoxed"));
     for (const auto &image : unsent) {
         photos.append(QVariantMap{{QStringLiteral("fileName"), image.first},
@@ -1811,7 +1818,7 @@ UploadDestination::SendBreakdownCounts AiModelController::sheetBreakdownCounts()
     UploadDestination::SendBreakdownCounts counts;
     if (sqlManager) {
         counts = sqlManager->selectUnsentSendBreakdown(dataController.bundledPackId(),
-                                                       maxPhotosPerSync, false,
+                                                       wholeQueue, false,
                                                        m_breakdownWithBoxesOnly);
     }
     m_sheetBreakdownCache = counts;
@@ -1856,15 +1863,13 @@ QVariantMap AiModelController::sendSheetBreakdown() const
     };
 }
 
-// Counted over the whole queue: both counts of one send stop at its size
 int AiModelController::sendSheetUnboxedCount() const
 {
     if (!sqlManager)
         return 0;
-    constexpr int noLimit = -1;
     const QString bundled = dataController.bundledPackId();
-    return sqlManager->selectUnsentFullImages(bundled, noLimit, false).size()
-           - sqlManager->selectUnsentFullImages(bundled, noLimit, false, true).size();
+    return sqlManager->selectUnsentFullImages(bundled, wholeQueue, false).size()
+           - sqlManager->selectUnsentFullImages(bundled, wholeQueue, false, true).size();
 }
 
 QVariantMap AiModelController::sendSheetHeldBack(const QString &mode) const
