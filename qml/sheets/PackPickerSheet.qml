@@ -2,6 +2,7 @@ import "../.."
 import ".."
 import QtQuick
 import QtQuick.Controls
+import QtQuick.Controls.impl
 import QtQuick.Layouts
 import "../components/RotatedAnchor.js" as RotatedAnchor
 
@@ -45,6 +46,16 @@ Item {
 
     readonly property bool opened: overlayOpen
 
+    // The other projects, unfolded from the title; folded again each time the panel opens
+    property bool projectsUnfolded: false
+    readonly property var otherChoices: openProject > 0 && overlayOpen && projectsUnfolded
+                                        ? dataController.ownProjects() : []
+    onProjectsUnfoldedChanged: {
+        if (overlayOpen)
+            layoutPanel()
+    }
+
+    signal projectChosen(int projectId)
     signal projectPageRequested()
     signal projectsRequested()
     // A model was tapped that would leave the project while its photos are being sent
@@ -129,7 +140,8 @@ Item {
 
     function measuredContentHeight() {
         // A project adds the row of its page, and one that says so when it has no model
-        const count = rows.length + (openProject > 0 ? (rows.length === 0 ? 2 : 1) : 0)
+        const count = otherChoices.length
+                      + rows.length + (openProject > 0 ? (rows.length === 0 ? 2 : 1) : 0)
         return panelTopPad + titleLineHeight + count * rowHeight + panelBottomPad
     }
 
@@ -198,6 +210,7 @@ Item {
     function openFrom(anchor) {
         openRotation = liveDeviceRotation
         captureAnchor(anchor)
+        projectsUnfolded = false
         overlayOpen = true
         layoutPanel()
         panelOpacity = 0
@@ -310,14 +323,35 @@ Item {
                         height: sheet.titleLineHeight
                         spacing: Theme.space2
 
-                        Text {
+                        AbstractButton {
+                            objectName: "packPickerTitle"
                             Layout.fillWidth: true
-                            text: sheet.title
-                            textFormat: Text.PlainText
-                            color: Theme.ink
-                            font.pixelSize: Theme.fontTitle
-                            font.weight: Font.ExtraBold
-                            elide: Text.ElideRight
+                            Layout.fillHeight: true
+                            enabled: sheet.openProject > 0
+                            Accessible.name: sheet.title
+                            onClicked: sheet.projectsUnfolded = !sheet.projectsUnfolded
+                            contentItem: RowLayout {
+                                spacing: Theme.space1
+                                Text {
+                                    Layout.fillWidth: true
+                                    Layout.maximumWidth: implicitWidth
+                                    text: sheet.title
+                                    textFormat: Text.PlainText
+                                    color: Theme.ink
+                                    font.pixelSize: Theme.fontTitle
+                                    font.weight: Font.ExtraBold
+                                    elide: Text.ElideRight
+                                }
+                                IconImage {
+                                    visible: sheet.openProject > 0
+                                    source: "qrc:/icons/material/expand_more.svg"
+                                    sourceSize.width: 20
+                                    sourceSize.height: 20
+                                    color: Theme.ink2
+                                    rotation: sheet.projectsUnfolded ? 180 : 0
+                                }
+                                Item { Layout.fillWidth: true }
+                            }
                         }
 
                         AbstractButton {
@@ -357,6 +391,22 @@ Item {
                             id: listColumn
                             width: parent.width
                             spacing: 0
+
+                            Repeater {
+                                model: sheet.otherChoices
+                                KListRow {
+                                    required property var modelData
+                                    objectName: "packPickerProject"
+                                    width: listColumn.width
+                                    text: modelData.name
+                                    marked: modelData.projectId === sheet.openProject
+                                    onClicked: {
+                                        sheet.close()
+                                        if (modelData.projectId !== sheet.openProject)
+                                            sheet.projectChosen(modelData.projectId)
+                                    }
+                                }
+                            }
 
                             Repeater {
                                 model: sheet.rows

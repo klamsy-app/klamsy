@@ -1130,6 +1130,10 @@ a photo</source>
         <source>Boxes deleted with it, in all projects: %1</source>
         <translation>Разом із фото видаляться рамки з усіх проєктів: %1</translation>
     </message>
+    <message>
+        <source>The project was not opened</source>
+        <translation>Проєкт не відкрився</translation>
+    </message>
 </context>
 <context>
     <name>OpenFileButton</name>

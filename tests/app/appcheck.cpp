@@ -239,6 +239,12 @@ void theTitlePanelShowsTheProject(QObject *window)
               "packPicker.title === dataController.currentProjectName"
               " && packPicker.rows.every(pack => dataController.isModelOfProject(pack.id))")).toBool(),
           "the panel names the project and lists only its models");
+    check(inWindow(window, QStringLiteral("packPicker.otherChoices.length === 0")).toBool(),
+          "the other projects are folded when the panel opens");
+    inWindow(window, QStringLiteral("packPicker.projectsUnfolded = true"));
+    check(inWindow(window, QStringLiteral(
+              "packPicker.otherChoices.length === dataController.ownProjects().length")).toBool(),
+          "the title unfolds the projects");
     check(inWindow(window, QStringLiteral("packPicker.findRow(\"packPickerProjectPage\").visible")).toBool(),
           "the panel leads to the page of the project");
     inWindow(window, QStringLiteral("packPicker.findRow(\"packPickerProjectPage\").clicked()"));

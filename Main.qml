@@ -1525,6 +1525,17 @@ ApplicationWindow {
                 ? [String(imageListView.model.get(index).originalImage)] : []
     }
 
+    function openProjectFromTitle(projectId) {
+        dismissUndo()
+        if (dataController.projectLocked) {
+            showMessageWithTimer(qsTr("Wait until the photos are sent"))
+            return
+        }
+        endSelectionEdit()
+        if (!dataController.openProject(projectId))
+            showMessageWithTimer(qsTr("The project was not opened"))
+    }
+
     // An edit in progress is finished in the project it was started in
     function showProjects() {
         dismissUndo()
@@ -4919,6 +4930,7 @@ ApplicationWindow {
 
     PackPickerSheet {
         id: packPicker
+        onProjectChosen: projectId => mainWindow.openProjectFromTitle(projectId)
         parent: Overlay.overlay
         // A box left in edit mode is saved into the project it was drawn in
         onOpenedChanged: {
