@@ -440,28 +440,6 @@
       ]
     },
     {
-      "id": "remove-photo",
-      "scene": "VisualSheetScene",
-      "startVariant": "remove-photo",
-      "target": "kSheetRotatedPanel",
-      "controls": [
-        {
-          "objectName": "removePhotoCancel",
-          "opens": null,
-          "closes": [],
-          "visibleWhen": "always",
-          "tapOnly": true
-        },
-        {
-          "objectName": "removePhotoConfirm",
-          "opens": null,
-          "closes": [],
-          "visibleWhen": "always",
-          "tapOnly": true
-        }
-      ]
-    },
-    {
       "id": "photo-menu-sheet",
       "scene": "VisualSheetScene",
       "startVariant": "photo-menu",
@@ -1457,14 +1435,6 @@
       "variant": "photo-info",
       "group": "sheets",
       "target": "kSheetRotatedPanel"
-    },
-    {
-      "id": "remove-photo",
-      "scene": "VisualSheetScene",
-      "variant": "remove-photo",
-      "group": "sheets",
-      "target": "kSheetRotatedPanel",
-      "maxDiffShare": 0.015
     },
     {
       "id": "send-sheet",
