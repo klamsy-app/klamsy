@@ -15,7 +15,7 @@ the model finds. Klamsy comes with a [COCO demo pack](../packs/coco-demo/README.
   server. A short wizard asks for the model, the API key and your permission to send photos
   there. Details: [cloud packs](reference/cloud-packs.md).
 
-![Add a cloud pack, with the list of services open](images/cloud-wizard.png)
+![Add a cloud model, with the list of services open](images/cloud-wizard.png)
 
 Add packs only from people you trust. A pack decides what the app calls each object, and its
 model is run on your device.

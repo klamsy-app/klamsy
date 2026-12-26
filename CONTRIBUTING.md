@@ -31,17 +31,18 @@ to sign a separate contributor agreement: contributions are under this project's
 
 ## Checking your change
 
-Klamsy targets macOS, Linux, Windows, Android and iOS. Pull requests are not built by CI yet:
-`.github/workflows/build.yml` runs only on a release tag or a manual run (Linux AppImage,
-Windows zip, macOS dmg, unsigned Android APK). So check on your own machine, and say in the pull
-request which platforms you built and ran.
+Klamsy targets macOS, Linux, Windows, Android and iOS. A pull request to `main` is built by CI
+(`.github/workflows/build.yml`: Linux AppImage, Windows zip, macOS dmg, unsigned Android APK) and
+`scripts/test-all.sh` runs on Linux. CI runs no device, no screenshots and no tests on the other
+systems, so check on your own machine, and say in the pull request which platforms you built and
+ran.
 
 | Platform | Build | Tests | Not automated yet |
 |---|---|---|---|
-| macOS | `scripts/build.sh desktop` | `scripts/test-all.sh`, `scripts/visual-test.sh build-test-visual` | Pull request CI |
-| Linux | `scripts/build.sh desktop` | `scripts/test-all.sh` | Pull request CI; visual goldens are made on macOS, so Linux renders can differ |
-| Windows | `.\scripts\build.ps1 desktop` (VS Developer shell) | `scripts/test-all.sh` from Git Bash or WSL | Pull request CI; no `test-all.ps1` |
-| Android | `scripts/build.sh android` (or `.\scripts\build.ps1 android`) | `scripts/check-jni-classes-in-apk.sh <apk>` after JNI or Java changes; then try it on a phone | Pull request CI; device runs are manual |
+| macOS | `scripts/build.sh desktop` | `scripts/test-all.sh`, `scripts/visual-test.sh build-test-visual` | Tests in CI |
+| Linux | `scripts/build.sh desktop` | `scripts/test-all.sh` | Visual goldens are made on macOS, so Linux renders can differ |
+| Windows | `.\scripts\build.ps1 desktop` (VS Developer shell) | `scripts/test-all.sh` from Git Bash or WSL | Tests in CI; no `test-all.ps1` |
+| Android | `scripts/build.sh android` (or `.\scripts\build.ps1 android`) | `scripts/check-jni-classes-in-apk.sh <apk>` after JNI or Java changes; then try it on a phone | Device runs are manual |
 | iOS | Not supported yet | — | No iOS build exists |
 
 - **What each check proves**, and what only a phone can show: [docs/testing.md](docs/testing.md).
