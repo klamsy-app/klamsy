@@ -923,8 +923,8 @@ a photo</source>
         <translation><numerusform>Прибрати %n фото?</numerusform><numerusform>Прибрати %n фото?</numerusform><numerusform>Прибрати %n фото?</numerusform></translation>
     </message>
     <message numerus="yes">
-        <source>Removed %n photo(s) from this project</source>
-        <translation><numerusform>Прибрано %n фото з цього проєкту</numerusform><numerusform>Прибрано %n фото з цього проєкту</numerusform><numerusform>Прибрано %n фото з цього проєкту</numerusform></translation>
+        <source>Removed %n photo(s) and their boxes here</source>
+        <translation><numerusform>Прибрано %n фото разом із рамками тут</numerusform><numerusform>Прибрано %n фото разом із рамками тут</numerusform><numerusform>Прибрано %n фото разом із рамками тут</numerusform></translation>
     </message>
     <message numerus="yes">
         <source>%n photo(s) leave this project, and their files are deleted from this device. This cannot be undone.</source>
@@ -1047,8 +1047,8 @@ a photo</source>
         <translation>Рамки в обох проєктах</translation>
     </message>
     <message numerus="yes">
-        <source>%n box(es) were in both projects; the later ones were kept.</source>
-        <translation><numerusform>%n рамка була в обох проєктах; залишено пізнішу.</numerusform><numerusform>%n рамки були в обох проєктах; залишено пізніші.</numerusform><numerusform>%n рамок було в обох проєктах; залишено пізніші.</numerusform></translation>
+        <source>%n box(es) were in both projects; one of each was kept.</source>
+        <translation><numerusform>%n рамка була в обох проєктах; залишено по одній.</numerusform><numerusform>%n рамки були в обох проєктах; залишено по одній.</numerusform><numerusform>%n рамок було в обох проєктах; залишено по одній.</numerusform></translation>
     </message>
     <message>
         <source>The photo goes to the trash of the device and leaves this project.</source>
@@ -1105,6 +1105,14 @@ a photo</source>
     <message numerus="yes">
         <source>Remove %n photo(s) from the device?</source>
         <translation><numerusform>Прибрати %n фото з пристрою?</numerusform><numerusform>Прибрати %n фото з пристрою?</numerusform><numerusform>Прибрати %n фото з пристрою?</numerusform></translation>
+    </message>
+    <message>
+        <source>Project made without its model</source>
+        <translation>Проєкт створено без моделі</translation>
+    </message>
+    <message>
+        <source>The model could not be added. It can be added on the project page.</source>
+        <translation>Модель не вдалося додати. Її можна додати на сторінці проєкту.</translation>
     </message>
 </context>
 <context>

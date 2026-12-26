@@ -1981,9 +1981,10 @@ int DataController::createProject(const QString &name, const QString &classLines
         return 0;
     }
     // The project stands without its model; one can be added to it later
-    if (!modelPackId.isEmpty())
-        useModel(*projectId, modelPackId, true);
+    const bool modelFailed = !modelPackId.isEmpty() && !useModel(*projectId, modelPackId, true);
     openProject(*projectId);
+    if (modelFailed)
+        emit projectMadeWithoutModel();
     return *projectId;
 }
 

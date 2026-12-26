@@ -1103,6 +1103,7 @@ signals:
     void modelJoinedClasses(const QStringList &names);
     // Boxes that two projects both had on a photo, differing: the later of each was kept
     void boxesJoined(int count);
+    void projectMadeWithoutModel();
     void tightBoxFound(int request, qreal x, qreal y, qreal width, qreal height);
     // The class of the object the box is around, only when the model is sure of it
     void boxClassSeen(int request, int classId, qreal confidence);

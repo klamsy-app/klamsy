@@ -501,6 +501,7 @@ ApplicationWindow {
         const moved = annotations.slice()
         moved[index] = Object.assign({}, moved[index], to)
         annotations = moved
+        dismissUndo()
         dataController.insertOrUpdatePrediction(imageUrl, annotations)
         setPredictionsChanged(true)
         drawRectangles(annotations)
@@ -981,6 +982,7 @@ ApplicationWindow {
         annotations = result.annotations
         if (result.persist
                 && (!previous || !AnnotationEdit.predictionUnchanged(previous, prediction))) {
+            dismissUndo()
             dataController.insertOrUpdatePrediction(imageUrl, annotations)
             setPredictionsChanged(true)
         }
@@ -1007,6 +1009,7 @@ ApplicationWindow {
         const previous = index >= 0 ? annotations[index] : null
         annotations = AnnotationEdit.commitInto(annotations, prediction, index)
         if (!previous || !AnnotationEdit.predictionUnchanged(previous, prediction)) {
+            dismissUndo()
             dataController.insertOrUpdatePrediction(imageUrl, annotations)
             setPredictionsChanged(true)
         }
@@ -1427,6 +1430,7 @@ ApplicationWindow {
         // A box that was never saved leaves nothing to give back
         removedBox = annotations.length < before.length
                 ? { image: String(imageUrl), pack: pack, before: before, after: annotations } : null
+        dismissUndo()
         if (annotations.length > 0)
             dataController.insertOrUpdatePrediction(imageUrl, annotations)
         else
@@ -1455,6 +1459,7 @@ ApplicationWindow {
             dataController.keepPackOfNextSave(imageUrl, removedBox.pack)
         annotations = removedBox.before
         removedBox = null
+        dismissUndo()
         dataController.insertOrUpdatePrediction(imageUrl, annotations)
         setPredictionsChanged(true)
         drawRectangles(annotations)
@@ -1467,6 +1472,12 @@ ApplicationWindow {
         mainImage.removeRectangles()
         dataController.deletePrediction(imageUrl)
         setPredictionsChanged(true)
+    }
+
+    // The offer to undo a removal or a clearing stays until something else is done in the project
+    function dismissUndo() {
+        removedPhotos = null
+        clearedPhotos = null
     }
 
     // The photos whose boxes were cleared last, while that can be undone
@@ -1506,6 +1517,7 @@ ApplicationWindow {
 
     // An edit in progress is finished in the project it was started in
     function showProjects() {
+        dismissUndo()
         if (dataController.projectLocked) {
             showMessageWithTimer(qsTr("Wait until the photos are sent"))
             return
@@ -1515,6 +1527,7 @@ ApplicationWindow {
     }
 
     function openCamera() {
+        dismissUndo()
         endSelectionEdit()
         clearCaptureHandoffFlags()
         cameraScreen.visible = true
@@ -1522,6 +1535,7 @@ ApplicationWindow {
     }
 
     function openGallery() {
+        dismissUndo()
         // A shot still finding its boxes owns the screen: the picker would not open
         if (captureDetectPending)
             return
@@ -1579,6 +1593,7 @@ ApplicationWindow {
         const previous = index >= 0 ? annotations[index] : null
         annotations = AnnotationEdit.commitInto(annotations, currentPrediction, index)
         if (!previous || !AnnotationEdit.predictionUnchanged(previous, currentPrediction)) {
+            dismissUndo()
             dataController.insertOrUpdatePrediction(imageUrl, annotations)
             setPredictionsChanged(true)
         }
@@ -2184,8 +2199,13 @@ ApplicationWindow {
 
         function onBoxesJoined(count) {
             mainWindow.showPopupMessage(qsTr("Boxes in both projects"),
-                                        qsTr("%n box(es) were in both projects; the later ones were kept.",
+                                        qsTr("%n box(es) were in both projects; one of each was kept.",
                                              "", count))
+        }
+
+        function onProjectMadeWithoutModel() {
+            mainWindow.showPopupMessage(qsTr("Project made without its model"),
+                                        qsTr("The model could not be added. It can be added on the project page."))
         }
 
         function onModelJoinedClasses(names) {
@@ -3985,6 +4005,7 @@ ApplicationWindow {
                                                     imageListView.currentIndex = delegateIndex;
                                                     console.log("imageListView.currentIndex = ", imageListView.currentIndex);
 
+                                                    mainWindow.dismissUndo()
                                                     //updateAndProcessImage(model.image);
                                                     updateAndProcessImage(model.originalImage);
 
@@ -5121,7 +5142,7 @@ ApplicationWindow {
             Text {
                 anchors.verticalCenter: parent.verticalCenter
                 text: mainWindow.removedPhotos
-                      ? qsTr("Removed %n photo(s) from this project", "", mainWindow.removedPhotos.paths.length)
+                      ? qsTr("Removed %n photo(s) and their boxes here", "", mainWindow.removedPhotos.paths.length)
                       : qsTr("Cleared the boxes of %n photo(s)", "",
                              mainWindow.clearedPhotos ? mainWindow.clearedPhotos.length : 0)
                 color: Theme.photoInk
@@ -5139,14 +5160,6 @@ ApplicationWindow {
             anchors.fill: parent
             onClicked: mainWindow.removedPhotos ? mainWindow.undoRemovePhotos()
                                                : mainWindow.undoClearAnnotations()
-        }
-        Timer {
-            interval: 8000
-            running: mainWindow.removedPhotos !== null || mainWindow.clearedPhotos !== null
-            onTriggered: {
-                mainWindow.removedPhotos = null
-                mainWindow.clearedPhotos = null
-            }
         }
     }
 
