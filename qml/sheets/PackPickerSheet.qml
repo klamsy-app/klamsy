@@ -430,9 +430,12 @@ Item {
                                     text: modelData.name
                                     marked: modelData.projectId === sheet.openProject
                                     onClicked: {
-                                        sheet.close()
-                                        if (modelData.projectId !== sheet.openProject)
-                                            sheet.projectChosen(modelData.projectId)
+                                        // Closing takes this row down, and what it knows with it
+                                        const chosen = modelData.projectId
+                                        const panel = sheet
+                                        panel.close()
+                                        if (chosen !== panel.openProject)
+                                            panel.projectChosen(chosen)
                                     }
                                 }
                             }

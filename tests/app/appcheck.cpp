@@ -377,6 +377,21 @@ void theTitlePanelShowsTheProject(QObject *window)
     check(inWindow(window, QStringLiteral(
               "packPicker.otherChoices.length === dataController.ownProjects().length")).toBool(),
           "the title unfolds the projects");
+    // The row is taken down when the panel closes: what it said has to be read before
+    const QString from = inWindow(window, QStringLiteral("dataController.currentProjectName")).toString();
+    const QString other = inWindow(window, QStringLiteral(
+        "(function() { const to = packPicker.otherChoices.find(p => p.name !== dataController.currentProjectName);"
+        " const column = packPicker.findRow(\"packPickerProject\").parent;"
+        " for (const row of column.children) if (row.objectName === \"packPickerProject\" && row.text === to.name)"
+        " { row.clicked(); break } return to.name })()")).toString();
+    check(waitFor(window, QStringLiteral("!packPicker.opened && dataController.currentProjectName === \"%1\"")
+                              .arg(other)),
+          "a project tapped in the panel is opened");
+    inWindow(window, QStringLiteral(
+        "dataController.openProject(dataController.ownProjects().find(p => p.name === \"%1\").projectId)").arg(from));
+    wait(openMs);
+    inWindow(window, QStringLiteral("packPicker.open(); packPicker.projectsUnfolded = true"));
+    wait(openMs);
     check(inWindow(window, QStringLiteral("packPicker.findRow(\"packPickerProjectPage\").visible")).toBool(),
           "the panel leads to the page of the project");
     inWindow(window, QStringLiteral("packPicker.findRow(\"packPickerProjectPage\").clicked()"));
