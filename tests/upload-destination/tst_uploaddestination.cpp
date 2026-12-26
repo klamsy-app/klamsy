@@ -3317,6 +3317,8 @@ private slots:
         QTest::addColumn<int>("asked");
         QTest::addColumn<QString>("report");
         QTest::newRow("all accepted") << 200 << false << 20 << QString();
+        // The first 15 are refused one by one, the rest accepted: the refusals hold none back
+        QTest::newRow("refusals then accepted") << 0 << false << 25 << QString();
         QTest::newRow("all refused") << 422 << false << 20 << QString();
         QTest::newRow("no answer") << 503 << false << 8 << QStringLiteral("Sent: 0, waiting: 20");
         QTest::newRow("stopped by hand") << 200 << true << 4 << QStringLiteral("Sent: 4, waiting: 16");
@@ -3349,11 +3351,13 @@ private slots:
 
         QTemporaryDir folder;
         QList<QPair<QString, QString>> images;
-        for (int i = 0; i < 21; ++i) {
+        const bool mixed = status == 0;
+        const int photos = mixed ? 25 : 20;
+        for (int i = 0; i <= photos; ++i) {
             const QString hash = QStringLiteral("run%1").arg(i);
             const QString path = folder.filePath(hash + QStringLiteral(".jpg"));
             // The last one has lost its file
-            if (i < 20) {
+            if (i < photos) {
                 QFile file(path);
                 QVERIFY(file.open(QIODevice::WriteOnly));
                 file.write(tinyJpeg());
@@ -3362,7 +3366,7 @@ private slots:
             addQueuedPhoto(sql, hash, -1, -1, false);
             images.append(qMakePair(url, hash));
         }
-        if (asked < 20)
+        if (asked < 20 || mixed)
             images.removeLast();
 
         QTimer server;
@@ -3371,9 +3375,10 @@ private slots:
             while (answered < controller.pendingUploads.size()) {
                 if (stop)
                     controller.stopSendRun();
+                const int answer = mixed ? (answered < 15 ? 422 : 200) : status;
                 controller.pendingUploads.at(answered++)->finishWith(
-                    status == 200 ? QNetworkReply::NoError : QNetworkReply::UnknownContentError,
-                    status, {});
+                    answer == 200 ? QNetworkReply::NoError : QNetworkReply::UnknownContentError,
+                    answer, {});
             }
         });
         server.start(1);
@@ -3384,7 +3389,13 @@ private slots:
         QCOMPARE(controller.postedUploads.size(), asked);
         QVERIFY2(controller.sendRunStopMessageForTest().contains(report),
                  qPrintable(controller.sendRunStopMessageForTest()));
-        if (report.isEmpty()) {
+        if (mixed) {
+            for (int i = 15; i < photos; ++i) {
+                const auto row = sql.selectSendHistoryRecordByFileHash(QStringLiteral("run%1").arg(i));
+                QVERIFY(row.has_value());
+                QCOMPARE(row->sendFileStatus, sendStatus::succeeded);
+            }
+        } else if (report.isEmpty()) {
             QCOMPARE(controller.sendRunStopMessageForTest(), QString());
             const auto gone = sql.selectSendHistoryRecordByFileHash(QStringLiteral("run20"));
             QVERIFY(gone.has_value());
