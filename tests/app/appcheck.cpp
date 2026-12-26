@@ -422,6 +422,21 @@ void aModelsClassesComeAndGoWithIt(QObject *window)
     inWindow(window, QStringLiteral("packPicker.open()"));
     wait(openMs);
     check(inWindow(window, panelTicks).toBool(), "the panel shows the tick made on the page");
+    inWindow(window, QStringLiteral("actionsMenu.settingsPage.close(); packPicker.open()"));
+    wait(openMs);
+    tap(window, QStringLiteral(
+        "(function find(item) { if (item.objectName === \"packPickerModelLink\" && item.visible) return item;"
+        " for (const child of item.children) { const found = find(child); if (found) return found }"
+        " return null })(mainWindow.Overlay.overlay)"));
+    wait(openMs);
+    check(inWindow(window, QStringLiteral(
+              "!packPicker.opened && actionsMenu.settingsPage.currentSection === \"models\"")).toBool(),
+          "the word Model opens Models");
+    inWindow(window, QStringLiteral("actionsMenu.settingsPage.close()"));
+    wait(openMs);
+    check(inWindow(window, QStringLiteral("!actionsMenu.overlayOpen")).toBool(), "Back from it returns to the photo");
+    inWindow(window, QStringLiteral("actionsMenu.openSettings(\"project\", dataController.currentProject); packPicker.open()"));
+    wait(openMs);
     inWindow(window, QStringLiteral("packPicker.toggle(packManager.packs[0].id)"));
     wait(openMs);
     check(!inWindow(window, panelTicks).toBool()
@@ -701,6 +716,28 @@ void theTitlePanelShowsTheProject(QObject *window)
           "the panel names the project and lists only its models, as its page does");
     check(inWindow(window, QStringLiteral("packPicker.otherChoices.length === 0")).toBool(),
           "the other projects are folded when the panel opens");
+    // The words Project and Model lead to their pages, and Back returns to the photo
+    const auto linkOf = [&](const char *name) {
+        return QStringLiteral(
+                   "(function find(item) { if (item.objectName === \"%1\" && item.visible) return item;"
+                   " for (const child of item.children) { const found = find(child); if (found) return found }"
+                   " return null })(mainWindow.Overlay.overlay)")
+                .arg(QLatin1String(name));
+    };
+    check(inWindow(window, linkOf("packPickerTitleLink") + QStringLiteral(
+              ".height >= 48 && ") + linkOf("packPickerTitleLink") + QStringLiteral(
+              ".contentItem.font.underline")).toBool(),
+          "the word Project is a link a finger can hit");
+    tap(window, linkOf("packPickerTitleLink"));
+    wait(openMs);
+    check(inWindow(window, QStringLiteral("projectsSheet.opened && !packPicker.opened")).toBool(),
+          "the word Project opens Projects");
+    inWindow(window, QStringLiteral("projectsSheet.goBack()"));
+    wait(openMs);
+    check(inWindow(window, QStringLiteral("!projectsSheet.opened && !actionsMenu.overlayOpen")).toBool(),
+          "Back from it returns to the photo");
+    inWindow(window, QStringLiteral("packPicker.open()"));
+    wait(openMs);
     inWindow(window, QStringLiteral("packPicker.projectsUnfolded = true"));
     check(inWindow(window, QStringLiteral(
               "packPicker.otherChoices.length === dataController.ownProjects().length")).toBool(),

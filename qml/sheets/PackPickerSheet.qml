@@ -26,20 +26,33 @@ Item {
 
     // What is chosen, under the name of what it is; a tap unfolds the choices
     component DropDownHeader: AbstractButton {
+        id: header
         property string caption
         property string value
         property bool unfolded: false
-        implicitHeight: 64
+        // The caption is a link to its page; the rest of the row unfolds the list
+        signal captionTapped()
+        implicitHeight: implicitContentHeight + topPadding + bottomPadding
         Accessible.name: caption + ", " + value
         contentItem: RowLayout {
             spacing: Theme.space2
             Column {
                 Layout.fillWidth: true
-                Text {
-                    width: parent.width
-                    text: caption
-                    color: Theme.ink2
-                    font.pixelSize: Theme.fontCaption
+                AbstractButton {
+                    objectName: header.objectName + "Link"
+                    implicitWidth: Math.max(Theme.tapTarget, contentItem.implicitWidth)
+                    implicitHeight: Theme.tapTarget
+                    padding: 0
+                    Accessible.role: Accessible.Link
+                    Accessible.name: header.caption
+                    onClicked: header.captionTapped()
+                    contentItem: Text {
+                        text: header.caption
+                        color: Theme.ink2
+                        font.pixelSize: Theme.fontCaption
+                        font.underline: true
+                        verticalAlignment: Text.AlignVCenter
+                    }
                 }
                 Text {
                     width: parent.width
@@ -112,6 +125,8 @@ Item {
                                         ? dataController.ownProjects() : []
 
     signal projectChosen(int projectId)
+    signal projectsRequested()
+    signal modelsRequested()
     // A model was tapped that would leave the project while its photos are being sent
     signal refusedWhileSending()
     // A model was tapped that the open project does not use
@@ -423,6 +438,11 @@ Item {
                                 caption: qsTr("Project")
                                 value: sheet.title
                                 unfolded: sheet.projectsUnfolded
+                                onCaptionTapped: {
+                                    const panel = sheet
+                                    panel.close()
+                                    panel.projectsRequested()
+                                }
                                 onClicked: {
                                     sheet.modelsUnfolded = false
                                     sheet.projectsUnfolded = !sheet.projectsUnfolded
@@ -468,6 +488,11 @@ Item {
                                 caption: qsTr("Model")
                                 value: sheet.tickedLabel
                                 unfolded: sheet.modelsUnfolded
+                                onCaptionTapped: {
+                                    const panel = sheet
+                                    panel.close()
+                                    panel.modelsRequested()
+                                }
                                 onClicked: {
                                     sheet.projectsUnfolded = false
                                     sheet.modelsUnfolded = !sheet.modelsUnfolded

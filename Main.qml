@@ -5052,6 +5052,8 @@ ApplicationWindow {
     PackPickerSheet {
         id: packPicker
         onProjectChosen: projectId => mainWindow.openProjectFromTitle(projectId)
+        onProjectsRequested: mainWindow.showProjects()
+        onModelsRequested: actionsMenu.openSettings("models")
         parent: Overlay.overlay
         // A box left in edit mode is saved into the project it was drawn in
         onOpenedChanged: {
