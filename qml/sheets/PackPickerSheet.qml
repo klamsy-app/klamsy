@@ -135,7 +135,7 @@ Item {
             refusedWhileSending()
             return
         }
-        dataController.setModelTicked(openProject, packId, ticked.indexOf(packId) < 0)
+        dataController.setModelOfProject(openProject, packId, ticked.indexOf(packId) < 0)
     }
 
     // While a project of one's own is open no pack row is the current work

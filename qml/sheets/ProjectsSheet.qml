@@ -67,8 +67,15 @@ KSheet {
     // The project whose facts are unfolded, none at 0
     property int infoOf: 0
 
+    function recognisedBy(models) {
+        if (models.length === 0)
+            return qsTr("No model: photos are not recognised")
+        return (models.length === 1 ? qsTr("Model: %1") : qsTr("Models: %1")).arg(models.join(", "))
+    }
+
     function facts(project) {
-        const lines = [qsTr("Your classes: %1").arg(project.yours || 0)]
+        const lines = [recognisedBy(project.models || []),
+                       qsTr("Your classes: %1").arg(project.yours || 0)]
         if (project.fromModels)
             lines.push(project.modelName
                        ? qsTr("Classes from %1: %2").arg(project.modelName).arg(project.fromModels)

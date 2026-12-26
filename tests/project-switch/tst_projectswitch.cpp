@@ -26,7 +26,7 @@
 
 #include <memory>
 
-QStringList &snapRuns(); // stub_deps.cpp
+QStringList &modelRuns(); // stub_deps.cpp
 
 namespace {
 
@@ -130,7 +130,7 @@ private:
     void edit(int left) { m_app->data.insertOrUpdatePrediction(m_photo, box(left)); }
 
     // Another photo of its own pixels, in the open project and with a box when left >= 0
-    QString addPhoto(const QString &name, int left)
+    QString addPhoto(const QString &name, int left, bool recognise = false)
     {
         QImage image(photoWidth, photoHeight, QImage::Format_RGB32);
         image.fill(Qt::gray);
@@ -139,7 +139,7 @@ private:
             image.setPixel(c.unicode() % photoWidth, 5, 0xFFAA0000 | c.unicode());
         const QString file = m_dir.filePath(name + QStringLiteral(".png"));
         const QString path = QUrl::fromLocalFile(file).toString();
-        if (!image.save(file) || !m_app->data.processImageByPath(path, false))
+        if (!image.save(file) || !m_app->data.processImageByPath(path, recognise))
             return {};
         if (left >= 0)
             m_app->data.insertOrUpdatePrediction(path, box(left));
@@ -925,6 +925,67 @@ private slots:
         QVERIFY(!d.recognisingModels().contains(third));
     }
 
+    // A tick means one thing on the project's page, in the title panel and among the facts in
+    // Projects: the model recognises
+    void aTickAtAModelMeansItRecognises()
+    {
+        const QString dir = installLocal(QStringLiteral("local-one"));
+        QVERIFY(!dir.isEmpty());
+        const auto cleanUp = qScopeGuard([&]() { QDir(dir).removeRecursively(); });
+
+        startClearProject();
+        DataController &d = m_app->data;
+        const QString model = QStringLiteral("local-one");
+        const int project = d.createProject(QStringLiteral("bare"), {}, {});
+        QVERIFY(project > 0 && d.openProject(project));
+        const auto tickedOnThePage = [&]() {
+            const QVariantList models = d.projectDetails(project).value(QStringLiteral("models")).toList();
+            return std::any_of(models.cbegin(), models.cend(), [&](const QVariant &entry) {
+                return entry.toMap().value(QStringLiteral("packId")) == model
+                       && entry.toMap().value(QStringLiteral("used")).toBool();
+            });
+        };
+        const auto namedInProjects = [&]() {
+            const QVariantList known = d.ownProjects();
+            for (const QVariant &entry : known) {
+                if (entry.toMap().value(QStringLiteral("projectId")) == project)
+                    return entry.toMap().value(QStringLiteral("models")).toStringList();
+            }
+            return QStringList();
+        };
+        const auto aNewPhotoIsRecognised = [&](const QString &name) {
+            modelRuns().clear();
+            if (addPhoto(name, -1, true).isEmpty())
+                return false;
+            QThreadPool::globalInstance()->waitForDone();
+            QCoreApplication::processEvents();
+            return !modelRuns().isEmpty();
+        };
+
+        QVERIFY(!aNewPhotoIsRecognised(QStringLiteral("without")));
+        QVERIFY(namedInProjects().isEmpty());
+
+        QVERIFY(d.setModelOfProject(project, model, true));
+        QVERIFY(tickedOnThePage());
+        QCOMPARE(namedInProjects(), QStringList{model});
+        QVERIFY(aNewPhotoIsRecognised(QStringLiteral("added")));
+
+        // Unticked in the title panel: the page and the facts say the same
+        QVERIFY(d.setModelTicked(project, model, false));
+        QVERIFY(!tickedOnThePage());
+        QVERIFY(namedInProjects().isEmpty());
+        QVERIFY(!aNewPhotoIsRecognised(QStringLiteral("off")));
+
+        QVERIFY(d.setModelOfProject(project, model, true));
+        QVERIFY(tickedOnThePage());
+        QVERIFY(aNewPhotoIsRecognised(QStringLiteral("on again")));
+
+        // Unticking stops the model and takes nothing out
+        QVERIFY(d.setModelOfProject(project, model, false));
+        QVERIFY(d.isModelOfProject(model));
+        QVERIFY(!tickedOnThePage());
+    }
+
     // The model in use may be one the project switched off: then a ticked one looks at the box
     void aDrawnBoxIsSnappedByAModelTheProjectHasTicked()
     {
@@ -945,10 +1006,10 @@ private slots:
         QVERIFY(d.openProject(project));
         QVERIFY(m_app->packs.activate(QStringLiteral("local-one")));
         const auto snappedBy = [&]() {
-            snapRuns().clear();
+            modelRuns().clear();
             d.findTightBox(path, 20, 20, 10, 10, 1);
             QThreadPool::globalInstance()->waitForDone();
-            return snapRuns();
+            return modelRuns();
         };
         QCOMPARE(snappedBy(), QStringList{QStringLiteral("active")});
         QVERIFY(d.setModelTicked(project, QStringLiteral("local-one"), false));
@@ -982,10 +1043,10 @@ private slots:
         QVERIFY(!d.isModelOfProject(m_app->packs.activeId()));
         QCOMPARE(d.recognisingModels(), QStringList{QStringLiteral("local-two")});
         QVERIFY(d.projectHasModel());
-        snapRuns().clear();
+        modelRuns().clear();
         QVERIFY(d.processImageByPath(path, true));
         QThreadPool::globalInstance()->waitForDone();
-        QCOMPARE(snapRuns(), QStringList{second});
+        QCOMPARE(modelRuns(), QStringList{second});
 
         QVERIFY(!installLocal(QStringLiteral("local-one")).isEmpty());
         m_app = std::make_unique<App>(m_app->sql.database().databaseName());

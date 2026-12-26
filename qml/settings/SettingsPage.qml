@@ -387,8 +387,9 @@ Dialog {
                             if (modelData.bundled)
                                 notes.push(qsTr("Built in"))
                             if (modelPage.projectModels >= 0 && dataController
-                                    && dataController.isModelOfProject(modelData.id))
-                                notes.push(qsTr("In this project"))
+                                    && dataController.currentProject > 0
+                                    && dataController.recognisingModels.indexOf(modelData.id) >= 0)
+                                notes.push(qsTr("Recognises in this project"))
                             return notes.join(" · ")
                         }
                         onClicked: settingsDialog.openModel(modelData.id)

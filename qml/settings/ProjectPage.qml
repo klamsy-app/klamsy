@@ -122,7 +122,7 @@ ColumnLayout {
         color: Theme.ink2
     }
     Repeater {
-        model: root.details.models
+        model: root.details.models.filter(m => m.inProject)
         WrappedCheckBox {
             required property var modelData
             objectName: "projectModelCheck"
@@ -133,6 +133,24 @@ ColumnLayout {
                 root.message = dataController.setModelOfProject(root.projectId, modelData.packId, checked)
                                ? "" : qsTr("The models of the project were not changed")
                 root.refresh()
+            }
+        }
+    }
+    // A model the project has not is offered, so that it never looks like one switched off
+    Repeater {
+        model: root.details.models.filter(m => !m.inProject)
+        KButton {
+            required property var modelData
+            objectName: "projectModelAdd"
+            Layout.fillWidth: true
+            variant: "outline"
+            text: qsTr("Add %1").arg(modelData.name)
+            onClicked: {
+                // Adding replaces this button, so what it knows is read first
+                const page = root
+                page.message = dataController.setModelOfProject(page.projectId, modelData.packId, true)
+                               ? "" : qsTr("The models of the project were not changed")
+                Qt.callLater(page.refresh)
             }
         }
     }

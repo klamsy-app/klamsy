@@ -1472,6 +1472,10 @@ to return click Back button</source>
 <context>
     <name>SettingsPage</name>
     <message>
+        <source>Recognises in this project</source>
+        <translation>Розпізнає в цьому проєкті</translation>
+    </message>
+    <message>
         <source>Built in</source>
         <translation>Вбудована</translation>
     </message>
@@ -3124,6 +3128,18 @@ to return click Back button</source>
 <context>
     <name>ProjectsSheet</name>
     <message>
+        <source>No model: photos are not recognised</source>
+        <translation>Без моделі: фото не розпізнаються</translation>
+    </message>
+    <message>
+        <source>Model: %1</source>
+        <translation>Модель: %1</translation>
+    </message>
+    <message>
+        <source>Models: %1</source>
+        <translation>Моделі: %1</translation>
+    </message>
+    <message>
         <source>New project</source>
         <translation>Новий проєкт</translation>
     </message>
@@ -3422,6 +3438,10 @@ to return click Back button</source>
 </context>
 <context>
     <name>ProjectPage</name>
+    <message>
+        <source>Add %1</source>
+        <translation>Додати %1</translation>
+    </message>
     <message>
         <source>In this project</source>
         <translation>У цьому проєкті</translation>

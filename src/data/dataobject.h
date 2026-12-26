@@ -933,6 +933,7 @@ public:
     // Goes back to a model of the open project when the one in use is not among them
     Q_INVOKABLE void useProjectModel();
     void useTickedCloudModel(int projectId);
+    QStringList recognisingModelsOf(int projectId) const;
     // The project is the one of this pack, so the pack's own class names and links are its
     Q_INVOKABLE bool isProjectOfPack(int projectId, const QString &packId) const;
     // Every project, the oldest first: projectId, name, classes (their count)

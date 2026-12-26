@@ -367,7 +367,9 @@ void aProjectWithoutAModel(QObject *window, const QString &url)
     inWindow(window, QStringLiteral("annotations = []"));
 }
 
-// The classes of a model are in the project as soon as it is added, and go with it
+void tap(QObject *window, const QString &item);
+
+// The classes of a model are in the project as soon as it is added, and stay when it is unticked
 void aModelsClassesComeAndGoWithIt(QObject *window)
 {
     inWindow(window, QStringLiteral("dataController.createProject(\"with model\", \"\", \"\")"));
@@ -392,11 +394,56 @@ void aModelsClassesComeAndGoWithIt(QObject *window)
     check(inWindow(window, tick.arg(QStringLiteral("true"))).toBool()
           && inWindow(window, QStringLiteral("dataController.projectHasModel")).toBool(),
           "ticked again it recognises");
-    check(inWindow(window, use.arg(QStringLiteral("false"))).toBool() && inWindow(window, classes).toInt() == 0,
-          "a model taken out takes its unused classes");
-    check(inWindow(window, use.arg(QStringLiteral("true"))).toBool() && inWindow(window, tick.arg(QStringLiteral("false"))).toBool()
-          && inWindow(window, use.arg(QStringLiteral("false"))).toBool() && inWindow(window, classes).toInt() == 0,
-          "so does a model that was not ticked");
+    check(inWindow(window, use.arg(QStringLiteral("false"))).toBool() && inWindow(window, classes).toInt() > 0
+          && inWindow(window, QStringLiteral(
+                 "dataController.recognisingModels.indexOf(packManager.packs[0].id) < 0"
+                 " && dataController.isModelOfProject(packManager.packs[0].id)")).toBool(),
+          "a model unticked on the project's page stays with its classes");
+
+    // The project's page and the title panel show the same ticks, whichever changed them
+    const auto pageCheck = QStringLiteral(
+        "(function find(item) { if (item.objectName === \"projectModelCheck\" && item.visible) return item;"
+        " for (const child of item.children) { const found = find(child); if (found) return found }"
+        " return null })(actionsMenu.settingsPage.contentItem)");
+    const auto panelTicks = QStringLiteral(
+        "packPicker.ticked.indexOf(packManager.packs[0].id) >= 0");
+    inWindow(window, QStringLiteral("actionsMenu.openSettings(\"project\", dataController.currentProject)"));
+    wait(openMs);
+    check(!inWindow(window, pageCheck + QStringLiteral(".checked")).toBool(), "the page shows the model unticked");
+    check(inWindow(window, QStringLiteral(
+              "dataController.projectDetails(dataController.currentProject).models"
+              ".every(m => m.inProject === dataController.isModelOfProject(m.packId) && (m.inProject || !m.used))")).toBool(),
+          "a model the project has not is told apart from one switched off");
+    tap(window, pageCheck);
+    wait(openMs);
+    check(inWindow(window, QStringLiteral(
+              "dataController.recognisingModels.indexOf(packManager.packs[0].id) >= 0")).toBool(),
+          "ticked on the page it recognises");
+    inWindow(window, QStringLiteral("packPicker.open()"));
+    wait(openMs);
+    check(inWindow(window, panelTicks).toBool(), "the panel shows the tick made on the page");
+    inWindow(window, QStringLiteral("packPicker.toggle(packManager.packs[0].id)"));
+    wait(openMs);
+    check(!inWindow(window, panelTicks).toBool()
+          && !inWindow(window, pageCheck + QStringLiteral(".checked")).toBool(),
+          "unticked in the panel, the page follows at once");
+    inWindow(window, QStringLiteral("packPicker.toggle(packManager.packs[0].id)"));
+    wait(openMs);
+    check(inWindow(window, pageCheck + QStringLiteral(".checked")).toBool(),
+          "ticked in the panel, the page follows at once");
+    inWindow(window, QStringLiteral("packPicker.close(); actionsMenu.settingsPage.close()"));
+    wait(openMs);
+    const auto firstFact = QStringLiteral(
+        "projectsSheet.facts(dataController.ownProjects().find(p => p.name === \"with model\"))"
+        ".split(\"\\n\")[0]");
+    check(inWindow(window, firstFact + QStringLiteral(".indexOf(packManager.packs[0].name) >= 0")).toBool(),
+          "the facts start with the model that recognises");
+    inWindow(window, tick.arg(QStringLiteral("false")));
+    check(inWindow(window, firstFact + QStringLiteral(
+              " === projectsSheet.recognisedBy(dataController.recognisingModels"
+              ".map(id => packManager.packInfo(id).name))")).toBool()
+          && inWindow(window, firstFact + QStringLiteral(".indexOf(packManager.packs[0].name) < 0")).toBool(),
+          "unticked, they do not name it");
 }
 
 // On a phone the screens of projects take the whole window, and Back goes one level up
@@ -408,7 +455,7 @@ void theScreensOfAPhoneArePages(QObject *window)
           "the list of projects takes the window from the top");
     check(inWindow(window, QStringLiteral(
               "projectsSheet.projects.every(p => p.yours + p.fromModels === p.classes"
-              " && projectsSheet.facts(p).split(\"\\n\").length === (p.fromModels > 0 ? 4 : 3))")).toBool(),
+              " && projectsSheet.facts(p).split(\"\\n\").length === (p.fromModels > 0 ? 5 : 4))")).toBool(),
           "a project's facts tell its own classes from those of its models");
     // The name has the row to itself: a long line of classes used to push it out
     check(inWindow(window, QStringLiteral(
@@ -647,8 +694,11 @@ void theTitlePanelShowsTheProject(QObject *window)
     wait(openMs);
     check(inWindow(window, QStringLiteral(
               "packPicker.title === dataController.currentProjectName"
-              " && packPicker.rows.every(pack => dataController.isModelOfProject(pack.id))")).toBool(),
-          "the panel names the project and lists only its models");
+              " && packPicker.rows.every(pack => dataController.isModelOfProject(pack.id))"
+              " && JSON.stringify(packPicker.rows.map(pack => pack.id)) === JSON.stringify("
+              "dataController.projectDetails(dataController.currentProject).models"
+              ".filter(m => m.inProject).map(m => m.packId))")).toBool(),
+          "the panel names the project and lists only its models, as its page does");
     check(inWindow(window, QStringLiteral("packPicker.otherChoices.length === 0")).toBool(),
           "the other projects are folded when the panel opens");
     inWindow(window, QStringLiteral("packPicker.projectsUnfolded = true"));

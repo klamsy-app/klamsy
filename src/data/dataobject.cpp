@@ -2089,7 +2089,14 @@ QVariantList DataController::ownProjects() const
         const QString modelName = models.size() == 1 && packManager
                 ? packManager->packInfo(models.first()).value(QStringLiteral("name")).toString()
                 : QString();
-        out.append(QVariantMap{{"projectId", project.id},
+        QStringList recognising;
+        for (const QString &id : recognisingModelsOf(project.id)) {
+            const QString name = packManager ? packManager->packInfo(id).value(QStringLiteral("name")).toString()
+                                             : QString();
+            recognising.append(name.isEmpty() ? id : name);
+        }
+        out.append(QVariantMap{{"models", recognising},
+                               {"projectId", project.id},
                                {"name", project.name},
                                {"description", project.description},
                                {"classes", yours + fromModels + kept},
@@ -2148,6 +2155,19 @@ QStringList DataController::recognisingModels() const
         return isCloudModel(id) || (packManager && !packManager->pack(id));
     });
     return ticked;
+}
+
+// What a tick stands for in every place that shows one: the model recognises photos of the project
+QStringList DataController::recognisingModelsOf(int projectId) const
+{
+    if (sqlManager->project() && projectId == currentProject())
+        return recognisingModels();
+    QStringList ticked = ProjectStore::tickedModelsOfProject(sqlManager->database(), projectId);
+    ticked.removeIf([this](const QString &id) { return packManager && !packManager->pack(id); });
+    // Opening the project takes its ticked cloud model into use, and that one recognises alone
+    const auto cloud = std::find_if(ticked.cbegin(), ticked.cend(),
+                                    [this](const QString &id) { return isCloudModel(id); });
+    return cloud != ticked.cend() ? QStringList{*cloud} : ticked;
 }
 
 void DataController::reportModelFailed(const QString &model)
@@ -2249,17 +2269,18 @@ QVariantMap DataController::projectDetails(int projectId) const
     for (const ProjectStore::Project &project : known) {
         if (project.id != projectId)
             continue;
-        const QStringList used = ProjectStore::modelsOfProject(db, projectId);
+        const QStringList own = ProjectStore::modelsOfProject(db, projectId);
+        const QStringList used = recognisingModelsOf(projectId);
         QVariantList models;
         const QVariantList installed = packManager ? packManager->packs() : QVariantList();
         for (const QVariant &entry : installed) {
             const QString id = entry.toMap().value(QStringLiteral("id")).toString();
             const std::optional<ModelPack> pack = packManager->pack(id);
             // A cloud model recognises on its server alone, so it does not join others
-            if (!pack || (pack->cloud && !used.contains(id)))
+            if (!pack || (pack->cloud && !own.contains(id)))
                 continue;
             models.append(QVariantMap{{"packId", id}, {"name", pack->name.isEmpty() ? id : pack->name},
-                                      {"used", used.contains(id)}});
+                                      {"used", used.contains(id)}, {"inProject", own.contains(id)}});
         }
         return {{"projectId", project.id}, {"name", project.name}, {"description", project.description},
                 {"models", models}};
@@ -2284,16 +2305,20 @@ QString DataController::saveProject(int projectId, const QString &name, const QS
     return QString();
 }
 
+// Ticking brings the model into the project if it is not there; unticking only stops it, so its
+// classes and boxes stay
 bool DataController::setModelOfProject(int projectId, const QString &packId, bool used)
 {
-    if (m_projectLocked || !useModel(projectId, packId, used))
+    if (m_projectLocked)
+        return false;
+    const bool own = ProjectStore::modelsOfProject(sqlManager->database(), projectId).contains(packId);
+    if (used && !own && !useModel(projectId, packId, true))
+        return false;
+    if ((used || own) && !setModelTicked(projectId, packId, used))
         return false;
     // The open project recognises with one of its models
-    if (projectId == currentProject() && packManager && !isModelOfProject(activePackId())) {
-        const QString model = used ? packId : firstModelOfProject(projectId);
-        if (!model.isEmpty())
-            packManager->activate(model);
-    }
+    if (used && projectId == currentProject() && packManager && !isModelOfProject(activePackId()))
+        packManager->activate(packId);
     emit projectModelChanged();
     emit objectsMapReady(classNamesOfPack(activePackId()));
     return true;
@@ -2794,7 +2819,7 @@ bool DataController::setProjectModel(const QString &packId, const QString &model
     const auto db = sqlManager->database();
     const auto projectId = ProjectStore::openProjectOfPack(db, projectPacks(), packId, &error);
     if (projectId)
-        return useModel(*projectId, modelPackId, used);
+        return setModelOfProject(*projectId, modelPackId, used);
     qWarning() << "Models of the project not changed:" << error;
     return false;
 }
