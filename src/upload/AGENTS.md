@@ -7,14 +7,15 @@ Sending *annotated* photos to a destination (the Send sheet). Separate from clou
   Roboflow API keys, photo size, JPEG quality, the Duplicate boxes overlap). Shown for the pack
   in use: the destination on Settings → Where to send, the rest on Photos and boxes.
 - Kinds: `Nowhere` (default); `<brand> cloud (GCP)` only when the build bundles
-  `cloud-config.json`; `Own server (HTTP)`: https photo URL (http only to localhost), optional
+  `cloud-config.json`; `Hugging Face dataset` (below); `Own server (HTTP)`: https photo URL (http only to localhost), optional
   annotation URL, body `jpeg` / `base64` / `multipart`, optional API key (header + Bearer prefix by
   default); `Roboflow dataset`: project slug, one split per destination (`train`/`valid`/`test`)
   and an API key. A split per send or per photo is a later task (docs/good-first-issues.md).
 - A brand can limit the kinds with `BRAND_UPLOAD_TARGETS`. A new kind needs its id in
   `KLAMSY_UPLOAD_TARGETS` (`cmake/Brand.cmake`) and an `isAllowedByBrand` check where it is created.
-- Each pack keeps its own Roboflow key (not shared per host). Switching a pack between HTTP and
-  Roboflow never sends the other kind's key.
+- Each pack and each project keeps its own settings. A project started from a pack refers to that
+  pack's keys until one of its own is typed; the HTTP key goes only to the pack's server. Switching
+  between HTTP and Roboflow never sends the other kind's key.
 - On the first launch with per-pack settings, old global upload settings (both keys) were copied
   once into every pack that had none, and the legacy `upload/apiKey/*` secrets removed.
 - Consent is per host (the checkbox names the host in ASCII); nothing is uploaded until ticked.

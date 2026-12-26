@@ -193,7 +193,9 @@ void UploadManager::savePackSettings(const QString &packId, const PackSettings &
     store.setValue(root + QStringLiteral("http/keyHeader"), settings.http.keyHeader);
     const QString keysFrom = store.value(root + keysFromKey).toString();
     const auto saveSecret = [&](const QString &name, const QString &value) {
-        if (!keysFrom.isEmpty() && value == store.value(packGroup(keysFrom) + name).toString())
+        // The referred pack's key passing through is not stored, so that it stays referred to
+        if (!keysFrom.isEmpty() && !store.contains(root + name)
+            && value == store.value(packGroup(keysFrom) + name).toString())
             store.remove(root + name);
         else
             store.setValue(root + name, value);
@@ -558,6 +560,12 @@ QString UploadManager::httpApiKey() const
 void UploadManager::setHttpApiKey(const QString &key)
 {
     updateEditing([&](PackSettings &s) { s.httpApiKey = key.trimmed(); });
+    // Typed for a server the referred key does not go to: it is this one's own, though it reads
+    // the same
+    if (!m_editingPackId.isEmpty() && !key.trimmed().isEmpty() && httpApiKey() != key.trimmed()) {
+        QSettings().setValue(packGroup(m_editingPackId) + QStringLiteral("http/apiKey"), key.trimmed());
+        emit destinationChanged();
+    }
 }
 
 QString UploadManager::huggingFaceRepo() const

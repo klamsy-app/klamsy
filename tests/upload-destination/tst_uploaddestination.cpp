@@ -2907,6 +2907,37 @@ private slots:
         QCoreApplication::setApplicationName(app);
     }
 
+    // A project takes the key of the pack it started from only to that pack's server; a key typed
+    // for another server is the project's own, though it reads the same
+    void aKeyTypedForAnotherServerStays()
+    {
+        const QString org = QCoreApplication::organizationName();
+        const QString app = QCoreApplication::applicationName();
+        QCoreApplication::setOrganizationName(QStringLiteral("KlamsyTestOrg"));
+        QCoreApplication::setApplicationName(QStringLiteral("UploadProjectKey"));
+        QSettings().clear();
+
+        UploadManager mgr;
+        mgr.setEditingPackId(QStringLiteral("test-pack"));
+        mgr.setDestinationId(QStringLiteral("http"));
+        mgr.setHttpFileUrl(QStringLiteral("https://one.example/photo"));
+        mgr.setHttpApiKey(QStringLiteral("the-key"));
+        mgr.ensureProjectSettings(QStringLiteral("project-1"), QStringLiteral("test-pack"));
+        mgr.setEditingPackId(QStringLiteral("project-1"));
+        QCOMPARE(mgr.httpApiKey(), QStringLiteral("the-key"));
+
+        mgr.setHttpFileUrl(QStringLiteral("https://two.example/photo"));
+        QCOMPARE(mgr.httpApiKey(), QString());
+        mgr.setHttpApiKey(QStringLiteral("the-key"));
+        QCOMPARE(mgr.httpApiKey(), QStringLiteral("the-key"));
+        mgr.setHttpFileUrl(QStringLiteral("https://two.example/other"));
+        QCOMPARE(mgr.httpApiKey(), QStringLiteral("the-key"));
+
+        QSettings().clear();
+        QCoreApplication::setOrganizationName(org);
+        QCoreApplication::setApplicationName(app);
+    }
+
     // NoConsent refusal must resolve the row (image + annotation answers) and delete the
     // resized temp copy scheduled for this photo.
     void canSendPackRefusalResolvesRowAndDeletesTemp()
