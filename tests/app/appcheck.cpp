@@ -156,6 +156,16 @@ void aStripReadsOnlyWhatIsShown(QObject *window)
     inWindow(window, QStringLiteral("openListedPhoto(\"%1\")").arg(paths.first()));
     check(waitFor(window, QStringLiteral("annotations.length === 1")),
           "a photo shown later brings its boxes");
+    // What main() connects for recognition: without it boxes are saved and never drawn
+    const auto answers = QStringLiteral(
+        "(function() { let rang = false; const hear = () => rang = true; controller.%1.connect(hear);"
+        " %2(); controller.%1.disconnect(hear); return rang })()");
+    check(inWindow(window, answers.arg(QStringLiteral("predictionsReady"),
+                                       QStringLiteral("dataController.predictionsComputed"))).toBool(),
+          "a finished recognition tells the screen");
+    check(inWindow(window, answers.arg(QStringLiteral("predictionsNotAskedReady"),
+                                       QStringLiteral("mainWindow.qmlSendCurrentImageToRecognize"))).toBool(),
+          "an opened photo asks for its recognition");
     // A project opened again shows the photo it was left on, not the newest
     inWindow(window, open.arg(QStringLiteral("check")));
     wait(thumbnailMs);
