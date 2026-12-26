@@ -144,6 +144,8 @@ void aStripReadsOnlyWhatIsShown(QObject *window)
     const int count = added + 1;
     check(waitFor(window, QStringLiteral("imageListView.count === %1").arg(count)),
           "a project lists all its photos at once");
+    check(inWindow(window, QStringLiteral("controller.sendSheetPhotoCount(\"openNow\") === %1").arg(count)).toBool(),
+          "the send sheet counts every photo of the strip as open");
     qInfo() << "Opened a project of" << count << "photos in" << timer.elapsed() << "ms";
     check(inWindow(window, QStringLiteral("dataController.getImagesPredictionsByFileName(\"%1\").length === 0")
                                .arg(paths.first())).toBool(),

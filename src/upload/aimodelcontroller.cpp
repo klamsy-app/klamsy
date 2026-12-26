@@ -1834,6 +1834,23 @@ Q_INVOKABLE void AiModelController::sendUpdatedFullImagesDeferWrapper(bool resiz
     });
 }
 
+// The photos of the strip: all of the open project's, read yet or not
+QList<QPair<QString, QString>> AiModelController::openPhotos() const
+{
+    QList<QPair<QString, QString>> images;
+    if (sqlManager && dataController.currentProject() > 0) {
+        for (const auto &image : sqlManager->projectImages()) {
+            // A photo whose file is gone is not in the strip
+            if (QFile::exists(QQmlFile::urlToLocalFileOrQrc(image.first)))
+                images.append(image);
+        }
+        return images;
+    }
+    for (const QString &hash : dataController.getOpenedImagesNameHashes())
+        images.append({dataController.getImagePathHash(hash), hash});
+    return images;
+}
+
 void AiModelController::setSelectedPhotos(const QStringList &paths)
 {
     m_selectedPhotos.clear();
@@ -1848,10 +1865,10 @@ QVariantList AiModelController::sendSheetPhotos(const QString &mode) const
 {
     QVariantList photos;
     if (mode == QLatin1String("openNow")) {
-        for (const QString &hash : dataController.getOpenedImagesNameHashes()) {
-            photos.append(QVariantMap{{QStringLiteral("fileName"), dataController.getImagePathHash(hash)},
-                                      {QStringLiteral("fileHash"), hash},
-                                      {QStringLiteral("packId"), packIdForHash(hash)}});
+        for (const auto &image : openPhotos()) {
+            photos.append(QVariantMap{{QStringLiteral("fileName"), image.first},
+                                      {QStringLiteral("fileHash"), image.second},
+                                      {QStringLiteral("packId"), packIdForHash(image.second)}});
         }
         return photos;
     }
@@ -1902,7 +1919,7 @@ int AiModelController::sendSheetPhotoCount(const QString &mode) const
     if (mode == QLatin1String("allAnnotated"))
         return annotatedPhotoCount();
     if (mode == QLatin1String("openNow"))
-        return dataController.getOpenedImagesNameHashes().size();
+        return openPhotos().size();
     // newChanged: same row set as sendSheetPhotos (selectUnsentFullImages), not a separate count.
     return sendSheetPhotos(mode).size();
 }

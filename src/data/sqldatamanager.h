@@ -114,6 +114,8 @@ public:
     int countPhotos(PhotoFilter filter) const;
     // The paths the filter lists, in the order the strip has them
     QStringList photoPaths(PhotoFilter filter) const;
+    // File name and hash of every photo of the open project, as stored
+    QList<QPair<QString, QString>> projectImages() const;
     QList<QPair<QString, int>> photoDays(PhotoFilter filter) const;
     // The path of each photo and how many boxes it has, newest first
     QList<QPair<QString, int>> photosOfDay(PhotoFilter filter, const QString &day, int offset, int limit) const;

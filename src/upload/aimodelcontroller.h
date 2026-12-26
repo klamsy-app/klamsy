@@ -171,6 +171,7 @@ protected:
     virtual QNetworkReply *postUploadReply(const QNetworkRequest &request, const QByteArray &body);
 
 private:
+    QList<QPair<QString, QString>> openPhotos() const;
     // File name and hash of each ticked photo
     QList<QPair<QString, QString>> m_selectedPhotos;
     // For GCP only: drop photos annotated with a pack other than the built-in one. HTTP and

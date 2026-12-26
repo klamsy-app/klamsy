@@ -1589,6 +1589,19 @@ QStringList SqlDataManager::photoPaths(PhotoFilter filter) const
     return paths;
 }
 
+QList<QPair<QString, QString>> SqlDataManager::projectImages() const
+{
+    QList<QPair<QString, QString>> images;
+    QSqlQuery query(db);
+    query.setForwardOnly(true);
+    if (!query.exec(QStringLiteral("SELECT Files.FileName, Files.FileHash") + listedPhotos(AllPhotos)
+                    + QStringLiteral(" ORDER BY Files.FileID")))
+        qWarning() << "Photos of the project not read:" << query.lastError().text();
+    while (query.next())
+        images.append({query.value(0).toString(), query.value(1).toString()});
+    return images;
+}
+
 int SqlDataManager::countPhotos(PhotoFilter filter) const
 {
     QSqlQuery query(db);
