@@ -592,6 +592,9 @@ bool sendHistoryPerProject(const QSqlDatabase &db, QString *error)
                                   "FOREIGN KEY (SendFileStatus) REFERENCES SendStatus(StatusID), "
                                   "FOREIGN KEY (SendAnnotationStatus) REFERENCES SendStatus(StatusID))"),
                {}, error)
+           // Which photos are not sent is asked photo by photo
+           && run(db, QStringLiteral("CREATE INDEX IF NOT EXISTS ProjectSendHistoryOfFile "
+                                     "ON ProjectSendHistory (FileID)"), {}, error)
            && run(db, QStringLiteral("INSERT OR IGNORE INTO ProjectSendHistory (%1, ProjectID) SELECT %1, "
                                      "IFNULL((SELECT MIN(ProjectID) FROM Annotations "
                                      "WHERE Annotations.FileID = SendHistory.FileID), 0) FROM SendHistory "
