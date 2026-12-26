@@ -5,6 +5,8 @@
 #include <QElapsedTimer>
 #include <QGuiApplication>
 #include <QImage>
+#include <QKeyEvent>
+#include <QMouseEvent>
 #include <QQmlContext>
 #include <QQmlExpression>
 #include <QQuickWindow>
@@ -429,6 +431,56 @@ void classesSayWhereTheyComeFrom(QObject *window)
     wait(openMs);
 }
 
+// A finger on the middle of an item, delivered through the window as a touch of a person is
+void tap(QObject *window, const QString &item)
+{
+    const QVariantList at = inWindow(window, QStringLiteral(
+        "(function() { const item = %1; const p = item.mapToItem(null, item.width / 2, item.height / 2);"
+        " return [p.x, p.y] })()").arg(item)).toList();
+    auto *view = qobject_cast<QQuickWindow *>(window);
+    if (!view || at.size() != 2)
+        return;
+    const QPointF point(at.at(0).toDouble(), at.at(1).toDouble());
+    for (const auto type : {QEvent::MouseButtonPress, QEvent::MouseButtonRelease}) {
+        QMouseEvent event(type, point, view->mapToGlobal(point), Qt::LeftButton,
+                          type == QEvent::MouseButtonPress ? Qt::LeftButton : Qt::NoButton, Qt::NoModifier);
+        QCoreApplication::sendEvent(view, &event);
+    }
+}
+
+void pressBack(QObject *window)
+{
+    for (const auto type : {QEvent::KeyPress, QEvent::KeyRelease}) {
+        QKeyEvent event(type, Qt::Key_Back, Qt::NoModifier);
+        QCoreApplication::sendEvent(window, &event);
+    }
+}
+
+// The Back key closes each panel by itself, without the window being asked to close
+void theBackKeyClosesEveryPanel(QObject *window)
+{
+    const struct { const char *open; const char *opened; const char *says; } panels[] = {
+        {"packPicker.open()", "packPicker.opened", "the Back key closes the panel under the title"},
+        {"actionsMenu.openFrom(null)", "actionsMenu.menuOpen", "the Back key closes the menu"},
+        {"projectsSheet.show()", "projectsSheet.opened", "the Back key closes Projects"},
+        {"projectClassesSheet.show(\"\")", "projectClassesSheet.opened", "the Back key closes Classes"},
+        {"aboutSheet.open()", "aboutSheet.opened", "the Back key closes About"},
+        {"licensesSheet.open()", "licensesSheet.opened", "the Back key closes the licences"},
+        {"allPhotosPage.show(0)", "allPhotosPage.opened", "the Back key closes all photos"},
+        {"noDestinationSheet.ask(\"NotSetUp\")", "noDestinationSheet.opened",
+         "the Back key closes the word on a missing destination"},
+        {"actionsMenu.openSettings(\"\")", "actionsMenu.settingsPage.opened", "the Back key leaves Settings"},
+    };
+    for (const auto &panel : panels) {
+        inWindow(window, QLatin1String(panel.open));
+        wait(openMs);
+        const bool opened = inWindow(window, QLatin1String(panel.opened)).toBool();
+        pressBack(window);
+        check(opened && waitFor(window, QStringLiteral("!(%1)").arg(QLatin1String(panel.opened))), panel.says);
+        wait(openMs);
+    }
+}
+
 // Back from a page opened from the three dots returns to that menu
 void backReturnsToTheMenu(QObject *window)
 {
@@ -443,7 +495,16 @@ void backReturnsToTheMenu(QObject *window)
     for (const auto &page : pages) {
         inWindow(window, QStringLiteral("actionsMenu.openFrom(null)"));
         wait(openMs);
-        inWindow(window, QStringLiteral("actionsMenu.activateEntry(\"%1\")").arg(QLatin1String(page.entry)));
+        // Projects and Settings are rows of the menu, and are tapped as rows
+        const QString entry = QLatin1String(page.entry);
+        if (entry == QLatin1String("projects") || entry == QLatin1String("settings"))
+            tap(window, QStringLiteral(
+                "(function() { for (let i = 0; i < actionsMenu.count; ++i) {"
+                " const row = actionsMenu.itemAt(i); if (row && row.objectName === \"%1\") return row } })()")
+                .arg(entry == QLatin1String("projects") ? QStringLiteral("projectsItem")
+                                                         : QStringLiteral("actionsMenuSettingsRow")));
+        else
+            inWindow(window, QStringLiteral("actionsMenu.activateEntry(\"%1\")").arg(entry));
         wait(openMs);
         const bool opened = inWindow(window, QLatin1String(page.opened)).toBool();
         inWindow(window, QLatin1String(page.back));
@@ -579,6 +640,7 @@ void editingAPhoto(QObject *window)
     theClassSheetStandsOnTheKeyboard(window);
     theScreensOfAPhoneArePages(window);
     backReturnsToTheMenu(window);
+    theBackKeyClosesEveryPanel(window);
     classesSayWhereTheyComeFrom(window);
     theTitlePanelShowsTheProject(window);
     theSendWindowLeavesEmptyPhotos(window);

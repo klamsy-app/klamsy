@@ -369,6 +369,16 @@ Controls.Menu {
         return true
     }
 
+    // The Back key is taken here: left to the window, it may send the app to the background
+    onOpened: contentItem.forceActiveFocus()
+    Connections {
+        target: actionsMenu.contentItem.Keys
+        function onPressed(event) {
+            if (event.key === Qt.Key_Back || event.key === Qt.Key_Escape)
+                event.accepted = actionsMenu.handleBack()
+        }
+    }
+
     // The page opened from this menu, and where the menu was: leaving the page by Back
     // brings the menu back
     property string openedPage: ""
@@ -623,6 +633,11 @@ Controls.Menu {
             property alias chromePanel: rotatedPanel
             property alias chromeList: rotatedList
             parent: actionsMenu.popupHost()
+            onVisibleChanged: if (visible) forceActiveFocus()
+            Keys.onPressed: (event) => {
+                if (event.key === Qt.Key_Back || event.key === Qt.Key_Escape)
+                    event.accepted = actionsMenu.handleBack()
+            }
             anchors.fill: parent
             visible: actionsMenu.overlayOpen
             z: 10000
@@ -868,10 +883,7 @@ Controls.Menu {
                     icon.color: enabled ? Theme.ink : Theme.ink2
                     icon.width: 28
                     icon.height: 28
-                    onTriggered: {
-                        actionsMenu.dismiss()
-                        actionsMenu.projectsRequested()
-                    }
+                    onTriggered: actionsMenu.activateEntry("projects")
                     AboutButton {
                         anchors.right: parent.right
                         anchors.verticalCenter: parent.verticalCenter
@@ -889,10 +901,7 @@ Controls.Menu {
                     icon.color: enabled ? Theme.ink : Theme.ink2
                     icon.width: 28
                     icon.height: 28
-                    onTriggered: {
-                        actionsMenu.dismiss()
-                        actionsMenu.openSettings()
-                    }
+                    onTriggered: actionsMenu.activateEntry("settings")
                 }
             }
         }

@@ -16,6 +16,14 @@ Item {
     visible: overlayOpen
     z: 10000
 
+    // The Back key is taken here: left to the window, it may send the app to the background
+    Keys.onPressed: (event) => {
+        if (event.key === Qt.Key_Back || event.key === Qt.Key_Escape) {
+            event.accepted = true
+            close()
+        }
+    }
+
     // What is chosen, under the name of what it is; a tap unfolds the choices
     component DropDownHeader: AbstractButton {
         property string caption
@@ -271,6 +279,7 @@ Item {
         projectsUnfolded = false
         modelsUnfolded = false
         overlayOpen = true
+        forceActiveFocus()
         layoutPanel()
         panelOpacity = 0
         slideOffset = -Theme.space3

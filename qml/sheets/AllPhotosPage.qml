@@ -111,8 +111,15 @@ Popup {
 
     background: Rectangle { color: Theme.background }
 
+    onOpened: contentItem.forceActiveFocus()
     contentItem: ColumnLayout {
         spacing: Theme.space3
+        Keys.onPressed: (event) => {
+            if (event.key === Qt.Key_Back || event.key === Qt.Key_Escape) {
+                event.accepted = true
+                page.goBack()
+            }
+        }
 
         RowLayout {
             Layout.fillWidth: true

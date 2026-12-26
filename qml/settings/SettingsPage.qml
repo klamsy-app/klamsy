@@ -190,6 +190,7 @@ Dialog {
     }
 
     onOpened: {
+        settingsHost.forceActiveFocus()
         if (useTurnedLayout)
             layoutTurned()
     }
@@ -240,8 +241,15 @@ Dialog {
         }
     }
 
+    // The Back key is one step back here too, not the whole page
     contentItem: Item {
         id: settingsHost
+        Keys.onPressed: (event) => {
+            if (event.key === Qt.Key_Back || event.key === Qt.Key_Escape) {
+                event.accepted = true
+                settingsDialog.goUp()
+            }
+        }
         implicitHeight: settingsColumn.implicitHeight
 
         Item {
