@@ -1,10 +1,12 @@
 #include "appcheck.h"
 #include "applanguage.h"
 
+#include <QCryptographicHash>
 #include <QDir>
 #include <QElapsedTimer>
 #include <QFile>
 #include <QGuiApplication>
+#include <QHash>
 #include <QImage>
 #include <QKeyEvent>
 #include <QMouseEvent>
@@ -1074,12 +1076,20 @@ int takePictures(QQuickWindow *window, const QString &folder)
     wait(thumbnailMs);
     inWindow(window, QStringLiteral("firstBoxesCelebration.dismissOnInteraction()"));
 
+    // Two scenes that give one picture mean that something stayed open, or never opened
+    QHash<QByteArray, QString> taken;
     const auto grab = [&](const char *name, const QString &open, const QString &close = QString()) {
         if (!open.isEmpty())
             inWindow(window, open);
         wait(2 * openMs);
         const QString file = folder + QLatin1Char('/') + QLatin1String(name) + QStringLiteral(".png");
-        check(window->grabWindow().save(file), name);
+        const QImage picture = window->grabWindow();
+        check(picture.save(file), name);
+        const QByteArray pixels = QCryptographicHash::hash(
+                QByteArrayView(picture.constBits(), picture.sizeInBytes()), QCryptographicHash::Sha256);
+        check(!taken.contains(pixels),
+              qPrintable(QLatin1String(name) + QStringLiteral(" differs from every earlier picture")));
+        taken.insert(pixels, QLatin1String(name));
         if (!close.isEmpty()) {
             inWindow(window, close);
             wait(openMs);
@@ -1137,6 +1147,22 @@ int takePictures(QQuickWindow *window, const QString &folder)
     ofProject("settings-project", "project");
     ofProject("settings-send", "send");
     ofProject("settings-photos", "photos");
+    // The project's page asks before it takes a model out, and offers the ones to add
+    const auto onModelsOfProject = [&](const char *name, const char *button, const char *close) {
+        inWindow(window, QStringLiteral("actionsMenu.openSettings(\"project\", dataController.currentProject)"));
+        wait(openMs);
+        // Offscreen there is no graphics card: see the menu below
+        inWindow(window, QStringLiteral(
+            "(function flat(o) { for (let i = 0; i < o.data.length; ++i) { const d = o.data[i];"
+            " if (d && String(d.objectName).indexOf(\"projectModel\") === 0 && d.background)"
+            " d.background.layer.enabled = false;"
+            " if (d && d.data) flat(d) } })(actionsMenu.settingsPage.contentItem)"));
+        grab(name, shown(button) + QStringLiteral(".clicked()"));
+        inWindow(window, shown(close) + QStringLiteral(".clicked(); actionsMenu.settingsPage.close()"));
+        wait(openMs);
+    };
+    onModelsOfProject("project-add", "projectModelAdd", "projectModelAddCancel");
+    onModelsOfProject("project-take-out", "projectModelRemove", "projectModelRemoveCancel");
     settings("settings-boxes", "boxes");
     settings("settings-diagnostics", "diagnostics");
     settings("settings-account", "account");
