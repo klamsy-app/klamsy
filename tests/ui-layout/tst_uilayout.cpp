@@ -377,6 +377,7 @@ private slots:
             true);
         add("send-sheet-disabled-reason", "SendSheetDisabledReasonScene", small, 0,
             QStringLiteral("full"), true);
+        add("project-class-about", "ProjectClassAboutScene", small, 0, QStringLiteral("full"), true);
         // Sheet closed before run; destroy only after handlers return (callLater)
         add("send-sheet-lifecycle", "SendSheetLifecycleScene", portrait, 0, QStringLiteral("full"),
             true);

@@ -88,7 +88,10 @@ Item {
         }
         function classNamesText(id) { return "16 = helmet\n17 = vest" }
         function setClassNames(id, text) { return "" }
+        property var classListHook: null
         function classList(id) {
+            if (classListHook)
+                return classListHook(id)
             // Enough chips to force a vertical scrollbar so layout can reserve its strip.
             return [
                 { classId: 1, original: "person", alias: "", description: "", infoUrl: "", display: "person" },
@@ -288,7 +291,10 @@ Item {
         function setModelTicked(projectId, packId, ticked) { return true }
         function setAllModelsTicked(projectId, ticked) { return true }
         function addModelToProject(packId) { return true }
-        function isProjectOfPack(projectId, packId) { return false }
+        property var projectOfPackHook: null
+        function isProjectOfPack(projectId, packId) {
+            return projectOfPackHook ? projectOfPackHook(projectId, packId) : false
+        }
         function createProject(name, classLines, modelPackId) { return name.trim() === "" ? 0 : 3 }
         function clearCache() {}
         function backupDatabase() {}

@@ -50,10 +50,14 @@ KSheet {
         if (typeof packManager === "undefined" || !packManager)
             return none
         const used = models.filter(m => m.used).map(m => m.packId)
+        // Only a project made from the model numbers its classes as the model does
+        const numberedAsModel = !dataController.currentProject
+                || dataController.isProjectOfPack(dataController.currentProject, packId)
         for (const id of [packId].concat(used)) {
             const found = packManager.classList(id).find(
-                            entry => id === packId ? entry.classId === cls.classId
-                                                   : entry.display.toLowerCase() === cls.name.toLowerCase())
+                            entry => numberedAsModel && id === packId
+                                     ? entry.classId === cls.classId
+                                     : entry.display.toLowerCase() === cls.name.toLowerCase())
             const pack = packManager.packInfo(id)
             if (found && (found.description || found.infoUrl || pack.infoUrl))
                 return { description: found.description, infoUrl: found.infoUrl || pack.infoUrl || "" }
