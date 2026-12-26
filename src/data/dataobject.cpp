@@ -711,6 +711,25 @@ void DataController::rememberPathHash(const QString &path, const QString &hash) 
     m_pathToHash.insert(path, hash);
 }
 
+void DataController::ensurePhotoOpened(const QString &imagePath)
+{
+    const QString hash = getImageHashByPath(imagePath);
+    if (hash.isEmpty() || !openedImages.contains(hash))
+        processImageByPath(imagePath, false);
+}
+
+QString DataController::thumbnailIfMade(const QString &imagePath) const
+{
+    const QString localPath = QQmlFile::urlToLocalFileOrQrc(imagePath);
+    const QFileInfo photo(localPath.isEmpty() ? imagePath : localPath);
+    const QString path = getResizedImagesDirectory(true /*isForThumbnails*/) + QLatin1Char('/') + photo.baseName()
+                         + QStringLiteral("_thumbnail.jpg");
+    const QFileInfo thumbnail(path);
+    return thumbnail.exists() && thumbnail.lastModified() >= photo.lastModified()
+               ? QUrl::fromLocalFile(path).toString()
+               : QString();
+}
+
 QString DataController::createThumbnail(const QString &originalFilePath) {
     // Load the original image upright (EXIF Orientation applied)
     auto path = QQmlFile::urlToLocalFileOrQrc(originalFilePath);
@@ -1389,8 +1408,11 @@ void DataController::openNextQueued()
         if (batch != openBatch)
             return; // the session was cleared while this photo was read
         const Prepared prepared = watcher->result();
+        // A photo of the project is in the strip, whether or not it has been read yet
         const bool alreadyOpen =
-            !prepared.fileHash.isEmpty() && openedImages.contains(prepared.fileHash);
+            !prepared.fileHash.isEmpty()
+            && (openedImages.contains(prepared.fileHash)
+                || (item.recognizeIfMissing && sqlManager->projectHasPhoto(prepared.fileHash)));
         if (alreadyOpen && item.recognizeIfMissing) {
             // Opened again from the picker: it is in the strip already, so it is not added
             // or recognised a second time
@@ -2205,7 +2227,7 @@ bool DataController::deleteProject(int projectId, int moveTo)
 
 QString DataController::copyPhotoToProject(const QString &imagePath, int projectId)
 {
-    const auto [exists, fileId] = sqlManager->isFilesContainsFile(getImageHashByPath(imagePath));
+    const auto [exists, fileId] = sqlManager->isFilesContainsFile(hashOfPhoto(imagePath));
     QString error;
     int joined = 0;
     if (!exists || !ProjectStore::copyPhoto(sqlManager->database(), fileId, currentProject(), projectId, &error,

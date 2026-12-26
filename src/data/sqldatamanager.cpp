@@ -1621,6 +1621,18 @@ QList<QPair<QString, int>> SqlDataManager::photosOfDay(PhotoFilter filter, const
     return photos;
 }
 
+bool SqlDataManager::projectHasPhoto(const QString &fileHash) const
+{
+    if (!m_project)
+        return false;
+    QSqlQuery query(db);
+    query.prepare(QStringLiteral("SELECT 1 FROM ProjectPhotos JOIN Files ON Files.FileID = ProjectPhotos.FileID "
+                                 "WHERE ProjectPhotos.ProjectID = ? AND Files.FileHash = ?"));
+    query.addBindValue(*m_project);
+    query.addBindValue(fileHash);
+    return query.exec() && query.next();
+}
+
 void SqlDataManager::adoptPhoto(const QString &path, int projectId)
 {
     QSqlQuery query(db);

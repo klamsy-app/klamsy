@@ -22,6 +22,7 @@ supported once you use projects.
 - A send can be stopped, and ends by itself when the server does not answer.
 - Each model of a project can be ticked or unticked in the panel under the title; the ticked ones recognise together.
 - All photos of a project on one screen, by day, with filters for photos with boxes, without them and not sent.
+- A project with many photos opens at once: a photo is read when it is shown.
 - Deleting a photo from the device puts it in the device’s trash where there is one (Android 11 and
   later), and its boxes go only once the file has. The photo then leaves every project; brought back
   from the trash, it comes without its boxes.

@@ -935,6 +935,10 @@ public:
     // Makes a project and opens it. classLines has one class per line; modelPackId may be empty.
     // The new project's number, or 0 with nothing made
     Q_INVOKABLE int createProject(const QString &name, const QString &classLines, const QString &modelPackId);
+    // Reads a photo of the strip with its stored boxes, without recognising, unless it is open
+    Q_INVOKABLE void ensurePhotoOpened(const QString &imagePath);
+    // The thumbnail of a photo that has one already, else empty
+    Q_INVOKABLE QString thumbnailIfMade(const QString &imagePath) const;
     // The screen of all photos of the open project. Filters: 0 all, 1 without boxes, 2 with
     // boxes, 3 with boxes not sent
     Q_INVOKABLE QVariantList photoFilterCounts() const;

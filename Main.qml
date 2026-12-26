@@ -234,7 +234,6 @@ ApplicationWindow {
     property bool startupLoggedSplashReleased: false
     property bool startupLoggedFirstFrame: false
     property bool startupLoggedFirstPhoto: false
-    property bool startupLoggedThumbs: false
     // Capture timeline: shutter → boxes (phone log: Capture: … +ms).
     property double captureT0: 0
     property bool captureHandoff: false
@@ -604,15 +603,6 @@ ApplicationWindow {
         packNoticeSettings.dismissedIds = cur.length > 0 ? (cur + "\n" + packId) : packId
     }
     property bool sessionRestoreChecked: false
-    Timer {
-        id: restoreRevealTimer // shows the photo even if the restore never selects one
-        interval: 5000
-        onTriggered: mainImage.opacity = 1
-    }
-    property int pendingRestoreIndex: -1
-    property int pendingRestoreCount: 0
-    // Chronological paths for a session restore; processing may show the newest first.
-    property var restoreOrder: []
 
     // The project whose photos the strip holds; every project has a strip of its own
     property int stripProject: 0
@@ -643,8 +633,6 @@ ApplicationWindow {
             return
         saveSession()
         stripProject = dataController.currentProject
-        pendingRestoreIndex = -1
-        restoreOrder = []
         restoreSkipDetect = false
         clearCurrentOpenedImages()
         sessionSettings.sync()
@@ -684,74 +672,25 @@ ApplicationWindow {
         if (list.length === 0) {
             return;
         }
-        // Open the newest capture (last by FileID); process it first so chrome appears early.
-        // Never re-detect on restore — show exactly what Annotations holds (including 0 boxes).
-        restoreSkipDetect = true;
-        restoreOrder = list.slice();
-        const newest = list.length - 1;
-        const ordered = [list[newest]];
-        for (var i = 0; i < list.length; i++) {
-            if (i !== newest)
-                ordered.push(list[i]);
-        }
-        selectedImages = ordered;
-        imageListView.model.clear();
-        imageListView.currentIndex = -1;
-        activeImageIndex = 0;
+        // The strip lists every photo at once. A photo's file is read when the photo is shown, and
+        // its thumbnail when it scrolls into view, so that opening does not grow with the project.
+        clearSelectionVisual();
+        selectedImages = [];
         dataController.clearOpenedFilesAndPredictions();
-        pendingRestoreIndex = 0;
-        pendingRestoreCount = list.length;
-        restoreRevealTimer.stop();
-        mainImage.opacity = 1;
-        // Annotate chrome shows immediately while the newest photo (then the rest) loads.
-        cameraScreen.state = "PhotoAnnotate";
-        // Show the newest photo path right away; boxes arrive with DB load (no detector).
-        imageUrl = ordered[0];
-        qmlProcessFirstImage(ordered[0], false);
-        startProcessing();
-    }
-
-    // After every restored photo is in the model, put the strip back in chronological order
-    // and keep the newest selected (it was shown first during load).
-    function finishSessionRestore() {
-        if (pendingRestoreIndex < 0 || imageListView.model.count !== pendingRestoreCount) {
-            return;
-        }
-        pendingRestoreIndex = -1;
-        const order = restoreOrder;
-        restoreOrder = [];
-        if (!order || order.length === 0) {
-            restoreSkipDetect = false;
-            return;
-        }
-        const thumbs = {};
-        for (var i = 0; i < imageListView.model.count; i++) {
-            const row = imageListView.model.get(i);
-            thumbs[row.originalImage] = row.thumbnail;
-        }
         imageListView.model.clear();
-        for (var j = 0; j < order.length; j++) {
-            imageListView.model.append({
-                                           "originalImage": order[j],
-                                           "thumbnail": thumbs[order[j]] || ""
-                                       });
-        }
-        const newest = order.length - 1;
-        Qt.callLater(function() {
-            imageListView.currentIndex = newest;
-            // Load boxes from memory/DB only — restore must not re-run the detector.
-            updateAndProcessImage(order[newest]);
-            ensureThumbnailInView();
-            restoreRevealTimer.stop();
-            mainImage.opacity = 1;
-            restoreSkipDetect = false;
-            // Drop the restore batch so a later capture cannot re-hash the whole strip.
-            selectedImages = [];
-            if (!startupLoggedThumbs) {
-                startupLoggedThumbs = true;
-                logStartup("all thumbnails ready");
-            }
-        });
+        for (const path of list)
+            imageListView.model.append({ "originalImage": path, "thumbnail": "" });
+        const newest = list.length - 1;
+        activeImageIndex = newest;
+        imageListView.currentIndex = newest;
+        cameraScreen.state = "PhotoAnnotate";
+        mainImage.opacity = 1;
+        // Restore shows what is stored (no boxes included) and never runs the detector
+        restoreSkipDetect = true;
+        updateAndProcessImage(list[newest]);
+        restoreSkipDetect = false;
+        Qt.callLater(ensureThumbnailInView);
+        logStartup("strip ready");
     }
 
     function showAllPhotos() {
@@ -1431,6 +1370,8 @@ ApplicationWindow {
     }
 
     function updateAndProcessImage(selectedImage) {
+        // A photo of the strip is read when it is first shown
+        dataController.ensurePhotoOpened(String(selectedImage))
         firstBoxesCelebration.dismissOnInteraction()
         endSelectionEdit({ redraw: false })
         mainImage.removeRectangles();
@@ -4057,7 +3998,8 @@ ApplicationWindow {
                                     width: parent.width - 6
                                     height: parent.height - 6;
                                     //source: model.image
-                                    source: model.thumbnail
+                                    source: model.thumbnail || dataController.thumbnailIfMade(model.originalImage)
+                                            || model.originalImage
                                     fillMode: Image.PreserveAspectCrop
                                     clip: true
                                     autoTransform: true
@@ -4546,7 +4488,6 @@ ApplicationWindow {
                 //imageListView.model.append({ "image": newPath });
                 imageListView.model.append({ "originalImage": newPath, "thumbnail": thumbnailPath });
                 imageListView.currentIndex = activeImageIndex;
-                finishSessionRestore();
 
                 controller.currentFileName = imageUrl;
 
@@ -4575,7 +4516,6 @@ ApplicationWindow {
             }
             function onNewImageFileSaved(newPath, thumbnailPath) {
                 imageListView.model.append({ "originalImage": newPath, "thumbnail": thumbnailPath });
-                finishSessionRestore();
                 addFileToSendingPopup(newPath);
                 console.log("newPath:", newPath );
                 console.log("thumbnailPath:", newPath );

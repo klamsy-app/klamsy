@@ -108,6 +108,51 @@ double storedX(QObject *window)
         " return boxes.length ? Number(boxes[0].x) : -1 })()")).toDouble();
 }
 
+// Opening a project lists all its photos and reads only the one shown. With
+// KLAMSY_APP_CHECK_PHOTOS set to a large number the time of opening is worth reading
+void aStripReadsOnlyWhatIsShown(QObject *window)
+{
+    bool asked = false;
+    const int wanted = qEnvironmentVariableIntValue("KLAMSY_APP_CHECK_PHOTOS", &asked);
+    const int added = asked && wanted > 2 ? wanted : 2;
+    QStringList paths;
+    for (int i = 0; i < added; ++i) {
+        QImage image(640, 480, QImage::Format_RGB32);
+        image.fill(QColor::fromHsv(i % 360, 120, 200));
+        for (int bit = 0; bit < 16; ++bit)
+            image.setPixel(10 + 8 * bit, 10, (i >> bit) & 1 ? qRgb(0, 0, 0) : qRgb(255, 255, 255));
+        for (int x = 0; x < 40; ++x)
+            for (int y = 0; y < 40; ++y)
+                image.setPixel(20 + x + (i % 14) * 40, 40 + y + (i / 14 % 10) * 40, qRgb(0, 0, 0));
+        const QString file = QDir::current().filePath(QStringLiteral("strip-%1.jpg").arg(i));
+        if (!image.save(file))
+            check(false, "a photo for the strip is written");
+        paths.append(QUrl::fromLocalFile(file).toString());
+        inWindow(window, QStringLiteral("dataController.ensurePhotoOpened(\"%1\")").arg(paths.last()));
+    }
+    inWindow(window, QStringLiteral(
+        "dataController.insertOrUpdatePrediction(\"%1\", [{x: 100, y: 100, width: 60, height: 40,"
+        " confidence: 1.0, class: \"0\"}])").arg(paths.first()));
+    const auto open = QStringLiteral(
+        "dataController.openProject(dataController.ownProjects().find(p => p.name === \"%1\").projectId)");
+    const QString back = inWindow(window, QStringLiteral("dataController.currentProjectName")).toString();
+    inWindow(window, open.arg(QStringLiteral("check")));
+    wait(thumbnailMs);
+    QElapsedTimer timer;
+    timer.start();
+    inWindow(window, open.arg(back));
+    const int count = added + 1;
+    check(waitFor(window, QStringLiteral("imageListView.count === %1").arg(count)),
+          "a project lists all its photos at once");
+    qInfo() << "Opened a project of" << count << "photos in" << timer.elapsed() << "ms";
+    check(inWindow(window, QStringLiteral("dataController.getImagesPredictionsByFileName(\"%1\").length === 0")
+                               .arg(paths.first())).toBool(),
+          "a photo not shown has not been read");
+    inWindow(window, QStringLiteral("updateAndProcessImage(\"%1\")").arg(paths.first()));
+    check(waitFor(window, QStringLiteral("annotations.length === 1")),
+          "a photo shown later brings its boxes");
+}
+
 // Puts one box on the open photo, takes it into edit mode and moves it
 // Settings saves on the way out: a name it cannot save keeps the page open once
 void aNameThatIsTakenIsNotDroppedSilently(QObject *window)
@@ -373,6 +418,7 @@ void editingAPhoto(QObject *window)
     check(waitFor(window, QStringLiteral("!allPhotosPage.visible && imageListView.currentIndex === 0"
                                          " && String(imageUrl) === dataController.photosOfProject()[0]")),
           "a photo chosen there opens");
+    aStripReadsOnlyWhatIsShown(window);
     wait(thumbnailMs);
     aNameThatIsTakenIsNotDroppedSilently(window);
 }

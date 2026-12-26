@@ -283,6 +283,8 @@ Item {
         function isModelOfProject(packId) { return currentProject > 0 && packId === "builtin" }
         readonly property var recognisingModels: currentProject > 0 ? ["builtin"] : []
         function isCloudModel(packId) { return false }
+        function ensurePhotoOpened(path) {}
+        function thumbnailIfMade(path) { return "" }
         function setModelTicked(projectId, packId, ticked) { return true }
         function setAllModelsTicked(projectId, ticked) { return true }
         function addModelToProject(packId) { return true }

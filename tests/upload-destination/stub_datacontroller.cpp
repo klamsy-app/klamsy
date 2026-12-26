@@ -348,6 +348,15 @@ bool DataController::setAllModelsTicked(int, bool)
     return false;
 }
 
+void DataController::ensurePhotoOpened(const QString &)
+{
+}
+
+QString DataController::thumbnailIfMade(const QString &) const
+{
+    return {};
+}
+
 QVariantList DataController::photoFilterCounts() const
 {
     return {};

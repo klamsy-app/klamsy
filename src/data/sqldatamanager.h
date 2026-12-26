@@ -116,6 +116,9 @@ public:
     // The path of each photo and how many boxes it has, newest first
     QList<QPair<QString, int>> photosOfDay(PhotoFilter filter, const QString &day, int offset, int limit) const;
 
+    // Whether the open project has a photo with this content
+    bool projectHasPhoto(const QString &fileHash) const;
+
 public slots:
     QString getDatabaseVersion();
     void setDatabaseVersion(const QString &newVersion);
