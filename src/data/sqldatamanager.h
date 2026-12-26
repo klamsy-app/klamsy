@@ -68,6 +68,7 @@ public:
     QList<QByteArray> annotationsInAllProjects(int fileId) const;
     // Whether the photo has an annotation again in the open project
     bool hasAnnotation(int fileId) const;
+    bool hasBoxes(int fileId) const;
     bool putPhotoBack(const RemovedPhoto &removed);
     AnnotationRecord selectAnnotation(const QString &annotationID);
 

@@ -1434,7 +1434,8 @@ bool copyPhoto(QSqlDatabase db, int fileId, int from, int to, QString *error, in
                       {document.toString(),
                        (there ? QDateTime::currentDateTime() : annotation.updated).toString(Qt::ISODate), to,
                        annotation.annotationId}, error)
-               && boxesAreNotSent(db, fileId, to, error);
+               && (document.elementsByTagName(QStringLiteral("object")).isEmpty()
+                   || boxesAreNotSent(db, fileId, to, error));
     }
     done = done && run(db, QStringLiteral("INSERT OR IGNORE INTO ProjectPhotos (ProjectID, FileID) VALUES (?, ?)"),
                        {to, fileId}, error)
@@ -1506,7 +1507,8 @@ bool deleteProject(QSqlDatabase db, int projectId, std::optional<int> moveTo, QS
                    && run(db, QStringLiteral("UPDATE Annotations SET ProjectID = ?, AnnotationXML = ? "
                                              "WHERE AnnotationID = ?"),
                           {*moveTo, document.toString(), annotation.annotationId}, error)
-                   && boxesAreNotSent(db, annotation.fileId, *moveTo, error);
+                   && (document.elementsByTagName(QStringLiteral("object")).isEmpty()
+                       || boxesAreNotSent(db, annotation.fileId, *moveTo, error));
         }
     }
     if (done && moveTo)

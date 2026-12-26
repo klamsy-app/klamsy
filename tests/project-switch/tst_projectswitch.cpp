@@ -917,6 +917,39 @@ private slots:
         QCOMPARE(rows.value(0).toInt(), 1);
     }
 
+    // A photo added again with nothing drawn on it gets its old boxes back, and one that keeps
+    // newer boxes does not hold back the others removed with it
+    void undoOfARemovalBringsBackWhatHasNoNewerBoxes()
+    {
+        QSettings().clear();
+        m_app = std::make_unique<App>(m_dir.filePath(QStringLiteral("readd-mixed.db")));
+        QVERIFY(m_app->packs.activate(m_firstPack));
+        QVERIFY(m_app->start(m_dir.path(), m_photo));
+        DataController &d = m_app->data;
+        const int project = d.createProject(QStringLiteral("first"), QStringLiteral("diduh"), {});
+        QVERIFY(d.openProject(project));
+        edit(100);
+        const QString other = addPhoto(QStringLiteral("other"), 100);
+        QVERIFY(!other.isEmpty());
+        const auto withBoxes = [this, project] {
+            QSqlQuery rows(m_app->sql.database());
+            rows.exec(QStringLiteral("SELECT COUNT(*), SUM(AnnotationXML LIKE '%<object>%') FROM Annotations"
+                                     " WHERE ProjectID = %1").arg(project));
+            rows.next();
+            return QList<int>{rows.value(0).toInt(), rows.value(1).toInt()};
+        };
+
+        QVERIFY(d.removeFromProject({m_photo}));
+        d.insertOrUpdatePrediction(m_photo, {});
+        QVERIFY(d.undoRemoveFromProject());
+        QCOMPARE(withBoxes(), (QList<int>{2, 2}));
+
+        QVERIFY(d.removeFromProject({m_photo, other}));
+        edit(300);
+        QVERIFY(d.undoRemoveFromProject());
+        QCOMPARE(withBoxes(), (QList<int>{2, 2}));
+    }
+
     // Boxes that arrive in a project after its last send of the photo wait to be sent there,
     // however old they are
     void boxesThatArriveInAProjectWaitToBeSent_data()

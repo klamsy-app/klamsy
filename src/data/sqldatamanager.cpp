@@ -600,6 +600,15 @@ bool SqlDataManager::hasAnnotation(int fileId) const
     return query.exec() && query.next();
 }
 
+bool SqlDataManager::hasBoxes(int fileId) const
+{
+    QSqlQuery query(db);
+    query.prepare(QStringLiteral("SELECT 1 FROM Annotations WHERE FileID = ? AND AnnotationXML LIKE '%<object>%'")
+                  + projectCondition());
+    query.addBindValue(fileId);
+    return query.exec() && query.next();
+}
+
 bool SqlDataManager::putPhotoBack(const RemovedPhoto &removed)
 {
     if (!db.transaction())
@@ -621,6 +630,15 @@ bool SqlDataManager::putPhotoBack(const RemovedPhoto &removed)
             done = done && query.exec();
         }
     };
+    // An annotation without boxes made meanwhile gives way to the one that comes back
+    if (!removed.annotations.isEmpty()) {
+        QSqlQuery query(db);
+        query.prepare(QStringLiteral("DELETE FROM %1 WHERE FileID = ? AND AnnotationXML NOT LIKE '%<object>%'")
+                          .arg(removed.annotationsTable)
+                      + projectCondition());
+        query.addBindValue(removed.annotations.first().value(QStringLiteral("FileID")));
+        done = query.exec();
+    }
     put(removed.annotationsTable, removed.annotations);
     put(QStringLiteral("ProjectPhotos"), removed.memberships);
     put(removed.sendTable, removed.sends);
