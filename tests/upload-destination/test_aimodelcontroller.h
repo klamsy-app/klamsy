@@ -82,6 +82,18 @@ class TestAiModelController : public AiModelController
 public:
     using AiModelController::AiModelController;
 
+    // A server's answer that is no success and not fatal by itself
+    bool serverErrorForTest(const QString &packId)
+    {
+        return noteUploadFailure(QNetworkReply::InternalServerError, 500, QStringLiteral("error 500"),
+                                 UploadStopReason::Network, QStringLiteral("example.org"), packId);
+    }
+    QString packOfForTest(const QString &hash) const { return uploadPackIdForHash(hash); }
+    void successForTest(const QString &hash)
+    {
+        emit sendAnnotationToSaveAnswerReady({}, hash, true);
+    }
+
     QList<UploadDestination::OutgoingRequest> postedUploads;
     QList<QPointer<FakeUploadReply>> pendingUploads;
 

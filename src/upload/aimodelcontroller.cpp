@@ -158,6 +158,11 @@ AiModelController::AiModelController(DataController& dataController_, QPointer<S
 
     manager = new QNetworkAccessManager(this);
 
+    connect(this, &AiModelController::sendAnnotationToSaveAnswerReady, this,
+            [this](const QVariantMap &, const QString &hash, bool success) {
+                if (success)
+                    noteUploadSuccess(hash);
+            });
     connect(this, &AiModelController::sendAnnotationToSaveAnswerReady, this, &AiModelController::onSendAnnotationToSaveAnswerReady);
 
     // When the image will be processed (saved on cloud and sent annotations if they exist) there will be a signal imageProcessedSignal
@@ -1454,6 +1459,7 @@ bool AiModelController::beginSendRun(const QVariantMap &destinationOwnerByPackId
     m_sendRunActive = true;
     m_sendPlans.clear();
     m_stoppedPackIds.clear();
+    m_failuresInARow.clear();
     m_sendRunStopMessages.clear();
     m_sendRunStopMessage.clear();
     m_destinationOwnerByPackId = destinationOwnerByPackId;
@@ -1495,6 +1501,12 @@ AiModelController::stopReasonFromCannotSend(UploadDestination::CannotSendReason 
     return UploadStopReason::Configuration;
 }
 
+void AiModelController::noteUploadSuccess(const QString &hash)
+{
+    const PhotoSendPlan *plan = sendPlanForHash(hash);
+    m_failuresInARow.remove(plan ? plan->uploadPackId : uploadPackIdForHash(hash));
+}
+
 bool AiModelController::noteUploadFailure(QNetworkReply::NetworkError error, int httpStatus,
                                           const QString &errorString, UploadStopReason kind,
                                           const QString &host, const QString &uploadPackId,
@@ -1504,9 +1516,17 @@ bool AiModelController::noteUploadFailure(QNetworkReply::NetworkError error, int
     const bool alwaysFatal = kind == UploadStopReason::MissingConsent
                              || kind == UploadStopReason::NeedsRegistration
                              || kind == UploadStopReason::Configuration;
+    QString reason = configurationReason;
     if (!alwaysFatal
         && !UploadDestination::isFatalUploadFailure(error, httpStatus, errorString, false)) {
-        return false;
+        if (m_stoppedPackIds.contains(uploadPackId))
+            return true;
+        if (++m_failuresInARow[uploadPackId] < failuresBeforeStop)
+            return false;
+        kind = UploadStopReason::Configuration;
+        reason = tr("Sending stopped: the server did not accept %n photo(s) in a row. The rest "
+                    "wait for the next send. Last answer: %1", "", failuresBeforeStop)
+                     .arg(errorString);
     }
     if (m_stoppedPackIds.contains(uploadPackId))
         return true;
@@ -1535,7 +1555,7 @@ bool AiModelController::noteUploadFailure(QNetworkReply::NetworkError error, int
         fatalKind = UploadDestination::FatalStopKind::Network;
         break;
     }
-    QString registrationReason = configurationReason;
+    QString registrationReason = reason;
     if (kind == UploadStopReason::NeedsRegistration && registrationReason.isEmpty()) {
         registrationReason = tr("Register with email and invite before sending.");
     }

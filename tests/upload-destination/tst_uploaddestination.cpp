@@ -3285,9 +3285,35 @@ private slots:
         QCOMPARE(held.value(QStringLiteral("classes")).toStringList(), QStringList{QStringLiteral("палета")});
     }
 
-    // One press of Send takes everything that can go, past the size of a batch, and lists a
+    // A server that keeps refusing is asked for so many photos, not for the whole queue
+    void aServerThatKeepsRefusingStopsTheSend()
+    {
+        SqlDataManager sql(QStringLiteral(":memory:"));
+        QVERIFY(sql.initialize());
+        DataController data(&sql);
+        TestAiModelController controller(data, &sql);
+        QSignalSpy stopped(&controller, &AiModelController::sendRunFatalStopped);
+        const QString pack = QStringLiteral("birds");
+        for (int i = 0; i < 9; ++i)
+            QVERIFY(!controller.serverErrorForTest(pack));
+        // One success starts the count again
+        controller.successForTest(QStringLiteral("unknown"));
+        const QString packOfUnknown = controller.packOfForTest(QStringLiteral("unknown"));
+        for (int i = 0; i < 9; ++i)
+            QVERIFY(!controller.serverErrorForTest(packOfUnknown));
+        controller.successForTest(QStringLiteral("unknown"));
+        for (int i = 0; i < 9; ++i)
+            QVERIFY(!controller.serverErrorForTest(packOfUnknown));
+        QCOMPARE(stopped.size(), 0);
+        QVERIFY(controller.serverErrorForTest(packOfUnknown));
+        QCOMPARE(stopped.size(), 1);
+        QVERIFY(controller.serverErrorForTest(packOfUnknown));
+        QCOMPARE(stopped.size(), 1);
+    }
+
+    // The list taken at a press holds everything that can go, past the size of a batch, and a
     // photo the cloud refuses once
-    void oneSendReachesEveryPhotoThatCanGo()
+    void theSendListHoldsEveryPhotoThatCanGo()
     {
         SqlDataManager sql(QStringLiteral(":memory:"));
         QVERIFY(sql.initialize());

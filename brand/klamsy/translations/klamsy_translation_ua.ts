@@ -200,6 +200,10 @@
         <source>A box has a class the cloud does not know</source>
         <translation>У рамки є клас, якого хмара не знає</translation>
     </message>
+    <message numerus="yes">
+        <source>Sending stopped: the server did not accept %n photo(s) in a row. The rest wait for the next send. Last answer: %1</source>
+        <translation><numerusform>Надсилання зупинено: сервер не прийняв %n фото поспіль. Решта чекають на наступне надсилання. Остання відповідь: %1</numerusform><numerusform>Надсилання зупинено: сервер не прийняв %n фото поспіль. Решта чекають на наступне надсилання. Остання відповідь: %1</numerusform><numerusform>Надсилання зупинено: сервер не прийняв %n фото поспіль. Решта чекають на наступне надсилання. Остання відповідь: %1</numerusform></translation>
+    </message>
 </context>
 <context>
     <name>CloudModel</name>

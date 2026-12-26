@@ -252,6 +252,11 @@ private:
     PackManager *m_packManager = nullptr;
     // Upload-settings pack ids whose destination hit a fatal error in this send run.
     QSet<QString> m_stoppedPackIds;
+    // Answers in a row, per destination, that were no success. A send has no other end, so this
+    // many stop the destination: a server that refuses or hangs would be asked for every photo
+    static constexpr int failuresBeforeStop = 10;
+    QHash<QString, int> m_failuresInARow;
+    void noteUploadSuccess(const QString &hash);
     QMap<QString, QString> m_sendRunStopMessages; // pack id → one banner line
     QString m_sendRunStopMessage; // all stopped packs, one line each (joined)
     // Per-send destination override: annotation pack id → upload-settings pack id.
