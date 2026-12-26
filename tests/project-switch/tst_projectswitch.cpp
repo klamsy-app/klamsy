@@ -15,6 +15,8 @@
 #include <QStandardPaths>
 #include <QTemporaryDir>
 #include <QTest>
+#include <QUrl>
+#include <QSqlError>
 
 #include <memory>
 
@@ -523,6 +525,169 @@ private slots:
         QVERIFY(d.deleteProject(gone, keeper));
         QVERIFY(d.openProject(keeper));
         QCOMPARE(d.photosOfProject(), QStringList{m_photo});
+    }
+
+    void everyProjectsSavedStripJoinsTheDatabaseOnceAndTheListsGo()
+    {
+        QSettings().clear();
+        m_app = std::make_unique<App>(m_dir.filePath(QStringLiteral("saved-strips.db")));
+        QVERIFY(m_app->packs.activate(m_firstPack));
+        QVERIFY(m_app->start(m_dir.path(), m_photo));
+        DataController &d = m_app->data;
+        const int a = d.createProject(QStringLiteral("a"), QString(), {});
+        const int b = d.createProject(QStringLiteral("b"), QString(), {});
+        QVERIFY(a > 0 && b > 0);
+        const auto run = [this](const QString &sql) {
+            QSqlQuery query(m_app->sql.database());
+            QVERIFY2(query.exec(sql), qPrintable(query.lastError().text()));
+        };
+        const auto scalar = [this](const QString &sql) {
+            QSqlQuery query(m_app->sql.database());
+            return query.exec(sql) && query.next() ? query.value(0).toString() : QStringLiteral("?");
+        };
+        for (int id = 2; id <= 6; ++id)
+            run(QStringLiteral("INSERT INTO Files (FileID, UserID, FileName, FileHash, UpdateDate) "
+                               "VALUES (%1, 1, 'file:///p%1.jpg', 'hash%1', '2026-12-01T10:00:00')").arg(id));
+        run(QStringLiteral("INSERT INTO Annotations (FileID, ProjectID, AnnotationXML, UpdateDate) VALUES "
+                           "(2, %1, '<annotation><object><name>0</name></object></annotation>', '2026-12-01T10:00:00'), "
+                           "(3, %2, '<annotation><object><name>0</name></object></annotation>', '2026-12-01T10:00:00')")
+                .arg(a).arg(b));
+        run(QStringLiteral("INSERT INTO ProjectPhotos (ProjectID, FileID) VALUES (%1, 2), (%2, 3), (%2, 4)").arg(a).arg(b));
+
+        // What an older version kept: a list per project, one of a project since deleted, and
+        // paths the database does not know
+        const auto list = [](const QStringList &paths) {
+            QJsonArray array;
+            for (const QString &path : paths)
+                array.append(QStringLiteral("file:///%1.jpg").arg(path));
+            return QString::fromUtf8(QJsonDocument(array).toJson(QJsonDocument::Compact));
+        };
+        {
+            QSettings settings;
+            settings.setValue(QStringLiteral("Session/openedImages_%1").arg(a), list({"p2", "p3"}));
+            settings.setValue(QStringLiteral("Session/openedImages_%1").arg(b), list({"p3", "p5", "nowhere"}));
+            settings.setValue(QStringLiteral("Session/openedImages_999"), list({"p6"}));
+        }
+        const QMap<int, QString> boxes = stored();
+
+        QVERIFY(d.openProject(a));
+        d.adoptSavedStrips();
+        const auto strip = [&d](int project) {
+            const bool opened = d.openProject(project);
+            Q_UNUSED(opened);
+            return d.photosOfProject();
+        };
+        QCOMPARE(strip(a), (QStringList{"file:///p2.jpg"}));
+        QCOMPARE(strip(b), (QStringList{"file:///p3.jpg", "file:///p4.jpg", "file:///p5.jpg"}));
+        // A photo of another project is not added to a project by that project's list
+        QCOMPARE(scalar(QStringLiteral("SELECT group_concat(ProjectID) FROM ProjectPhotos WHERE FileID = 3")),
+                 QString::number(b));
+        // A list of a deleted project has no project to give its photo to
+        QCOMPARE(scalar(QStringLiteral("SELECT COUNT(*) FROM ProjectPhotos WHERE FileID = 6")), QStringLiteral("0"));
+        QCOMPARE(stored(), boxes);
+        QSettings settings;
+        settings.beginGroup(QStringLiteral("Session"));
+        QVERIFY2(settings.childKeys().filter(QStringLiteral("openedImages")).isEmpty(),
+                 qPrintable(settings.childKeys().join(QLatin1Char(','))));
+
+        // A second start finds the same strips
+        d.adoptSavedStrips();
+        QCOMPARE(strip(a), (QStringList{"file:///p2.jpg"}));
+        QCOMPARE(strip(b), (QStringList{"file:///p3.jpg", "file:///p4.jpg", "file:///p5.jpg"}));
+        QCOMPARE(stored(), boxes);
+    }
+
+    void aPhotoOpenedWithoutABoxStaysInItsProject()
+    {
+        QSettings().clear();
+        const QString path = m_dir.filePath(QStringLiteral("no-box.db"));
+        m_app = std::make_unique<App>(path);
+        QVERIFY(m_app->packs.activate(m_firstPack));
+        QVERIFY(m_app->start(m_dir.path(), m_photo));
+        QCOMPARE(m_app->data.photosOfProject(), QStringList{m_photo});
+
+        // After a restart
+        m_app = std::make_unique<App>(path);
+        QVERIFY(m_app->packs.activate(m_firstPack));
+        QString error;
+        QVERIFY(m_app->sql.initialize());
+        QVERIFY2(ProjectStore::migrate(m_app->sql.database(), m_app->data.projectPacks(), m_dir.path(), &error),
+                 qPrintable(error));
+        m_app->data.restoreProject();
+        QCOMPARE(m_app->data.photosOfProject(), QStringList{m_photo});
+
+        // Opened again in another project, it is in both; taken out of one, it stays in the other
+        const int first = m_app->data.currentProject();
+        const int second = m_app->data.createProject(QStringLiteral("second"), QString(), {});
+        QVERIFY(m_app->data.openProject(second));
+        QVERIFY(m_app->data.photosOfProject().isEmpty());
+        QVERIFY(m_app->data.addOpenedImage(m_photo, photoWidth, photoHeight, photoHash).has_value());
+        QCOMPARE(m_app->data.photosOfProject(), QStringList{m_photo});
+        QVERIFY(m_app->data.removeFromProject({m_photo}));
+        QVERIFY(m_app->data.photosOfProject().isEmpty());
+        QVERIFY(m_app->data.openProject(first));
+        QCOMPARE(m_app->data.photosOfProject(), QStringList{m_photo});
+    }
+
+    void openingAndClosingAPhotoLeavesItsBoxesAlone()
+    {
+        QSettings().clear();
+        m_app = std::make_unique<App>(m_dir.filePath(QStringLiteral("open-close.db")));
+        QVERIFY(m_app->packs.activate(m_firstPack));
+        QVERIFY(m_app->start(m_dir.path(), m_photo));
+        DataController &d = m_app->data;
+        const int project = d.createProject(QStringLiteral("own"), QStringLiteral("bolt"), {});
+        QVERIFY(d.openProject(project));
+        edit(100);
+        const auto snapshot = [this] {
+            QStringList rows;
+            QSqlQuery query(m_app->sql.database());
+            if (!query.exec(QStringLiteral("SELECT AnnotationID, ProjectID, FileID, UpdateDate, AnnotationXML "
+                                           "FROM Annotations UNION ALL "
+                                           "SELECT ID, ProjectID, FileID, ReplacedAt, AnnotationXML FROM ReplacedBoxes")))
+                return QStringList();
+            while (query.next()) {
+                QStringList row;
+                for (int i = 0; i < 5; ++i)
+                    row.append(query.value(i).toString());
+                rows.append(row.join(QLatin1Char('|')));
+            }
+            rows.sort();
+            return rows;
+        };
+        const QStringList before = snapshot();
+        QVERIFY(!before.isEmpty());
+        for (int i = 0; i < 3; ++i) {
+            QVERIFY(d.addOpenedImage(m_photo, photoWidth, photoHeight, photoHash).has_value());
+            d.removeOpenedFileName(m_photo);
+        }
+        QCOMPARE(snapshot(), before);
+    }
+
+    // The offer to undo goes with a change of project, and so does the undo
+    void aRemovalCanBeUndoneOnlyInsideTheProjectItWasMadeIn()
+    {
+        QSettings().clear();
+        m_app = std::make_unique<App>(m_dir.filePath(QStringLiteral("undo-pin.db")));
+        QVERIFY(m_app->packs.activate(m_firstPack));
+        QVERIFY(m_app->start(m_dir.path(), m_photo));
+        DataController &d = m_app->data;
+        const int first = d.createProject(QStringLiteral("first"), QStringLiteral("diduh"), {});
+        const int second = d.createProject(QStringLiteral("second"), QStringLiteral("diduh"), {});
+        QVERIFY(d.openProject(first));
+        edit(100);
+        QVERIFY(d.openProject(second));
+        edit(300);
+        const QMap<int, QString> before = stored();
+
+        QVERIFY(d.removeFromProject({m_photo}));
+        QCOMPARE(stored(), without(before, second));
+        QVERIFY(d.openProject(first));
+        QVERIFY(!d.undoRemoveFromProject());
+        QCOMPARE(stored(), without(before, second));
+        QVERIFY(d.openProject(second));
+        QVERIFY(!d.undoRemoveFromProject());
+        // Inside the project it was made in, undo is covered by aPhotoRemovedFromAProjectTakesItsBoxesThereOnly
     }
 
     // A file that is gone from the device leaves every project, not only the open one: no
