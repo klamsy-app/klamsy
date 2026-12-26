@@ -117,6 +117,8 @@ QString DataController::generateFileNameWithAnnotations(const QString &originalF
 }
 QList<int> DataController::getObjectClassesFromPredictions(const QString &) { return {}; }
 QVariantMap DataController::classNamesOfPack(const QString &) const { return {}; }
+int DataController::classesLeavingWithModel(int, const QString &) const { return 0; }
+bool DataController::removeModelFromProject(int, const QString &) { return false; }
 QStringList DataController::classesUnknownToServer(const QString &hash)
 {
     return hash.contains(QStringLiteral("ownclass")) ? QStringList{QStringLiteral("палета")} : QStringList{};

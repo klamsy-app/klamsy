@@ -1045,6 +1045,34 @@ std::optional<QSet<QString>> joinedClasses(const QSqlDatabase &db, int projectId
     return names;
 }
 
+std::optional<QList<int>> classesLeavingWithModel(QSqlDatabase db, int projectId, const QString &packId,
+                                                  QString *error)
+{
+    QString ignored;
+    if (!error)
+        error = &ignored;
+    const QHash<int, BoxCount> counts = boxCounts(db, projectId);
+    QSqlQuery query(db);
+    query.prepare(QStringLiteral(
+        "SELECT ClassID FROM Classes c WHERE ProjectID = ? AND Deleted = 0 AND Verified = 1 AND Kept = 0 "
+        "AND EXISTS (SELECT 1 FROM ModelClassMap m WHERE m.ProjectID = c.ProjectID AND m.ClassID = c.ClassID "
+        "AND m.PackID = ?) "
+        "AND NOT EXISTS (SELECT 1 FROM ModelClassMap m JOIN ProjectModels u ON u.ProjectID = m.ProjectID "
+        "AND u.PackID = m.PackID WHERE m.ProjectID = c.ProjectID AND m.ClassID = c.ClassID AND u.Enabled = 1 "
+        "AND u.PackID <> ?)"));
+    query.addBindValue(projectId);
+    query.addBindValue(packId);
+    query.addBindValue(packId);
+    if (!run(query, error))
+        return std::nullopt;
+    QList<int> leaving;
+    while (query.next()) {
+        if (counts.value(query.value(0).toInt()).boxes == 0)
+            leaving.append(query.value(0).toInt());
+    }
+    return leaving;
+}
+
 bool useModel(QSqlDatabase db, const Packs &packs, int projectId, const QString &packId, bool used,
               QStringList *joined, QString *error)
 {
@@ -1074,24 +1102,9 @@ bool useModel(QSqlDatabase db, const Packs &packs, int projectId, const QString 
             joined->sort();
         }
     } else if (done) {
-        const QHash<int, BoxCount> counts = boxCounts(db, projectId);
-        QSqlQuery query(db);
-        query.prepare(QStringLiteral(
-            "SELECT ClassID FROM Classes c WHERE ProjectID = ? AND Deleted = 0 AND Verified = 1 AND Kept = 0 "
-            "AND EXISTS (SELECT 1 FROM ModelClassMap m WHERE m.ProjectID = c.ProjectID AND m.ClassID = c.ClassID "
-            "AND m.PackID = ?) "
-            "AND NOT EXISTS (SELECT 1 FROM ModelClassMap m JOIN ProjectModels u ON u.ProjectID = m.ProjectID "
-            "AND u.PackID = m.PackID WHERE m.ProjectID = c.ProjectID AND m.ClassID = c.ClassID AND u.Enabled = 1)"));
-        query.addBindValue(projectId);
-        query.addBindValue(packId);
-        done = run(query, error);
-        QList<int> unused;
-        while (done && query.next()) {
-            if (counts.value(query.value(0).toInt()).boxes == 0)
-                unused.append(query.value(0).toInt());
-        }
-        query.finish();
-        for (const int classId : std::as_const(unused)) {
+        const auto unused = classesLeavingWithModel(db, projectId, packId, error);
+        done = unused.has_value();
+        for (const int classId : unused.value_or(QList<int>())) {
             done = done && run(db, QStringLiteral("UPDATE Classes SET Deleted = 2 WHERE ProjectID = ? AND ClassID = ?"),
                                {projectId, classId}, error);
         }

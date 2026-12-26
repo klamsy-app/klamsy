@@ -86,6 +86,7 @@ Dialog {
 
     // The section Settings was opened straight at; Back from it leaves
     property string entrySection: ""
+    property bool modelsFromProject: false
 
     // One step back: from a setting to the page of its model or project, and from there on
     property alias projectEditor: projectPage
@@ -94,6 +95,12 @@ Dialog {
         const owner = projectId > 0 ? "project" : modelId ? "model" : "list"
         if (entrySection !== "" && currentSection === entrySection) {
             reject()
+            return
+        }
+        if (currentSection === "models" && modelsFromProject) {
+            modelsFromProject = false
+            currentSection = "project"
+            projectPage.refresh()
             return
         }
         if (currentSection === "send" || currentSection === "photos")
@@ -545,7 +552,11 @@ Dialog {
             ProjectPage {
                 id: projectPage
                 projectId: settingsDialog.projectId
-                onSectionRequested: section => settingsDialog.currentSection = section
+                onSectionRequested: section => {
+                    // Back from the models returns to the project that asked for one more
+                    settingsDialog.modelsFromProject = section === "models"
+                    settingsDialog.currentSection = section
+                }
                 onClassesRequested: settingsDialog.actionRequested("classes")
                 onDeleted: settingsDialog.close()
             }

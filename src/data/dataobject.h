@@ -967,6 +967,9 @@ public:
     // Why the project was not saved; empty when it was
     Q_INVOKABLE QString saveProject(int projectId, const QString &name, const QString &description);
     Q_INVOKABLE bool setModelOfProject(int projectId, const QString &packId, bool used);
+    // How many of the model's classes go when it is taken out: what the person is asked about
+    Q_INVOKABLE int classesLeavingWithModel(int projectId, const QString &packId) const;
+    Q_INVOKABLE bool removeModelFromProject(int projectId, const QString &packId);
     // The projects that can take the boxes of a project being deleted: {projectId, name}
     Q_INVOKABLE QVariantList projectsToKeepBoxes(int projectId) const;
     // moveTo is the project that takes the boxes, 0 to delete them

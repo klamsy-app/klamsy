@@ -4,6 +4,10 @@
 <context>
     <name>ActionsMenu</name>
     <message>
+        <source>Models</source>
+        <translation>Моделі</translation>
+    </message>
+    <message>
         <source>Copy to another project</source>
         <translation>Копіювати в інший проєкт</translation>
     </message>
@@ -3439,8 +3443,48 @@ to return click Back button</source>
 <context>
     <name>ProjectPage</name>
     <message>
-        <source>Add %1</source>
-        <translation>Додати %1</translation>
+        <source>Take out</source>
+        <translation>Забрати</translation>
+    </message>
+    <message>
+        <source>Take “%1” out of the project</source>
+        <translation>Забрати «%1» з проєкту</translation>
+    </message>
+    <message>
+        <source>Add a model</source>
+        <translation>Додати модель</translation>
+    </message>
+    <message>
+        <source>Take the model out?</source>
+        <translation>Забрати модель?</translation>
+    </message>
+    <message>
+        <source>“%1” leaves this project.</source>
+        <translation>«%1» більше не буде в цьому проєкті.</translation>
+    </message>
+    <message numerus="yes">
+        <source>%n of its classes without boxes go with it.</source>
+        <translation>
+            <numerusform>Разом із нею піде %n її клас без рамок.</numerusform>
+            <numerusform>Разом із нею підуть %n її класи без рамок.</numerusform>
+            <numerusform>Разом із нею піде %n її класів без рамок.</numerusform>
+        </translation>
+    </message>
+    <message>
+        <source>Classes with boxes stay.</source>
+        <translation>Класи з рамками лишаються.</translation>
+    </message>
+    <message>
+        <source>Add a model to the app</source>
+        <translation>Додати модель у застосунок</translation>
+    </message>
+    <message>
+        <source>All installed models are in this project</source>
+        <translation>Усі встановлені моделі вже в цьому проєкті</translation>
+    </message>
+    <message>
+        <source>Search</source>
+        <translation>Пошук</translation>
     </message>
     <message>
         <source>In this project</source>

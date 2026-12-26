@@ -121,36 +121,175 @@ ColumnLayout {
         text: qsTr("No model: photos are not recognised")
         color: Theme.ink2
     }
+    // Only the models of this project: the tick says whether one recognises
     Repeater {
         model: root.details.models.filter(m => m.inProject)
-        WrappedCheckBox {
+        RowLayout {
             required property var modelData
-            objectName: "projectModelCheck"
             Layout.fillWidth: true
-            text: modelData.name
-            checked: modelData.used
-            onToggled: {
-                root.message = dataController.setModelOfProject(root.projectId, modelData.packId, checked)
-                               ? "" : qsTr("The models of the project were not changed")
-                root.refresh()
+            spacing: Theme.space2
+            WrappedCheckBox {
+                objectName: "projectModelCheck"
+                Layout.fillWidth: true
+                text: modelData.name
+                checked: modelData.used
+                onToggled: {
+                    root.message = dataController.setModelOfProject(root.projectId, modelData.packId, checked)
+                                   ? "" : qsTr("The models of the project were not changed")
+                    root.refresh()
+                }
+            }
+            KButton {
+                objectName: "projectModelRemove"
+                variant: "outline"
+                text: qsTr("Take out")
+                Accessible.name: qsTr("Take “%1” out of the project").arg(modelData.name)
+                onClicked: root.askRemove(modelData)
             }
         }
     }
-    // A model the project has not is offered, so that it never looks like one switched off
-    Repeater {
-        model: root.details.models.filter(m => !m.inProject)
-        KButton {
-            required property var modelData
-            objectName: "projectModelAdd"
-            Layout.fillWidth: true
-            variant: "outline"
-            text: qsTr("Add %1").arg(modelData.name)
-            onClicked: {
-                // Adding replaces this button, so what it knows is read first
-                const page = root
-                page.message = dataController.setModelOfProject(page.projectId, modelData.packId, true)
-                               ? "" : qsTr("The models of the project were not changed")
-                Qt.callLater(page.refresh)
+    KButton {
+        objectName: "projectModelAdd"
+        Layout.fillWidth: true
+        variant: "outline"
+        text: qsTr("Add a model")
+        onClicked: {
+            modelSearch.text = ""
+            addDialog.open()
+        }
+    }
+
+    property var leaving: ({ packId: "", name: "" })
+    property int leavingClasses: 0
+
+    function askRemove(model) {
+        leaving = model
+        leavingClasses = dataController.classesLeavingWithModel(projectId, model.packId)
+        removeDialog.open()
+    }
+
+    Dialog {
+        id: removeDialog
+        objectName: "projectModelRemoveDialog"
+        parent: Overlay.overlay
+        anchors.centerIn: parent
+        width: Math.min(parent ? parent.width - Theme.space5 : 340, 420)
+        modal: true
+        title: qsTr("Take the model out?")
+        footer: RowLayout {
+            spacing: Theme.space3
+            KButton {
+                objectName: "projectModelRemoveCancel"
+                Layout.fillWidth: true
+                Layout.margins: Theme.space2
+                variant: "outline"
+                text: qsTr("Cancel")
+                onClicked: removeDialog.reject()
+            }
+            KButton {
+                objectName: "projectModelRemoveConfirm"
+                Layout.fillWidth: true
+                Layout.margins: Theme.space2
+                variant: "primary"
+                danger: true
+                text: qsTr("Take out")
+                onClicked: removeDialog.accept()
+            }
+        }
+        onAccepted: {
+            root.message = dataController.removeModelFromProject(root.projectId, root.leaving.packId)
+                           ? "" : qsTr("The models of the project were not changed")
+            root.refresh()
+        }
+
+        ColumnLayout {
+            anchors.left: parent.left
+            anchors.right: parent.right
+            Label {
+                objectName: "projectModelRemoveText"
+                Layout.fillWidth: true
+                wrapMode: Text.WordWrap
+                textFormat: Text.PlainText
+                text: qsTr("“%1” leaves this project.").arg(root.leaving.name)
+                      + (root.leavingClasses > 0
+                         ? " " + qsTr("%n of its classes without boxes go with it.", "", root.leavingClasses)
+                         : "")
+                      + " " + qsTr("Classes with boxes stay.")
+            }
+        }
+    }
+
+    // The installed models the project has not, and the way to install one more
+    Dialog {
+        id: addDialog
+        objectName: "projectModelAddDialog"
+        readonly property var offered: root.details.models.filter(m => !m.inProject)
+        // Above this many a search saves scrolling
+        readonly property int searchFrom: 7
+        parent: Overlay.overlay
+        anchors.centerIn: parent
+        width: Math.min(parent ? parent.width - Theme.space5 : 340, 420)
+        modal: true
+        title: qsTr("Add a model")
+        ColumnLayout {
+            anchors.left: parent.left
+            anchors.right: parent.right
+            spacing: Theme.space2
+            KTextField {
+                id: modelSearch
+                objectName: "projectModelSearch"
+                Layout.fillWidth: true
+                visible: addDialog.offered.length > addDialog.searchFrom
+                label: qsTr("Search")
+            }
+            Label {
+                Layout.fillWidth: true
+                visible: addDialog.offered.length === 0
+                wrapMode: Text.WordWrap
+                text: qsTr("All installed models are in this project")
+            }
+            ListView {
+                Layout.fillWidth: true
+                // A long list scrolls inside the window that asks
+                Layout.preferredHeight: Math.min(contentHeight, addDialog.parent ? addDialog.parent.height / 2 : 320)
+                clip: true
+                spacing: Theme.space2
+                model: addDialog.offered.filter(
+                           m => m.name.toLowerCase().indexOf(modelSearch.text.trim().toLowerCase()) >= 0)
+                delegate: KCardRow {
+                    required property var modelData
+                    objectName: "projectModelOffer"
+                    width: ListView.view.width
+                    arrow: false
+                    text: modelData.name
+                    onClicked: {
+                        // Adding rebuilds this list, so what the row knows is read first
+                        const page = root
+                        const id = modelData.packId
+                        addDialog.close()
+                        page.message = dataController.setModelOfProject(page.projectId, id, true)
+                                       ? "" : qsTr("The models of the project were not changed")
+                        Qt.callLater(page.refresh)
+                    }
+                }
+            }
+            KButton {
+                objectName: "projectModelInstall"
+                Layout.fillWidth: true
+                variant: "outline"
+                visible: AppFeatures.packAdding || AppFeatures.cloudPackAdding
+                text: qsTr("Add a model to the app")
+                onClicked: {
+                    addDialog.close()
+                    root.sectionRequested("models")
+                }
+            }
+            KButton {
+                objectName: "projectModelAddCancel"
+                Layout.fillWidth: true
+                variant: "outline"
+                text: qsTr("Cancel")
+                onClicked: addDialog.reject()
             }
         }
     }

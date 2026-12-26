@@ -369,6 +369,73 @@ void aProjectWithoutAModel(QObject *window, const QString &url)
 
 void tap(QObject *window, const QString &item);
 
+// The visible item of that name, over the window or on the Settings page
+QString shown(const char *name)
+{
+    return QStringLiteral(
+               "(function find(item) { if (!item) return null;"
+               " if (item.objectName === \"%1\" && item.visible) return item;"
+               " for (const child of item.children) { const found = find(child); if (found) return found }"
+               " return null })(mainWindow.Overlay.overlay)")
+        .arg(QLatin1String(name));
+}
+
+// Models stands in the menu; a project lists its own, each can be taken out and added again
+void takingAModelOutAndAddingIt(QObject *window)
+{
+    const auto ofProject = QStringLiteral("dataController.isModelOfProject(packManager.packs[0].id)");
+    inWindow(window, QStringLiteral("actionsMenu.openFrom(null); actionsMenu.activateEntry(\"models\")"));
+    wait(openMs);
+    check(inWindow(window, QStringLiteral("actionsMenu.settingsPage.currentSection === \"models\""
+                                          " && actionsMenu.settingsPage.entrySection === \"models\"")).toBool(),
+          "Models in the menu opens the page of Settings, and Back leaves it");
+    inWindow(window, QStringLiteral("actionsMenu.settingsPage.goUp(); actionsMenu.dismiss()"));
+    wait(openMs);
+    inWindow(window, QStringLiteral("actionsMenu.openSettings(\"project\", dataController.currentProject)"));
+    wait(openMs);
+    check(inWindow(window, QStringLiteral("!!%1 && !!%2").arg(shown("projectModelRemove"), shown("projectModelAdd"))).toBool(),
+          "a model of the project can be taken out, and one added");
+    tap(window, shown("projectModelRemove"));
+    wait(openMs);
+    check(inWindow(window, QStringLiteral("%1.text.indexOf(\"without boxes\") > 0 || %1.text.indexOf(\"без рамок\") > 0")
+                               .arg(shown("projectModelRemoveText"))).toBool(),
+          "the question says that the classes without boxes go");
+    tap(window, shown("projectModelRemoveCancel"));
+    wait(openMs);
+    check(inWindow(window, ofProject).toBool(), "Cancel keeps the model");
+    tap(window, shown("projectModelRemove"));
+    wait(openMs);
+    tap(window, shown("projectModelRemoveConfirm"));
+    wait(openMs);
+    check(!inWindow(window, ofProject).toBool() && !inWindow(window, shown("projectModelCheck")).toBool(),
+          "taken out, the model is not on the project's page");
+    tap(window, shown("projectModelAdd"));
+    wait(openMs);
+    inWindow(window, QStringLiteral("%1.clicked()").arg(shown("projectModelOffer")));
+    wait(openMs);
+    check(inWindow(window, QStringLiteral("dataController.recognisingModels.length > 0 && !!%1 && %1.checked")
+                               .arg(shown("projectModelCheck"))).toBool(),
+          "a model added to the project comes in switched on");
+    // The way from there to install one more, and back to the project
+    tap(window, shown("projectModelAdd"));
+    wait(openMs);
+    if (inWindow(window, QStringLiteral("!!%1").arg(shown("projectModelInstall"))).toBool()) {
+        tap(window, shown("projectModelInstall"));
+        wait(openMs);
+        check(inWindow(window, QStringLiteral("actionsMenu.settingsPage.currentSection === \"models\"")).toBool(),
+              "from there a model can be added to the app");
+        inWindow(window, QStringLiteral("actionsMenu.settingsPage.goUp()"));
+        wait(openMs);
+        check(inWindow(window, QStringLiteral("actionsMenu.settingsPage.currentSection === \"project\"")).toBool(),
+              "Back from it returns to the project");
+    } else {
+        inWindow(window, QStringLiteral("%1.clicked()").arg(shown("projectModelAddCancel")));
+        wait(openMs);
+    }
+    inWindow(window, QStringLiteral("actionsMenu.settingsPage.close()"));
+    wait(openMs);
+}
+
 // The classes of a model are in the project as soon as it is added, and stay when it is unticked
 void aModelsClassesComeAndGoWithIt(QObject *window)
 {
@@ -448,6 +515,7 @@ void aModelsClassesComeAndGoWithIt(QObject *window)
           "ticked in the panel, the page follows at once");
     inWindow(window, QStringLiteral("packPicker.close(); actionsMenu.settingsPage.close()"));
     wait(openMs);
+    takingAModelOutAndAddingIt(window);
     const auto firstFact = QStringLiteral(
         "projectsSheet.facts(dataController.ownProjects().find(p => p.name === \"with model\"))"
         ".split(\"\\n\")[0]");

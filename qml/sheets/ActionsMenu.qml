@@ -149,6 +149,7 @@ Controls.Menu {
             raw.push({ kind: "sep" })
         }
         raw.push({ kind: "projects" })
+        raw.push({ kind: "models" })
         if (AppFeatures.sending)
             raw.push({ kind: "send" })
         if (AppFeatures.serviceMenu || AppFeatures.localExport)
@@ -382,7 +383,7 @@ Controls.Menu {
     // brings the menu back
     property string openedPage: ""
     property var pageButton: null
-    readonly property var pageKinds: ["projects", "classes", "settings", "about"]
+    readonly property var pageKinds: ["projects", "models", "classes", "settings", "about"]
 
     function pageLeft(kind) {
         if (openedPage !== kind)
@@ -428,6 +429,15 @@ Controls.Menu {
         case "projects":
             dismiss()
             projectsRequested()
+            break
+        case "models":
+            dismiss()
+            openSettings("models")
+            if (settingsPage) {
+                settingsPage.entrySection = "models"
+                if (fromMenu)
+                    settingsPage.rejected.connect(() => pageLeft("models"))
+            }
             break
         case "classes":
             dismiss()
@@ -511,6 +521,8 @@ Controls.Menu {
             return qsTr("Send images")
         case "projects":
             return qsTr("Projects")
+        case "models":
+            return qsTr("Models")
         case "settings":
             return qsTr("Settings")
         case "clearCache":
@@ -544,6 +556,8 @@ Controls.Menu {
             return "qrc:/icons/material/send.svg"
         case "projects":
             return "qrc:/icons/material/folder.svg"
+        case "models":
+            return "qrc:/icons/material/list.svg"
         case "settings":
             return "qrc:/icons/material/settings.svg"
         }
@@ -562,6 +576,8 @@ Controls.Menu {
             return "sendImagesItem"
         case "projects":
             return "projectsItem"
+        case "models":
+            return "modelsItem"
         case "settings":
             return "actionsMenuSettingsRow"
         }
@@ -836,6 +852,19 @@ Controls.Menu {
                         anchors.verticalCenter: parent.verticalCenter
                         onClicked: actionsMenu.activateEntry("about")
                     }
+                }
+            }
+            DelegateChoice {
+                roleValue: "models"
+                MenuItem {
+                    objectName: actionsMenu.entryObjectName("models")
+                    text: actionsMenu.entryTitle("models")
+                    width: actionsMenu.width
+                    icon.source: actionsMenu.entryIcon("models")
+                    icon.color: enabled ? Theme.ink : Theme.ink2
+                    icon.width: 28
+                    icon.height: 28
+                    onTriggered: actionsMenu.activateEntry("models")
                 }
             }
             DelegateChoice {

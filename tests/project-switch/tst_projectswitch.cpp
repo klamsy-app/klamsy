@@ -1090,6 +1090,38 @@ private slots:
         QVERIFY2(sent.contains("my_street_"), sent.left(600));
     }
 
+    // Taking a model out takes its classes without boxes, as many as the person was told
+    void aModelTakenOutTakesItsClassesWithoutBoxes()
+    {
+        startClearProject();
+        DataController &d = m_app->data;
+        const int project = d.createProject(QStringLiteral("taken"), QString(), QString());
+        QVERIFY(project > 0 && d.openProject(project));
+        QVERIFY(d.setModelOfProject(project, m_firstPack, true));
+        // A cloud model of the test brings no classes: three are written as a model's own would be
+        for (int id = 0; id < 3; ++id) {
+            QSqlQuery add(m_app->sql.database());
+            QVERIFY(add.exec(QStringLiteral("INSERT INTO Classes (ProjectID, ClassID, Name, Verified) "
+                                            "VALUES (%1, %2, 'c%2', 1)").arg(project).arg(id)));
+            QVERIFY(add.exec(QStringLiteral("INSERT INTO ModelClassMap (ProjectID, PackID, ModelClass, ClassID) "
+                                            "VALUES (%1, '%3', %2, %2)").arg(project).arg(id).arg(m_firstPack)));
+        }
+        const auto classes = [&]() {
+            QSqlQuery query(m_app->sql.database());
+            const bool ok = query.exec(QStringLiteral("SELECT COUNT(*) FROM Classes WHERE Deleted = 0 AND ProjectID = %1")
+                                           .arg(project));
+            return ok && query.next() ? query.value(0).toInt() : -1;
+        };
+        const int brought = classes();
+        QVERIFY(brought > 0);
+        QVERIFY(!addPhoto(QStringLiteral("boxed"), 3).isEmpty()); // one box of the first class
+        QCOMPARE(d.classesLeavingWithModel(project, m_firstPack), brought - 1);
+        QVERIFY(d.removeModelFromProject(project, m_firstPack));
+        QCOMPARE(classes(), 1);
+        QVERIFY(!d.isModelOfProject(m_firstPack));
+        QVERIFY(!d.removeModelFromProject(project, m_firstPack));
+    }
+
     // The model in use may be one the project switched off: then a ticked one looks at the box
     void aDrawnBoxIsSnappedByAModelTheProjectHasTicked()
     {

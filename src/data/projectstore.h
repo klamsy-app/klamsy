@@ -102,6 +102,10 @@ bool setModelTicked(QSqlDatabase db, int projectId, const QString &packId, bool 
 // brings the same classes back.
 bool setExtraModel(QSqlDatabase db, int projectId, const QString &packId, bool used, QString *error);
 
+// The model's classes that would go with it: those without boxes that no other model of the project has
+std::optional<QList<int>> classesLeavingWithModel(QSqlDatabase db, int projectId, const QString &packId,
+                                                  QString *error);
+
 // Adds a model to a project, or takes it out, with its classes. Adding links or adds them at
 // once; *joined gets the names of the classes a person made that the model uses from now on.
 // Taking it out removes its classes that have no box, that no person asked for and that no

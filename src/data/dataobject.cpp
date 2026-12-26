@@ -2329,6 +2329,26 @@ bool DataController::setModelOfProject(int projectId, const QString &packId, boo
     return true;
 }
 
+int DataController::classesLeavingWithModel(int projectId, const QString &packId) const
+{
+    return int(ProjectStore::classesLeavingWithModel(sqlManager->database(), projectId, packId, nullptr)
+                   .value_or(QList<int>())
+                   .size());
+}
+
+bool DataController::removeModelFromProject(int projectId, const QString &packId)
+{
+    if (m_projectLocked || !ProjectStore::modelsOfProject(sqlManager->database(), projectId).contains(packId)
+        || !useModel(projectId, packId, false))
+        return false;
+    // The open project goes on with one of the models it has left
+    if (projectId == currentProject())
+        useProjectModel();
+    emit projectModelChanged();
+    emit objectsMapReady(classNamesOfPack(activePackId()));
+    return true;
+}
+
 QVariantList DataController::projectsToKeepBoxes(int projectId) const
 {
     QVariantList out;
