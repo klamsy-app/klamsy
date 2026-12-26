@@ -7,6 +7,7 @@ Use this checklist before publishing a new release (tag, APK, or any package).
 - [ ] `VERSION` in `CMakeLists.txt` is higher than the last release tag
       (`git describe --tags --abbrev=0`): [which part to raise](../CONTRIBUTING.md#version)
 - [ ] All unit tests pass: `scripts/test-all.sh`
+- [ ] Slow tests pass: `scripts/run-slow.sh` ([what they check](testing.md#slow-tests))
 - [ ] UI layout tests pass (excluding goldens that don't match on the test machine)
 - [ ] Visual suite: goldens match expected output (if changed, user decision required)
 - [ ] Desktop builds on macOS, Linux, Windows

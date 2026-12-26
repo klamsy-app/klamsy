@@ -44,6 +44,7 @@ request which platforms you built and ran.
 | Android | `scripts/build.sh android` (or `.\scripts\build.ps1 android`) | `scripts/check-jni-classes-in-apk.sh <apk>` after JNI or Java changes; then try it on a phone | Pull request CI; device runs are manual |
 | iOS | Not supported yet | — | No iOS build exists |
 
+- **What each check proves**, and what only a phone can show: [docs/testing.md](docs/testing.md).
 - **Every change:** build for desktop and run `scripts/test-all.sh`. Also build for Android when
   the change touches Android packaging, JNI, camera, permissions or anything under `android/`.
 - **Brand or CMake brand changes:** `scripts/test-brand-config.sh`.
