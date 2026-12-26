@@ -1219,13 +1219,21 @@ struct VersionedBoxes {
     QDateTime updated;
 };
 
+static QString idOf(const QDomElement &object)
+{
+    return object.firstChildElement(QStringLiteral("id")).text();
+}
+
 // The boxes of one annotation of a photo join another of the same photo in another project. A box
-// both have stays once: of two of one class in nearly one place, the one changed later. Counts
+// both have stays once, the one changed later: known by its id, or for a box without one, by
+// covering nearly the place of one of its class. Counts
 // those that differed in "joined"
 static bool joinBoxes(const QSqlDatabase &db, const VersionedBoxes &from, const StoredAnnotation &into,
                       int projectId, int *joined, QString *error)
 {
-    constexpr double sameObjectOverlap = 0.7;
+    // Low, since only boxes without an id are matched by place, one to one, the closest first
+    constexpr double sameObjectOverlap = 0.4;
+    constexpr double knownById = 2; // above any overlap, so these pair first
     QDomDocument document;
     if (!document.setContent(into.xml)) {
         *error = QStringLiteral("an annotation cannot be read");
@@ -1264,7 +1272,16 @@ static bool joinBoxes(const QSqlDatabase &db, const VersionedBoxes &from, const 
     };
     for (int i = 0; i < incoming.size(); ++i) {
         for (int j = 0; j < own.size(); ++j) {
-            if (placed.contains(i) || matched.contains(j) || className(incoming.at(i)) != className(own.at(j)))
+            if (placed.contains(i) || matched.contains(j))
+                continue;
+            const QString id = idOf(incoming.at(i));
+            const QString other = idOf(own.at(j));
+            if (!id.isEmpty() && !other.isEmpty()) {
+                if (id == other)
+                    pairs.append({knownById, i, j});
+                continue;
+            }
+            if (className(incoming.at(i)) != className(own.at(j)))
                 continue;
             const double overlap = overlapOf(incoming.at(i), own.at(j));
             if (overlap >= sameObjectOverlap)

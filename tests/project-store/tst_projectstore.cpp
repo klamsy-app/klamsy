@@ -704,7 +704,7 @@ private slots:
         // Boxes as "class left"; each is 200 wide and 100 tall
         QTest::newRow("moved a little") << "gift 355" << "gift 325" << true << QStringList{"325"} << 1 << false;
         QTest::newRow("older move") << "gift 355" << "gift 325" << false << QStringList{"355"} << 1 << false;
-        QTest::newRow("neighbours") << "gift 100" << "gift 160" << true << QStringList{"100", "160"} << 0 << false;
+        QTest::newRow("neighbours") << "gift 100" << "gift 220" << true << QStringList{"100", "220"} << 0 << false;
         QTest::newRow("another class") << "cup 100" << "gift 100" << true << QStringList{"100", "100"} << 0 << false;
         QTest::newRow("three against two") << "gift 100,gift 110,gift 500" << "gift 108,gift 502" << true
                                            << QStringList{"100", "108", "502"} << 2 << false;
@@ -761,6 +761,48 @@ private slots:
         if (joined > 0)
             QVERIFY(value(QStringLiteral("SELECT COUNT(*) FROM ReplacedBoxes WHERE ProjectID = %1").arg(*to))
                         .toInt() > 0);
+    }
+
+    // A box copied, resized and copied again is one box by its id, however little the two versions
+    // cover each other; two boxes with ids of their own stay two, however close
+    void aBoxIsKnownByItsIdBeforeItsPlace_data()
+    {
+        QTest::addColumn<QString>("theirs"); // "id width height" at a shared corner; "-" for no id
+        QTest::addColumn<QString>("mine");
+        QTest::addColumn<int>("boxes");
+
+        QTest::newRow("resized copy") << "a 439 544" << "a 327 365" << 1;
+        QTest::newRow("resized far") << "a 439 544" << "a 40 40" << 1;
+        QTest::newRow("two boxes close together") << "a 439 544" << "b 420 530" << 2;
+        QTest::newRow("no ids, half covered") << "- 439 544" << "- 327 365" << 1;
+        QTest::newRow("no ids, barely covered") << "- 439 544" << "- 200 200" << 2;
+        QTest::newRow("one without an id") << "a 439 544" << "- 327 365" << 1;
+    }
+
+    void aBoxIsKnownByItsIdBeforeItsPlace()
+    {
+        QFETCH(QString, theirs);
+        QFETCH(QString, mine);
+        QFETCH(int, boxes);
+        QVERIFY2(migrate(), qPrintable(error));
+        const auto from = ProjectStore::createProject(db, QStringLiteral("from"), std::nullopt, &error, {"gift"});
+        const auto to = ProjectStore::createProject(db, QStringLiteral("to"), std::nullopt, &error, {"gift"});
+        QVERIFY(from && to);
+        const auto xml = [](const QString &box) {
+            const QStringList parts = box.split(QLatin1Char(' '));
+            const QString id = parts.at(0) == QLatin1String("-") ? QString() : "<id>" + parts.at(0) + "</id>";
+            return QStringLiteral("<annotation><object><name>0</name>%1<bndbox><xmin>10</xmin><ymin>10</ymin>"
+                                  "<xmax>%2</xmax><ymax>%3</ymax></bndbox></object></annotation>")
+                .arg(id).arg(10 + parts.at(1).toInt()).arg(10 + parts.at(2).toInt());
+        };
+        const auto add = [this](int project, const QString &annotation, const QString &date) {
+            exec(QStringLiteral("INSERT INTO Annotations (FileID, ProjectID, AnnotationXML, UpdateDate) "
+                                "VALUES (7, %1, '%2', '%3')").arg(project).arg(annotation, date));
+        };
+        add(*to, xml(theirs), QStringLiteral("2026-12-01T10:00:00"));
+        add(*from, xml(mine), QStringLiteral("2026-12-02T10:00:00"));
+        QVERIFY2(ProjectStore::copyPhoto(db, 7, *from, *to, &error), qPrintable(error));
+        QCOMPARE(boxesOfPhoto(*to).size(), boxes);
     }
 
     // Slow set: KLAMSY_SLOW_TESTS=1. A project of 20 000 photos must start and copy a photo in

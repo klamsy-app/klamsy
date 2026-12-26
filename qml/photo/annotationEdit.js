@@ -11,9 +11,24 @@ function cloneAnnotations(annotations) {
     return next
 }
 
+// A box keeps its id however it is changed, so that a copy in another project is known for it
+function withId(prediction, previous) {
+    if (!prediction || prediction.boxId)
+        return prediction
+    return Object.assign({}, prediction, { boxId: previous && previous.boxId ? previous.boxId : newBoxId() })
+}
+
+function newBoxId() {
+    let id = ""
+    while (id.length < 32)
+        id += Math.floor(Math.random() * 16).toString(16)
+    return id
+}
+
 // Replace at editingIndex, or append when editingIndex < 0.
 function commitInto(annotations, prediction, editingIndex) {
     const next = cloneAnnotations(annotations)
+    prediction = withId(prediction, editingIndex >= 0 ? next[editingIndex] : null)
     if (editingIndex >= 0 && editingIndex < next.length)
         next[editingIndex] = prediction
     else if (prediction)

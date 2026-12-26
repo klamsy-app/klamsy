@@ -94,7 +94,8 @@ function withEditingOverlay(annotations, editingIndex, overlayPrediction) {
                 height: overlayPrediction.height,
                 class: overlayPrediction.class !== undefined ? overlayPrediction.class : base.class,
                 confidence: overlayPrediction.confidence !== undefined
-                            ? overlayPrediction.confidence : base.confidence
+                            ? overlayPrediction.confidence : base.confidence,
+                boxId: base.boxId
             })
         } else {
             out.push(annotations[i])

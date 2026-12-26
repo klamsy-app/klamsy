@@ -336,7 +336,8 @@ public:
             qDebug() << "[insertOrUpdatePrediction]" << p;
         }
 
-        populateXmlDoc(xmlDoc, hash, normalizedFileName, false/*resized*/); // imagesPredictions is used there for population of xmlDoc
+        keepBoxIds(hash);
+        populateXmlDoc(xmlDoc, hash, normalizedFileName, false/*resized*/, true/*withBoxIds*/); // imagesPredictions is used there for population of xmlDoc
 
         qDebug() << "check container 3...";
         for (auto p : imagesPredictions) {
@@ -739,6 +740,9 @@ public:
             const QString source = objectElem.firstChildElement(DetectionMerge::sourceKey).text();
             if (!source.isEmpty())
                 prediction[DetectionMerge::sourceKey] = source;
+            const QString id = objectElem.firstChildElement(QStringLiteral("id")).text();
+            if (!id.isEmpty())
+                prediction[QStringLiteral("boxId")] = id;
 
             predictions.append(prediction);
         }
@@ -1237,7 +1241,11 @@ public:
     void clearresizedFilesForSend() {sendingResizedFiles.clear();}
     void setFileForSend(const QString& hash, const QString& path) {sendingResizedFiles.insert(hash, path);}
     std::optional<QString> getFileForSend(const QString& hash);
-    void populateXmlDoc(QDomDocument &xmlDoc, const QString &hash, const QString &fileName, const bool resized);
+    // withBoxIds: for the database only; an id is never exported or uploaded
+    void populateXmlDoc(QDomDocument &xmlDoc, const QString &hash, const QString &fileName, const bool resized,
+                        const bool withBoxIds = false);
+    // Gives every box of the photo an id that stays with it through copies, moves and renames
+    void keepBoxIds(const QString &hash);
     QString generateFileNameWithAnnotations(const QString &originalFileNameHash, const QList<int> &objectClasses, const QString originalFilePath = QString(""));
     QList<int> getObjectClassesFromPredictions(const QString &fileHash);
 

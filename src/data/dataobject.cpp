@@ -397,7 +397,45 @@ void DataController::populateXmlDocOLD(QDomDocument &xmlDoc, const QString &hash
     }
 }
 
-void DataController::populateXmlDoc(QDomDocument &xmlDoc, const QString &hash, const QString &fileName, const bool resized)
+void DataController::keepBoxIds(const QString &hash)
+{
+    const QList<QVariantMap> stored = convertXmlToPredictions(getXmlDocByHash(hash));
+    const auto sameBox = [](const QVariantMap &one, const QVariantMap &other) {
+        // Stored places are whole text, so compared to the part of a pixel the text keeps
+        constexpr double closeEnough = 1.0;
+        for (const char *side : {"x", "y", "width", "height"}) {
+            if (std::abs(one.value(QLatin1String(side)).toDouble() - other.value(QLatin1String(side)).toDouble())
+                > closeEnough)
+                return false;
+        }
+        return one.value(QStringLiteral("class")).toString() == other.value(QStringLiteral("class")).toString();
+    };
+    QList<QVariantMap> boxes = getImagesPredictionsByFileNameHash(hash);
+    QSet<QString> taken;
+    for (const QVariantMap &box : std::as_const(boxes))
+        taken.insert(box.value(QStringLiteral("boxId")).toString());
+    for (QVariantMap &box : boxes) {
+        if (!box.value(QStringLiteral("boxId")).toString().isEmpty())
+            continue;
+        QString id;
+        // A box handed back without its id, unchanged, keeps the one it was stored with
+        for (const QVariantMap &old : stored) {
+            const QString oldId = old.value(QStringLiteral("boxId")).toString();
+            if (!oldId.isEmpty() && !taken.contains(oldId) && sameBox(old, box)) {
+                id = oldId;
+                break;
+            }
+        }
+        if (id.isEmpty())
+            id = QUuid::createUuid().toString(QUuid::Id128);
+        taken.insert(id);
+        box.insert(QStringLiteral("boxId"), id);
+    }
+    setImagesPredictionsByFileNameHash(hash, boxes);
+}
+
+void DataController::populateXmlDoc(QDomDocument &xmlDoc, const QString &hash, const QString &fileName, const bool resized,
+                                    const bool withBoxIds)
 {
     QDomElement root = xmlDoc.createElement("annotation");
     xmlDoc.appendChild(root);
@@ -543,6 +581,13 @@ void DataController::populateXmlDoc(QDomDocument &xmlDoc, const QString &hash, c
             QDomElement found = xmlDoc.createElement(DetectionMerge::sourceKey);
             found.appendChild(xmlDoc.createTextNode(source));
             object.appendChild(found);
+        }
+
+        const QString boxId = prediction.value(QStringLiteral("boxId")).toString();
+        if (withBoxIds && !boxId.isEmpty()) {
+            QDomElement id = xmlDoc.createElement("id");
+            id.appendChild(xmlDoc.createTextNode(boxId));
+            object.appendChild(id);
         }
 
         // Create the bndbox element and append it to the object
@@ -1388,6 +1433,7 @@ std::optional<QString> DataController::saveCopyOfImage(const QString& imagePath,
 #include <QElapsedTimer>
 
 #include <atomic>
+#include <cmath>
 
 
 

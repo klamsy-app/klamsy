@@ -758,6 +758,27 @@ private slots:
         QVERIFY(!m_app->data.fileStillHasHash(photos.at(1), m_app->data.hashOfPhoto(photos.at(1))));
     }
 
+    // A box keeps its id through later saves; what is sent or exported has none
+    void aSavedBoxKeepsItsId()
+    {
+        startClearProject();
+        const QString photo = addPhoto(QStringLiteral("ids"), 10);
+        const auto idOfOnly = [this, &photo] {
+            const QList<QVariantMap> boxes = m_app->data.getImagesPredictionsByFileName(photo);
+            return boxes.size() == 1 ? boxes.first().value(QStringLiteral("boxId")).toString() : QString();
+        };
+        const QString id = idOfOnly();
+        QVERIFY(!id.isEmpty());
+        // Handed back without the id, as a list read before the box was saved
+        m_app->data.insertOrUpdatePrediction(photo, box(10));
+        QCOMPARE(idOfOnly(), id);
+        const QString hash = m_app->data.hashOfPhoto(photo);
+        QDomDocument sent;
+        m_app->data.populateXmlDoc(sent, hash, QStringLiteral("ids.jpg"), false);
+        QCOMPARE(sent.elementsByTagName(QStringLiteral("object")).size(), 1);
+        QCOMPARE(sent.elementsByTagName(QStringLiteral("id")).size(), 0);
+    }
+
     // A model that does not run is named once, and again after the ticks change
     void aFailedModelIsNamedOnceUntilTheTicksChange()
     {

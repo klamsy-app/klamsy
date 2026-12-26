@@ -92,8 +92,12 @@ std::optional<QString> DataController::saveCopyOfImage(const QString &imagePath,
     return url.isLocalFile() ? QUrl::fromLocalFile(copy).toString() : copy;
 }
 
+void DataController::keepBoxIds(const QString &)
+{
+}
+
 void DataController::populateXmlDoc(QDomDocument &xmlDoc, const QString &hash, const QString &,
-                                    const bool)
+                                    const bool, const bool)
 {
     // Hash names that ask for invalid VOC (Roboflow YOLO conversion failure path).
     if (hash.contains(QStringLiteral("badyolo")))
