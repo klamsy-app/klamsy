@@ -1752,11 +1752,25 @@ void AiModelController::setSelectedPhotos(const QStringList &paths)
     }
 }
 
+namespace {
+
+// Gone for certain only when there is a full path and nothing at it: an address with no path of
+// its own stays in the list
+bool isGone(const QString &image)
+{
+    const QString path = QQmlFile::urlToLocalFileOrQrc(image);
+    return QDir::isAbsolutePath(path) && !QFile::exists(path);
+}
+
+} // namespace
+
 QVariantList AiModelController::sendSheetPhotos(const QString &mode) const
 {
     QVariantList photos;
     if (mode == QLatin1String("project")) {
         for (const auto &image : openPhotos()) {
+            if (isGone(image.first))
+                continue;
             photos.append(QVariantMap{{QStringLiteral("fileName"), image.first},
                                       {QStringLiteral("fileHash"), image.second},
                                       {QStringLiteral("packId"), packIdForHash(image.second)}});
@@ -1789,10 +1803,7 @@ QVariantList AiModelController::sendSheetPhotos(const QString &mode) const
                                                            wholeQueue, false,
                                                            mode == QLatin1String("newChangedBoxed"));
     for (const auto &image : unsent) {
-        // Gone for certain only when there is a full path and nothing at it: an address with
-        // no path of its own stays in the queue
-        const QString path = QQmlFile::urlToLocalFileOrQrc(image.first);
-        if (QDir::isAbsolutePath(path) && !QFile::exists(path))
+        if (isGone(image.first))
             continue;
         photos.append(QVariantMap{{QStringLiteral("fileName"), image.first},
                                   {QStringLiteral("fileHash"), image.second},
@@ -1823,9 +1834,7 @@ int AiModelController::sendSheetPhotoCount(const QString &mode) const
 {
     if (mode == QLatin1String("allAnnotated"))
         return annotatedPhotoCount();
-    if (mode == QLatin1String("project"))
-        return openPhotos().size();
-    // newChanged: same row set as sendSheetPhotos (selectUnsentFullImages), not a separate count.
+    // The same rows as sendSheetPhotos, not a separate count
     return sendSheetPhotos(mode).size();
 }
 

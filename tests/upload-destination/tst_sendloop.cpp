@@ -613,6 +613,7 @@ private slots:
         const struct { const char *mode; QStringList sends; } choices[] = {
             {"newChangedBoxed", named({1, 2, 4, 6})},
             {"newChanged", named({1, 2, 3, 4, 6})},
+            {"project", named({0, 1, 2, 3, 4, 6, 7})},
             {"allAnnotated", named({0, 1, 2, 4, 6})},
             {"selectedBoxed", named({0, 1, 2, 4, 6})},
             {"selected", named({0, 1, 2, 3, 4, 6, 7})},
