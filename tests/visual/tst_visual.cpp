@@ -1621,8 +1621,10 @@ private:
             auto *content = parent->property("contentItem").value<QQuickItem *>();
             if (!content)
                 return;
-            const double top = item->mapToItem(content, QPointF(0, 0)).y();
-            const double bottom = top + item->height();
+            // The whole rectangle: on a turned item, its (0, 0) corner is not the top one
+            const QRectF shown = item->mapRectToItem(content, QRectF(0, 0, item->width(), item->height()));
+            const double top = shown.top();
+            const double bottom = shown.bottom();
             const double at = parent->property("contentY").toDouble();
             if (bottom > at + parent->height())
                 parent->setProperty("contentY", bottom - parent->height());
