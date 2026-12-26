@@ -828,7 +828,7 @@ UploadManager::cannotSendReasonForSettings(const PackSettings &settings, const Q
         || settings.destinationId == QLatin1String(UploadDestination::noneId)
         || !UploadDestination::isAllowedByBrand(settings.destinationId)) {
         return set(UploadDestination::CannotSendReason::NotSetUp,
-                   tr("Upload not set up for this pack. Choose a destination in Settings."));
+                   tr("Upload not set up for this model. Choose a destination in Settings."));
     }
     std::unique_ptr<UploadDestination::Interface> owned;
     UploadDestination::Interface *dest = destination;

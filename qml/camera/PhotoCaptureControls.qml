@@ -53,10 +53,10 @@ Item {
                 && typeof mainWindow !== "undefined" && mainWindow)
             return mainWindow.workTitle
         if (typeof packManager === "undefined" || !packManager)
-            return qsTr("No pack")
+            return qsTr("No model")
         const name = (packManager.active && packManager.active.name)
                      || packManager.activeId
-                     || qsTr("No pack")
+                     || qsTr("No model")
         return name
     }
     readonly property real chromeOpacity: {
@@ -757,7 +757,7 @@ Item {
                 text: {
                     const active = (typeof packManager !== "undefined" && packManager) ? packManager.active : null
                     if (active && active.cloud && active.cloud.host)
-                        return qsTr("This pack recognises online · photos go to %1").arg(active.cloud.host)
+                        return qsTr("This model recognises online · photos go to %1").arg(active.cloud.host)
                     if (typeof AppFeatures !== "undefined" && AppFeatures && AppFeatures.sending)
                         return qsTr("Works offline · nothing leaves this device until you send")
                     return qsTr("Works offline · your photos stay on this device")

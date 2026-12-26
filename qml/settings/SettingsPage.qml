@@ -216,7 +216,7 @@ Dialog {
         parent: settingsDialog.contentItem
         anchors.centerIn: parent
         modal: true
-        title: qsTr("Delete the pack?")
+        title: qsTr("Delete the model?")
         Label {
             width: parent.width
             wrapMode: Text.WordWrap
@@ -360,7 +360,7 @@ Dialog {
                     Layout.fillWidth: true
                     visible: packManager.packs.length === 0
                     wrapMode: Text.WordWrap
-                    text: qsTr("No model pack: photos are not recognised")
+                    text: qsTr("No model: photos are not recognised")
                 }
 
                 Repeater {
@@ -390,7 +390,7 @@ Dialog {
                     KButton {
                         objectName: "addZipPackButton"
                         variant: "outline"
-                        text: qsTr("Add a pack (.zip)")
+                        text: qsTr("Add a model (.zip)")
                         visible: AppFeatures.packAdding
                         enabled: !packManager.importing
                         onClicked: packFileDialog.open()
@@ -398,7 +398,7 @@ Dialog {
                     KButton {
                         objectName: "addCloudPackButton"
                         variant: "outline"
-                        text: qsTr("Add a cloud pack")
+                        text: qsTr("Add a cloud model")
                         visible: AppFeatures.cloudPackAdding
                         enabled: !packManager.importing
                         onClicked: cloudWizard.open()
@@ -417,16 +417,16 @@ Dialog {
                     Layout.fillWidth: true
                     wrapMode: Text.WordWrap
                     textFormat: Text.PlainText
-                    text: packManager.importing ? qsTr("Adding the pack...") : result
+                    text: packManager.importing ? qsTr("Adding the model...") : result
                 }
 
                 Item { Layout.fillHeight: true }
 
                 FileDialog {
                     id: packFileDialog
-                    title: qsTr("Choose a model pack")
+                    title: qsTr("Choose a model")
                     fileMode: FileDialog.OpenFile
-                    nameFilters: [ qsTr("Model pack (*.zip)") ]
+                    nameFilters: [ qsTr("Model (*.zip)") ]
                     onAccepted: packManager.importZip(selectedFile.toString())
                 }
 
@@ -467,7 +467,7 @@ Dialog {
                     wrapMode: Text.WordWrap
                     text: settingsDialog.projectId > 0
                           ? qsTr("For the project %1").arg(settingsDialog.targetName)
-                          : qsTr("For the model pack %1").arg(settingsDialog.targetName)
+                          : qsTr("For the model %1").arg(settingsDialog.targetName)
                     font.weight: Font.Bold
                     color: Theme.ink
                 }

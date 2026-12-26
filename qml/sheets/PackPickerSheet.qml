@@ -17,7 +17,7 @@ Item {
     z: 10000
 
     readonly property string title: openProject > 0 ? dataController.currentProjectName
-                                                    : qsTr("Model packs")
+                                                    : qsTr("Models")
     // An open project lists only its own models; a tap says which of them recognises
     readonly property var rows: {
         const all = packManager && packManager.packs ? packManager.packs : []

@@ -112,7 +112,7 @@ Item {
                 else {
                     if (lab.textFormat !== Text.PlainText)
                         out.push("sendDisabledReasonLabel not PlainText")
-                    if (String(lab.text).indexOf("Tick at least one model pack") < 0)
+                    if (String(lab.text).indexOf("Tick at least one model") < 0)
                         out.push("disabled reason missing tick prompt: "
                                  + JSON.stringify(String(lab.text)))
                 }

@@ -214,7 +214,7 @@ Item {
         if (expectVisible) {
             if (lab.textFormat !== Text.PlainText)
                 out.push(tag + ": sendDisabledReasonLabel not PlainText")
-            if (String(lab.text).indexOf("Tick at least one model pack") < 0)
+            if (String(lab.text).indexOf("Tick at least one model") < 0)
                 out.push(tag + ": disabled reason missing tick prompt: "
                          + JSON.stringify(String(lab.text)))
         }

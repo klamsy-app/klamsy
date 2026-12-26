@@ -3209,8 +3209,8 @@ ApplicationWindow {
                                 const lines = [];
                                 if (photoOfOtherPack) {
                                     lines.push(photoPack.id
-                                               ? qsTr("Annotated with the pack \"%1\", not the one in use").arg(photoPack.name || photoPack.id)
-                                               : qsTr("Annotated with the pack \"%1\", which is not installed").arg(photoPackId));
+                                               ? qsTr("Annotated with the model \"%1\", not the one in use").arg(photoPack.name || photoPack.id)
+                                               : qsTr("Annotated with the model \"%1\", which is not installed").arg(photoPackId));
                                 }
                                 if (mainWindow.photoPackNotice
                                         && !mainWindow.packNoticeDismissed(photoPack.id))

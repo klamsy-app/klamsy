@@ -111,7 +111,7 @@ Result recognize(const QImage &image, const ModelPack &pack, const QString &apiK
 {
     Result result;
     if (!pack.cloud || !Brand::cloudPacks()) {
-        result.error = tr("not a cloud pack");
+        result.error = tr("not a cloud model");
         return result;
     }
     const CloudModel &model = *pack.cloud;
@@ -194,7 +194,7 @@ Result recognize(const QImage &image, const ModelPack &pack, const QString &apiK
         return result;
     }
     if (status == forbidden) { // the key may be fine, and only this model out of its reach
-        result.error = tr("%1 refused access to this model; check the key and the pack's model").arg(host);
+        result.error = tr("%1 refused access to this model; check the key and the model address").arg(host);
         return result;
     }
     if (status == tooManyRequests) {

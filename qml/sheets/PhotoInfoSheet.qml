@@ -45,7 +45,7 @@ KSheet {
         out.push({ label: qsTr("Found"),
                    value: sheet.objectCount === 1 ? qsTr("1 thing") : qsTr("%1 things").arg(sheet.objectCount) })
         if (sheet.packName)
-            out.push({ label: qsTr("Model pack"), value: sheet.packName })
+            out.push({ label: qsTr("Model"), value: sheet.packName })
         out.push({ label: qsTr("Folder"), value: d.folder })
         return out
     }

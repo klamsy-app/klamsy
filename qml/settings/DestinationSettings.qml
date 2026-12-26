@@ -29,7 +29,7 @@ ColumnLayout {
         Layout.fillWidth: true
         wrapMode: Text.WordWrap
         text: root.ofProject ? qsTr("Where annotated photos of this project are sent.")
-                             : qsTr("Where annotated photos of this pack are sent. Recognition on a cloud pack is separate.")
+                             : qsTr("Where annotated photos of this model are sent. Recognition on a cloud model is separate.")
     }
     ButtonGroup { id: uploadDestinationGroup }
     Repeater {

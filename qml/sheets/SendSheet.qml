@@ -153,7 +153,7 @@ Dialog {
         if (resolvedController() && resolvedController().sendRunActive)
             return qsTr("A send is already in progress.")
         if (!checkedIds || checkedIds.length === 0)
-            return qsTr("Tick at least one model pack to send.")
+            return qsTr("Tick at least one model to send.")
         if (selectedPhotoCount > 0 || hasRegistrationPending)
             return ""
         if (mode === "newChanged" && unboxedCount > 0 && newChangedCount === 0)
@@ -168,7 +168,7 @@ Dialog {
                     return status.text
             }
         }
-        return qsTr("Choose a destination for a ticked model pack.")
+        return qsTr("Choose a destination for a ticked model.")
     }
 
     signal sendRequested(string mode, var checkedPackIds, var destinationOwnerByPackId)

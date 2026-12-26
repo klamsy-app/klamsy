@@ -9,7 +9,7 @@ The app's database keeps copies of what was replaced, but 0.2.0 has no screen to
 ## New
 
 - **Projects.** A project keeps its own boxes and its own list of classes. Start one empty, with
-  your own class names, or with a model pack. It also works with no model.
+  your own class names, or with a model. It also works with no model.
 - **Tighter boxes** (off until you turn it on). Draw a box roughly and Klamsy pulls its edges to
   the object, and suggests what it sees there, for example "Looks like: tv, 86%": the number is
   how sure the model is. The class is yours to choose.

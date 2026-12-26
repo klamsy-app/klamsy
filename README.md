@@ -25,7 +25,7 @@ Settings → Photos and boxes.
 ## Projects
 
 A project keeps its own boxes and its own list of classes. Start one empty, with your own class
-names, or with a model pack. It also works with no model: you draw and name the boxes yourself.
+names, or with a model. It also works with no model: you draw and name the boxes yourself.
 
 <!-- GIF to film: docs/images/projects.gif (make a project, take a photo, draw and name a box) -->
 
@@ -53,27 +53,27 @@ official one (uninstalling that erases its data). Windows has its own script; se
 |---|---|
 | Use the app | [Using Klamsy](docs/use-the-app.md) |
 | Build a dataset and train my own model | [For researchers](docs/for-researchers.md) |
-| Teach Klamsy a new subject | [Model packs](docs/model-packs.md) |
+| Teach Klamsy a new subject | [Models](docs/model-packs.md) |
 | Make my own app from this code | [The lab](docs/own-build.md) |
 | Change the code or fix a bug | [For developers](docs/for-developers.md) |
 
 ## What it does
 
-- **Works offline.** Nothing leaves your phone unless you export it, send it or choose a cloud pack. No
+- **Works offline.** Nothing leaves your phone unless you export it, send it or choose a cloud model. No
   account.
-- **Recognises with model packs.** The pack in the app download knows 80 everyday things; a pack for birds,
+- **Recognises with models.** The model in the app download knows 80 everyday things; a model for birds,
   plants or factory defects is one zip away.
-- **Or in the cloud.** A cloud pack sends a smaller copy of the photo, without its metadata, to
+- **Or in the cloud.** A cloud model sends a smaller copy of the photo, without its metadata, to
   Roboflow or to your own server, and only after you allow that server.
 - **Exports YOLO and COCO** in one zip. The photos lose their GPS position, camera and time, so
   the zip is safe to share.
 - **Runs on** Android (tested on phones), Windows, macOS and Linux. iOS is planned.
 
-Recognition can be wrong: check every result yourself. A pack can show its own notice under every
+Recognition can be wrong: check every result yourself. A model can show its own notice under every
 photo.
 
 Klamsy grew out of humanitarian demining work in Ukraine. It is the general engine, so anyone
-can add a pack for their own subject.
+can add a model for their own subject.
 
 ## Contributing
 

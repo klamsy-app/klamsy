@@ -155,8 +155,8 @@
     </message>
     <message>
         <location filename="../aimodelcontroller.cpp" line="780"/>
-        <source>; %1 photos annotated with other model packs are not sent</source>
-        <translation>; %1 фото, розмічених іншими пакетами моделей, не надіслано</translation>
+        <source>; %1 photos annotated with other models are not sent</source>
+        <translation>; %1 фото, розмічених іншими моделями, не надіслано</translation>
     </message>
     <message>
         <location filename="../aimodelcontroller.cpp" line="269"/>
@@ -169,8 +169,8 @@
         <translation>Хмара %1 (GCP)</translation>
     </message>
     <message>
-        <source>%1 does not accept photos from this model pack</source>
-        <translation>%1 не приймає фото з цього пакета моделі</translation>
+        <source>%1 does not accept photos from this model</source>
+        <translation>%1 не приймає фото з цієї моделі</translation>
     </message>
     <message>
         <source>%1 does not know these classes: %2. The photo is not sent.</source>
@@ -230,8 +230,8 @@
     <name>CloudRecognizer</name>
     <message>
         <location filename="../cloudrecognizer.cpp" line="107"/>
-        <source>not a cloud pack</source>
-        <translation>це не хмарний пакет</translation>
+        <source>not a cloud model</source>
+        <translation>це не хмарна модель</translation>
     </message>
     <message>
         <location filename="../cloudrecognizer.cpp" line="114"/>
@@ -271,8 +271,8 @@
     </message>
     <message>
         <location filename="../cloudrecognizer.cpp" line="190"/>
-        <source>%1 refused access to this model; check the key and the pack&apos;s model</source>
-        <translation>%1 не дав доступу до цієї моделі; перевірте ключ і модель пакета</translation>
+        <source>%1 refused access to this model; check the key and the model address</source>
+        <translation>%1 не дав доступу до цієї моделі; перевірте ключ і адресу моделі</translation>
     </message>
     <message>
         <location filename="../cloudrecognizer.cpp" line="196"/>
@@ -837,13 +837,13 @@ a photo</source>
     </message>
     <message>
         <location filename="../Main.qml" line="1025"/>
-        <source>Annotated with the pack &quot;%1&quot;, not the one in use</source>
-        <translation>Розмічено пакетом «%1», а не тим, що зараз використовується</translation>
+        <source>Annotated with the model &quot;%1&quot;, not the one in use</source>
+        <translation>Розмічено моделлю «%1», а не тією, що зараз використовується</translation>
     </message>
     <message>
         <location filename="../Main.qml" line="1026"/>
-        <source>Annotated with the pack &quot;%1&quot;, which is not installed</source>
-        <translation>Розмічено пакетом «%1», якого немає на пристрої</translation>
+        <source>Annotated with the model &quot;%1&quot;, which is not installed</source>
+        <translation>Розмічено моделлю «%1», якої немає на пристрої</translation>
     </message>
     <message>
         <location filename="../Main.qml" line="670"/>
@@ -1151,28 +1151,28 @@ a photo</source>
     <name>PackManager</name>
     <message>
         <location filename="../packmanager.cpp" line="164"/>
-        <source>Cannot add the pack: %1</source>
-        <translation>Не вдалося додати пакет: %1</translation>
+        <source>Cannot add the model: %1</source>
+        <translation>Не вдалося додати модель: %1</translation>
     </message>
     <message>
         <location filename="../packmanager.cpp" line="174"/>
-        <source>Pack &quot;%1&quot; added</source>
-        <translation>Пакет &quot;%1&quot; додано</translation>
+        <source>Model &quot;%1&quot; added</source>
+        <translation>Модель &quot;%1&quot; додано</translation>
     </message>
     <message>
         <location filename="../packmanager.cpp" line="191"/>
-        <source>This pack cannot be deleted</source>
-        <translation>Цей пакет не можна видалити</translation>
+        <source>This model cannot be deleted</source>
+        <translation>Цю модель не можна видалити</translation>
     </message>
     <message>
         <location filename="../packmanager.cpp" line="193"/>
-        <source>Wait until the pack being added is ready</source>
-        <translation>Зачекайте, поки пакет додасться</translation>
+        <source>Wait until the model being added is ready</source>
+        <translation>Зачекайте, поки модель додасться</translation>
     </message>
     <message>
         <location filename="../packmanager.cpp" line="197"/>
-        <source>Cannot delete the pack: %1</source>
-        <translation>Не вдалося видалити пакет: %1</translation>
+        <source>Cannot delete the model: %1</source>
+        <translation>Не вдалося видалити модель: %1</translation>
     </message>
     <message>
         <source>This app recognises only on the device</source>
@@ -1203,8 +1203,8 @@ a photo</source>
         <translation><numerusform>Знайдено %n об'єкт: %1</numerusform><numerusform>Знайдено %n об'єкти: %1</numerusform><numerusform>Знайдено %n об'єктів: %1</numerusform></translation>
     </message>
     <message>
-        <source>That pack cannot be edited</source>
-        <translation>Цей пакет не можна редагувати</translation>
+        <source>That model cannot be edited</source>
+        <translation>Цю модель не можна редагувати</translation>
     </message>
     <message>
         <source>Cannot save the class names: %1</source>
@@ -1290,8 +1290,8 @@ a photo</source>
         <translation>У Налаштуваннях погодьтеся надсилати фото на %1.</translation>
     </message>
     <message>
-        <source>Upload not set up for this pack. Choose a destination in Settings.</source>
-        <translation>Надсилання для цього пакета не налаштоване. Виберіть, куди надсилати, у Налаштуваннях.</translation>
+        <source>Upload not set up for this model. Choose a destination in Settings.</source>
+        <translation>Надсилання для цієї моделі не налаштоване. Виберіть, куди надсилати, у Налаштуваннях.</translation>
     </message>
     <message>
         <source>Register with email and invite before sending.</source>
@@ -1313,8 +1313,8 @@ to return click Back button</source>
 Щоб повернутись, натисни &quot;Назад&quot;</translation>
     </message>
     <message>
-        <source>No pack</source>
-        <translation>Без пакета</translation>
+        <source>No model</source>
+        <translation>Без моделі</translation>
     </message>
     <message>
         <source>Flash: auto</source>
@@ -1333,8 +1333,8 @@ to return click Back button</source>
         <translation>Спалах: вимк.</translation>
     </message>
     <message>
-        <source>This pack recognises online · photos go to %1</source>
-        <translation>Цей пакет розпізнає онлайн · фото йдуть на %1</translation>
+        <source>This model recognises online · photos go to %1</source>
+        <translation>Ця модель розпізнає онлайн · фото йдуть на %1</translation>
     </message>
     <message>
         <source>Works offline · nothing leaves this device until you send</source>
@@ -1412,8 +1412,8 @@ to return click Back button</source>
         <translation>Щільніші рамки, відсотки впевненості</translation>
     </message>
     <message>
-        <source>For the model pack %1</source>
-        <translation>Для пакета моделі %1</translation>
+        <source>For the model %1</source>
+        <translation>Для моделі %1</translation>
     </message>
     <message>
         <source>Choose from my projects</source>
@@ -1573,8 +1573,8 @@ to return click Back button</source>
     </message>
     <message>
         <location filename="../qml/SettingsPage.qml" line="23"/>
-        <source>Model packs</source>
-        <translation>Пакети моделей</translation>
+        <source>Models</source>
+        <translation>Моделі</translation>
     </message>
     <message>
         <location filename="../qml/SettingsPage.qml" line="85"/>
@@ -1588,8 +1588,8 @@ to return click Back button</source>
     </message>
     <message>
         <location filename="../qml/SettingsPage.qml" line="87"/>
-        <source>No model pack: photos are not recognised</source>
-        <translation>Немає пакета моделі: фото не розпізнаються</translation>
+        <source>No model: photos are not recognised</source>
+        <translation>Немає моделі: фото не розпізнаються</translation>
     </message>
     <message>
         <location filename="../qml/SettingsPage.qml" line="106"/>
@@ -1671,12 +1671,12 @@ to return click Back button</source>
     </message>
     <message>
         <location filename="../qml/SettingsPage.qml" line="124"/>
-        <source>Add a pack (.zip)</source>
-        <translation>Додати пакет (.zip)</translation>
+        <source>Add a model (.zip)</source>
+        <translation>Додати модель (.zip)</translation>
     </message>
     <message>
-        <source>This pack recognises on a server: photos are sent to %1.</source>
-        <translation type="vanished">Цей пакет розпізнає на сервері: фото надсилаються на %1.</translation>
+        <source>This model recognises on a server: photos are sent to %1.</source>
+        <translation>Ця модель розпізнає на сервері: фото надсилаються на %1.</translation>
     </message>
     <message>
         <source>Send photos to %1 for recognition</source>
@@ -1696,23 +1696,23 @@ to return click Back button</source>
     </message>
     <message>
         <location filename="../qml/SettingsPage.qml" line="183"/>
-        <source>Adding the pack...</source>
-        <translation>Додаю пакет...</translation>
+        <source>Adding the model...</source>
+        <translation>Додаю модель...</translation>
     </message>
     <message>
         <location filename="../qml/SettingsPage.qml" line="190"/>
-        <source>Choose a model pack</source>
-        <translation>Виберіть пакет моделі</translation>
+        <source>Choose a model</source>
+        <translation>Виберіть модель</translation>
     </message>
     <message>
         <location filename="../qml/SettingsPage.qml" line="192"/>
-        <source>Model pack (*.zip)</source>
-        <translation>Пакет моделі (*.zip)</translation>
+        <source>Model (*.zip)</source>
+        <translation>Модель (*.zip)</translation>
     </message>
     <message>
         <location filename="../qml/SettingsPage.qml" line="203"/>
-        <source>Delete the pack?</source>
-        <translation>Видалити пакет?</translation>
+        <source>Delete the model?</source>
+        <translation>Видалити модель?</translation>
     </message>
     <message>
         <location filename="../qml/SettingsPage.qml" line="207"/>
@@ -1724,16 +1724,16 @@ to return click Back button</source>
         <translation type="vanished">Розпізнавання в хмарі</translation>
     </message>
     <message>
-        <source>Add a cloud pack</source>
-        <translation>Додати хмарний пакет</translation>
+        <source>Add a cloud model</source>
+        <translation>Додати хмарну модель</translation>
     </message>
     <message>
         <source>Upload destination for %1</source>
         <translation>Куди надсилати фото пакета %1</translation>
     </message>
     <message>
-        <source>Where annotated photos of this pack are sent. Recognition on a cloud pack is separate.</source>
-        <translation>Куди надсилаються розмічені фото цього пакета. Розпізнавання хмарним пакетом налаштовується окремо.</translation>
+        <source>Where annotated photos of this model are sent. Recognition on a cloud model is separate.</source>
+        <translation>Куди надсилаються розмічені фото цієї моделі. Розпізнавання хмарною моделлю налаштовується окремо.</translation>
     </message>
     <message>
         <source>This is a publishable key (rf_…). Uploading needs the Private API Key from app.roboflow.com/settings/api.</source>
@@ -1888,10 +1888,6 @@ to return click Back button</source>
         <translation>Для проєкту %1</translation>
     </message>
     <message>
-        <source>Models</source>
-        <translation>Моделі</translation>
-    </message>
-    <message>
         <source>Project</source>
         <translation>Проєкт</translation>
     </message>
@@ -1959,8 +1955,8 @@ to return click Back button</source>
         <translation>Сирий JPEG</translation>
     </message>
     <message>
-        <source>Add a cloud pack</source>
-        <translation>Додати хмарний пакет</translation>
+        <source>Add a cloud model</source>
+        <translation>Додати хмарну модель</translation>
     </message>
     <message>
         <source>Where is the model?</source>
@@ -1983,8 +1979,8 @@ to return click Back button</source>
         <translation>Де в відповіді лежать рамки (порожньо: звичайне місце)</translation>
     </message>
     <message>
-        <source>Name of the pack (optional)</source>
-        <translation>Назва пакета (необов'язково)</translation>
+        <source>Name of the model (optional)</source>
+        <translation>Назва моделі (необов'язково)</translation>
     </message>
     <message>
         <source>empty if the server needs none</source>
@@ -2019,8 +2015,8 @@ to return click Back button</source>
         <translation>Далі</translation>
     </message>
     <message>
-        <source>Cloud pack added</source>
-        <translation>Хмарний пакет додано</translation>
+        <source>Cloud model added</source>
+        <translation>Хмарну модель додано</translation>
     </message>
     <message>
         <source>Photos (*.jpg *.jpeg *.png)</source>
@@ -2089,8 +2085,8 @@ to return click Back button</source>
         <translation>Редагувати %1</translation>
     </message>
     <message>
-        <source>Edit pack</source>
-        <translation>Редагувати пакет</translation>
+        <source>Edit model</source>
+        <translation>Редагувати модель</translation>
     </message>
     <message>
         <source>Close</source>
@@ -2153,8 +2149,8 @@ to return click Back button</source>
         <translation>Хмарне розпізнавання</translation>
     </message>
     <message>
-        <source>This pack recognises on a server: photos are sent to %1.</source>
-        <translation>Цей пакет розпізнає на сервері: фото надсилаються на %1.</translation>
+        <source>This model recognises on a server: photos are sent to %1.</source>
+        <translation>Ця модель розпізнає на сервері: фото надсилаються на %1.</translation>
     </message>
     <message>
         <source>Send photos to %1 for recognition</source>
@@ -2263,8 +2259,8 @@ to return click Back button</source>
     </message>
     <message>
         <location filename="../qml/SendSheet.qml"/>
-        <source>Tick at least one model pack to send.</source>
-        <translation>Позначте хоча б один пакет моделі для відправки.</translation>
+        <source>Tick at least one model to send.</source>
+        <translation>Позначте хоча б одну модель для відправки.</translation>
     </message>
     <message>
         <location filename="../qml/SendSheet.qml"/>
@@ -2273,8 +2269,8 @@ to return click Back button</source>
     </message>
     <message>
         <location filename="../qml/SendSheet.qml"/>
-        <source>Choose a destination for a ticked model pack.</source>
-        <translation>Оберіть призначення для позначеного пакета моделі.</translation>
+        <source>Choose a destination for a ticked model.</source>
+        <translation>Оберіть призначення для позначеної моделі.</translation>
     </message>
     <message>
         <source>&quot;New and changed&quot; counts photos that are new (never sent), failed earlier, or have boxes that have not been sent yet, from every photo this app has taken or opened, not only the ones open now. &quot;All photos open now&quot; sends every photo in the thumbnail row, not only the one on screen.</source>
@@ -2495,8 +2491,8 @@ to return click Back button</source>
         <translation>Навчіть мене нового</translation>
     </message>
     <message>
-        <source>Add a model pack to recognise birds, plants or your own classes.</source>
-        <translation>Додайте пакет моделі, щоб розпізнавати птахів, рослини чи власні класи.</translation>
+        <source>Add a model to recognise birds, plants or your own classes.</source>
+        <translation>Додайте модель, щоб розпізнавати птахів, рослини чи власні класи.</translation>
     </message>
     <message>
         <source>Share your work</source>
@@ -2577,8 +2573,8 @@ to return click Back button</source>
         <translation>Класів ще немає. Введіть назву, щоб створити клас.</translation>
     </message>
     <message>
-        <source>There are no classes to choose because no model pack is installed. Add one in Settings › Models and classes.</source>
-        <translation>Немає класів для вибору, бо не встановлено жодного пакета моделей. Додайте його в Налаштування › Моделі та класи.</translation>
+        <source>There are no classes to choose because no model is installed. Add one in Settings › Models and classes.</source>
+        <translation>Немає класів для вибору, бо не встановлено жодної моделі. Додайте її в Налаштування › Моделі та класи.</translation>
     </message>
     <message>
         <source>Delete</source>
@@ -2646,8 +2642,8 @@ to return click Back button</source>
         <translation>Проєкти</translation>
     </message>
     <message>
-        <source>Model packs</source>
-        <translation>Пакети моделей</translation>
+        <source>Models</source>
+        <translation>Моделі</translation>
     </message>
     <message>
         <source>1 class</source>
@@ -2721,8 +2717,8 @@ to return click Back button</source>
         <translation>об&apos;єктів: %1</translation>
     </message>
     <message>
-        <source>Model pack</source>
-        <translation>Пакет моделі</translation>
+        <source>Model</source>
+        <translation>Модель</translation>
     </message>
     <message>
         <source>Folder</source>
@@ -3174,8 +3170,8 @@ to return click Back button</source>
         <translation>Потрібен токен із правом запису з huggingface.co/settings/tokens. Новий датасет створюється приватним. Фото надходять у файлове сховище Hugging Face.</translation>
     </message>
     <message>
-        <source>Where annotated photos of this pack are sent. Recognition on a cloud pack is separate.</source>
-        <translation>Куди надсилаються розмічені фото цього пакета. Розпізнавання хмарним пакетом налаштовується окремо.</translation>
+        <source>Where annotated photos of this model are sent. Recognition on a cloud model is separate.</source>
+        <translation>Куди надсилаються розмічені фото цієї моделі. Розпізнавання хмарною моделлю налаштовується окремо.</translation>
     </message>
     <message>
         <source>test</source>

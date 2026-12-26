@@ -367,7 +367,7 @@ QString AiModelController::refusalOfDestination(const QString &hash, const Photo
                    : tr("%1 cloud (GCP)").arg(QString::fromUtf8(Brand::displayName()));
     };
     if (dataController.annotatedWithOtherPack(hash))
-        return tr("%1 does not accept photos from this model pack").arg(destination());
+        return tr("%1 does not accept photos from this model").arg(destination());
     // Sending the other boxes alone would make the photo look fully labelled
     const QStringList unknown = dataController.classesUnknownToServer(hash);
     if (!unknown.isEmpty())
@@ -1635,7 +1635,7 @@ void AiModelController::sendImages(SendingType type)
     endSendRun();
     messageToUser = QString(tr("processed %1 images")).arg(i); // TODO check if this message is needed
     if (otherPacks > 0)
-        messageToUser += tr("; %1 photos annotated with other model packs are not sent").arg(otherPacks);
+        messageToUser += tr("; %1 photos annotated with other models are not sent").arg(otherPacks);
     emit endOfImagesSendingProcessing(messageToUser, "");
 }
 

@@ -148,7 +148,7 @@ Dialog {
     x: useTurnedLayout ? 0 : (parent ? Math.round((parent.width - width) / 2) : 0)
     y: useTurnedLayout ? 0 : (parent ? Math.round((parent.height - height) / 2) : 0)
     title: useTurnedLayout ? ""
-                           : (info.name ? qsTr("Edit %1").arg(info.name) : qsTr("Edit pack"))
+                           : (info.name ? qsTr("Edit %1").arg(info.name) : qsTr("Edit model"))
     closePolicy: Popup.CloseOnEscape
 
     // The fills of the title and the buttons would cover the dialog's edge; some styles read
@@ -258,7 +258,7 @@ Dialog {
                         visible: useTurnedLayout
                         Layout.fillWidth: true
                         text: editor.info.name ? qsTr("Edit %1").arg(editor.info.name)
-                                               : qsTr("Edit pack")
+                                               : qsTr("Edit model")
                         font.pixelSize: Theme.fontTitle
                         font.weight: Font.ExtraBold
                         color: Theme.ink
@@ -304,7 +304,7 @@ Dialog {
                                     wrapMode: Text.WrapAtWordBoundaryOrAnywhere // a long host has no spaces
                                     textFormat: Text.PlainText
                                     text: editor.info.cloud
-                                          ? qsTr("This pack recognises on a server: photos are sent to %1.").arg(editor.info.cloud.host)
+                                          ? qsTr("This model recognises on a server: photos are sent to %1.").arg(editor.info.cloud.host)
                                           : ""
                                 }
                                 WrappedCheckBox {

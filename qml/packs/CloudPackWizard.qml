@@ -159,7 +159,7 @@ Dialog {
     height: useTurnedLayout ? (parent ? parent.height : 844) : portraitHeight
     x: useTurnedLayout ? 0 : (parent ? Math.round((parent.width - width) / 2) : 0)
     y: useTurnedLayout ? 0 : (parent ? Math.round((parent.height - height) / 2) : 0)
-    title: useTurnedLayout ? "" : qsTr("Add a cloud pack")
+    title: useTurnedLayout ? "" : qsTr("Add a cloud model")
     closePolicy: Popup.CloseOnEscape
 
     // The fills of the title and the buttons would cover the dialog's edge; some styles read
@@ -263,7 +263,7 @@ Dialog {
                     Label {
                         visible: useTurnedLayout
                         Layout.fillWidth: true
-                        text: qsTr("Add a cloud pack")
+                        text: qsTr("Add a cloud model")
                         font.pixelSize: Theme.fontTitle
                         font.weight: Font.ExtraBold
                         color: Theme.ink
@@ -373,7 +373,7 @@ Dialog {
                     placeholderText: wizard.ownServer ? "result.objects" : "0.predictions.predictions"
                     inputMethodHints: Qt.ImhNoAutoUppercase | Qt.ImhNoPredictiveText
                 }
-                Label { text: qsTr("Name of the pack (optional)") }
+                Label { text: qsTr("Name of the model (optional)") }
                 KLineField {
                     id: nameField
                     placeholderTextColor: Theme.ink2
@@ -518,7 +518,7 @@ Dialog {
                                 }
                                 wizard.saveError = packManager.createCloudPack(wizard.answers(true))
                                 if (wizard.saveError === "") {
-                                    wizard.packAdded(qsTr("Cloud pack added"))
+                                    wizard.packAdded(qsTr("Cloud model added"))
                                     wizard.close()
                                 }
                             }
@@ -561,7 +561,7 @@ Dialog {
                 }
                 wizard.saveError = packManager.createCloudPack(wizard.answers(true))
                 if (wizard.saveError === "") {
-                    wizard.packAdded(qsTr("Cloud pack added"))
+                    wizard.packAdded(qsTr("Cloud model added"))
                     wizard.close()
                 }
             }
