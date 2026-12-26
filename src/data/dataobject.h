@@ -949,6 +949,7 @@ public:
     Q_INVOKABLE void useProjectModel();
     void useTickedCloudModel(int projectId);
     void giveBackTicks(int projectId);
+    void useTickedModel();
     QStringList recognisingModelsOf(int projectId) const;
     // The project is the one of this pack, so the pack's own class names and links are its
     Q_INVOKABLE bool isProjectOfPack(int projectId, const QString &packId) const;

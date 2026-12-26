@@ -2209,8 +2209,20 @@ bool DataController::setModelTicked(int projectId, const QString &packId, bool t
         qWarning() << "Model not ticked:" << error;
     if (done && ticked && isCloudModel(packId) && projectId == currentProject())
         packManager->activate(packId);
+    else if (done && projectId == currentProject() && isCloudModel(activePackId()))
+        useTickedModel();
     emit projectModelChanged();
     return done;
+}
+
+// A photo is filed under the model in use, so one that does not recognise gives way to one that does
+void DataController::useTickedModel()
+{
+    if (!packManager)
+        return;
+    const QStringList ticked = ProjectStore::tickedModelsOfProject(sqlManager->database(), currentProject());
+    if (!ticked.contains(activePackId()))
+        std::any_of(ticked.cbegin(), ticked.cend(), [this](const QString &id) { return packManager->activate(id); });
 }
 
 bool DataController::setAllModelsTicked(int projectId, bool ticked)
@@ -2362,8 +2374,10 @@ bool DataController::removeModelFromProject(int projectId, const QString &packId
         || !useModel(projectId, packId, false))
         return false;
     // The open project goes on with one of the models it has left
-    if (projectId == currentProject())
+    if (projectId == currentProject()) {
         useProjectModel();
+        useTickedModel();
+    }
     emit projectModelChanged();
     emit objectsMapReady(classNamesOfPack(activePackId()));
     return true;

@@ -1158,6 +1158,8 @@ private slots:
         QCOMPARE(ticked(), QStringList{cloud});
         QVERIFY(tick(cloud, false));
         QCOMPARE(ticked(), QStringList{one});
+        // A photo is filed under the model in use: not one that was unticked
+        QCOMPARE(m_app->packs.activeId(), one);
 
         // One cloud model after another: the locals still come back
         QVERIFY(tick(cloud, true) && tick(other, true));
@@ -1168,6 +1170,7 @@ private slots:
         QVERIFY(tick(cloud, true));
         QVERIFY(d.removeModelFromProject(project, cloud));
         QCOMPARE(ticked(), QStringList{one});
+        QCOMPARE(m_app->packs.activeId(), one);
 
         QVERIFY(tick(other, true));
         QCOMPARE(m_app->packs.removePack(other), QString());
