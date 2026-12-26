@@ -7,6 +7,7 @@
 #include <QImage>
 #include <QKeyEvent>
 #include <QMouseEvent>
+#include <QPainter>
 #include <QQmlContext>
 #include <QQmlExpression>
 #include <QQuickWindow>
@@ -814,6 +815,121 @@ void editingAPhoto(QObject *window)
     deletingForGoodIsAskedWhenTheTrashRefuses(window);
 }
 
+// A photo of plain shapes, made here: no picture of anyone is ever on a screen of the pictures
+QString madeUpPhoto(int number)
+{
+    QImage image(960, 1280, QImage::Format_RGB32);
+    image.fill(QColor::fromHsv(number * 47 % 360, 70, 190));
+    QPainter painter(&image);
+    painter.setPen(Qt::NoPen);
+    painter.setBrush(QColor(200, 60, 50));
+    painter.drawEllipse(QRect(160, 300, 260, 260));
+    painter.setBrush(QColor(50, 60, 170));
+    painter.drawRect(QRect(540, 640, 240, 220));
+    painter.end();
+    const QString file = QDir::current().filePath(QStringLiteral("made-up-%1.jpg").arg(number));
+    image.save(file);
+    return QUrl::fromLocalFile(file).toString();
+}
+
+// The screens of a phone, one picture each, from the app's own Main.qml
+int takePictures(QQuickWindow *window, const QString &folder)
+{
+    constexpr QSize phone(390, 844);
+    window->resize(phone);
+    QDir().mkpath(folder);
+    for (const char *sheet : {"projectsSheet", "projectClassesSheet", "projectModelSheet", "copyPhotoSheet",
+                              "packPicker", "photoInfoSheet", "photoMenuSheet", "aboutSheet"})
+        inWindow(window, QStringLiteral("%1.phoneLook = true").arg(QLatin1String(sheet)));
+
+    QStringList photos;
+    for (int i = 0; i < 4; ++i)
+        photos << madeUpPhoto(i);
+    inWindow(window, QStringLiteral("dataController.createProject(\"Garden\", \"leaf\\nstone\", \"\")"));
+    inWindow(window, QStringLiteral("dataController.createProject(\"Warehouse\", \"helmet\\nvest\", \"\");"
+                                    " dataController.setModelOfProject(dataController.currentProject,"
+                                    " packManager.packs[0].id, true)"));
+    for (const QString &photo : photos)
+        inWindow(window, QStringLiteral("dataController.ensurePhotoOpened(\"%1\");"
+                                        "dataController.insertOrUpdatePrediction(\"%1\", ["
+                                        "{x: 160, y: 300, width: 260, height: 260, confidence: 1.0, class: \"0\"},"
+                                        "{x: 540, y: 640, width: 240, height: 220, confidence: 1.0, class: \"1\"}])")
+                             .arg(photo));
+    // A project opened anew lists all its photos
+    const auto open = QStringLiteral(
+        "dataController.openProject(dataController.ownProjects().find(p => p.name === \"%1\").projectId)");
+    inWindow(window, QStringLiteral("mascotTour.skip(); cameraScreen.state = \"PhotoAnnotate\""));
+    inWindow(window, open.arg(QStringLiteral("Garden")));
+    wait(openMs);
+    inWindow(window, open.arg(QStringLiteral("Warehouse")));
+    wait(thumbnailMs);
+    inWindow(window, QStringLiteral("openListedPhoto(\"%1\")").arg(photos.first()));
+    waitFor(window, QStringLiteral("mainImage.status === Image.Ready && scaledImageWidth > 0"));
+    wait(thumbnailMs);
+    inWindow(window, QStringLiteral("firstBoxesCelebration.dismissOnInteraction()"));
+
+    const auto grab = [&](const char *name, const QString &open, const QString &close = QString()) {
+        if (!open.isEmpty())
+            inWindow(window, open);
+        wait(2 * openMs);
+        const QString file = folder + QLatin1Char('/') + QLatin1String(name) + QStringLiteral(".png");
+        check(window->grabWindow().save(file), name);
+        if (!close.isEmpty()) {
+            inWindow(window, close);
+            wait(openMs);
+        }
+    };
+    const auto settings = [&](const char *name, const char *section) {
+        grab(name, QStringLiteral("actionsMenu.openSettings(\"%1\")").arg(QLatin1String(section)),
+             QStringLiteral("actionsMenu.settingsPage.close()"));
+    };
+    grab("photo", QString());
+    tap(window, QStringLiteral(
+            "(function find(item) { if (item.objectName === \"photoMoreButton\" && item.visible) return item;"
+            " for (const child of item.children) { const found = find(child); if (found) return found }"
+            " return null })(contentItem)"));
+    // Offscreen there is no graphics card: the shadow Material puts under the menu would take
+    // the menu's own background with it
+    grab("menu", QStringLiteral("actionsMenu.background.layer.enabled = false"), QStringLiteral("actionsMenu.dismiss()"));
+    grab("photo-menu", QStringLiteral("photoMenuSheet.show(null, photoActionTargets())"),
+         QStringLiteral("photoMenuSheet.close()"));
+    grab("copy-to-project", QStringLiteral("photoMenuSheet.paths = photoActionTargets(); copyPhotoSheet.show()"),
+         QStringLiteral("copyPhotoSheet.close()"));
+    grab("photo-info", QStringLiteral("photoInfoSheet.openFor(imageUrl, mainWindow.photoPack.name || packManager.activeId, 2, null)"),
+         QStringLiteral("photoInfoSheet.close()"));
+    grab("title-panel-projects", QStringLiteral("packPicker.open(); packPicker.projectsUnfolded = true"),
+         QStringLiteral("packPicker.close()"));
+    grab("title-panel-models", QStringLiteral("packPicker.open(); packPicker.modelsUnfolded = true"),
+         QStringLiteral("packPicker.close()"));
+    grab("projects", QStringLiteral("projectsSheet.show()"));
+    grab("new-project", QStringLiteral("projectsSheet.startNew()"), QStringLiteral("projectsSheet.close()"));
+    grab("all-photos", QStringLiteral("showAllPhotos()"), QStringLiteral("allPhotosPage.close()"));
+    grab("classes", QStringLiteral("projectClassesSheet.show(\"\")"), QStringLiteral("projectClassesSheet.close()"));
+    inWindow(window, QStringLiteral(
+        "uploadManager.editingPackId = \"project-\" + dataController.currentProject;"
+        " uploadManager.destinationId = \"http\"; uploadManager.httpFileUrl = \"https://example.test/photo\";"
+        " uploadManager.allowed = true"));
+    grab("send", QStringLiteral("actionsMenu.openSendSheet(); actionsMenu.activeSendSheet.phoneLook = true"),
+         QStringLiteral("actionsMenu.activeSendSheet.close()"));
+    settings("settings", "");
+    settings("settings-models", "models");
+    inWindow(window, QStringLiteral("actionsMenu.openSettings(\"models\");"
+                                    " actionsMenu.settingsPage.openModel(packManager.activeId)"));
+    grab("settings-model", QString(), QStringLiteral("actionsMenu.settingsPage.close()"));
+    inWindow(window, QStringLiteral("actionsMenu.openSettings(\"models\");"
+                                    " actionsMenu.settingsPage.openModel(packManager.activeId);"
+                                    " actionsMenu.settingsPage.currentSection = \"modelClasses\""));
+    grab("settings-model-classes", QString(), QStringLiteral("actionsMenu.settingsPage.close()"));
+    settings("settings-camera", "camera");
+    settings("settings-send", "send");
+    settings("settings-photos", "photos");
+    settings("settings-boxes", "boxes");
+    settings("settings-diagnostics", "diagnostics");
+    settings("settings-account", "account");
+    grab("undo", QStringLiteral("removeCurrentPhoto(false)"));
+    return failures ? 1 : 0;
+}
+
 } // namespace
 
 void isolateStorage(const QString &organization, const QString &application)
@@ -841,6 +957,10 @@ int run(QObject *window)
         return 1;
     }
     wait(splashMs);
+
+    const QString pictures = qEnvironmentVariable("KLAMSY_APP_CHECK_PICTURES");
+    if (!pictures.isEmpty())
+        return takePictures(quickWindow, pictures);
 
     const QString shot = qEnvironmentVariable("KLAMSY_APP_CHECK_SHOT");
     if (!shot.isEmpty() && !quickWindow->grabWindow().save(shot))

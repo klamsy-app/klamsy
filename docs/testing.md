@@ -13,6 +13,10 @@ are for macOS and Linux; on Windows run the scripts from Git Bash or WSL.
 | Before a release | `scripts/run-slow.sh` | about a minute, plus the first build |
 | Before a release | [the release checklist](RELEASE_CHECKLIST.md), on a phone and on each desktop | by hand |
 
+The same build takes pictures of the app's screens at a phone's size, from the real `Main.qml` with
+made-up photos: run it with `KLAMSY_APP_CHECK_PICTURES=<folder>`, `QT_QUICK_CONTROLS_STYLE=Material`,
+`QT_QPA_PLATFORM=offscreen`, `QT_QUICK_BACKEND=software` and an empty `HOME`, from an empty folder.
+
 `test-all.sh` prints a table and exits with 0 only when every suite passes. The tests use no real
 account or key and talk to no server but their own on `localhost`; a first build may still download
 dependencies.
