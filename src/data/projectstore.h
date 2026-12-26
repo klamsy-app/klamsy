@@ -15,7 +15,7 @@
 // number means the same whichever models the project uses.
 namespace ProjectStore {
 
-inline constexpr int schemaVersion = 4;
+inline constexpr int schemaVersion = 5;
 // From this version on there are only projects: the bundled model's is a person's first one
 inline constexpr int firstOnlyProjectsVersion = 4;
 

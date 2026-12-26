@@ -1016,8 +1016,37 @@ private slots:
 
         QVERIFY2(ProjectStore::openProjectOfPack(db, grown, bundled, &error), qPrintable(error));
         QCOMPARE(modelClass(grown, *project, 40), 40);
-        QCOMPARE(value("SELECT Deleted FROM Classes WHERE ClassID = 40").toInt(), 1);
+        // Swept, not chosen one by one: the model may bring it back
+        QCOMPARE(value("SELECT Deleted FROM Classes WHERE ClassID = 40").toInt(), 2);
         QCOMPARE(value("SELECT COUNT(*) FROM Classes").toInt(), 5);
+    }
+
+    void sweptModelClassesComeBackAndDeletedOwnOnesDoNot()
+    {
+        QString error;
+        QVERIFY2(migrate(), qPrintable(error));
+        const auto project = ProjectStore::createProject(db, "old", std::nullopt, &error, {"own"});
+        QVERIFY2(project, qPrintable(error));
+        // As schema 4 left them: two classes of a model, one with a box, and a class of one's own
+        exec(QStringLiteral("INSERT INTO Classes (ProjectID, ClassID, Name) VALUES (%1, 7, 'boxed'), "
+                            "(%1, 8, 'swept')").arg(*project));
+        exec(QStringLiteral("UPDATE Classes SET Deleted = 1 WHERE ProjectID = %1").arg(*project));
+        exec(QStringLiteral("INSERT INTO ModelClassMap (ProjectID, PackID, ModelClass, ClassID) "
+                            "VALUES (%1, 'm', 0, 7), (%1, 'm', 1, 8)").arg(*project));
+        exec(QStringLiteral("INSERT INTO Annotations (FileID, ProjectID, AnnotationXML) VALUES (7, %1, "
+                            "'<annotation><object><name>7</name></object></annotation>')").arg(*project));
+        exec("PRAGMA user_version = 4");
+
+        QVERIFY2(migrate(), qPrintable(error));
+        const QString deleted = QStringLiteral("SELECT Deleted FROM Classes WHERE ProjectID = %1 AND Name = '%2'");
+        QCOMPARE(value(deleted.arg(*project).arg("swept")).toInt(), 2);
+        QCOMPARE(value(deleted.arg(*project).arg("boxed")).toInt(), 1);
+        QCOMPARE(value(deleted.arg(*project).arg("own")).toInt(), 1);
+
+        // Once: what a person deletes afterwards stays theirs
+        exec(QStringLiteral("UPDATE Classes SET Deleted = 1 WHERE ProjectID = %1 AND ClassID = 8").arg(*project));
+        QVERIFY2(migrate(), qPrintable(error));
+        QCOMPARE(value(deleted.arg(*project).arg("swept")).toInt(), 1);
     }
 
 private:

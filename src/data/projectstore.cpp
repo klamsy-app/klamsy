@@ -660,6 +660,33 @@ bool isOutOfSpace(const QString &error, qint64 freeBytes, qint64 databaseBytes)
            || (freeBytes >= 0 && freeBytes < databaseBytes + spareBytes);
 }
 
+// Schema 4 marked as deleted by the person (1) every class "Delete unused" swept away, so that
+// its model could not bring it back. Those of a model with no box become the model's to return (2)
+static bool returnSweptModelClasses(const QSqlDatabase &db, QString *error)
+{
+    QList<std::pair<int, int>> swept;
+    QSqlQuery query(db);
+    if (!query.exec(QStringLiteral(
+            "SELECT ProjectID, ClassID FROM Classes c WHERE Deleted = 1 AND EXISTS "
+            "(SELECT 1 FROM ModelClassMap m WHERE m.ProjectID = c.ProjectID AND m.ClassID = c.ClassID)"))) {
+        *error = query.lastError().text();
+        return false;
+    }
+    while (query.next())
+        swept.append({query.value(0).toInt(), query.value(1).toInt()});
+    query.finish();
+    QHash<int, QHash<int, BoxCount>> counts;
+    for (const auto &[project, number] : std::as_const(swept)) {
+        if (!counts.contains(project))
+            counts.insert(project, boxCounts(db, project));
+        if (counts[project].value(number).boxes == 0
+            && !run(db, QStringLiteral("UPDATE Classes SET Deleted = 2 WHERE ProjectID = ? AND ClassID = ?"),
+                    {project, number}, error))
+            return false;
+    }
+    return true;
+}
+
 bool migrate(QSqlDatabase db, const Packs &given, const QString &backupDir, QString *error)
 {
     // Every annotation goes to the project of its own pack, whatever project is open
@@ -686,6 +713,7 @@ bool migrate(QSqlDatabase db, const Packs &given, const QString &backupDir, QStr
                       && assignAnnotations(db, packs, error) && sendHistoryPerProject(db, error)
                       && ensureFirstProject(db, packs, arriving, error)
                       && rowsForPhotosInProjects(db, error) && refreshClasses(db, packs, error)
+                      && (version->toInt() >= schemaVersion || returnSweptModelClasses(db, error))
                       && run(db, QStringLiteral("PRAGMA user_version = %1").arg(schemaVersion), {}, error);
     if (done && db.commit())
         return true;
@@ -813,7 +841,7 @@ bool deleteUnusedModelClasses(QSqlDatabase db, int projectId, QString *error)
     bool done = true;
     for (const int number : unused.ids) {
         done = moveOrRemoveBoxes(db, projectId, number, std::nullopt, error)
-               && run(db, QStringLiteral("UPDATE Classes SET Deleted = 1 WHERE ProjectID = ? AND ClassID = ?"),
+               && run(db, QStringLiteral("UPDATE Classes SET Deleted = 2 WHERE ProjectID = ? AND ClassID = ?"),
                       {projectId, number}, error);
         if (!done)
             break;
