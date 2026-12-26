@@ -2933,6 +2933,17 @@ private slots:
         mgr.setHttpFileUrl(QStringLiteral("https://two.example/other"));
         QCOMPARE(mgr.httpApiKey(), QStringLiteral("the-key"));
 
+        // Another server and back, with something else changed there: the pack's key still comes
+        mgr.ensureProjectSettings(QStringLiteral("project-2"), QStringLiteral("test-pack"));
+        mgr.setEditingPackId(QStringLiteral("project-2"));
+        mgr.setHttpFileUrl(QStringLiteral("https://two.example/photo"));
+        mgr.setHttpKeyHeader(QStringLiteral("X-Key"));
+        mgr.setHttpFileUrl(QStringLiteral("https://one.example/photo"));
+        QCOMPARE(mgr.httpApiKey(), QStringLiteral("the-key"));
+        // Emptied by hand, it stays empty
+        mgr.setHttpApiKey(QString());
+        QCOMPARE(mgr.httpApiKey(), QString());
+
         QSettings().clear();
         QCoreApplication::setOrganizationName(org);
         QCoreApplication::setApplicationName(app);
