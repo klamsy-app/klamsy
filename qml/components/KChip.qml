@@ -18,7 +18,8 @@ AbstractButton {
     opacity: enabled ? 1 : 0.4
     checkable: true
     checked: selected
-    onCheckedChanged: selected = checked
+    // Only a press writes back: writing on every change would break a binding of `selected`
+    onToggled: selected = checked
 
     contentItem: Text {
         text: control.text

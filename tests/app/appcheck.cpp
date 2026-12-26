@@ -480,6 +480,13 @@ void editingAPhoto(QObject *window)
     check(waitFor(window, QStringLiteral("allPhotosPage.opened && allPhotosPage.counts[0] === 1"
                                          " && allPhotosPage.counts[2] === 1 && allPhotosPage.rows.length === 2")),
           "all photos lists the project's photo under its day");
+    check(inWindow(window, QStringLiteral(
+              "(function() { const chips = []; const walk = item => {"
+              " if (item.objectName === \"allPhotosFilter\") chips.push(item);"
+              " for (const child of item.children) walk(child) };"
+              " walk(allPhotosPage.contentItem); allPhotosPage.filter = 1; allPhotosPage.filter = 0;"
+              " return chips.map(chip => chip.selected).join() === \"true,false,false,false\" })()")).toBool(),
+          "one filter of all photos is lit, the one chosen");
     inWindow(window, QStringLiteral("allPhotosPage.photoChosen(dataController.photosOfProject()[0], 0)"));
     check(waitFor(window, QStringLiteral("!allPhotosPage.visible && imageListView.currentIndex === 0"
                                          " && String(imageUrl) === dataController.photosOfProject()[0]")),

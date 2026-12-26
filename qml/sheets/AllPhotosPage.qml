@@ -16,7 +16,9 @@ Popup {
     property int filter: 0
     property var counts: [0, 0, 0, 0]
     property var rows: []
-    readonly property int columns: 3
+    // Three on a phone held upright, more where there is room
+    readonly property int columns: Math.max(3, Math.floor(width / 130))
+    onColumnsChanged: if (opened) reload()
     readonly property int insetTop: typeof systemBarsInsets !== "undefined" && systemBarsInsets ? systemBarsInsets.top : 0
     readonly property int insetBottom: typeof systemBarsInsets !== "undefined" && systemBarsInsets ? systemBarsInsets.bottom : 0
 
@@ -243,6 +245,7 @@ Popup {
                                 page.toggle(modelData.path)
                             }
 
+                            // The marks over the photo take z: 1, or the content item covers them
                             contentItem: Image {
                                 source: tile.modelData.path
                                 sourceSize.width: 2 * Math.ceil(list.cell)
@@ -254,12 +257,14 @@ Popup {
                             background: Rectangle { color: Theme.surface }
 
                             Rectangle {
+                                z: 1
                                 anchors.fill: parent
                                 color: "transparent"
                                 border.width: tile.modelData.path === page.currentPath ? 3 : 0
                                 border.color: Theme.bracket
                             }
                             Rectangle {
+                                z: 1
                                 visible: page.selecting
                                 anchors.left: parent.left
                                 anchors.top: parent.top
@@ -280,6 +285,7 @@ Popup {
                                 }
                             }
                             Rectangle {
+                                z: 1
                                 visible: tile.modelData.boxes > 0
                                 anchors.right: parent.right
                                 anchors.bottom: parent.bottom
