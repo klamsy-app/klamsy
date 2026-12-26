@@ -17,6 +17,18 @@ Item {
         return ready ? collectedProblems : ["TurnedSheetsScene not finished"]
     }
 
+    function buttons(item) {
+        let found = []
+        for (let i = 0; item && i < item.children.length; ++i) {
+            const child = item.children[i]
+            if (child.visible && child.text !== undefined && child.clicked !== undefined)
+                found.push(child)
+            else
+                found = found.concat(buttons(child))
+        }
+        return found
+    }
+
     function findNamed(item, name) {
         if (!item)
             return null
@@ -62,6 +74,8 @@ Item {
           show: () => projectModel.ask("coco", "Everyday objects (COCO)") }
     ]
     property int step: 0
+    property int turn: 0
+    readonly property var turns: [90, 180, 270, 0]
     property bool shown: false
 
     // Longer than a sheet takes to open: the turned panel is measured again once it is open
@@ -84,12 +98,22 @@ Item {
                 frame.collectedProblems.push(now.name + ": body " + Math.round(body ? body.height : 0)
                                              + " px of " + Math.round(body ? body.contentHeight : 0)
                                              + ", footer " + Math.round(foot ? foot.height : 0))
+            for (const button of frame.buttons(foot)) {
+                if (button.height + 1 < Theme.tapTarget)
+                    frame.collectedProblems.push(now.name + " at " + deviceOrientation.rotation + ": button "
+                                                 + button.text + " is " + Math.round(button.height) + " px high")
+            }
             now.sheet.close()
             frame.shown = false
-            if (frame.step + 1 < frame.steps.length)
+            if (frame.step + 1 < frame.steps.length) {
                 frame.step += 1
-            else
+            } else if (frame.turn + 1 < frame.turns.length) {
+                frame.step = 0
+                frame.turn += 1
+                deviceOrientation.rotation = frame.turns[frame.turn]
+            } else {
                 frame.ready = true
+            }
         }
     }
 

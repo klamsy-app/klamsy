@@ -85,6 +85,18 @@ Item {
         return null
     }
 
+    function buttons(item) {
+        let found = []
+        for (let i = 0; i < item.children.length; ++i) {
+            const child = item.children[i]
+            if (child.text !== undefined && child.clicked !== undefined)
+                found.push(child)
+            else
+                found = found.concat(buttons(child))
+        }
+        return found
+    }
+
     function check(label, out) {
         const panel = findNamed(sheet.contentItem, "kSheetRotatedPanel")
         const flick = findNamed(sheet.contentItem, "kSheetBodyFlick")
@@ -105,6 +117,11 @@ Item {
             out.push(label + ": body " + flick.contentHeight.toFixed(1)
                      + " px in a " + flick.height.toFixed(1) + " px area of a "
                      + panel.height.toFixed(1) + " px panel")
+        for (const button of buttons(footer)) {
+            if (button.height < Theme.tapTarget - tolerance)
+                out.push(label + ": button " + button.text + " is " + button.height.toFixed(1)
+                         + " px high")
+        }
         const footerBottom = footer.mapToItem(panel, 0, footer.height).y
         if (footerBottom + Theme.space5 > panel.height + tolerance)
             out.push(label + ": footer ends at " + footerBottom.toFixed(1)
