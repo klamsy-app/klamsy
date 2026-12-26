@@ -3285,30 +3285,115 @@ private slots:
         QCOMPARE(held.value(QStringLiteral("classes")).toStringList(), QStringList{QStringLiteral("палета")});
     }
 
-    // A server that keeps refusing is asked for so many photos, not for the whole queue
-    void aServerThatKeepsRefusingStopsTheSend()
+    // A refusal of one photo says nothing of the server
+    void onlyAServerThatDoesNotAnswerStopsTheSend()
     {
         SqlDataManager sql(QStringLiteral(":memory:"));
         QVERIFY(sql.initialize());
         DataController data(&sql);
         TestAiModelController controller(data, &sql);
         QSignalSpy stopped(&controller, &AiModelController::sendRunFatalStopped);
-        const QString pack = QStringLiteral("birds");
-        for (int i = 0; i < 9; ++i)
-            QVERIFY(!controller.serverErrorForTest(pack));
-        // One success starts the count again
+        const QString pack = controller.packOfForTest(QStringLiteral("unknown"));
+        for (int i = 0; i < 4; ++i)
+            QVERIFY(!controller.answerForTest(pack, 500));
+        // One success starts the count again, as does an answer about one photo
         controller.successForTest(QStringLiteral("unknown"));
-        const QString packOfUnknown = controller.packOfForTest(QStringLiteral("unknown"));
-        for (int i = 0; i < 9; ++i)
-            QVERIFY(!controller.serverErrorForTest(packOfUnknown));
-        controller.successForTest(QStringLiteral("unknown"));
-        for (int i = 0; i < 9; ++i)
-            QVERIFY(!controller.serverErrorForTest(packOfUnknown));
+        for (int i = 0; i < 4; ++i)
+            QVERIFY(!controller.answerForTest(pack, 429));
+        for (int i = 0; i < 20; ++i)
+            QVERIFY(!controller.answerForTest(pack, 422));
+        for (int i = 0; i < 4; ++i)
+            QVERIFY(!controller.answerForTest(pack, 503));
         QCOMPARE(stopped.size(), 0);
-        QVERIFY(controller.serverErrorForTest(packOfUnknown));
+        QVERIFY(controller.answerForTest(pack, 0));
         QCOMPARE(stopped.size(), 1);
-        QVERIFY(controller.serverErrorForTest(packOfUnknown));
-        QCOMPARE(stopped.size(), 1);
+    }
+
+    // The whole run against a server played by the test: what is asked for, and when it ends
+    void aSendRunAsksForEveryPhotoOnceAndEnds_data()
+    {
+        QTest::addColumn<int>("status");
+        QTest::addColumn<bool>("stop");
+        QTest::addColumn<int>("asked");
+        QTest::addColumn<QString>("report");
+        QTest::newRow("all accepted") << 200 << false << 20 << QString();
+        QTest::newRow("all refused") << 422 << false << 20 << QString();
+        QTest::newRow("no answer") << 503 << false << 8 << QStringLiteral("Sent: 0, waiting: 20");
+        QTest::newRow("stopped by hand") << 200 << true << 4 << QStringLiteral("Sent: 4, waiting: 16");
+    }
+
+    void aSendRunAsksForEveryPhotoOnceAndEnds()
+    {
+        QFETCH(int, status);
+        QFETCH(bool, stop);
+        QFETCH(int, asked);
+        QFETCH(QString, report);
+        const QString org = QCoreApplication::organizationName();
+        const QString app = QCoreApplication::applicationName();
+        QCoreApplication::setOrganizationName(QStringLiteral("KlamsyTestOrg"));
+        QCoreApplication::setApplicationName(QStringLiteral("UploadSendRun"));
+        QSettings().clear();
+
+        SqlDataManager sql(QStringLiteral(":memory:"));
+        QVERIFY(sql.initialize());
+        DataController data(&sql);
+        TestAiModelController controller(data, &sql);
+        UploadManager mgr;
+        mgr.migrateInstalledPacks({QStringLiteral("test-pack")});
+        mgr.setEditingPackId(QStringLiteral("test-pack"));
+        mgr.setDestinationId(QStringLiteral("http"));
+        mgr.setHttpFileUrl(QStringLiteral("http://localhost:8099/photo"));
+        mgr.setHttpApiKey(QStringLiteral("k"));
+        QSettings().setValue(QStringLiteral("upload/allowed/localhost"), true);
+        controller.setUploadManager(&mgr);
+
+        QTemporaryDir folder;
+        QList<QPair<QString, QString>> images;
+        for (int i = 0; i < 21; ++i) {
+            const QString hash = QStringLiteral("run%1").arg(i);
+            const QString path = folder.filePath(hash + QStringLiteral(".jpg"));
+            // The last one has lost its file
+            if (i < 20) {
+                QFile file(path);
+                QVERIFY(file.open(QIODevice::WriteOnly));
+                file.write(tinyJpeg());
+            }
+            const QString url = QUrl::fromLocalFile(path).toString();
+            addQueuedPhoto(sql, hash, -1, -1, false);
+            images.append(qMakePair(url, hash));
+        }
+        if (asked < 20)
+            images.removeLast();
+
+        QTimer server;
+        int answered = 0;
+        connect(&server, &QTimer::timeout, this, [&]() {
+            while (answered < controller.pendingUploads.size()) {
+                if (stop)
+                    controller.stopSendRun();
+                controller.pendingUploads.at(answered++)->finishWith(
+                    status == 200 ? QNetworkReply::NoError : QNetworkReply::UnknownContentError,
+                    status, {});
+            }
+        });
+        server.start(1);
+        QVERIFY(controller.beginSendRun({}));
+        controller.driveSendPhotoListForTest(images);
+        controller.endSendRun();
+
+        QCOMPARE(controller.postedUploads.size(), asked);
+        QVERIFY2(controller.sendRunStopMessageForTest().contains(report),
+                 qPrintable(controller.sendRunStopMessageForTest()));
+        if (report.isEmpty()) {
+            QCOMPARE(controller.sendRunStopMessageForTest(), QString());
+            const auto gone = sql.selectSendHistoryRecordByFileHash(QStringLiteral("run20"));
+            QVERIFY(gone.has_value());
+            QCOMPARE(gone->sendFileComment, QStringLiteral("The photo file is gone"));
+        }
+
+        QSettings().clear();
+        QCoreApplication::setOrganizationName(org);
+        QCoreApplication::setApplicationName(app);
     }
 
     // The list taken at a press holds everything that can go, past the size of a batch, and a

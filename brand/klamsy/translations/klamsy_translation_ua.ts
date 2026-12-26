@@ -200,9 +200,25 @@
         <source>A box has a class the cloud does not know</source>
         <translation>У рамки є клас, якого хмара не знає</translation>
     </message>
-    <message numerus="yes">
-        <source>Sending stopped: the server did not accept %n photo(s) in a row. The rest wait for the next send. Last answer: %1</source>
-        <translation><numerusform>Надсилання зупинено: сервер не прийняв %n фото поспіль. Решта чекають на наступне надсилання. Остання відповідь: %1</numerusform><numerusform>Надсилання зупинено: сервер не прийняв %n фото поспіль. Решта чекають на наступне надсилання. Остання відповідь: %1</numerusform><numerusform>Надсилання зупинено: сервер не прийняв %n фото поспіль. Решта чекають на наступне надсилання. Остання відповідь: %1</numerusform></translation>
+    <message>
+        <source>The server does not answer</source>
+        <translation>Сервер не відповідає</translation>
+    </message>
+    <message>
+        <source>Sending stopped</source>
+        <translation>Надсилання зупинено</translation>
+    </message>
+    <message>
+        <source>%1. Sent: %2, waiting: %3</source>
+        <translation>%1. Надіслано: %2, чекають: %3</translation>
+    </message>
+    <message>
+        <source>The photo file is gone</source>
+        <translation>Файл фото зник</translation>
+    </message>
+    <message>
+        <source>The server asks to wait, send again later</source>
+        <translation>Сервер просить зачекати, надішліть пізніше</translation>
     </message>
 </context>
 <context>
@@ -1383,6 +1399,10 @@ to return click Back button</source>
         <location filename="../qml/SendingPopup.qml" line="168"/>
         <source>Repeat</source>
         <translation>Повтор</translation>
+    </message>
+    <message>
+        <source>Stop</source>
+        <translation>Зупинити</translation>
     </message>
 </context>
 <context>

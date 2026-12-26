@@ -188,11 +188,22 @@ Rectangle {
 
             KButton {
                 id: okButton
-                text: qsTr("OK")
+                // While the photos go, the one button stops them; then it closes the list
+                readonly property bool sending: typeof controller !== "undefined" && controller !== null
+                                                && controller.sendRunActive === true
+                property bool asked: false
+                objectName: "sendingOkButton"
+                text: sending ? qsTr("Stop") : qsTr("OK")
                 variant: "primary"
-                enabled: true
+                enabled: !(sending && asked)
                 Layout.alignment: Qt.AlignLeft
+                onSendingChanged: asked = false
                 onClicked: {
+                    if (sending) {
+                        asked = true
+                        controller.stopSendRun()
+                        return
+                    }
                     controller.setCallbackCounterToZero() // Stop batch processing
                     sendingPopup.fatalStopMessage = ""
                     sendingPopup.state = "initial"

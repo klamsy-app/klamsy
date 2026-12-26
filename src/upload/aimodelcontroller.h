@@ -153,6 +153,8 @@ public slots:
     Q_INVOKABLE QVariantMap sendSheetHeldBack(const QString &mode) const;
     // destinationOwnerByPackId: annotation pack id → owner pack id string (legacy) or a map
     // {ownerPackId, photoSize?, imageQuality?} frozen from the Send sheet choice.
+    // Nothing new starts; the photos already on their way finish and keep their answers
+    Q_INVOKABLE void stopSendRun();
     Q_INVOKABLE void startSendFromSheet(const QString &mode, const QStringList &checkedPackIds,
                                         const QVariantMap &destinationOwnerByPackId = {});
 
@@ -252,10 +254,19 @@ private:
     PackManager *m_packManager = nullptr;
     // Upload-settings pack ids whose destination hit a fatal error in this send run.
     QSet<QString> m_stoppedPackIds;
-    // Answers in a row, per destination, that were no success. A send has no other end, so this
-    // many stop the destination: a server that refuses or hangs would be asked for every photo
-    static constexpr int failuresBeforeStop = 10;
+    // Answers in a row, per destination, that tell of the server and not of the photo: none in
+    // time, 429 or 5xx. This many stop the destination, or a dead one is asked for every photo
+    static constexpr int failuresBeforeStop = 5;
+    // A server that asks for a longer pause than this stops the send
+    static constexpr int longestPauseSeconds = 60;
     QHash<QString, int> m_failuresInARow;
+    bool m_stopRequested = false;
+    bool m_serverStopped = false;
+    int m_retryAfterSeconds = 0;
+    QSet<QString> m_sentInRun;
+    void pauseForTheServer();
+    void reportEarlyEnd(const QList<QPair<QString, QString>> &images);
+    void failBeforeSending(const QString &filePath, const QString &hash, const QString &reason);
     void noteUploadSuccess(const QString &hash);
     QMap<QString, QString> m_sendRunStopMessages; // pack id → one banner line
     QString m_sendRunStopMessage; // all stopped packs, one line each (joined)

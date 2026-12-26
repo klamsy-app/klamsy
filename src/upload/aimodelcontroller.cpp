@@ -62,6 +62,9 @@ QString fileNameForUpload(DataController &data, const QString &destId, const Set
 }
 }
 
+static constexpr int httpTooManyRequests = 429;
+static constexpr int httpServerErrors = 500;
+
 void AiModelController::postUploadRequest(const UploadDestination::OutgoingRequest &requestData,
                                           const std::function<void(QNetworkReply *)> &onFinished)
 {
@@ -94,6 +97,11 @@ void AiModelController::postUploadRequest(const UploadDestination::OutgoingReque
                 reply->setProperty(UploadDestination::uploadTransferTimedOutProperty, true);
             }
             const bool timedOut = UploadDestination::isUploadTransferTimeout(reply);
+            if (reply->attribute(QNetworkRequest::HttpStatusCodeAttribute).toInt()
+                == httpTooManyRequests) {
+                m_retryAfterSeconds =
+                    qMax(m_retryAfterSeconds, reply->rawHeader("Retry-After").toInt());
+            }
             ++attempt->tries;
             if (attempt->tries == 1
                 && UploadDestination::isRetryableUploadNetworkError(reply->error(),
@@ -447,7 +455,13 @@ void AiModelController::sendImageToGoogleCloud(const QByteArray &base64EncodedIm
 
     // The photo could not be read or re-encoded without metadata: never send an empty body
     if (base64EncodedImage.isEmpty()) {
-        const QString reason = tr("Could not prepare the photo for sending");
+        const QString photo = dataController.getImagePathHash(hash);
+        QString onDisk = QQmlFile::urlToLocalFileOrQrc(photo);
+        if (onDisk.isEmpty())
+            onDisk = photo;
+        const QString reason = !photo.isEmpty() && !QFileInfo::exists(onDisk)
+                                   ? tr("The photo file is gone")
+                                   : tr("Could not prepare the photo for sending");
         qDebug() << "AiModelController::sendImageToGoogleCloud:" << reason << hash;
         if (sqlManager) {
             SendHistoryRecord record;
@@ -1050,6 +1064,8 @@ void AiModelController::onSendImageToSaveGoogleCloudFinish(QNetworkReply *rep, c
 
         record.sendFileStatus = sendStatus::rescheduled;
         record.sendFileComment = message;
+        noteUploadFailure(gcpNetworkError, gcpStatus, gcpNetworkErrorString,
+                          UploadStopReason::Network, host, uploadPackId, {}, plan.destinationLabel);
 
         imageProcessedSignal(OnSendImageGoogleError, hash);
     }
@@ -1085,6 +1101,8 @@ void AiModelController::onSendImageToSaveGoogleCloudFinish(QNetworkReply *rep, c
         emit sendImageToSaveAnswerReady(QVariantMap{{"status", "Error"}, {"message", message}}, hash,
                                         false);
         emit sendAnnotationToSaveAnswerReady(QVariantMap{{"message", message}}, hash, false);
+        noteUploadFailure(gcpNetworkError, gcpStatus, gcpNetworkErrorString,
+                          UploadStopReason::Network, host, uploadPackId, {}, plan.destinationLabel);
         record.sendFileStatus = sendStatus::rescheduled;
         record.sendFileComment = message;
         imageProcessedSignal(OnSendImageGoogleError, hash);
@@ -1252,6 +1270,8 @@ void AiModelController::onSendAnnotationToGoogleSave(QNetworkReply *rep, const Q
         }
         record.sendAnnotationStatus = sendStatus::failed;
         record.sendAnnotationComment = comment;
+        noteUploadFailure(networkErrorCode, status, networkError, UploadStopReason::Network, host,
+                          uploadPackId, {}, plan.destinationLabel);
         if (bodyHasError && jsonDoc.object().value(QStringLiteral("error")).isObject())
             emit sendAnnotationToSaveAnswerReady(
                 jsonDoc.object().value(QStringLiteral("error")).toObject().toVariantMap(), hash, false);
@@ -1460,6 +1480,10 @@ bool AiModelController::beginSendRun(const QVariantMap &destinationOwnerByPackId
     m_sendPlans.clear();
     m_stoppedPackIds.clear();
     m_failuresInARow.clear();
+    m_sentInRun.clear();
+    m_stopRequested = false;
+    m_serverStopped = false;
+    m_retryAfterSeconds = 0;
     m_sendRunStopMessages.clear();
     m_sendRunStopMessage.clear();
     m_destinationOwnerByPackId = destinationOwnerByPackId;
@@ -1505,6 +1529,58 @@ void AiModelController::noteUploadSuccess(const QString &hash)
 {
     const PhotoSendPlan *plan = sendPlanForHash(hash);
     m_failuresInARow.remove(plan ? plan->uploadPackId : uploadPackIdForHash(hash));
+    m_sentInRun.insert(hash);
+}
+
+void AiModelController::stopSendRun()
+{
+    if (m_sendRunActive)
+        m_stopRequested = true;
+}
+
+void AiModelController::pauseForTheServer()
+{
+    constexpr int stepMs = 200;
+    QElapsedTimer waited;
+    waited.start();
+    while (!m_stopRequested && waited.elapsed() < m_retryAfterSeconds * 1000) {
+        QEventLoop loop;
+        QTimer::singleShot(stepMs, &loop, &QEventLoop::quit);
+        loop.exec();
+    }
+    m_retryAfterSeconds = 0;
+}
+
+void AiModelController::reportEarlyEnd(const QList<QPair<QString, QString>> &images)
+{
+    int sent = 0;
+    for (const auto &image : images)
+        sent += m_sentInRun.contains(image.second);
+    const QString why = m_stopRequested ? tr("Sending stopped") : m_sendRunStopMessage;
+    m_sendRunStopMessage =
+        tr("%1. Sent: %2, waiting: %3").arg(why).arg(sent).arg(images.size() - sent);
+    emit sendRunFatalStopped(m_sendRunStopMessage);
+}
+
+void AiModelController::failBeforeSending(const QString &filePath, const QString &hash,
+                                          const QString &reason)
+{
+    qDebug() << "No message sent for:" << filePath << reason;
+    if (sqlManager) {
+        SendHistoryRecord record;
+        record.fileHash = hash;
+        record.sendFileDate = QDateTime::currentDateTime();
+        record.sendFileName = QFileInfo(filePath).fileName();
+        record.sendFileStatus = sendStatus::failed;
+        record.sendFileComment = reason;
+        if (!sqlManager->updateFileSendByHash(hash, record))
+            qDebug() << "Failed to record why a photo was not sent" << hash;
+    }
+    emit sendImageToSaveAnswerReady(
+        QVariantMap{{QStringLiteral("status"), QStringLiteral("Error")},
+                    {QStringLiteral("message"), reason}},
+        hash, false);
+    imageProcessedSignal(OnSendImageGoogleError, hash);
 }
 
 bool AiModelController::noteUploadFailure(QNetworkReply::NetworkError error, int httpStatus,
@@ -1521,12 +1597,17 @@ bool AiModelController::noteUploadFailure(QNetworkReply::NetworkError error, int
         && !UploadDestination::isFatalUploadFailure(error, httpStatus, errorString, false)) {
         if (m_stoppedPackIds.contains(uploadPackId))
             return true;
+        const bool aboutServer = httpStatus == httpTooManyRequests || httpStatus >= httpServerErrors
+                                 || (httpStatus == 0 && error != QNetworkReply::NoError);
+        if (!aboutServer) {
+            m_failuresInARow.remove(uploadPackId);
+            return false;
+        }
         if (++m_failuresInARow[uploadPackId] < failuresBeforeStop)
             return false;
         kind = UploadStopReason::Configuration;
-        reason = tr("Sending stopped: the server did not accept %n photo(s) in a row. The rest "
-                    "wait for the next send. Last answer: %1", "", failuresBeforeStop)
-                     .arg(errorString);
+        reason = tr("The server does not answer");
+        m_serverStopped = true;
     }
     if (m_stoppedPackIds.contains(uploadPackId))
         return true;
@@ -1682,23 +1763,7 @@ void AiModelController::processAndSendImage(const QString& filePath, const QStri
     if (resized) {
         auto optNewName = dataController.saveCopyOfImage(filePath, resized, hash);
         if (!optNewName) {
-            qDebug() << "No message sent for: " << filePath;
-            const QString reason = tr("Could not prepare the resized photo");
-            if (sqlManager) {
-                SendHistoryRecord record;
-                record.fileHash = hash;
-                record.sendFileDate = QDateTime::currentDateTime();
-                record.sendFileName = QFileInfo(filePath).fileName();
-                record.sendFileStatus = sendStatus::failed;
-                record.sendFileComment = reason;
-                if (!sqlManager->updateFileSendByHash(hash, record))
-                    qDebug() << "Failed to record resize-copy failure for" << hash;
-            }
-            emit sendImageToSaveAnswerReady(
-                QVariantMap{{QStringLiteral("status"), QStringLiteral("Error")},
-                            {QStringLiteral("message"), reason}},
-                hash, false);
-            imageProcessedSignal(OnSendImageGoogleError, hash);
+            failBeforeSending(filePath, hash, tr("Could not prepare the resized photo"));
             return;
         }
         newName = optNewName.value();
@@ -2009,7 +2074,18 @@ void AiModelController::sendPhotoList(const QList<QPair<QString, QString>> &imag
         const int nextBatchEnd = qMin(i + batchSize, images.size());
         batchProcess(images.mid(i, nextBatchEnd - i));
         i = nextBatchEnd;
+        if (i >= images.size() || m_stopRequested)
+            break;
+        if (m_retryAfterSeconds > longestPauseSeconds) {
+            m_serverStopped = true;
+            m_sendRunStopMessage = tr("The server asks to wait, send again later");
+            break;
+        }
+        if (m_retryAfterSeconds > 0)
+            pauseForTheServer();
     }
+    if (m_stopRequested || m_serverStopped)
+        reportEarlyEnd(images);
 }
 
 Q_INVOKABLE void AiModelController::sendUpdatedFullImages(const bool resized) {

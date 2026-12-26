@@ -82,11 +82,13 @@ class TestAiModelController : public AiModelController
 public:
     using AiModelController::AiModelController;
 
-    // A server's answer that is no success and not fatal by itself
-    bool serverErrorForTest(const QString &packId)
+    // A server's answer that is no success and not fatal by itself; 0 is no answer
+    bool answerForTest(const QString &packId, int status)
     {
-        return noteUploadFailure(QNetworkReply::InternalServerError, 500, QStringLiteral("error 500"),
-                                 UploadStopReason::Network, QStringLiteral("example.org"), packId);
+        return noteUploadFailure(status == 0 ? QNetworkReply::OperationCanceledError
+                                             : QNetworkReply::UnknownContentError,
+                                 status, QStringLiteral("error"), UploadStopReason::Network,
+                                 QStringLiteral("example.org"), packId);
     }
     QString packOfForTest(const QString &hash) const { return uploadPackIdForHash(hash); }
     void successForTest(const QString &hash)
