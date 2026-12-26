@@ -66,3 +66,27 @@ foreach(_brand brand brand-limited)
     add_test(NAME ${_test} COMMAND ${_test})
 endforeach()
 add_test(NAME tst_uploaddestination COMMAND tst_uploaddestination)
+
+# The real send loop against a server on localhost.
+add_executable(tst_sendloop
+    tst_sendloop.cpp
+    test_aimodelcontroller.h
+    stub_datacontroller.cpp
+    "${APP_DIR}/src/upload/uploaddestination.cpp"
+    "${APP_DIR}/src/upload/huggingfaceupload.cpp"
+    "${APP_DIR}/src/cloud/cloudconfig.cpp"
+    "${APP_DIR}/src/data/sqldatamanager.cpp"
+    "${APP_DIR}/src/data/projectstore.cpp"
+    "${APP_DIR}/src/upload/aimodelcontroller.cpp"
+    "${APP_DIR}/src/upload/uploadmanager.cpp"
+    "${APP_DIR}/src/upload/aimodelcontroller.h"
+    "${APP_DIR}/src/cloud/cloudapi.h"
+    "${APP_DIR}/src/data/dataobject.h"
+)
+target_include_directories(tst_sendloop PRIVATE
+    "${APP_DIR}"
+    ${KLAMSY_SOURCE_DIRS}
+    "${CMAKE_CURRENT_BINARY_DIR}/brand")
+target_link_libraries(tst_sendloop PRIVATE
+    Qt6::Core Qt6::Gui Qt6::Network Qt6::Qml Qt6::Sql Qt6::Test Qt6::Xml Qt6::Concurrent)
+add_test(NAME tst_sendloop COMMAND tst_sendloop)
