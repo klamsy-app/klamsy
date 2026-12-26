@@ -687,7 +687,10 @@ std::optional<int> SqlDataManager::sendProject(const QString &fileHash)
 
 QString SqlDataManager::sendRowsCondition() const
 {
-    return m_project ? QStringLiteral("AND SendHistory.ProjectID = %1").arg(*m_project)
+    // A row alone does not put a photo into the project: the photo has to be in it
+    return m_project ? QStringLiteral("AND SendHistory.ProjectID = %1 AND EXISTS (SELECT 1 FROM ProjectPhotos "
+                                      "WHERE ProjectPhotos.FileID = SendHistory.FileID "
+                                      "AND ProjectPhotos.ProjectID = %1)").arg(*m_project)
                      : outsidePersonsProjects(QStringLiteral("SendHistory.ProjectID"));
 }
 

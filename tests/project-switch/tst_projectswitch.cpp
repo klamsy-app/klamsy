@@ -666,6 +666,32 @@ private slots:
         QCOMPARE(snapshot(), before);
     }
 
+    // A database may hold a send row in a project the photo is not in: it is not that project's to send
+    void onlyThePhotosOfTheOpenProjectAreSent()
+    {
+        startClearProject();
+        const int first = m_app->data.currentProject();
+        const QString photo = addPhoto(QStringLiteral("of-the-first"), 100);
+        QVERIFY(!photo.isEmpty());
+        const int second = m_app->data.createProject(QStringLiteral("other"), QStringLiteral("diduh"), {});
+        QVERIFY(second > 0 && m_app->data.openProject(second));
+        QSqlQuery query(m_app->sql.database());
+        query.prepare(QStringLiteral("INSERT OR IGNORE INTO ProjectSendHistory (FileID, FileHash, ProjectID) "
+                                     "SELECT FileID, FileHash, %1 FROM Files WHERE FileName = ?").arg(second));
+        query.addBindValue(photo);
+        QVERIFY2(query.exec() && query.numRowsAffected() == 1, qPrintable(query.lastError().text()));
+        const auto queued = [this, &photo] {
+            for (const auto &image : m_app->sql.selectUnsentFullImages(QString(), -1, false)) {
+                if (image.first == photo)
+                    return true;
+            }
+            return false;
+        };
+        QVERIFY(!queued());
+        QVERIFY(m_app->data.openProject(first));
+        QVERIFY(queued());
+    }
+
     // The offer to undo goes with a change of project, and so does the undo
     // The screen of all photos: counts by filter, days newest first, one day a page at a time
     void photosAreListedByDayAndFilter()
