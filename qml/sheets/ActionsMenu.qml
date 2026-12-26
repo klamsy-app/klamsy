@@ -149,13 +149,13 @@ Controls.Menu {
             raw.push({ kind: "photoPack" })
             raw.push({ kind: "sep" })
         }
+        raw.push({ kind: "projects" })
         if (AppFeatures.sending)
             raw.push({ kind: "send" })
         if (AppFeatures.serviceMenu || AppFeatures.localExport)
             raw.push({ kind: "export" })
-        raw.push({ kind: "projects" })
-        raw.push({ kind: "settings" })
         raw.push({ kind: "sep" })
+        raw.push({ kind: "settings" })
         return collapseSeparators(raw)
     }
 
@@ -458,10 +458,22 @@ Controls.Menu {
         }
     }
 
-    function projectsTitle() {
-        const dc = (typeof dataController !== "undefined") ? dataController : null
-        const name = dc && dc.currentProjectName ? dc.currentProjectName : ""
-        return name !== "" ? qsTr("Project: %1").arg(name) : qsTr("Projects")
+    component AboutButton: AbstractButton {
+        objectName: "actionsMenuAboutButton"
+        width: Theme.tapTarget
+        height: Theme.tapTarget
+        Accessible.name: actionsMenu.entryTitle("about")
+        contentItem: Item {
+            IconImage {
+                anchors.centerIn: parent
+                source: "qrc:/icons/material/info.svg"
+                sourceSize.width: 24
+                sourceSize.height: 24
+                width: 24
+                height: 24
+                color: Theme.ink2
+            }
+        }
     }
 
     function entryTitle(kind) {
@@ -479,7 +491,7 @@ Controls.Menu {
         case "send":
             return qsTr("Send images")
         case "projects":
-            return projectsTitle()
+            return qsTr("Projects")
         case "settings":
             return qsTr("Settings")
         case "clearCache":
@@ -702,6 +714,13 @@ Controls.Menu {
                                          && rowRoot.menu.entryEnabled(rowRoot.kind)
                                 onClicked: rowRoot.trigger()
                             }
+
+                            AboutButton {
+                                visible: rowRoot.kind === "projects"
+                                anchors.right: parent.right
+                                anchors.verticalCenter: parent.verticalCenter
+                                onClicked: rowRoot.menu.activateEntry("about")
+                            }
                         }
                     }
                 }
@@ -821,7 +840,7 @@ Controls.Menu {
                 roleValue: "projects"
                 MenuItem {
                     objectName: "projectsItem"
-                    text: actionsMenu.projectsTitle()
+                    text: qsTr("Projects")
                     width: actionsMenu.width
                     icon.source: "qrc:/icons/material/folder.svg"
                     icon.color: enabled ? Theme.ink : Theme.ink2
@@ -830,6 +849,11 @@ Controls.Menu {
                     onTriggered: {
                         actionsMenu.dismiss()
                         actionsMenu.projectsRequested()
+                    }
+                    AboutButton {
+                        anchors.right: parent.right
+                        anchors.verticalCenter: parent.verticalCenter
+                        onClicked: actionsMenu.activateEntry("about")
                     }
                 }
             }
