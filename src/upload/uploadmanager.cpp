@@ -739,7 +739,7 @@ QVariantList UploadManager::destinationChoicesForPack(const QString &packId, int
             : QString();
     const auto choices = UploadDestination::buildSendDestinationChoices(
         packId, photoCount, setUp, ownSettings.destinationId,
-        setUp ? labelForPackSettings(ownSettings) : QStringLiteral("not set up"),
+        setUp ? labelForPackSettings(ownSettings) : tr("not set up"),
         setUp ? identityForPackSettings(ownSettings) : QString(), others, bundledPackId,
         ownSettings.photoSize, ownSettings.imageQuality,
         packNames.value(packId, packId).toString(), ownSplit);
@@ -772,7 +772,7 @@ bool UploadManager::packUploadSetUp(const QString &packId) const
 QString UploadManager::packDestinationLabel(const QString &packId) const
 {
     if (!packUploadSetUp(packId))
-        return QStringLiteral("not set up");
+        return tr("not set up");
     return labelForPackSettings(loadPackSettings(ownerOf(packId)));
 }
 
