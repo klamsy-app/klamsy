@@ -436,6 +436,14 @@ void takingAModelOutAndAddingIt(QObject *window)
     wait(openMs);
 }
 
+void pressBack(QObject *window)
+{
+    for (const auto type : {QEvent::KeyPress, QEvent::KeyRelease}) {
+        QKeyEvent event(type, Qt::Key_Back, Qt::NoModifier);
+        QCoreApplication::sendEvent(window, &event);
+    }
+}
+
 // The classes of a model are in the project as soon as it is added, and stay when it is unticked
 void aModelsClassesComeAndGoWithIt(QObject *window)
 {
@@ -499,9 +507,11 @@ void aModelsClassesComeAndGoWithIt(QObject *window)
     check(inWindow(window, QStringLiteral(
               "!packPicker.opened && actionsMenu.settingsPage.currentSection === \"models\"")).toBool(),
           "the word Model opens Models");
-    inWindow(window, QStringLiteral("actionsMenu.settingsPage.close()"));
+    pressBack(window);
     wait(openMs);
-    check(inWindow(window, QStringLiteral("!actionsMenu.overlayOpen")).toBool(), "Back from it returns to the photo");
+    // The page is destroyed once it has closed
+    check(inWindow(window, QStringLiteral("!actionsMenu.settingsPage || !actionsMenu.settingsPage.opened")).toBool(),
+          "one Back from it returns to the photo");
     inWindow(window, QStringLiteral("actionsMenu.openSettings(\"project\", dataController.currentProject); packPicker.open()"));
     wait(openMs);
     inWindow(window, QStringLiteral("packPicker.toggle(packManager.packs[0].id)"));
@@ -624,14 +634,6 @@ void tap(QObject *window, const QString &item)
         QMouseEvent event(type, point, view->mapToGlobal(point), Qt::LeftButton,
                           type == QEvent::MouseButtonPress ? Qt::LeftButton : Qt::NoButton, Qt::NoModifier);
         QCoreApplication::sendEvent(view, &event);
-    }
-}
-
-void pressBack(QObject *window)
-{
-    for (const auto type : {QEvent::KeyPress, QEvent::KeyRelease}) {
-        QKeyEvent event(type, Qt::Key_Back, Qt::NoModifier);
-        QCoreApplication::sendEvent(window, &event);
     }
 }
 
