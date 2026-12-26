@@ -79,7 +79,6 @@ Controls.Menu {
     signal classesRequested()
     signal settingsClosed()
     signal projectsRequested()
-    signal copyPhotoRequested()
     signal photoHeaderPackTapped(var anchor)
     // Clear Cache: the host asks before anything is removed.
     signal clearCacheRequested(var anchor)
@@ -418,14 +417,6 @@ Controls.Menu {
             dismiss()
             break
         }
-        case "copyPhoto":
-            dismiss()
-            copyPhotoRequested()
-            break
-        case "clear":
-            dismiss()
-            confirmClearAnnotations()
-            break
         case "export":
             dismiss()
             exportDialog.open()
@@ -514,10 +505,6 @@ Controls.Menu {
             return photoHeaderTitle
         case "photoPack":
             return photoHeaderSubtitle
-        case "copyPhoto":
-            return qsTr("Copy to another project")
-        case "clear":
-            return qsTr("Clear current annotations")
         case "export":
             return exportTitle
         case "send":
@@ -551,10 +538,6 @@ Controls.Menu {
 
     function entryIcon(kind) {
         switch (kind) {
-        case "copyPhoto":
-            return "qrc:/icons/material/folder.svg"
-        case "clear":
-            return "qrc:/icons/material/ink_eraser.svg"
         case "export":
             return "qrc:/icons/material/file_export.svg"
         case "send":
@@ -573,10 +556,6 @@ Controls.Menu {
             return "actionsMenuPhotoTitle"
         case "photoPack":
             return "actionsMenuPhotoPack"
-        case "copyPhoto":
-            return "copyPhotoItem"
-        case "clear":
-            return "clearAnnotationsItem"
         case "export":
             return "exportAnnotationsItem"
         case "send":
@@ -803,38 +782,6 @@ Controls.Menu {
                     text: actionsMenu.photoHeaderSubtitle
                     width: actionsMenu.width
                     onTriggered: actionsMenu.activateEntry("photoPack")
-                }
-            }
-            DelegateChoice {
-                roleValue: "copyPhoto"
-                MenuItem {
-                    objectName: "copyPhotoItem"
-                    text: qsTr("Copy to another project")
-                    width: actionsMenu.width
-                    icon.source: "qrc:/icons/material/folder.svg"
-                    icon.color: enabled ? Theme.ink : Theme.ink2
-                    icon.width: 28
-                    icon.height: 28
-                    onTriggered: {
-                        actionsMenu.dismiss()
-                        actionsMenu.copyPhotoRequested()
-                    }
-                }
-            }
-            DelegateChoice {
-                roleValue: "clear"
-                MenuItem {
-                    objectName: actionsMenu.entryObjectName("clear")
-                    text: qsTr("Clear current annotations")
-                    width: actionsMenu.width
-                    icon.source: "qrc:/icons/material/ink_eraser.svg"
-                    icon.color: enabled ? Theme.ink : Theme.ink2
-                    icon.width: 28
-                    icon.height: 28
-                    onTriggered: {
-                        actionsMenu.dismiss()
-                        confirmClearAnnotations()
-                    }
                 }
             }
             DelegateChoice {

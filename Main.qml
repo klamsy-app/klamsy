@@ -2564,11 +2564,6 @@ ApplicationWindow {
                     }
                     onProjectsRequested: mainWindow.showProjects()
                     onDestinationMissing: code => noDestinationSheet.ask(code)
-                    onCopyPhotoRequested: {
-                        // A box left in edit mode is saved first, so that the copy has it
-                        mainWindow.endSelectionEdit()
-                        copyPhotoSheet.show()
-                    }
                     onSettingsClosed: {
                         if (projectsSheet.opened)
                             projectsSheet.showList()
