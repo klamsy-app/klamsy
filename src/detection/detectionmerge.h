@@ -41,7 +41,12 @@ inline double overlap(const QRectF &first, const QRectF &second)
 inline QList<QVariantMap> merged(QList<QVariantMap> predictions)
 {
     std::stable_sort(predictions.begin(), predictions.end(), [](const QVariantMap &a, const QVariantMap &b) {
-        return a.value(QStringLiteral("confidence")).toDouble() > b.value(QStringLiteral("confidence")).toDouble();
+        const double first = a.value(QStringLiteral("confidence")).toDouble();
+        const double second = b.value(QStringLiteral("confidence")).toDouble();
+        if (first != second)
+            return first > second;
+        // A person's box, which no model is the source of, goes before a model's as sure
+        return a.value(sourceKey).toString().isEmpty() && !b.value(sourceKey).toString().isEmpty();
     });
     QList<QVariantMap> kept;
     QList<QSet<QString>> seenBy; // the models that found each kept box

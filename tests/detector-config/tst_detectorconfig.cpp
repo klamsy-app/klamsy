@@ -50,6 +50,10 @@ private slots:
                                       box("b", "1", 102, 0.7), box("b", "1", 132, 0.6)});
         QCOMPARE(out.size(), 2);
         QCOMPARE(out.at(1).value("x").toDouble(), 130.0);
+        // A person's box wins over a model that is as sure: it has no source
+        out = DetectionMerge::merged({box("a", "1", 100, 1.0), box("", "1", 110, 1.0)});
+        QCOMPARE(out.size(), 1);
+        QCOMPARE(out.first().value("x").toDouble(), 110.0);
     }
 
     void theObjectInsideADrawnBoxIsChosen()
