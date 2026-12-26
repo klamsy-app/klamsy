@@ -67,6 +67,7 @@
         "onPrimary": { "type": "string", "pattern": "^#[0-9A-Fa-f]{6}$" },
         "bracket": { "type": "string", "pattern": "^#[0-9A-Fa-f]{6}$" },
         "danger": { "type": "string", "pattern": "^#[0-9A-Fa-f]{6}$" },
+        "dangerText": { "type": "string", "pattern": "^#[0-9A-Fa-f]{6}$" },
         "photoChrome": { "type": "string", "pattern": "^#[0-9A-Fa-f]{6}$" }
       }
     }

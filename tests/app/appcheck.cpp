@@ -8,6 +8,9 @@
 #include <QGuiApplication>
 #include <QHash>
 #include <QImage>
+#include <QJsonArray>
+#include <QJsonDocument>
+#include <QJsonObject>
 #include <QKeyEvent>
 #include <QMouseEvent>
 #include <QPainter>
@@ -1009,6 +1012,140 @@ QString madeUpPhoto(int number)
 
 // Every text with a plural, as this start of the app shows it, with one and with two of the
 // thing. The English file lists them all, which check-translations.py sees to
+// Every enabled text of a sheet, page or dialog against what is really behind it. A disabled
+// control is exempt, as the accessibility rules are.
+constexpr auto unreadableTexts = R"JS(
+(function (root) {
+    const readable = 4.5
+    function channel(v) { return v <= 0.03928 ? v / 12.92 : Math.pow((v + 0.055) / 1.055, 2.4) }
+    function lum(c) { return 0.2126 * channel(c.r) + 0.7152 * channel(c.g) + 0.0722 * channel(c.b) }
+    function blend(fg, bg, a) {
+        return { r: fg.r * a + bg.r * (1 - a), g: fg.g * a + bg.g * (1 - a), b: fg.b * a + bg.b * (1 - a) }
+    }
+    function hex(c) {
+        return "#" + [c.r, c.g, c.b].map(v => ("0" + Math.round(v * 255).toString(16)).slice(-2)).join("")
+    }
+    function behind(item) {
+        const stack = []
+        for (let it = item.parent; it; it = it.parent) {
+            if (it.background && it.background.visible && it.background.color !== undefined
+                    && it.background.color.a > 0)
+                stack.push(it.background.color)
+            if (it.text === undefined && it.color !== undefined && it.color.a > 0 && it.visible
+                    && (it.radius !== undefined || it.border !== undefined))
+                stack.push(it.color)
+            if (stack.length && stack[stack.length - 1].a >= 0.99)
+                break
+        }
+        let c = { r: Theme.background.r, g: Theme.background.g, b: Theme.background.b }
+        for (let i = stack.length - 1; i >= 0; --i)
+            c = blend(stack[i], c, stack[i].a)
+        return c
+    }
+    const found = []
+    let total = 0
+    function walk(it) {
+        if (!it.visible || !it.enabled)
+            return
+        if (typeof it.text === "string" && it.text !== "" && it.color !== undefined
+                && it.contentWidth !== undefined && it.width > 0 && it.height > 0) {
+            let opacity = 1
+            for (let a = it; a; a = a.parent)
+                opacity *= a.opacity === undefined ? 1 : a.opacity
+            const bg = behind(it)
+            const fg = blend(it.color, bg, it.color.a * opacity)
+            const ratio = (Math.max(lum(fg), lum(bg)) + 0.05) / (Math.min(lum(fg), lum(bg)) + 0.05)
+            ++total
+            if (ratio < readable)
+                found.push("\"" + it.text.substring(0, 30) + "\" " + hex(fg) + " on " + hex(bg) + " "
+                           + ratio.toFixed(2))
+        }
+        for (let i = 0; i < it.children.length; ++i)
+            walk(it.children[i])
+    }
+    walk(root)
+    return JSON.stringify({ total: total, found: found })
+})
+)JS";
+
+void everyTextCanBeRead(QObject *window)
+{
+    struct Scene {
+        const char *name;
+        const char *popup; // the Popup, or the Item, whose texts are read
+        const char *open;
+        const char *close;
+    };
+    const Scene scenes[] = {
+        {"Projects", "projectsSheet", "projectsSheet.show()", "projectsSheet.close()"},
+        {"new project", "projectsSheet", "projectsSheet.show(); projectsSheet.startNew()", "projectsSheet.close()"},
+        {"classes", "projectClassesSheet", "projectClassesSheet.show(\"\")", "projectClassesSheet.close()"},
+        {"copy to project", "copyPhotoSheet",
+         "photoMenuSheet.paths = photoActionTargets(); copyPhotoSheet.show()", "copyPhotoSheet.close()"},
+        {"title panel", "packPicker", "packPicker.open(); packPicker.projectsUnfolded = true", "packPicker.close()"},
+        {"photo info", "photoInfoSheet",
+         "photoInfoSheet.openFor(imageUrl, mainWindow.photoPack.name || packManager.activeId, 2, null)",
+         "photoInfoSheet.close()"},
+        {"photo menu", "photoMenuSheet", "photoMenuSheet.show(null, photoActionTargets())",
+         "photoMenuSheet.close()"},
+        // Their red warnings show only when other projects or boxes would be lost
+        {"remove photo", "removePhotoSheet",
+         "removePhotoSheet.open(); removePhotoSheet.others = \"Warehouse\"; removePhotoSheet.boxes = 2",
+         "removePhotoSheet.close()"},
+        {"remove photos", "removePhotosSheet",
+         "removePhotosSheet.open(); removePhotosSheet.others = \"Warehouse\"; removePhotosSheet.boxes = 2",
+         "removePhotosSheet.close()"},
+        {"all photos", "allPhotosPage", "showAllPhotos()", "allPhotosPage.close()"},
+        {"send", "actionsMenu.activeSendSheet", "actionsMenu.openSendSheet()",
+         "actionsMenu.activeSendSheet.close()"},
+        {"settings", "actionsMenu.settingsPage", "actionsMenu.openSettings(\"\")",
+         "actionsMenu.settingsPage.close()"},
+    };
+    const char *sections[] = {"models", "look",  "camera",      "project", "send",
+                              "photos",   "boxes", "diagnostics", "account"};
+    int read = 0;
+    QStringList unreadable;
+    const auto readScene = [&](const QString &name, const QString &popup) {
+        // The popup's own item holds its title and its buttons as well as its content
+        const QString out = inWindow(window, QStringLiteral("(%1)(%2.contentItem ? %2.contentItem.parent : %2)")
+                                                     .arg(QLatin1String(unreadableTexts), popup))
+                                    .toString();
+        const QJsonObject result = QJsonDocument::fromJson(out.toUtf8()).object();
+        read += result.value(QLatin1String("total")).toInt();
+        const QJsonArray rows = result.value(QLatin1String("found")).toArray();
+        for (const QJsonValue &row : rows)
+            unreadable.append(name + QLatin1String(": ") + row.toString());
+    };
+    for (const char *theme : {"Light", "Dark"}) {
+        inWindow(window, QStringLiteral("Theme.colorScheme = \"%1\"").arg(QLatin1String(theme)));
+        wait(openMs);
+        const auto in = [theme](const char *scene) {
+            return QLatin1String(theme) + QLatin1String(", ") + QLatin1String(scene);
+        };
+        for (const Scene &scene : scenes) {
+            inWindow(window, QLatin1String(scene.open));
+            wait(2 * openMs);
+            readScene(in(scene.name), QLatin1String(scene.popup));
+            inWindow(window, QLatin1String(scene.close));
+            wait(openMs);
+        }
+        for (const char *section : sections) {
+            inWindow(window, QStringLiteral("actionsMenu.openSettings(\"%1\", dataController.currentProject)")
+                                     .arg(QLatin1String(section)));
+            wait(2 * openMs);
+            readScene(in(section), QStringLiteral("actionsMenu.settingsPage"));
+            inWindow(window, QStringLiteral("actionsMenu.settingsPage.close()"));
+            wait(openMs);
+        }
+    }
+    inWindow(window, QStringLiteral("Theme.colorScheme = \"System\""));
+    wait(openMs);
+    check(read > 0, "the texts of the sheets and pages were read");
+    for (const QString &row : std::as_const(unreadable))
+        qCritical("  unreadable: %s", qPrintable(row));
+    check(unreadable.isEmpty(), "every text can be read, in light and in dark");
+}
+
 void checkPlurals()
 {
     QFile file(QStringLiteral(KLAMSY_APP_CHECK_PLURALS));
@@ -1212,6 +1349,7 @@ int run(QObject *window)
     check((section != QLatin1String("Look and language")) == ukrainian,
           "the texts are in the chosen language");
     editingAPhoto(quickWindow);
+    everyTextCanBeRead(quickWindow);
     openEveryPage(quickWindow); // last: what it opens stays open
 
     // Taking the app apart at exit is no part of the check

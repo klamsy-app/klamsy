@@ -64,7 +64,7 @@ KSheet {
         id: deviceRow
         objectName: "photoMenuDevice"
         Layout.fillWidth: true
-        textColor: Theme.danger
+        textColor: Theme.dangerText
         text: qsTr("Remove from device")
         onClicked: {
             root.close()

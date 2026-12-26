@@ -114,7 +114,7 @@ Rectangle {
             text: sendingPopup.fatalStopMessage
             textFormat: Text.PlainText // may quote a server or network error
             wrapMode: Text.WordWrap
-            color: Theme.surface2
+            color: Theme.dark ? Theme.inkOnDanger : Theme.surface2
             padding: 8
             background: Rectangle {
                 color: Theme.danger

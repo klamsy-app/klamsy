@@ -129,6 +129,9 @@ def validate_contrast(theme: dict) -> list[str]:
             ("ink", "surface"),
             ("ink2", "surface"),
             ("onPrimary", "primary"),
+            ("dangerText", "background"),
+            ("dangerText", "surface"),
+            ("dangerText", "surface2"),
         ]
         for fg, bg in pairs:
             if fg not in c or bg not in c:

@@ -90,7 +90,7 @@ ColumnLayout {
         visible: root.message !== ""
         wrapMode: Text.WordWrap
         text: root.message
-        color: Theme.danger
+        color: Theme.dangerText
     }
     KTextField {
         id: nameField

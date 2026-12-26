@@ -323,7 +323,7 @@ Popup {
                             contentItem: Text {
                                 text: parent.text
                                 font: parent.font
-                                color: Theme.danger
+                                color: Theme.dangerText
                                 horizontalAlignment: Text.AlignHCenter
                                 verticalAlignment: Text.AlignVCenter
                             }

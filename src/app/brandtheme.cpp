@@ -2,6 +2,7 @@
 
 #include <QGuiApplication>
 #include <QPalette>
+#include <QStyleHints>
 #include <QFile>
 #include <QJsonArray>
 #include <QJsonDocument>
@@ -21,6 +22,7 @@ const QStringList colorKeys = {
     QStringLiteral("onPrimary"),
     QStringLiteral("bracket"),
     QStringLiteral("danger"),
+    QStringLiteral("dangerText"),
     QStringLiteral("photoChrome"),
 };
 
@@ -33,6 +35,14 @@ QHash<QString, QColor> readColorMap(const QJsonObject &obj)
             out.insert(key, QColor(value));
     }
     return out;
+}
+
+// A token a theme may leave out, and the one that stands in for it
+QString standIn(const QHash<QString, QColor> &colors, const QString &name)
+{
+    if (name == QLatin1String("dangerText") && !colors.contains(name))
+        return QStringLiteral("danger");
+    return name;
 }
 
 } // namespace
@@ -77,6 +87,7 @@ void BrandTheme::applyKlamsyDefaults()
         {QStringLiteral("onPrimary"), QColor(QStringLiteral("#1B1410"))},
         {QStringLiteral("bracket"), QColor(QStringLiteral("#F2B544"))},
         {QStringLiteral("danger"), QColor(QStringLiteral("#B3261E"))},
+        {QStringLiteral("dangerText"), QColor(QStringLiteral("#FF8A80"))},
         {QStringLiteral("photoChrome"), QColor(QStringLiteral("#120D0A"))},
     };
     m_detectionColors = {
@@ -197,6 +208,22 @@ bool BrandTheme::loadFromResource()
     return true;
 }
 
+void BrandTheme::askSystemForColorScheme(const QString &scheme)
+{
+// A phone's style takes the theme from the app itself
+#if QT_VERSION >= QT_VERSION_CHECK(6, 8, 0) && !defined(Q_OS_ANDROID) && !defined(Q_OS_IOS)
+    QStyleHints *hints = QGuiApplication::styleHints();
+    if (scheme == QLatin1String("Dark"))
+        hints->setColorScheme(Qt::ColorScheme::Dark);
+    else if (scheme == QLatin1String("Light"))
+        hints->setColorScheme(Qt::ColorScheme::Light);
+    else
+        hints->unsetColorScheme();
+#else
+    Q_UNUSED(scheme)
+#endif
+}
+
 void BrandTheme::setLinkColor(const QColor &color)
 {
     QPalette palette = QGuiApplication::palette();
@@ -207,12 +234,12 @@ void BrandTheme::setLinkColor(const QColor &color)
 
 QColor BrandTheme::lightColor(const QString &name) const
 {
-    return m_light.value(name, m_light.value(QStringLiteral("background")));
+    return m_light.value(standIn(m_light, name), m_light.value(QStringLiteral("background")));
 }
 
 QColor BrandTheme::darkColor(const QString &name) const
 {
-    return m_dark.value(name, m_dark.value(QStringLiteral("background")));
+    return m_dark.value(standIn(m_dark, name), m_dark.value(QStringLiteral("background")));
 }
 
 QColor BrandTheme::detectionColorAt(int index) const

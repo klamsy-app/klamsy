@@ -40,6 +40,10 @@ The checker validates against [`design/theme.schema.json`](../design/theme.schem
 WCAG AA contrast (ink on surfaces, onPrimary on primary, label ink `#1A120C` on each of the
 12 detection colours). Fix any listed pairs before shipping.
 
+`danger` fills the buttons that delete. The optional `dangerText` is the red of warnings and of
+red words on the app's own surfaces; without it `danger` is used, which on a dark theme is
+usually too dim to read.
+
 ```sh
 cmake -B build-mybrand -S . \
     -DCMAKE_PREFIX_PATH=$HOME/Qt/6.12.1/macos \

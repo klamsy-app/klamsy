@@ -16,7 +16,7 @@ Button {
     property bool overPhoto: false
     readonly property color contentColor: {
         if (danger)
-            return variant === "primary" ? Theme.inkOnDanger : Theme.danger
+            return variant === "primary" ? Theme.inkOnDanger : Theme.dangerText
         if (variant === "primary")
             return Theme.inkOnPrimary
         if (variant === "outline")
@@ -71,7 +71,7 @@ Button {
     background: Rectangle {
         radius: control.variant === "icon" ? height / 2 : Theme.radiusControl
         border.width: control.variant === "outline" ? 2 : 0
-        border.color: control.danger ? Theme.danger : Theme.primary
+        border.color: control.danger ? Theme.dangerText : Theme.primary
         color: {
             if (control.variant === "primary")
                 return control.danger ? Theme.danger : Theme.primary

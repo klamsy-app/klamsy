@@ -166,7 +166,7 @@ KSheet {
         Layout.fillWidth: true
         text: root.message
         wrapMode: Text.WordWrap
-        color: Theme.danger
+        color: Theme.dangerText
         font.pixelSize: Theme.fontBody
     }
 

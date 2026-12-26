@@ -220,6 +220,22 @@ ApplicationWindow {
     Material.primary: Theme.primary
     Material.background: Theme.surface
     Material.foreground: Theme.ink
+    // The native style of a computer ignores Material.theme. The system is asked for the app's
+    // theme (see Theme.qml); where it cannot give it, the window's palette stands in
+    StateGroup {
+        states: State {
+            when: Theme.dark !== (Qt.styleHints.colorScheme === Qt.ColorScheme.Dark)
+            PropertyChanges {
+                mainWindow.palette.window: Theme.background
+                mainWindow.palette.windowText: Theme.ink
+                mainWindow.palette.base: Theme.surface
+                mainWindow.palette.text: Theme.ink
+                mainWindow.palette.button: Theme.surface2
+                mainWindow.palette.buttonText: Theme.ink
+                mainWindow.palette.placeholderText: Theme.ink2
+            }
+        }
+    }
 
     // Session restore must not run the detector on reopened photos.
     property bool restoreSkipDetect: false
@@ -5194,7 +5210,7 @@ ApplicationWindow {
             Layout.fillWidth: true
             visible: removePhotosSheet.others !== ""
             text: qsTr("These projects lose photos and their boxes too: %1").arg(removePhotosSheet.others)
-            color: Theme.danger
+            color: Theme.dangerText
             font.pixelSize: Theme.fontBody
             wrapMode: Text.WordWrap
         }
@@ -5204,7 +5220,7 @@ ApplicationWindow {
             Layout.fillWidth: true
             visible: removePhotosSheet.boxes > 0
             text: qsTr("Boxes deleted with it, in all projects: %1").arg(removePhotosSheet.boxes)
-            color: Theme.danger
+            color: Theme.dangerText
             font.pixelSize: Theme.fontBody
             wrapMode: Text.WordWrap
         }
@@ -5269,7 +5285,7 @@ ApplicationWindow {
             Layout.fillWidth: true
             visible: removePhotoSheet.others !== ""
             text: qsTr("These projects lose the photo and its boxes too: %1").arg(removePhotoSheet.others)
-            color: Theme.danger
+            color: Theme.dangerText
             font.pixelSize: Theme.fontBody
             wrapMode: Text.WordWrap
         }
@@ -5279,7 +5295,7 @@ ApplicationWindow {
             Layout.fillWidth: true
             visible: removePhotoSheet.boxes > 0
             text: qsTr("Boxes deleted with it, in all projects: %1").arg(removePhotoSheet.boxes)
-            color: Theme.danger
+            color: Theme.dangerText
             font.pixelSize: Theme.fontBody
             wrapMode: Text.WordWrap
         }
