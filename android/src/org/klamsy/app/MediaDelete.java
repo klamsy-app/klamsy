@@ -99,7 +99,8 @@ public class MediaDelete {
         if (Build.VERSION.SDK_INT < Build.VERSION_CODES.R)
             return false;
         for (String path : paths) {
-            if (path != null && ownFileFor(context, path) != null)
+            // Only a gallery photo can be trashed: nothing is promised about any other
+            if (path == null || ownFileFor(context, path) != null || mediaUriFor(context, path) == null)
                 return false;
         }
         return true;

@@ -1070,6 +1070,42 @@ a photo</source>
         <source>Cleared the boxes of %n photo(s)</source>
         <translation><numerusform>Прибрано рамки з %n фото</numerusform><numerusform>Прибрано рамки з %n фото</numerusform><numerusform>Прибрано рамки з %n фото</numerusform></translation>
     </message>
+    <message>
+        <source>Remove this photo from the device?</source>
+        <translation>Прибрати це фото з пристрою?</translation>
+    </message>
+    <message>
+        <source>The files go to the trash of the device, and the photos leave every project. Brought back from the trash, they come without their boxes.</source>
+        <translation>Файли підуть у кошик пристрою, а фото зникнуть з усіх проєктів. Повернуті з кошика, вони будуть без рамок.</translation>
+    </message>
+    <message>
+        <source>The files are deleted from this device for good, and the photos leave every project.</source>
+        <translation>Файли буде видалено з пристрою назавжди, а фото зникнуть з усіх проєктів.</translation>
+    </message>
+    <message>
+        <source>The file goes to the trash of the device, and the photo leaves every project. Brought back from the trash, it comes without its boxes.</source>
+        <translation>Файл піде в кошик пристрою, а фото зникне з усіх проєктів. Повернуте з кошика, воно буде без рамок.</translation>
+    </message>
+    <message>
+        <source>The file is deleted from this device for good, and the photo leaves every project.</source>
+        <translation>Файл буде видалено з пристрою назавжди, а фото зникне з усіх проєктів.</translation>
+    </message>
+    <message>
+        <source>These projects lose photos and their boxes too: %1</source>
+        <translation>Ці проєкти теж втратять фото та їхні рамки: %1</translation>
+    </message>
+    <message>
+        <source>These projects lose the photo and its boxes too: %1</source>
+        <translation>Ці проєкти теж втратять фото та його рамки: %1</translation>
+    </message>
+    <message>
+        <source>Move to trash</source>
+        <translation>У кошик</translation>
+    </message>
+    <message numerus="yes">
+        <source>Remove %n photo(s) from the device?</source>
+        <translation><numerusform>Прибрати %n фото з пристрою?</numerusform><numerusform>Прибрати %n фото з пристрою?</numerusform><numerusform>Прибрати %n фото з пристрою?</numerusform></translation>
+    </message>
 </context>
 <context>
     <name>OpenFileButton</name>

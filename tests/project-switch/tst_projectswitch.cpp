@@ -481,6 +481,45 @@ private slots:
         QCOMPARE(d.photosOfProject(), QStringList{m_photo});
     }
 
+    // A file that is gone from the device leaves every project, not only the open one: no
+    // project is left with a photo it cannot show, its boxes or its send rows
+    void aPhotoWhoseFileIsGoneLeavesEveryProject()
+    {
+        QSettings().clear();
+        m_app = std::make_unique<App>(m_dir.filePath(QStringLiteral("gone-everywhere.db")));
+        QVERIFY(m_app->packs.activate(m_firstPack));
+        QVERIFY(m_app->start(m_dir.path(), m_photo));
+        DataController &d = m_app->data;
+        const int a = d.createProject(QStringLiteral("a"), QString(), {});
+        const int b = d.createProject(QStringLiteral("b"), QString(), {});
+        QVERIFY(a > 0 && b > 0);
+        QVERIFY(d.openProject(a));
+        QVERIFY(m_app->start(m_dir.path(), m_photo));
+        edit(100);
+        QVERIFY(d.openProject(b));
+        QVERIFY(m_app->start(m_dir.path(), m_photo));
+        edit(300);
+        QCOMPARE(stored().size(), 2);
+        const auto count = [this](const QString &sql) {
+            QSqlQuery query(m_app->sql.database());
+            return query.exec(sql) && query.next() ? query.value(0).toInt() : -1;
+        };
+        QVERIFY(count(QStringLiteral("SELECT COUNT(*) FROM Annotations")) >= 2);
+
+        // Another copy of the file is still shown: the photo stays
+        d.forgetPhotos({m_photo}, {m_photo});
+        QCOMPARE(stored().size(), 2);
+
+        d.forgetPhotos({m_photo});
+        QCOMPARE(count(QStringLiteral("SELECT COUNT(*) FROM Annotations")), 0);
+        QCOMPARE(count(QStringLiteral("SELECT COUNT(*) FROM ProjectPhotos")), 0);
+        QCOMPARE(count(QStringLiteral("SELECT COUNT(*) FROM ProjectSendHistory")), 0);
+        QVERIFY(d.photosOfProject().isEmpty());
+        QVERIFY(d.openProject(a));
+        QVERIFY(d.photosOfProject().isEmpty());
+        QCOMPARE(stored().size(), 0);
+    }
+
     void aStripSavedBySettingsJoinsTheDatabaseOnce()
     {
         QSettings().clear();

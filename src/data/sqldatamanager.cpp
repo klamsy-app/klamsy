@@ -553,6 +553,27 @@ std::optional<RemovedPhoto> SqlDataManager::takeBoxesOfPhoto(int fileId)
     return std::nullopt;
 }
 
+bool SqlDataManager::forgetPhoto(int fileId)
+{
+    if (!db.transaction())
+        return false;
+    const QStringList tables = db.tables();
+    bool done = true;
+    for (const QString &table : {QStringLiteral("Annotations"), QStringLiteral("ProjectPhotos"),
+                                 QStringLiteral("ProjectSendHistory"), QStringLiteral("SendHistory")}) {
+        if (!done || !tables.contains(table))
+            continue;
+        QSqlQuery query(db);
+        query.prepare(QStringLiteral("DELETE FROM %1 WHERE FileID = ?").arg(table));
+        query.addBindValue(fileId);
+        done = query.exec();
+    }
+    if (done && db.commit())
+        return true;
+    db.rollback();
+    return false;
+}
+
 bool SqlDataManager::putPhotoBack(const RemovedPhoto &removed)
 {
     if (!db.transaction())

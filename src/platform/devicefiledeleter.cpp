@@ -5,6 +5,8 @@
 #include <QPointer>
 #include <QUrl>
 
+#include <optional>
+
 #if defined(Q_OS_ANDROID)
 #include <QJniEnvironment>
 #include <QJniObject>
@@ -89,6 +91,18 @@ QJniObject javaStrings(const QStringList &strings)
 } // namespace
 #endif
 
+QStringList DeviceFileDeleter::notDeletedAfter(const QStringList &paths, const QStringList *javaAnswer)
+{
+    if (!javaAnswer)
+        return paths;
+    QStringList still;
+    for (const QString &path : paths) {
+        if (javaAnswer->contains(path))
+            still.append(path);
+    }
+    return still;
+}
+
 bool DeviceFileDeleter::goesToTrash(const QStringList &paths) const
 {
 #if defined(Q_OS_ANDROID)
@@ -148,7 +162,7 @@ void DeviceFileDeleter::finishAndroid()
 {
     const QStringList paths = m_pendingPaths;
     m_pendingPaths.clear();
-    QStringList notDeleted = paths;
+    std::optional<QStringList> answer;
     QJniObject activity = androidActivity();
     if (activity.isValid()) {
         const QJniObject still = QJniObject::callStaticObjectMethod(
@@ -156,10 +170,13 @@ void DeviceFileDeleter::finishAndroid()
             activity.object<jobject>());
         QJniEnvironment env;
         const auto array = still.object<jobjectArray>();
-        notDeleted.clear();
-        for (jsize i = 0; array && i < env->GetArrayLength(array); ++i)
-            notDeleted.append(QJniObject::fromLocalRef(env->GetObjectArrayElement(array, i)).toString());
+        if (array) {
+            answer.emplace();
+            for (jsize i = 0; i < env->GetArrayLength(array); ++i)
+                answer->append(QJniObject::fromLocalRef(env->GetObjectArrayElement(array, i)).toString());
+        }
     }
+    const QStringList notDeleted = notDeletedAfter(paths, answer ? &*answer : nullptr);
     finish(paths, notDeleted);
 }
 #endif

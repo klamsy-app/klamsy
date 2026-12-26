@@ -266,6 +266,9 @@ public:
     Q_INVOKABLE bool removeFromProject(const QStringList &imagePaths, const QStringList &staying = {});
     Q_INVOKABLE bool undoRemoveFromProject();
     Q_INVOKABLE int boxesOfProject(int projectId) const;
+    // Forgets photos whose files are gone, in every project; those with the content of one of
+    // "staying", which is still shown from another file, are kept
+    Q_INVOKABLE void forgetPhotos(const QStringList &imagePaths, const QStringList &staying = {});
     // Takes the boxes of these photos off them in the open project, until the next such call
     Q_INVOKABLE bool clearAnnotations(const QStringList &imagePaths);
     Q_INVOKABLE bool undoClearAnnotations();

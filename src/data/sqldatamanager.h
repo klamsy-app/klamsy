@@ -63,6 +63,8 @@ public:
     std::optional<RemovedPhoto> takePhotoFromProject(int fileId);
     // The boxes of a photo, taken off it and kept to be put back
     std::optional<RemovedPhoto> takeBoxesOfPhoto(int fileId);
+    // The photo whose file is gone leaves every project; its Files row stays
+    bool forgetPhoto(int fileId);
     bool putPhotoBack(const RemovedPhoto &removed);
     AnnotationRecord selectAnnotation(const QString &annotationID);
 

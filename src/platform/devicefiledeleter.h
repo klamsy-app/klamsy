@@ -24,6 +24,10 @@ public:
 
     bool busy() const { return m_busy; }
 
+    // The files still there after a system request: those Java named, or all of them when it
+    // gave no answer (nullptr), so that nothing is forgotten about a file that may be there
+    static QStringList notDeletedAfter(const QStringList &paths, const QStringList *javaAnswer);
+
     // Paths are what the photo strip holds: local paths, file:// or content:// URLs.
     // Ignored while an earlier request is still running.
     Q_INVOKABLE void deleteFiles(const QStringList &paths);

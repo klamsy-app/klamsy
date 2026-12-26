@@ -51,6 +51,7 @@ suites=(
     ui-layout:tst_uilayout
     app-features:tst_appfeatures
     camera-resolution:tst_cameraresolution
+    device-file-deleter:tst_devicefiledeleter
     catalog-names:tst_catalognames
 )
 

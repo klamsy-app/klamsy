@@ -2223,6 +2223,30 @@ void DataController::adoptSavedStrips()
     }
 }
 
+void DataController::forgetPhotos(const QStringList &imagePaths, const QStringList &staying)
+{
+    QStringList kept;
+    for (const QString &imagePath : staying)
+        kept.append(hashOfPhoto(imagePath));
+    for (const QString &imagePath : imagePaths) {
+        // By what was remembered of the file: it can no longer be read
+        const QString hash = hashOfPhoto(imagePath);
+        const auto [exists, fileId] = sqlManager->isFilesContainsFile(hash);
+        if (!exists || kept.contains(hash))
+            continue;
+        if (!sqlManager->forgetPhoto(fileId)) {
+            qWarning() << "Photo not forgotten:" << imagePath;
+            continue;
+        }
+        imagesPredictions.remove(hash);
+        editPackOfPhoto.remove(hash);
+    }
+    // Nothing of an earlier removal can be given to a file that is gone
+    m_removed.clear();
+    m_cleared.clear();
+    emit imagesPredictionsChanged();
+}
+
 bool DataController::clearAnnotations(const QStringList &imagePaths)
 {
     m_cleared.clear();

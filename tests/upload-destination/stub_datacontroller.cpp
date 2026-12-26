@@ -126,6 +126,7 @@ QStringList DataController::photosOfProject() const { return {}; }
 void DataController::adoptSavedStrips() {}
 bool DataController::clearAnnotations(const QStringList &) { return false; }
 bool DataController::undoClearAnnotations() { return false; }
+void DataController::forgetPhotos(const QStringList &, const QStringList &) {}
 void DataController::ensureProjectOfPack(const QString &packId)
 {
     ProjectStore::Packs packs;

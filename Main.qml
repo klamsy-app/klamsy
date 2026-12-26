@@ -1671,6 +1671,10 @@ ApplicationWindow {
     Connections {
         target: deviceFileDeleter
         function onFinished(deleted, notDeletedCount) {
+            const staying = mainWindow.stripPaths().filter(path => deleted.indexOf(path) < 0)
+            dataController.forgetPhotos(deleted, staying)
+            mainWindow.removedPhotos = null
+            mainWindow.clearedPhotos = null
             mainWindow.removeFromStrip(deleted, false)
             if (notDeletedCount === 0) {
                 showMessageWithTimer(qsTr("Deleted %n photo(s) from this device", "", deleted.length))
@@ -4976,7 +4980,7 @@ ApplicationWindow {
         id: removePhotosSheet
         objectName: "removePhotosSheet"
         parent: Overlay.overlay
-        title: qsTr("Remove %n photo(s)?", "", mainWindow.stripSelectedCount)
+        title: qsTr("Remove %n photo(s) from the device?", "", mainWindow.stripSelectedCount)
         anchorMode: "corner"
         property int boxes: 0
         property string others: ""
@@ -4984,21 +4988,14 @@ ApplicationWindow {
         onAboutToShow: {
             toTrash = deviceFileDeleter.goesToTrash(Object.keys(mainWindow.stripSelected))
             boxes = dataController.boxesInProject(Object.keys(mainWindow.stripSelected))
-            removePhotosDeleteFiles.checked = false
             others = mainWindow.otherProjectsOf(Object.keys(mainWindow.stripSelected))
         }
 
         Text {
             Layout.fillWidth: true
-            text: (removePhotosDeleteFiles.checked
-                  ? (removePhotosSheet.toTrash
-                     ? qsTr("%n photo(s) go to the trash of the device and leave this project.",
-                            "", mainWindow.stripSelectedCount)
-                     : qsTr("%n photo(s) leave this project, and their files are deleted from this device. This cannot be undone.",
-                            "", mainWindow.stripSelectedCount))
-                  : qsTr("They leave this project. The files stay on your phone."))
-                  + (removePhotosSheet.boxes > 0
-                     ? " " + qsTr("%n box(es) of this project are deleted.", "", removePhotosSheet.boxes) : "")
+            text: (removePhotosSheet.toTrash
+                   ? qsTr("The files go to the trash of the device, and the photos leave every project. Brought back from the trash, they come without their boxes.")
+                   : qsTr("The files are deleted from this device for good, and the photos leave every project."))
             color: Theme.ink
             font.pixelSize: Theme.fontBody
             wrapMode: Text.WordWrap
@@ -5008,20 +5005,10 @@ ApplicationWindow {
             objectName: "removePhotosOthers"
             Layout.fillWidth: true
             visible: removePhotosSheet.others !== ""
-            text: removePhotosDeleteFiles.checked
-                  ? qsTr("Deleting the files takes these photos from other projects too: %1").arg(removePhotosSheet.others)
-                  : qsTr("Also used in: %1").arg(removePhotosSheet.others)
-            color: removePhotosDeleteFiles.checked ? Theme.danger : Theme.ink2
+            text: qsTr("These projects lose photos and their boxes too: %1").arg(removePhotosSheet.others)
+            color: Theme.danger
             font.pixelSize: Theme.fontBody
             wrapMode: Text.WordWrap
-        }
-
-        WrappedCheckBox {
-            id: removePhotosDeleteFiles
-            objectName: "removePhotosDeleteFiles"
-            Layout.fillWidth: true
-            text: qsTr("Also delete the files from this device")
-            checked: false
         }
 
         footer: RowLayout {
@@ -5039,11 +5026,10 @@ ApplicationWindow {
                 Layout.fillWidth: true
                 variant: "primary"
                 danger: true
-                text: removePhotosDeleteFiles.checked ? qsTr("Delete") : qsTr("Remove")
+                text: removePhotosSheet.toTrash ? qsTr("Move to trash") : qsTr("Delete")
                 onClicked: {
-                    const deleteFiles = removePhotosDeleteFiles.checked
                     removePhotosSheet.close()
-                    removeSelectedPhotos(deleteFiles)
+                    removeSelectedPhotos(true)
                 }
             }
         }
@@ -5053,13 +5039,12 @@ ApplicationWindow {
         id: removePhotoSheet
         objectName: "removePhotoSheet"
         parent: Overlay.overlay
-        title: qsTr("Remove this photo?")
+        title: qsTr("Remove this photo from the device?")
         anchorMode: "corner"
         property string others: ""
         property int boxes: 0
         property bool toTrash: false
         onAboutToShow: {
-            removePhotoDeleteFile.checked = false
             const index = imageListView.currentIndex
             toTrash = index >= 0 && index < imageListView.model.count
                     && deviceFileDeleter.goesToTrash([String(imageListView.model.get(index).originalImage)])
@@ -5073,13 +5058,9 @@ ApplicationWindow {
 
         Text {
             Layout.fillWidth: true
-            text: (removePhotoDeleteFile.checked
-                   ? (removePhotoSheet.toTrash
-                      ? qsTr("The photo goes to the trash of the device and leaves this project.")
-                      : qsTr("The photo leaves this project, and its file is deleted from this device. This cannot be undone."))
-                   : qsTr("It leaves this project. The file stays on your phone."))
-                  + (removePhotoSheet.boxes > 0
-                     ? " " + qsTr("%n box(es) of this project are deleted.", "", removePhotoSheet.boxes) : "")
+            text: (removePhotoSheet.toTrash
+                   ? qsTr("The file goes to the trash of the device, and the photo leaves every project. Brought back from the trash, it comes without its boxes.")
+                   : qsTr("The file is deleted from this device for good, and the photo leaves every project."))
             color: Theme.ink
             font.pixelSize: Theme.fontBody
             wrapMode: Text.WordWrap
@@ -5089,20 +5070,10 @@ ApplicationWindow {
             objectName: "removePhotoOthers"
             Layout.fillWidth: true
             visible: removePhotoSheet.others !== ""
-            text: removePhotoDeleteFile.checked
-                  ? qsTr("Deleting the file takes the photo from other projects too: %1").arg(removePhotoSheet.others)
-                  : qsTr("Also used in: %1").arg(removePhotoSheet.others)
-            color: removePhotoDeleteFile.checked ? Theme.danger : Theme.ink2
+            text: qsTr("These projects lose the photo and its boxes too: %1").arg(removePhotoSheet.others)
+            color: Theme.danger
             font.pixelSize: Theme.fontBody
             wrapMode: Text.WordWrap
-        }
-
-        WrappedCheckBox {
-            id: removePhotoDeleteFile
-            objectName: "removePhotoDeleteFile"
-            Layout.fillWidth: true
-            text: qsTr("Also delete the file from this device")
-            checked: false
         }
 
         footer: RowLayout {
@@ -5120,11 +5091,10 @@ ApplicationWindow {
                 Layout.fillWidth: true
                 variant: "primary"
                 danger: true
-                text: removePhotoDeleteFile.checked ? qsTr("Delete") : qsTr("Remove")
+                text: removePhotoSheet.toTrash ? qsTr("Move to trash") : qsTr("Delete")
                 onClicked: {
-                    const deleteFile = removePhotoDeleteFile.checked
                     removePhotoSheet.close()
-                    removeCurrentPhoto(deleteFile)
+                    removeCurrentPhoto(true)
                 }
             }
         }
