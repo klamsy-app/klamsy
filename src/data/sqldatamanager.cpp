@@ -1579,18 +1579,23 @@ QString SqlDataManager::listedPhotos(PhotoFilter filter) const
     const QString hasBoxes = QStringLiteral("EXISTS (SELECT 1") + ofPhoto
                              + QStringLiteral(" AND AnnotationXML LIKE '%<object>%')");
     if (filter == PhotosWithoutBoxes)
-        sql += QStringLiteral(" AND NOT ") + hasBoxes;
-    else if (filter != AllPhotos)
-        sql += QStringLiteral(" AND ") + hasBoxes;
+        return sql + QStringLiteral(" AND NOT ") + hasBoxes;
+    if (filter == PhotosWithBoxes)
+        return sql + QStringLiteral(" AND ") + hasBoxes;
     if (filter != PhotosNotSent)
         return sql;
-    // Sent: the server accepted boxes no older than those the photo has now
+    // Sent: for a photo with boxes the server accepted boxes no older than those it has now; one
+    // without boxes went as a file, and was not emptied since
+    const QString accepted = QStringLiteral("IFNULL(SendHistory.SendAnnotationStatus, -1) = %1").arg(sendStatus::succeeded);
+    const QString changed = QStringLiteral("(SELECT COALESCE(MAX(UpdateDate), '')") + ofPhoto + QStringLiteral(")");
     return sql + QStringLiteral(" AND NOT EXISTS (SELECT 1 FROM ") + sendTable()
            + QStringLiteral(" AS SendHistory WHERE SendHistory.FileID = Files.FileID ")
            + (sendHistoryHasProjects() ? sendRowsCondition() : QString())
-           + QStringLiteral(" AND SendHistory.SendAnnotationStatus = %1").arg(sendStatus::succeeded)
-           + QStringLiteral(" AND (SendHistory.SendAnnotationDate IS NULL OR SendHistory.SendAnnotationDate"
-                            " >= (SELECT COALESCE(MAX(UpdateDate), '')") + ofPhoto + QStringLiteral(")))");
+           + QStringLiteral(" AND CASE WHEN ") + hasBoxes + QStringLiteral(" THEN ") + accepted
+           + QStringLiteral(" AND (SendHistory.SendAnnotationDate IS NULL OR SendHistory.SendAnnotationDate >= ")
+           + changed + QStringLiteral(") ELSE IFNULL(SendHistory.SendFileStatus, -1) = %1").arg(sendStatus::succeeded)
+           + QStringLiteral(" AND NOT (") + accepted + QStringLiteral(" AND SendHistory.SendAnnotationDate < ")
+           + changed + QStringLiteral(") END)");
 }
 
 QStringList SqlDataManager::photoPaths(PhotoFilter filter) const

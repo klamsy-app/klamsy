@@ -693,7 +693,8 @@ private slots:
 
         // With the photo the project was started with: it has no box and was added today
         const int blank = m_app->data.photoFilterCounts().at(0).toInt() - 3;
-        QCOMPARE(m_app->data.photoFilterCounts(), (QVariantList{3 + blank, 1 + blank, 2, 1}));
+        // Not sent: every such photo, with boxes or without
+        QCOMPARE(m_app->data.photoFilterCounts(), (QVariantList{3 + blank, 1 + blank, 2, 2 + blank}));
         const QVariantList days = m_app->data.photoDays(0);
         QCOMPARE(days.size(), 2);
         QCOMPARE(days.last().toMap().value(QStringLiteral("day")).toString(), QStringLiteral("2026-12-01"));
