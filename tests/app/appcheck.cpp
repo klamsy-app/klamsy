@@ -921,8 +921,16 @@ int takePictures(QQuickWindow *window, const QString &folder)
                                     " actionsMenu.settingsPage.currentSection = \"modelClasses\""));
     grab("settings-model-classes", QString(), QStringLiteral("actionsMenu.settingsPage.close()"));
     settings("settings-camera", "camera");
-    settings("settings-send", "send");
-    settings("settings-photos", "photos");
+    // These two are reached only from the project's page, and are the project's own
+    const auto ofProject = [&](const char *name, const char *section) {
+        grab(name,
+             QStringLiteral("actionsMenu.openSettings(\"%1\", dataController.currentProject)")
+                     .arg(QLatin1String(section)),
+             QStringLiteral("actionsMenu.settingsPage.close()"));
+    };
+    ofProject("settings-project", "project");
+    ofProject("settings-send", "send");
+    ofProject("settings-photos", "photos");
     settings("settings-boxes", "boxes");
     settings("settings-diagnostics", "diagnostics");
     settings("settings-account", "account");
