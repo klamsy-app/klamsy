@@ -302,6 +302,9 @@ void editingAPhoto(QObject *window)
     if (!shown)
         return;
     wait(thumbnailMs);
+    // Several checks use the first model: without one they fail for no fault of the app
+    check(inWindow(window, QStringLiteral("packManager.packs.length > 0")).toBool(),
+          "the build carries a model, in brand/<brand>/packs");
     editedBoxIsSaved(window);
     theClassSheetStandsOnTheKeyboard(window);
     theScreensOfAPhoneArePages(window);
