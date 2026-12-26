@@ -1556,7 +1556,9 @@ void AiModelController::reportEarlyEnd(const QList<QPair<QString, QString>> &ima
     int sent = 0;
     for (const auto &image : images)
         sent += m_sentInRun.contains(image.second);
-    const QString why = m_stopRequested ? tr("Sending stopped") : m_sendRunStopMessage;
+    QString why = m_stopRequested ? tr("Sending stopped") : m_sendRunStopMessage;
+    if (why.endsWith(QLatin1Char('.')))
+        why.chop(1);
     m_sendRunStopMessage =
         tr("%1. Sent: %2, waiting: %3").arg(why).arg(sent).arg(images.size() - sent);
     emit sendRunFatalStopped(m_sendRunStopMessage);
@@ -2112,7 +2114,8 @@ void AiModelController::sendPhotoList(const QList<QPair<QString, QString>> &imag
         if (m_retryAfterSeconds > 0)
             pauseForTheServer();
     }
-    if (m_stopRequested || m_serverStopped)
+    // Ended by the person, by a silent server or by a destination that takes nothing more
+    if (m_stopRequested || !m_sendRunStopMessage.isEmpty())
         reportEarlyEnd(images);
 }
 
