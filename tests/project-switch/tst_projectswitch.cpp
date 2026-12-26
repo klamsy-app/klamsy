@@ -169,6 +169,25 @@ private:
         QVERIFY(project > 0 && m_app->data.openProject(project));
     }
 
+    // A model that runs on the device, as far as the app can tell; its folder
+    static QString installLocal(const QString &id)
+    {
+        const QString dir = PackManager::installDir() + QLatin1Char('/') + id;
+        if (!QDir().mkpath(dir))
+            return QString();
+        const QList<QPair<QString, QByteArray>> files{
+            {QStringLiteral("model.onnx"), "model"},
+            {QStringLiteral("manifest.json"),
+             QStringLiteral("{\"id\": \"%1\", \"name\": \"%1\", \"model\": \"model.onnx\"}")
+                 .arg(id).toUtf8()}};
+        for (const auto &file : files) {
+            QFile out(dir + QLatin1Char('/') + file.first);
+            if (!out.open(QIODevice::WriteOnly) || out.write(file.second) < 0)
+                return QString();
+        }
+        return dir;
+    }
+
     QString addPack(const QString &name)
     {
         const QStringList before = m_app->packs.packIds();
@@ -905,22 +924,6 @@ private slots:
     // The model in use may be one the project switched off: then a ticked one looks at the box
     void aDrawnBoxIsSnappedByAModelTheProjectHasTicked()
     {
-        const auto installLocal = [](const QString &id) {
-            const QString dir = PackManager::installDir() + QLatin1Char('/') + id;
-            if (!QDir().mkpath(dir))
-                return QString();
-            const QList<QPair<QString, QByteArray>> files{
-                {QStringLiteral("model.onnx"), "model"},
-                {QStringLiteral("manifest.json"),
-                 QStringLiteral("{\"id\": \"%1\", \"name\": \"%1\", \"model\": \"model.onnx\"}")
-                     .arg(id).toUtf8()}};
-            for (const auto &file : files) {
-                QFile out(dir + QLatin1Char('/') + file.first);
-                if (!out.open(QIODevice::WriteOnly) || out.write(file.second) < 0)
-                    return QString();
-            }
-            return dir;
-        };
         const QString first = installLocal(QStringLiteral("local-one"));
         const QString second = installLocal(QStringLiteral("local-two"));
         QVERIFY(!first.isEmpty() && !second.isEmpty());
@@ -947,6 +950,44 @@ private slots:
         QVERIFY(d.setModelTicked(project, QStringLiteral("local-one"), false));
         QCOMPARE(m_app->packs.activeId(), QStringLiteral("local-one"));
         QCOMPARE(snappedBy(), QStringList{second});
+    }
+
+    // The model in use is deleted and another pack, not of the project, is in use: the ticked
+    // models of the project go on recognising, and the deleted one comes back ticked
+    void theOtherTickedModelsRecogniseAfterTheOneInUseIsDeleted()
+    {
+        const QString first = installLocal(QStringLiteral("local-one"));
+        const QString second = installLocal(QStringLiteral("local-two"));
+        QVERIFY(!first.isEmpty() && !second.isEmpty());
+        const auto cleanUp = qScopeGuard([&]() {
+            QDir(first).removeRecursively();
+            QDir(second).removeRecursively();
+        });
+
+        startClearProject();
+        DataController &d = m_app->data;
+        const int project = d.createProject(QStringLiteral("two local"), QStringLiteral("local-one"), {});
+        QVERIFY(d.setModelOfProject(project, QStringLiteral("local-one"), true));
+        QVERIFY(d.setModelOfProject(project, QStringLiteral("local-two"), true));
+        QVERIFY(d.openProject(project));
+        QVERIFY(m_app->packs.activate(QStringLiteral("local-one")));
+        const QString path = addPhoto(QStringLiteral("after-delete"), -1);
+        QVERIFY(!path.isEmpty());
+
+        QCOMPARE(m_app->packs.removePack(QStringLiteral("local-one")), QString());
+        QVERIFY(!d.isModelOfProject(m_app->packs.activeId()));
+        QCOMPARE(d.recognisingModels(), QStringList{QStringLiteral("local-two")});
+        QVERIFY(d.projectHasModel());
+        snapRuns().clear();
+        QVERIFY(d.processImageByPath(path, true));
+        QThreadPool::globalInstance()->waitForDone();
+        QCOMPARE(snapRuns(), QStringList{second});
+
+        QVERIFY(!installLocal(QStringLiteral("local-one")).isEmpty());
+        m_app = std::make_unique<App>(m_app->sql.database().databaseName());
+        QVERIFY(m_app->start(m_dir.path(), m_photo));
+        QCOMPARE(m_app->data.recognisingModels(),
+                 (QStringList{QStringLiteral("local-one"), QStringLiteral("local-two")}));
     }
 
     void aRemovalCanBeUndoneOnlyInsideTheProjectItWasMadeIn()

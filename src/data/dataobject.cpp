@@ -1093,11 +1093,8 @@ void DataController::recognizeInBackground(const QString &imagePath, const QStri
     qDebug() << "Capture: infer start for" << imagePath;
     const QString packId = activePackId();
     const std::optional<int> project = sqlManager->project();
-    // Only a project's own models label its photos; one without any is labelled by hand
-    if (project && !ProjectStore::modelsOfProject(sqlManager->database(), *project).contains(packId)) {
-        finishRecognition(imagePath);
-        return;
-    }
+    // Only the models a project has ticked label its photos, whichever pack is in use; a project
+    // without any is labelled by hand
     const QStringList ticked = recognisingModels();
     if (ticked.isEmpty()) {
         finishRecognition(imagePath);
@@ -2128,7 +2125,7 @@ int DataController::createProject(const QString &name, const QString &classLines
 
 bool DataController::projectHasModel() const
 {
-    return !sqlManager->project() || (isModelOfProject(activePackId()) && !recognisingModels().isEmpty());
+    return !sqlManager->project() || !recognisingModels().isEmpty();
 }
 
 bool DataController::isCloudModel(const QString &packId) const
