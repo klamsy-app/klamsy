@@ -6,6 +6,9 @@ are for macOS and Linux; on Windows run the scripts from Git Bash or WSL.
 The tests write every SQLite change to the disk, so build and run them on an internal disk: on an
 external hard disk one suite takes minutes instead of seconds.
 
+On Windows an offscreen run finds no fonts by itself: set `QT_QPA_FONTDIR` to the system's font
+folder (`C:\Windows\Fonts`), or texts are measured wrong.
+
 ## Commands
 
 | When | Command | Takes |

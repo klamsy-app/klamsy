@@ -3,6 +3,7 @@
 #include <QPalette>
 #include <QDir>
 #include <QDirIterator>
+#include <QFontDatabase>
 #include <QRawFont>
 #include <QRegularExpression>
 #include <QFile>
@@ -983,6 +984,12 @@ int main(int argc, char **argv)
     if (qEnvironmentVariableIsEmpty("QT_QUICK_BACKEND"))
         qputenv("QT_QUICK_BACKEND", "software");
     QGuiApplication app(argc, argv);
+    // Without fonts every text is measured wrong, and the failures look like faults of the screens
+    if (QFontDatabase::families().isEmpty()) {
+        qCritical("No fonts found, so no text can be measured. On Windows set QT_QPA_FONTDIR "
+                  "to the folder of the system's fonts.");
+        return 1;
+    }
     QQuickStyle::setStyle("Material"); // the style of the app on Android
     previousMessageHandler = qInstallMessageHandler(sinkSceneWarnings);
     TestUiLayout test;
