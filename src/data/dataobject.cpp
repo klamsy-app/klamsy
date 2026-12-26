@@ -1219,8 +1219,12 @@ void DataController::recognizeInBackground(const QString &imagePath, const QStri
         cloudPool.setExpiryTimeout(-1); // keeps the thread, and so its connection to the server
         // Right before sending: still this pack (generation) and still allowed
         const QString consentKey = packManager->cloudConsentKey(packId);
-        auto stillWanted = [generation, consentKey]() {
-            return OnnxDetector::packGeneration() == generation && QSettings().value(consentKey, false).toBool();
+        std::shared_ptr<std::atomic_bool> &ticked = m_cloudWanted[{project.value_or(0), packId}];
+        if (!ticked)
+            ticked = std::make_shared<std::atomic_bool>(true);
+        auto stillWanted = [generation, consentKey, ticked = ticked]() {
+            return ticked->load() && OnnxDetector::packGeneration() == generation
+                   && QSettings().value(consentKey, false).toBool();
         };
         watcher->setFuture(QtConcurrent::run(&cloudPool, [uprightImage, unreadable, pack = *pack, apiKey, generation, stillWanted]() {
             const QImage photo = uprightImage();
@@ -1887,7 +1891,7 @@ void DataController::findTightBox(const QString &imagePath, qreal x, qreal y, qr
 int DataController::addClass(const QString &imagePath, const QString &name)
 {
     const QString packId = photoPackId(imagePath);
-    return addClassToPack(packId.isEmpty() ? activePackId() : packId, name);
+    return addClassToPack(packId.isEmpty() ? filingModelId() : packId, name);
 }
 
 int DataController::addClassToPack(const QString &packId, const QString &name)
@@ -2207,22 +2211,61 @@ bool DataController::setModelTicked(int projectId, const QString &packId, bool t
         giveBackTicks(projectId);
     if (!done)
         qWarning() << "Model not ticked:" << error;
-    if (done && ticked && isCloudModel(packId) && projectId == currentProject())
-        packManager->activate(packId);
-    else if (done && projectId == currentProject() && isCloudModel(activePackId()))
-        useTickedModel();
+    if (done && projectId == currentProject())
+        settleModel(projectId);
+    else
+        withdrawUntickedCloudRequests();
     emit projectModelChanged();
     return done;
 }
 
-// A photo is filed under the model in use, so one that does not recognise gives way to one that does
-void DataController::useTickedModel()
+// The model in use follows the ticks: the ticked cloud model, which works only while in use, else
+// a ticked model, and with nothing ticked one of the project's own
+void DataController::settleModel(int projectId)
 {
+    withdrawUntickedCloudRequests();
     if (!packManager)
         return;
-    const QStringList ticked = ProjectStore::tickedModelsOfProject(sqlManager->database(), currentProject());
-    if (!ticked.contains(activePackId()))
-        std::any_of(ticked.cbegin(), ticked.cend(), [this](const QString &id) { return packManager->activate(id); });
+    const auto db = sqlManager->database();
+    const QStringList ticked = ProjectStore::tickedModelsOfProject(db, projectId);
+    const auto use = [this](const QString &id) { return packManager->activate(id); };
+    const auto cloud = std::find_if(ticked.cbegin(), ticked.cend(),
+                                    [this](const QString &id) { return isCloudModel(id); });
+    if (cloud != ticked.cend() && use(*cloud))
+        return;
+    if (ticked.contains(activePackId()) || std::any_of(ticked.cbegin(), ticked.cend(), use))
+        return;
+    const QStringList models = ProjectStore::modelsOfProject(db, projectId);
+    if (!models.contains(activePackId()))
+        std::any_of(models.cbegin(), models.cend(), use);
+}
+
+void DataController::withdrawUntickedCloudRequests()
+{
+    for (auto it = m_cloudWanted.begin(); it != m_cloudWanted.end();) {
+        const auto &[projectId, packId] = it->first;
+        // Without a project there are no ticks to ask
+        if (projectId == 0
+            || ProjectStore::tickedModelsOfProject(sqlManager->database(), projectId).contains(packId)) {
+            ++it;
+            continue;
+        }
+        it->second->store(false);
+        it = m_cloudWanted.erase(it);
+    }
+}
+
+// A model that recognises the project's photos, the one in use if it does; with none, a name of
+// the project's own, so that a box is never put down to a model that did not see it
+QString DataController::filingModelId() const
+{
+    const std::optional<int> project = sqlManager->project();
+    if (!project)
+        return activePackId();
+    const QStringList recognising = recognisingModels();
+    return recognising.contains(activePackId())
+                   ? activePackId()
+                   : recognising.value(0, QStringLiteral("project-%1").arg(*project));
 }
 
 bool DataController::setAllModelsTicked(int projectId, bool ticked)
@@ -2240,6 +2283,10 @@ bool DataController::setAllModelsTicked(int projectId, bool ticked)
         const bool on = ticked && (anyLocal ? !isCloudModel(id) : id == models.first());
         done = done && ProjectStore::setModelTicked(db, projectId, id, on, nullptr);
     }
+    if (projectId == currentProject())
+        settleModel(projectId);
+    else
+        withdrawUntickedCloudRequests();
     emit projectModelChanged();
     return done;
 }
@@ -2256,6 +2303,7 @@ bool DataController::addModelToProject(const QString &packId)
     if (m_projectLocked || !project || !packManager || !useModel(*project, packId, true))
         return false;
     const bool used = activePackId() == packId || packManager->activate(packId);
+    settleModel(*project);
     emit projectModelChanged();
     return used;
 }
@@ -2274,24 +2322,7 @@ void DataController::giveBackTicks(int projectId)
 
 void DataController::useProjectModel()
 {
-    const QStringList models = ProjectStore::modelsOfProject(sqlManager->database(), currentProject());
-    if (packManager && !models.isEmpty() && !models.contains(activePackId()))
-        std::any_of(models.cbegin(), models.cend(), [this](const QString &id) { return packManager->activate(id); });
-    useTickedCloudModel(currentProject());
-}
-
-// A ticked cloud model works only while it is the one in use
-void DataController::useTickedCloudModel(int projectId)
-{
-    if (!packManager)
-        return;
-    const QStringList ticked = ProjectStore::tickedModelsOfProject(sqlManager->database(), projectId);
-    for (const QString &id : ticked) {
-        if (isCloudModel(id) && id != activePackId()) {
-            packManager->activate(id);
-            break;
-        }
-    }
+    settleModel(currentProject());
 }
 
 QString DataController::firstModelOfProject(int projectId) const
@@ -2353,9 +2384,6 @@ bool DataController::setModelOfProject(int projectId, const QString &packId, boo
         return false;
     if ((used || own) && !setModelTicked(projectId, packId, used))
         return false;
-    // The open project recognises with one of its models
-    if (used && projectId == currentProject() && packManager && !isModelOfProject(activePackId()))
-        packManager->activate(packId);
     emit projectModelChanged();
     emit objectsMapReady(classNamesOfPack(activePackId()));
     return true;
@@ -2374,10 +2402,10 @@ bool DataController::removeModelFromProject(int projectId, const QString &packId
         || !useModel(projectId, packId, false))
         return false;
     // The open project goes on with one of the models it has left
-    if (projectId == currentProject()) {
-        useProjectModel();
-        useTickedModel();
-    }
+    if (projectId == currentProject())
+        settleModel(projectId);
+    else
+        withdrawUntickedCloudRequests();
     emit projectModelChanged();
     emit objectsMapReady(classNamesOfPack(activePackId()));
     return true;
@@ -2714,15 +2742,7 @@ bool DataController::openProject(int projectId)
     if (std::none_of(known.cbegin(), known.cend(),
                      [projectId](const ProjectStore::Project &project) { return project.id == projectId; }))
         return false;
-    // The pack in use becomes one of the project's models; a project without any keeps it
-    const QStringList models = ProjectStore::modelsOfProject(db, projectId);
-    if (packManager && !models.isEmpty() && !models.contains(activePackId())) {
-        const bool activated = std::any_of(models.cbegin(), models.cend(),
-                                           [this](const QString &id) { return packManager->activate(id); });
-        if (!activated)
-            qWarning() << "No model of the project could be used";
-    }
-    useTickedCloudModel(projectId);
+    settleModel(projectId);
     setCurrentProject(projectId);
     return true;
 }

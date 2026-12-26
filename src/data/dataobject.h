@@ -4,6 +4,8 @@
 #ifndef DATAOBJECT_H
 #define DATAOBJECT_H
 
+#include <atomic>
+#include <map>
 #include <memory>
 
 #include <QDateTime>
@@ -685,7 +687,7 @@ public:
         newRecord.updateDate = QDateTime::currentDateTime();
         // Used for a new annotation only: an update keeps the pack of the row
         const QString keptPack = editPackOfPhoto.take(hash);
-        newRecord.packID = keptPack.isEmpty() ? activePackId() : keptPack;
+        newRecord.packID = keptPack.isEmpty() ? filingModelId() : keptPack;
 
         // Same SqlDataManager as Files (never a fresh default brand database connection).
         if (sqlManager->annotationExistsByFileId(fileId)) {
@@ -907,6 +909,8 @@ public:
             const auto known = ProjectStore::projects(sqlManager->database());
             for (const ProjectStore::Project &project : known)
                 giveBackTicks(project.id);
+            if (sqlManager->project())
+                settleModel(currentProject());
             emit projectModelChanged();
         });
         if (!bundledPackId().isEmpty())
@@ -947,9 +951,13 @@ public:
     Q_INVOKABLE bool addModelToProject(const QString &packId);
     // Goes back to a model of the open project when the one in use is not among them
     Q_INVOKABLE void useProjectModel();
-    void useTickedCloudModel(int projectId);
     void giveBackTicks(int projectId);
-    void useTickedModel();
+    // Brings the model in use in line with the ticks of the open project, and withdraws the
+    // photos waiting for a cloud model that is no longer ticked
+    void settleModel(int projectId);
+    void withdrawUntickedCloudRequests();
+    // What a new box is filed under
+    QString filingModelId() const;
     QStringList recognisingModelsOf(int projectId) const;
     // The project is the one of this pack, so the pack's own class names and links are its
     Q_INVOKABLE bool isProjectOfPack(int projectId, const QString &packId) const;
@@ -1277,6 +1285,8 @@ public:
 
 private:
     QSet<QString> m_reportedFailedModels;
+    // Per project and cloud model with photos waiting to be sent: false once it is unticked
+    std::map<std::pair<int, QString>, std::shared_ptr<std::atomic_bool>> m_cloudWanted;
     QList<RemovedPhoto> m_removed;
     QList<RemovedPhoto> m_cleared;
     QStringList m_clearedPaths;

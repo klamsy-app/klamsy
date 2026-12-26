@@ -1325,6 +1325,9 @@ QString AiModelController::uploadPackIdForHash(const QString &hash) const
 
 QString AiModelController::packDisplayName(const QString &packId) const
 {
+    // Boxes of a project with no ticked model are filed under a name of the project's own
+    if (packId.startsWith(QLatin1String("project-")))
+        return tr("No model");
     if (m_packManager) {
         const QString name = m_packManager->packInfo(packId).value(QStringLiteral("name")).toString();
         if (!name.isEmpty())

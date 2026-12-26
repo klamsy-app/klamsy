@@ -21,6 +21,7 @@
 #include <QSqlQuery>
 #include <QStandardPaths>
 #include <QTemporaryDir>
+#include <QSemaphore>
 #include <QTest>
 #include <QThreadPool>
 #include <QTimer>
@@ -30,6 +31,9 @@
 #include <memory>
 
 QStringList &modelRuns(); // stub_deps.cpp
+extern std::atomic_int cloudPhotosSent;
+extern std::atomic_bool cloudHeld;
+extern QSemaphore cloudAnswer;
 
 namespace {
 
@@ -1122,6 +1126,111 @@ private slots:
         QVERIFY(!d.removeModelFromProject(project, m_firstPack));
     }
 
+    // New boxes are never filed under a model taken out of the project, nor under an unticked one
+    void theModelOfNewBoxesFollowsTheTicks()
+    {
+        const QString dir = installLocal(QStringLiteral("local-one"));
+        QVERIFY(!dir.isEmpty());
+        const auto cleanUp = qScopeGuard([&]() { QDir(dir).removeRecursively(); });
+        startClearProject();
+        DataController &d = m_app->data;
+        const QString local = QStringLiteral("local-one");
+        const QString cloud = addPack(QStringLiteral("elsewhere"));
+        QVERIFY(!cloud.isEmpty());
+        const int project = d.createProject(QStringLiteral("filed"), QString(), QString());
+        const int other = d.createProject(QStringLiteral("no models"), QString(), QString());
+        QVERIFY(project > 0 && other > 0 && d.openProject(project));
+        const auto filedUnder = [&](const QString &name) {
+            const QString photo = addPhoto(name, 3);
+            return photo.isEmpty() ? QStringLiteral("no photo") : d.photoPackId(photo);
+        };
+
+        // The only model taken out: the project has no model for a new box
+        QVERIFY(d.setModelOfProject(project, local, true));
+        QCOMPARE(filedUnder(QStringLiteral("with it")), local);
+        QVERIFY(d.removeModelFromProject(project, local));
+        QCOMPARE(filedUnder(QStringLiteral("without")), QStringLiteral("project-%1").arg(project));
+
+        // A cloud model unticked while its project is closed
+        QVERIFY(d.setModelOfProject(project, local, true));
+        QVERIFY(d.setModelOfProject(project, cloud, true));
+        QCOMPARE(m_app->packs.activeId(), cloud);
+        QVERIFY(d.openProject(other)); // it has no model, so the cloud one stays in use
+        QVERIFY(d.setModelTicked(project, cloud, false));
+        QVERIFY(d.openProject(project));
+        QCOMPARE(m_app->packs.activeId(), local);
+        QCOMPARE(filedUnder(QStringLiteral("after")), local);
+    }
+
+    // What is ticked decides the model in use after a restart too, whatever the settings remember
+    void aRestartUsesATickedModel()
+    {
+        const QString dir = installLocal(QStringLiteral("local-one"));
+        QVERIFY(!dir.isEmpty());
+        const auto cleanUp = qScopeGuard([&]() { QDir(dir).removeRecursively(); });
+        startClearProject();
+        const QString local = QStringLiteral("local-one");
+        const QString cloud = addPack(QStringLiteral("elsewhere"));
+        QVERIFY(!cloud.isEmpty());
+        const int project = m_app->data.createProject(QStringLiteral("again"), QString(), QString());
+        QVERIFY(project > 0 && m_app->data.openProject(project));
+        QVERIFY(m_app->data.setModelOfProject(project, local, true));
+        QVERIFY(m_app->data.setModelOfProject(project, cloud, true));
+        const QString database = m_app->sql.database().databaseName();
+        const auto restart = [&]() {
+            m_app.reset();
+            m_app = std::make_unique<App>(database);
+            return m_app->start(m_dir.path(), m_photo);
+        };
+        QVERIFY(restart());
+        QCOMPARE(m_app->packs.activeId(), cloud);
+        QCOMPARE(m_app->data.recognisingModels(), QStringList{cloud});
+
+        QVERIFY(m_app->data.setModelTicked(project, cloud, false));
+        QVERIFY(m_app->packs.activate(cloud)); // as a version that did not settle it left it
+        QVERIFY(restart());
+        QCOMPARE(m_app->packs.activeId(), local);
+        QCOMPARE(m_app->data.recognisingModels(), QStringList{local});
+    }
+
+    // A photo that waits its turn for a cloud model is not sent once the model is unticked or
+    // taken out
+    void aWaitingPhotoIsNotSentToAnUntickedCloudModel_data()
+    {
+        QTest::addColumn<bool>("takenOut");
+        QTest::newRow("unticked") << false;
+        QTest::newRow("taken out of the project") << true;
+    }
+
+    void aWaitingPhotoIsNotSentToAnUntickedCloudModel()
+    {
+        QFETCH(bool, takenOut);
+        startClearProject();
+        DataController &d = m_app->data;
+        const QString cloud = addPack(QStringLiteral("queued"));
+        QVERIFY(!cloud.isEmpty());
+        const int project = d.createProject(QStringLiteral("queue"), QString(), QString());
+        const int other = d.createProject(QStringLiteral("elsewhere"), QString(), QString());
+        QVERIFY(project > 0 && other > 0 && d.openProject(project));
+        QVERIFY(d.setModelOfProject(project, cloud, true));
+
+        cloudAnswer.tryAcquire(cloudAnswer.available()); // nothing left over from a case before
+        cloudPhotosSent = 0;
+        cloudHeld = true;
+        const auto release = qScopeGuard([]() {
+            cloudHeld = false;
+            cloudAnswer.release();
+        });
+        QVERIFY(!addPhoto(QStringLiteral("first"), -1, true).isEmpty());
+        QVERIFY(!addPhoto(QStringLiteral("waiting"), -1, true).isEmpty());
+        QTRY_COMPARE(cloudPhotosSent.load(), 1);
+        QVERIFY(d.openProject(other)); // the model in use stays, only the tick goes
+        QVERIFY(takenOut ? d.removeModelFromProject(project, cloud) : d.setModelTicked(project, cloud, false));
+        cloudAnswer.release();
+        QTest::qWait(1000);
+        QCOMPARE(cloudPhotosSent.load(), 1);
+    }
+
     // A cloud model recognises alone and gives the ticks back when it goes; a person's own ticks win
     void aCloudModelGivesTheTicksBack()
     {
@@ -1219,7 +1328,8 @@ private slots:
         };
         QCOMPARE(snappedBy(), QStringList{QStringLiteral("active")});
         QVERIFY(d.setModelTicked(project, QStringLiteral("local-one"), false));
-        QCOMPARE(m_app->packs.activeId(), QStringLiteral("local-one"));
+        QCOMPARE(m_app->packs.activeId(), QStringLiteral("local-two"));
+        QVERIFY(m_app->packs.activate(QStringLiteral("local-one"))); // chosen again elsewhere
         QCOMPARE(snappedBy(), QStringList{second});
     }
 

@@ -2943,8 +2943,10 @@ ApplicationWindow {
                     }
                     onInfo: function(anchor) {
                         firstBoxesCelebration.dismissOnInteraction()
-                        const pack = dataController.projectHasModel
-                                     ? (mainWindow.photoPack.name || packManager.activeId || "") : ""
+                        // A photo filed under no installed model is not put down to the one in use
+                        const pack = !dataController.projectHasModel ? ""
+                                     : mainWindow.photoPack.name
+                                       || (mainWindow.photoOfOtherPack ? "" : packManager.activeId || "")
                         photoInfoSheet.openFor(imageUrl, pack, mainWindow.photoBoxCount, anchor)
                     }
                     onActionsRequested: function(anchor) {

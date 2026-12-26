@@ -2,6 +2,16 @@
 #include "cloudrecognizer.h"
 #include "onnxdetector.h"
 
+#include <QSemaphore>
+
+#include <atomic>
+
+// The cloud model's turn, as the app's one-thread queue gives it: a photo is sent unless it is
+// no longer wanted, and while "held" the first one keeps the others waiting
+std::atomic_int cloudPhotosSent = 0;
+std::atomic_bool cloudHeld = false;
+QSemaphore cloudAnswer;
+
 // The models asked to look: "active", or the folder of one run beside it
 QStringList &modelRuns()
 {
@@ -35,9 +45,18 @@ void keepOnly(const QStringList &) {}
 }
 
 namespace CloudRecognizer {
-Result recognize(const QImage &, const ModelPack &, const QString &, const std::function<bool()> &)
+Result recognize(const QImage &, const ModelPack &, const QString &,
+                 const std::function<bool()> &stillWanted)
 {
-    return {};
+    Result result;
+    if (stillWanted && !stillWanted()) {
+        result.dropped = true;
+        return result;
+    }
+    ++cloudPhotosSent;
+    if (cloudHeld)
+        cloudAnswer.tryAcquire(1, 5000);
+    return result;
 }
 void forgetRefusedKeys() {}
 void cancelAll() {}

@@ -138,6 +138,10 @@
 <context>
     <name>AiModelController</name>
     <message>
+        <source>No model</source>
+        <translation>Без моделі</translation>
+    </message>
+    <message>
         <location filename="../aimodelcontroller.cpp" line="735"/>
         <source>Start sending annotations...</source>
         <translation>Початок надсилання анотацій...</translation>
