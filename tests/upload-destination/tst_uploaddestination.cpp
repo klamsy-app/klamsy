@@ -3108,6 +3108,12 @@ private slots:
         QVERIFY(hashes.contains(QStringLiteral("edit1")));
         QVERIFY(!hashes.contains(QStringLiteral("empty1")));
 
+        // A send takes a part of the queue: the photo that failed waits for the others
+        const auto part = sql.selectUnsentFullImages(QStringLiteral("birds"), 2, false);
+        QCOMPARE(part.size(), 2);
+        for (const auto &row : part)
+            QVERIFY(row.second != QStringLiteral("fail1"));
+
         // A photo left with an annotation that holds no box
         insertPhoto(QStringLiteral("bare1"), QStringLiteral("bare.jpg"), tOpen,
                     sendStatus::succeeded, sendStatus::succeeded, tSend, tSend, {}, false);
