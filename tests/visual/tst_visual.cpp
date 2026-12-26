@@ -1067,6 +1067,15 @@ private slots:
                 continue;
             }
 
+            // Every picture, those of passing cases too, for two runs to be compared
+            if (qEnvironmentVariableIsSet("KLAMSY_VISUAL_KEEP_ALL")) {
+                const QString keepDir = reportDir + QStringLiteral("/failures/") + spec.id;
+                QDir().mkpath(keepDir);
+                const QString prefix =
+                    g.label.isEmpty() ? QString() : (g.label + QLatin1Char('-'));
+                g.image.save(keepDir + QLatin1Char('/') + prefix + QStringLiteral("new.png"));
+            }
+
             if (!QFile::exists(goldenPath)) {
                 const QString failDir = reportDir + QStringLiteral("/failures/") + spec.id;
                 QDir().mkpath(failDir);
