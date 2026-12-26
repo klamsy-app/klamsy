@@ -1224,6 +1224,16 @@ static QString idOf(const QDomElement &object)
     return object.firstChildElement(QStringLiteral("id")).text();
 }
 
+// Boxes that arrive in a project may be older than its last send of the photo, so the date does not
+// tell that they are not sent there: the send row does
+static bool boxesAreNotSent(const QSqlDatabase &db, int fileId, int projectId, QString *error)
+{
+    return !db.tables().contains(QStringLiteral("ProjectSendHistory"))
+           || run(db, QStringLiteral("UPDATE ProjectSendHistory SET SendAnnotationStatus = NULL, "
+                                     "SendAnnotationDate = NULL WHERE FileID = ? AND ProjectID = ?"),
+                  {fileId, projectId}, error);
+}
+
 // The boxes of one annotation of a photo join another of the same photo in another project. A box
 // both have stays once, the one changed later: known by its id, or for a box without one, by
 // covering nearly the place of one of its class. Counts
@@ -1329,11 +1339,7 @@ static bool joinBoxes(const QSqlDatabase &db, const VersionedBoxes &from, const 
     if (!run(db, QStringLiteral("UPDATE Annotations SET AnnotationXML = ?, UpdateDate = ? WHERE AnnotationID = ?"),
              {document.toString(), edited.toString(Qt::ISODate), into.annotationId}, error))
         return false;
-    // The date no longer tells that the boxes changed since they were sent, so the send row does
-    return !db.tables().contains(QStringLiteral("ProjectSendHistory"))
-           || run(db, QStringLiteral("UPDATE ProjectSendHistory SET SendAnnotationStatus = NULL, "
-                                     "SendAnnotationDate = NULL WHERE FileID = ? AND ProjectID = ?"),
-                  {into.fileId, projectId}, error);
+    return boxesAreNotSent(db, into.fileId, projectId, error);
 }
 
 // The annotation of the photo in a project; none when it has none there
@@ -1427,7 +1433,8 @@ bool copyPhoto(QSqlDatabase db, int fileId, int from, int to, QString *error, in
                                          "PackID, ?, ? FROM Annotations WHERE AnnotationID = ?"),
                       {document.toString(),
                        (there ? QDateTime::currentDateTime() : annotation.updated).toString(Qt::ISODate), to,
-                       annotation.annotationId}, error);
+                       annotation.annotationId}, error)
+               && boxesAreNotSent(db, fileId, to, error);
     }
     done = done && run(db, QStringLiteral("INSERT OR IGNORE INTO ProjectPhotos (ProjectID, FileID) VALUES (?, ?)"),
                        {to, fileId}, error)
@@ -1498,7 +1505,8 @@ bool deleteProject(QSqlDatabase db, int projectId, std::optional<int> moveTo, QS
             done = error->isEmpty()
                    && run(db, QStringLiteral("UPDATE Annotations SET ProjectID = ?, AnnotationXML = ? "
                                              "WHERE AnnotationID = ?"),
-                          {*moveTo, document.toString(), annotation.annotationId}, error);
+                          {*moveTo, document.toString(), annotation.annotationId}, error)
+                   && boxesAreNotSent(db, annotation.fileId, *moveTo, error);
         }
     }
     if (done && moveTo)

@@ -944,7 +944,7 @@ public:
     // The thumbnail of a photo that has one already, else empty
     Q_INVOKABLE QString thumbnailIfMade(const QString &imagePath) const;
     // The screen of all photos of the open project. Filters: 0 all, 1 without boxes, 2 with
-    // boxes, 3 with boxes not sent
+    // boxes, 3 not sent yet
     Q_INVOKABLE QVariantList photoFilterCounts() const;
     Q_INVOKABLE QStringList photosOfFilter(int filter) const;
     // [{day: "2026-12-25", count: 3}], newest first

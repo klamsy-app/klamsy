@@ -2583,8 +2583,15 @@ bool DataController::undoClearAnnotations()
 bool DataController::undoRemoveFromProject()
 {
     bool done = !m_removed.isEmpty();
-    for (const RemovedPhoto &removed : std::as_const(m_removed))
+    for (const RemovedPhoto &removed : std::as_const(m_removed)) {
+        // The photo was added again and has newer annotations: the old ones are not put beside them
+        if (!removed.annotations.isEmpty()
+            && sqlManager->hasAnnotation(removed.annotations.first().value(QStringLiteral("FileID")).toInt())) {
+            done = false;
+            continue;
+        }
         done = sqlManager->putPhotoBack(removed) && done;
+    }
     m_removed.clear();
     return done;
 }
@@ -2654,6 +2661,7 @@ void DataController::setCurrentProject(int projectId)
     readOpenedPredictions();
     emit objectsMapReady(classNamesOfPack(activePackId()));
     emit currentProjectChanged();
+    emit projectModelChanged();
 }
 
 void DataController::readOpenedPredictions()
@@ -2783,6 +2791,7 @@ bool DataController::useModel(int projectId, const QString &packId, bool used)
     }
     if (!joined.isEmpty())
         emit modelJoinedClasses(joined);
+    emit projectModelChanged();
     return true;
 }
 

@@ -152,8 +152,8 @@ bool deleteProject(QSqlDatabase db, int projectId, std::optional<int> moveTo, QS
                    QHash<int, int> *classesThere = nullptr, int *joined = nullptr);
 
 // Copies the boxes of a photo into another project, under its classes of the same names (added
-// where it has none). The two sets of boxes are changed separately afterwards. False when that
-// project has boxes on the photo already.
+// where it has none). The two sets of boxes are changed separately afterwards. Boxes that project
+// has on the photo already are kept and joined with these.
 bool copyPhoto(QSqlDatabase db, int fileId, int from, int to, QString *error, int *joined = nullptr);
 
 // The names of the projects besides "projectId" that the photo was put into

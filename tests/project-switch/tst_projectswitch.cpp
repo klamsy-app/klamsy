@@ -897,6 +897,70 @@ private slots:
         // Inside the project it was made in, undo is covered by aPhotoRemovedFromAProjectTakesItsBoxesThereOnly
     }
 
+    // Undo does not put old boxes beside the ones drawn since the photo was added again
+    void undoOfARemovalGivesWayToNewerBoxes()
+    {
+        QSettings().clear();
+        m_app = std::make_unique<App>(m_dir.filePath(QStringLiteral("readd.db")));
+        QVERIFY(m_app->packs.activate(m_firstPack));
+        QVERIFY(m_app->start(m_dir.path(), m_photo));
+        DataController &d = m_app->data;
+        const int project = d.createProject(QStringLiteral("first"), QStringLiteral("diduh"), {});
+        QVERIFY(d.openProject(project));
+        edit(100);
+        QVERIFY(d.removeFromProject({m_photo}));
+        edit(300);
+        QVERIFY(!d.undoRemoveFromProject());
+        QSqlQuery rows(m_app->sql.database());
+        QVERIFY(rows.exec(QStringLiteral("SELECT COUNT(*) FROM Annotations WHERE ProjectID = %1").arg(project)));
+        QVERIFY(rows.next());
+        QCOMPARE(rows.value(0).toInt(), 1);
+    }
+
+    // Boxes that arrive in a project after its last send of the photo wait to be sent there,
+    // however old they are
+    void boxesThatArriveInAProjectWaitToBeSent_data()
+    {
+        QTest::addColumn<bool>("moved");
+        QTest::newRow("copied") << false;
+        QTest::newRow("moved from a deleted project") << true;
+    }
+    void boxesThatArriveInAProjectWaitToBeSent()
+    {
+        QFETCH(bool, moved);
+        QSettings().clear();
+        m_app = std::make_unique<App>(m_dir.filePath(QStringLiteral("arrive-%1.db").arg(int(moved))));
+        QVERIFY(m_app->packs.activate(m_firstPack));
+        QVERIFY(m_app->start(m_dir.path(), m_photo));
+        DataController &d = m_app->data;
+        const int from = d.createProject(QStringLiteral("from"), QStringLiteral("diduh"), {});
+        const int to = d.createProject(QStringLiteral("to"), QStringLiteral("diduh"), {});
+        QVERIFY(d.openProject(from));
+        edit(100);
+        QVERIFY(d.openProject(to));
+        edit(300);
+        QSqlQuery sent(m_app->sql.database());
+        QVERIFY(sent.exec(QStringLiteral(
+            "UPDATE ProjectSendHistory SET SendFileStatus = 0, SendAnnotationStatus = 0,"
+            " SendFileDate = strftime('%Y-%m-%dT%H:%M:%S','now','localtime','+1 hour'),"
+            " SendAnnotationDate = strftime('%Y-%m-%dT%H:%M:%S','now','localtime','+1 hour')"
+            " WHERE ProjectID = %1").arg(to)));
+        QVERIFY(d.clearAnnotations({m_photo}));
+        const auto waiting = [this] {
+            return m_app->sql.selectUnsentFullImages(QString(), -1, false).size();
+        };
+        QCOMPARE(waiting(), 0);
+        if (moved) {
+            QString error;
+            QVERIFY2(ProjectStore::deleteProject(m_app->sql.database(), from, to, &error), qPrintable(error));
+        } else {
+            QVERIFY(d.openProject(from));
+            QCOMPARE(d.copyPhotoToProject(m_photo, to), QString());
+            QVERIFY(d.openProject(to));
+        }
+        QCOMPARE(waiting(), 1);
+    }
+
     // A file that is gone from the device leaves every project, not only the open one: no
     // project is left with a photo it cannot show, its boxes or its send rows
     void aPhotoWhoseFileIsGoneLeavesEveryProject()
