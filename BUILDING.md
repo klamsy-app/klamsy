@@ -99,7 +99,7 @@ scripts/build.sh android --release  # unsigned release APK
 |---|---|---|
 | Qt for Android | 6.12.1 (what the scripts and CI use) | 6.12.1 |
 | Desktop Qt (`QT_HOST_PATH`) | same as above | 6.12.1 |
-| CMake | 3.18+ (3.20 for presets) | 4.4.2 |
+| CMake | 3.25+ (what Qt 6.12 asks for) | 4.4.2 |
 | Android NDK | the one the Qt release names (Qt 6.12 → r30) | 30.0.16248370 |
 | Android SDK | min API 28 (Android 9, the oldest Qt 6.12 runs on), target API 36 | build-tools 36.0.0 |
 | JDK | 21 for the build (Qt 6.12); 17+ also runs apksigner | 21 |
