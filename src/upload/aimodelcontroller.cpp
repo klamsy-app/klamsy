@@ -1834,6 +1834,16 @@ Q_INVOKABLE void AiModelController::sendUpdatedFullImagesDeferWrapper(bool resiz
     });
 }
 
+void AiModelController::setSelectedPhotos(const QStringList &paths)
+{
+    m_selectedPhotos.clear();
+    for (const QString &path : paths) {
+        // A photo whose file is gone cannot be sent
+        if (QFile::exists(QQmlFile::urlToLocalFileOrQrc(path)))
+            m_selectedPhotos.append({path, dataController.hashOfPhoto(path)});
+    }
+}
+
 QVariantList AiModelController::sendSheetPhotos(const QString &mode) const
 {
     QVariantList photos;
@@ -1845,8 +1855,9 @@ QVariantList AiModelController::sendSheetPhotos(const QString &mode) const
         }
         return photos;
     }
-    if (mode == QLatin1String("allAnnotated")) {
-        for (const auto &image : readableAnnotatedImages()) {
+    if (mode == QLatin1String("allAnnotated") || mode == QLatin1String("selected")) {
+        const auto images = mode == QLatin1String("selected") ? m_selectedPhotos : readableAnnotatedImages();
+        for (const auto &image : images) {
             photos.append(QVariantMap{{QStringLiteral("fileName"), image.first},
                                       {QStringLiteral("fileHash"), image.second},
                                       {QStringLiteral("packId"), packIdForHash(image.second)}});

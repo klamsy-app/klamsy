@@ -5088,6 +5088,13 @@ ApplicationWindow {
             mainWindow.setStripFilter(filter)
             mainWindow.openListedPhoto(path)
         }
+        // The same sheets and functions as the menu of one photo, with their questions and Undo
+        onCopyRequested: paths => {
+            photoMenuSheet.paths = paths
+            copyPhotoSheet.show()
+        }
+        onSendRequested: paths => actionsMenu.openSendSheet(paths)
+        onRemoveRequested: paths => mainWindow.removeFromStrip(paths, true)
     }
 
     PhotoInfoSheet {
@@ -5389,12 +5396,17 @@ ApplicationWindow {
             licensesSheet.close()
             return
         }
+        if (allPhotosPage.opened) {
+            close.accepted = false
+            allPhotosPage.goBack()
+            return
+        }
         if (projectsSheet.opened) {
             close.accepted = false
             projectsSheet.goBack()
             return
         }
-        for (const sheet of [photoMenuSheet, copyPhotoSheet, projectModelSheet, clearCacheSheet, sendAnnotationAgainDialog, allPhotosPage]) {
+        for (const sheet of [photoMenuSheet, copyPhotoSheet, projectModelSheet, clearCacheSheet, sendAnnotationAgainDialog]) {
             if (sheet.opened) {
                 close.accepted = false
                 sheet.close()

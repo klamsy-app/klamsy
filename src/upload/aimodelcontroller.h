@@ -155,6 +155,8 @@ public slots:
     // {ownerPackId, photoSize?, imageQuality?} frozen from the Send sheet choice.
     // Nothing new starts; the photos already on their way finish and keep their answers
     Q_INVOKABLE void stopSendRun();
+    // The photos of the send sheet's "selected" mode: those ticked by the person
+    Q_INVOKABLE void setSelectedPhotos(const QStringList &paths);
     Q_INVOKABLE void startSendFromSheet(const QString &mode, const QStringList &checkedPackIds,
                                         const QVariantMap &destinationOwnerByPackId = {});
 
@@ -169,6 +171,8 @@ protected:
     virtual QNetworkReply *postUploadReply(const QNetworkRequest &request, const QByteArray &body);
 
 private:
+    // File name and hash of each ticked photo
+    QList<QPair<QString, QString>> m_selectedPhotos;
     // For GCP only: drop photos annotated with a pack other than the built-in one. HTTP and
     // Roboflow keep every hash. *skipped is how many were left out (0 when not filtering).
     QStringList withoutOtherPackPhotos(const QStringList &hashes, int *skipped = nullptr) const;

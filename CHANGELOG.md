@@ -25,6 +25,7 @@ supported once you use projects.
 - A project with many photos opens at once: a photo is read when it is shown.
 - A filter chosen in All photos holds in the strip too, until its cross is tapped.
 - A project opens on the photo it was left on.
+- Several photos can be selected in All photos to copy, send or remove them.
 - Deleting a photo from the device puts it in the device’s trash where there is one (Android 11 and
   later), and its boxes go only once the file has. The photo then leaves every project; brought back
   from the trash, it comes without its boxes.

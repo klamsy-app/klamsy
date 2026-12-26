@@ -159,6 +159,26 @@ void aStripReadsOnlyWhatIsShown(QObject *window)
                                          " && imageListView.currentIndex < imageListView.count - 1")
                               .arg(count).arg(paths.first())),
           "a project opens where it was left");
+    // Photos ticked among all photos are sent, copied and removed by the same means as one photo
+    inWindow(window, QStringLiteral("showAllPhotos(); allPhotosPage.selecting = true; allPhotosPage.selectAll()"));
+    check(waitFor(window, QStringLiteral("allPhotosPage.opened && allPhotosPage.tickedPaths.length === %1").arg(count)),
+          "Select all ticks every photo of the filter");
+    inWindow(window, QStringLiteral("allPhotosPage.goBack()"));
+    check(inWindow(window, QStringLiteral("allPhotosPage.opened && !allPhotosPage.selecting")).toBool(),
+          "Back ends the selection first");
+    check(inWindow(window, QStringLiteral(
+              "(controller.setSelectedPhotos([\"%1\"]), controller.sendSheetPhotoCount(\"selected\") === 1)")
+                               .arg(paths.first())).toBool(),
+          "the send sheet takes the ticked photos only");
+    inWindow(window, QStringLiteral("allPhotosPage.selecting = true; allPhotosPage.toggle(\"%1\");"
+                                    " allPhotosPage.act(paths => allPhotosPage.removeRequested(paths))")
+                         .arg(paths.first()));
+    check(waitFor(window, QStringLiteral("!allPhotosPage.visible && imageListView.count === %1"
+                                         " && removedPhotos !== null").arg(count - 1)),
+          "a ticked photo is removed with Undo offered");
+    inWindow(window, QStringLiteral("undoRemovePhotos()"));
+    check(waitFor(window, QStringLiteral("imageListView.count === %1").arg(count)), "and Undo brings it back");
+    inWindow(window, QStringLiteral("openListedPhoto(\"%1\")").arg(paths.first()));
     // With a filter the strip and the arrows keep to its photos; the whole project stays listed
     inWindow(window, QStringLiteral("setStripFilter(2); openListedPhoto(filteredPaths[0])"));
     check(waitFor(window, QStringLiteral("stripFilter === 2 && filteredPaths.length === 2 && filteredStrip.visible"

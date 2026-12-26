@@ -2228,6 +2228,10 @@ to return click Back button</source>
 <context>
     <name>SendSheet</name>
     <message>
+        <source>Selected photos (%1)</source>
+        <translation>Вибрані фото (%1)</translation>
+    </message>
+    <message>
         <source>All photos with boxes, sent before too (%1)</source>
         <translation>Усі фото з рамками, і вже надіслані (%1)</translation>
     </message>
@@ -3533,6 +3537,34 @@ to return click Back button</source>
 </context>
 <context>
     <name>AllPhotosPage</name>
+    <message>
+        <source>Select</source>
+        <translation>Вибрати</translation>
+    </message>
+    <message>
+        <source>Select all</source>
+        <translation>Вибрати всі</translation>
+    </message>
+    <message>
+        <source>Stop selecting</source>
+        <translation>Не вибирати</translation>
+    </message>
+    <message>
+        <source>%1 selected</source>
+        <translation>Вибрано: %1</translation>
+    </message>
+    <message>
+        <source>Copy</source>
+        <translation>Копіювати</translation>
+    </message>
+    <message>
+        <source>Send</source>
+        <translation>Надіслати</translation>
+    </message>
+    <message>
+        <source>Remove</source>
+        <translation>Прибрати</translation>
+    </message>
     <message>
         <source>Today</source>
         <translation>Сьогодні</translation>

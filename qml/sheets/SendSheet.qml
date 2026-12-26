@@ -89,7 +89,10 @@ Dialog {
         }
     }
 
-    property string mode: "newChanged" // newChanged | openNow | allAnnotated
+    property string mode: "newChanged" // newChanged | openNow | allAnnotated | selected
+    // "selected" for photos the person ticked, which then is the only choice
+    property string startMode: "newChanged"
+    property int selectedModeCount: 0
     property var packRows: []
     // Photos waiting that have no box stay on the phone unless asked for
     property bool includeUnboxed: false
@@ -419,6 +422,7 @@ Dialog {
                 ? ctrl.sendSheetHeldBack(sendMode) : ({ photos: 0, classes: [] })
         const modeCount = photoCountFromRows(rows)
         annotatedCount = ctrl.annotatedPhotoCount ? ctrl.annotatedPhotoCount() : 0
+        selectedModeCount = mode === "selected" ? modeCount : 0
         // Count-only for the other mode's radio — does not build destination choices.
         if (mode === "newChanged") {
             newChangedCount = modeCount
@@ -485,7 +489,7 @@ Dialog {
     }
 
     function openSheet() {
-        mode = "newChanged"
+        mode = startMode
         includeUnboxed = false
         refresh()
         open()
@@ -561,9 +565,19 @@ Dialog {
 
         ButtonGroup { id: modeGroup }
 
+        Label {
+            objectName: "selectedPhotosLabel"
+            visible: sheet.startMode === "selected"
+            Layout.fillWidth: true
+            text: qsTr("Selected photos (%1)").arg(sheet.selectedModeCount)
+            color: Theme.ink
+            wrapMode: Text.WordWrap
+        }
+
         RadioButton {
             id: newChangedRadio
             objectName: "newChangedRadio"
+            visible: sheet.startMode !== "selected"
             Layout.fillWidth: true
             // Material centres the indicator when text is empty; keep text for layout + a11y.
             text: qsTr("New and changed (%1)").arg(newChangedCount)
@@ -620,6 +634,7 @@ Dialog {
         RadioButton {
             id: openNowRadio
             objectName: "openNowRadio"
+            visible: sheet.startMode !== "selected"
             Layout.fillWidth: true
             text: qsTr("All photos open now (%1)").arg(openNowCount)
             checked: mode === "openNow"
@@ -642,7 +657,7 @@ Dialog {
             id: allAnnotatedRadio
             objectName: "allAnnotatedRadio"
             Layout.fillWidth: true
-            visible: annotatedCount > 0
+            visible: annotatedCount > 0 && sheet.startMode !== "selected"
             text: qsTr("All photos with boxes, sent before too (%1)").arg(annotatedCount)
             checked: mode === "allAnnotated"
             ButtonGroup.group: modeGroup

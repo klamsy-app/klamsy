@@ -20,7 +20,15 @@ Popup {
     readonly property int insetTop: typeof systemBarsInsets !== "undefined" && systemBarsInsets ? systemBarsInsets.top : 0
     readonly property int insetBottom: typeof systemBarsInsets !== "undefined" && systemBarsInsets ? systemBarsInsets.bottom : 0
 
+    property bool selecting: false
+    property var ticked: ({}) // path -> true
+    readonly property var tickedPaths: Object.keys(ticked)
+    property bool canCopy: false
+
     signal photoChosen(string path, int filter)
+    signal copyRequested(var paths)
+    signal sendRequested(var paths)
+    signal removeRequested(var paths)
 
     modal: true
     focus: true
@@ -31,9 +39,46 @@ Popup {
 
     function show(shownFilter) {
         filter = shownFilter || 0
+        stopSelecting()
+        canCopy = dataController.ownProjects().length > 1
         reload()
         open()
         list.positionViewAtBeginning()
+    }
+
+    function toggle(path) {
+        const next = Object.assign({}, ticked)
+        if (next[path])
+            delete next[path]
+        else
+            next[path] = true
+        ticked = next
+    }
+
+    // Everything the filter lists, on screen or not
+    function selectAll() {
+        const next = {}
+        for (const path of dataController.photosOfFilter(filter))
+            next[path] = true
+        ticked = next
+    }
+
+    function stopSelecting() {
+        selecting = false
+        ticked = ({})
+    }
+
+    function goBack() {
+        if (selecting)
+            stopSelecting()
+        else
+            close()
+    }
+
+    function act(request) {
+        const paths = tickedPaths
+        close()
+        request(paths)
     }
 
     function reload() {
@@ -77,15 +122,15 @@ Popup {
             KButton {
                 objectName: "allPhotosBack"
                 variant: "icon"
-                iconSource: "qrc:/icons/material/left.svg"
-                Accessible.name: qsTr("Back")
-                onClicked: page.close()
+                iconSource: page.selecting ? "qrc:/icons/material/close.svg" : "qrc:/icons/material/left.svg"
+                Accessible.name: page.selecting ? qsTr("Stop selecting") : qsTr("Back")
+                onClicked: page.goBack()
             }
             Column {
                 Layout.fillWidth: true
                 Label {
                     width: parent.width
-                    text: qsTr("All photos")
+                    text: page.selecting ? qsTr("%1 selected").arg(page.tickedPaths.length) : qsTr("All photos")
                     color: Theme.ink
                     font.pixelSize: Theme.fontTitle
                     font.weight: Font.Bold
@@ -93,10 +138,22 @@ Popup {
                 }
                 Label {
                     width: parent.width
+                    visible: !page.selecting
                     text: page.projectName
                     color: Theme.ink2
                     font.pixelSize: Theme.fontCaption
                     elide: Text.ElideRight
+                }
+            }
+            KButton {
+                objectName: "allPhotosSelect"
+                variant: "tonal"
+                text: page.selecting ? qsTr("Select all") : qsTr("Select")
+                onClicked: {
+                    if (page.selecting)
+                        page.selectAll()
+                    else
+                        page.selecting = true
                 }
             }
         }
@@ -118,6 +175,7 @@ Popup {
                     selected: page.filter === index
                     onClicked: {
                         page.filter = index
+                        page.ticked = ({})
                         page.reload()
                         list.positionViewAtBeginning()
                     }
@@ -132,7 +190,7 @@ Popup {
             Layout.fillHeight: true
             Layout.leftMargin: Theme.space4
             Layout.rightMargin: Theme.space4
-            Layout.bottomMargin: page.insetBottom
+            Layout.bottomMargin: page.selecting ? 0 : page.insetBottom
             clip: true
             spacing: Theme.space2
             boundsBehavior: Flickable.StopAtBounds
@@ -174,7 +232,16 @@ Popup {
                             height: list.cell
                             focusPolicy: Qt.StrongFocus
                             Accessible.name: modelData.path.substring(modelData.path.lastIndexOf("/") + 1)
-                            onClicked: page.photoChosen(modelData.path, page.filter)
+                            onClicked: {
+                                if (page.selecting)
+                                    page.toggle(modelData.path)
+                                else
+                                    page.photoChosen(modelData.path, page.filter)
+                            }
+                            onPressAndHold: {
+                                page.selecting = true
+                                page.toggle(modelData.path)
+                            }
 
                             contentItem: Image {
                                 source: tile.modelData.path
@@ -191,6 +258,26 @@ Popup {
                                 color: "transparent"
                                 border.width: tile.modelData.path === page.currentPath ? 3 : 0
                                 border.color: Theme.bracket
+                            }
+                            Rectangle {
+                                visible: page.selecting
+                                anchors.left: parent.left
+                                anchors.top: parent.top
+                                anchors.margins: Theme.space1
+                                width: 24
+                                height: 24
+                                radius: Theme.radiusSmall
+                                color: page.ticked[tile.modelData.path] ? Theme.primary : Theme.surface
+                                border.width: 2
+                                border.color: Theme.primary
+                                Rectangle {
+                                    anchors.centerIn: parent
+                                    visible: !!page.ticked[tile.modelData.path]
+                                    width: 10
+                                    height: 10
+                                    radius: 2
+                                    color: Theme.inkOnPrimary
+                                }
                             }
                             Rectangle {
                                 visible: tile.modelData.boxes > 0
@@ -213,6 +300,44 @@ Popup {
                         }
                     }
                 }
+            }
+        }
+
+        RowLayout {
+            objectName: "allPhotosActions"
+            visible: page.selecting
+            Layout.fillWidth: true
+            Layout.leftMargin: Theme.space4
+            Layout.rightMargin: Theme.space4
+            Layout.bottomMargin: page.insetBottom + Theme.space2
+            spacing: Theme.space2
+
+            KButton {
+                objectName: "allPhotosCopy"
+                Layout.fillWidth: true
+                visible: page.canCopy
+                variant: "tonal"
+                enabled: page.tickedPaths.length > 0
+                text: qsTr("Copy")
+                onClicked: page.act(paths => page.copyRequested(paths))
+            }
+            KButton {
+                objectName: "allPhotosSend"
+                Layout.fillWidth: true
+                visible: typeof AppFeatures !== "undefined" && !!AppFeatures && AppFeatures.sending
+                variant: "tonal"
+                enabled: page.tickedPaths.length > 0
+                text: qsTr("Send")
+                onClicked: page.act(paths => page.sendRequested(paths))
+            }
+            KButton {
+                objectName: "allPhotosRemove"
+                Layout.fillWidth: true
+                variant: "primary"
+                danger: true
+                enabled: page.tickedPaths.length > 0
+                text: qsTr("Remove")
+                onClicked: page.act(paths => page.removeRequested(paths))
             }
         }
     }

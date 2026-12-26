@@ -357,6 +357,11 @@ QString DataController::thumbnailIfMade(const QString &) const
     return {};
 }
 
+QString DataController::hashOfPhoto(const QString &imagePath)
+{
+    return getImageHashByPath(imagePath);
+}
+
 QVariantList DataController::photoFilterCounts() const
 {
     return {};

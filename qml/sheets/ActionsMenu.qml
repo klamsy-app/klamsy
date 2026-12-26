@@ -947,7 +947,7 @@ Controls.Menu {
 
     property var activeSendSheet: null
 
-    function openSendSheet() {
+    function openSendSheet(selectedPaths) {
         // The results panel calls this directly. Menu entries are already hidden
         // when the app cannot send; this is the same gate for every other caller.
         if (typeof AppFeatures === "undefined" || !AppFeatures || !AppFeatures.sending)
@@ -958,7 +958,11 @@ Controls.Menu {
             return
         }
         const host = (typeof frame !== "undefined" && frame) ? frame : parent
+        const selected = selectedPaths || []
+        if (selected.length > 0)
+            controller.setSelectedPhotos(selected)
         const dialog = component.createObject(host, {
+            "startMode": selected.length > 0 ? "selected" : "newChanged",
             "aiController": controller,
             "packs": packManager
         })

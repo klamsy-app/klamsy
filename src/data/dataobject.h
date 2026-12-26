@@ -1102,6 +1102,9 @@ public:
         return success;
     }
 
+    // The content hash of a photo, opened since the start or not
+    QString hashOfPhoto(const QString &imagePath);
+
 signals:
     void currentProjectChanged();
     void projectModelChanged();
@@ -1231,8 +1234,6 @@ public:
     QList<int> getObjectClassesFromPredictions(const QString &fileHash);
 
 private:
-    // The content hash of a photo, opened since the start or not
-    QString hashOfPhoto(const QString &imagePath);
     QList<RemovedPhoto> m_removed;
     QList<RemovedPhoto> m_cleared;
     QStringList m_clearedPaths;
