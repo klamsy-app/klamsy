@@ -519,27 +519,23 @@ endif()
 
     # Fonts listed in the brand theme.json (paths relative to the source root).
     # Brands list font files in theme.json (e.g. resources/fonts/nunito/… or a brand fonts/ tree).
+    # The interpreter is looked for: on Windows it is often "python", with no "python3" at all
+    find_package(Python3 COMPONENTS Interpreter)
+    if(NOT Python3_Interpreter_FOUND)
+        message(FATAL_ERROR "Python 3 was not found; configuring needs it. ${Python3_NOT_FOUND_MESSAGE}")
+    endif()
     execute_process(
         COMMAND "${Python3_EXECUTABLE}" -c
             "import json,sys; d=json.load(open(sys.argv[1],encoding='utf-8')); print('\\n'.join(d.get('font',{}).get('files',[])))"
             "${KLAMSY_THEME_JSON}"
         OUTPUT_VARIABLE _klamsy_theme_font_files
         OUTPUT_STRIP_TRAILING_WHITESPACE
+        ERROR_VARIABLE _klamsy_theme_font_error
         RESULT_VARIABLE _klamsy_theme_font_rc
     )
     if(NOT _klamsy_theme_font_rc EQUAL 0)
-        # Python3_EXECUTABLE may be unset before find_package(Python); fall back to python3 on PATH.
-        execute_process(
-            COMMAND python3 -c
-                "import json,sys; d=json.load(open(sys.argv[1],encoding='utf-8')); print('\\n'.join(d.get('font',{}).get('files',[])))"
-                "${KLAMSY_THEME_JSON}"
-            OUTPUT_VARIABLE _klamsy_theme_font_files
-            OUTPUT_STRIP_TRAILING_WHITESPACE
-            RESULT_VARIABLE _klamsy_theme_font_rc
-        )
-    endif()
-    if(NOT _klamsy_theme_font_rc EQUAL 0)
-        message(FATAL_ERROR "Could not read font.files from ${KLAMSY_THEME_JSON}")
+        message(FATAL_ERROR "Could not read font.files from ${KLAMSY_THEME_JSON} with "
+                            "${Python3_EXECUTABLE}:\n${_klamsy_theme_font_error}")
     endif()
     set(KLAMSY_BRAND_FONT_RESOURCES "")
     if(_klamsy_theme_font_files)
