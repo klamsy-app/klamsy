@@ -116,8 +116,6 @@ signals:
 public slots:
     void updateSettings(const Settings& updatedSettings);
     void sendCurrentImageToRecognize();
-    void sendAllImagesToRecognize();
-    void sendImagesClicked(bool resized);
     void onSendImageToRecognizeFinish(QNetworkReply *rep);
     void onSendImageToSaveFinish(QNetworkReply *rep, const QString& hash);
     void onSendAnnotationToSave(QNetworkReply *rep, const QString& hash);
@@ -126,7 +124,6 @@ public slots:
     void error(QNetworkReply::NetworkError err);
     void changePredictionsToAnnotations(const QVariantList& annotations);
     void saveCapturedPictureButtonClicked(const QString &pathToImage);
-    void sendOnlyAnnotations(const bool resized = true);
 
     Q_INVOKABLE void saveCanvasContent(const QString &base64Content);
     Q_INVOKABLE void setCallbackCounterToZero() {callbackCounter = 0;} // Is it possible that this called and callbackCounter is being incremented at the same time?
@@ -175,9 +172,6 @@ private:
     QList<QPair<QString, QString>> openPhotos() const;
     // File name and hash of each ticked photo
     QList<QPair<QString, QString>> m_selectedPhotos;
-    // For GCP only: drop photos annotated with a pack other than the built-in one. HTTP and
-    // Roboflow keep every hash. *skipped is how many were left out (0 when not filtering).
-    QStringList withoutOtherPackPhotos(const QStringList &hashes, int *skipped = nullptr) const;
     bool uploadRestrictsToBundledPackForHash(const QString &hash) const;
     // Why the destination takes neither the photo nor its boxes; empty when it takes them
     QString refusalOfDestination(const QString &hash, const PhotoSendPlan &plan);
@@ -301,7 +295,6 @@ private:
         FULL_IMAGE = 1,
     };
 
-    void sendImages(SendingType type = SendingType::RESIZED_IMAGE);
     void processAndSendImage(const QString &filePath, const QString &hash, SendingType type);
     void waitForAllCallbacks();
 public:

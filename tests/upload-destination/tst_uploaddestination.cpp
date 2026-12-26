@@ -596,9 +596,7 @@ private slots:
         // count the start signal: a refused send never begins a run.
         QSignalSpy runSpy(&controller, &AiModelController::sendRunActiveChanged);
         controller.startSendFromSheet(QStringLiteral("project"), {QStringLiteral("pack")});
-        controller.sendOnlyAnnotations();
         controller.sendUpdatedFullImages(true);
-        controller.sendImagesClicked(true);
         QCOMPARE(runSpy.count(), 0);
         QVERIFY(!controller.sendRunActive());
     }
@@ -3655,74 +3653,6 @@ private slots:
                  UploadDestination::CannotSendReason::Configuration);
     }
 
-    // sendOnlyAnnotations must gate each photo's upload pack, not only the active pack.
-    void sendOnlyAnnotationsGatesPerPhotoPackNotActive()
-    {
-        const QString org = QCoreApplication::organizationName();
-        const QString app = QCoreApplication::applicationName();
-        QCoreApplication::setOrganizationName(QStringLiteral("KlamsyTestOrg"));
-        QCoreApplication::setApplicationName(QStringLiteral("SendOnlyAnnoPerPack"));
-        QSettings().clear();
-
-        SqlDataManager sql(QStringLiteral(":memory:"));
-        QVERIFY(sql.initialize());
-        DataController data(&sql);
-        TestAiModelController controller(data, &sql);
-
-        UploadManager mgr;
-        mgr.migrateInstalledPacks({QStringLiteral("active-gcp"), QStringLiteral("test-pack")});
-        mgr.setEditingPackId(QStringLiteral("active-gcp"));
-        mgr.setDestinationId(QStringLiteral("gcp"));
-        mgr.setEditingPackId(QStringLiteral("test-pack"));
-        mgr.setDestinationId(QStringLiteral("http"));
-        mgr.setHttpFileUrl(QStringLiteral("http://localhost:8099/photo"));
-        mgr.setHttpAnnotationUrl(QStringLiteral("http://localhost:8099/anno"));
-        mgr.setHttpApiKey(QStringLiteral("k"));
-        QSettings().setValue(QStringLiteral("upload/allowed/localhost"), true);
-        controller.setUploadManager(&mgr);
-        controller.updateSettings(Settings{}); // empty userName → GCP NeedsRegistration
-
-        FileRecord seed;
-        seed.fileName = QStringLiteral("anno-only.jpg");
-        seed.fileHash = QStringLiteral("annoonlyhash");
-        seed.updateDate = QDateTime(QDate(2026, 11, 28), QTime(12, 0));
-        const int fileId = sql.addFile(seed);
-        QVERIFY(fileId > 0);
-        QVERIFY(data.addOpenedImage(QStringLiteral("/tmp/anno-only.jpg"), 100, 100,
-                                    QStringLiteral("annoonlyhash")).has_value());
-        data.setImagesPredictionsByFileNameHash(
-            QStringLiteral("annoonlyhash"),
-            {QVariantMap{{QStringLiteral("class"), 1},
-                         {QStringLiteral("x"), 10},
-                         {QStringLiteral("y"), 10},
-                         {QStringLiteral("width"), 20},
-                         {QStringLiteral("height"), 20}}});
-
-        // Finish the annotation POST while sendOnlyAnnotations waits on callbacks.
-        QTimer::singleShot(0, &controller, [&controller]() {
-            if (!controller.pendingUploads.isEmpty() && !controller.pendingUploads.last().isNull()) {
-                controller.pendingUploads.last()->finishWith(QNetworkReply::NoError, 200,
-                                                             QByteArrayLiteral("{\"ok\":true}"));
-            }
-        });
-        // Finish the annotation POST while sendOnlyAnnotations waits on callbacks.
-        QTimer::singleShot(0, &controller, [&controller]() {
-            if (!controller.pendingUploads.isEmpty() && !controller.pendingUploads.last().isNull()) {
-                controller.pendingUploads.last()->finishWith(QNetworkReply::NoError, 200,
-                                                             QByteArrayLiteral("{\"ok\":true}"));
-            }
-        });
-        controller.sendOnlyAnnotations(false);
-        QVERIFY2(!controller.postedUploads.isEmpty(),
-                 "HTTP photo pack must still POST when only the active GCP pack needs registration");
-        QVERIFY2(controller.postedUploads.first().url.toString().contains(QStringLiteral("/anno")),
-                 qPrintable(controller.postedUploads.first().url.toString()));
-
-        QSettings().clear();
-        QCoreApplication::setOrganizationName(org);
-        QCoreApplication::setApplicationName(app);
-    }
-
     // registerUser / fetchUserSettings echo the caller request id so a late reply from an
     // abandoned attempt is not accepted by the next dialog.
     void registrationSignalsCarryRequestId()
@@ -4539,8 +4469,8 @@ private slots:
         QCoreApplication::setApplicationName(app);
     }
 
-    // Legacy sendImages after a sheet run must not keep the previous override or stopped packs.
-    void legacySendClearsOverrideAndStoppedPacksFromPriorSheetRun()
+    // A run without a choice of destinations must not keep the previous one or its stopped packs.
+    void aNewRunClearsOverrideAndStoppedPacksOfThePriorOne()
     {
         SqlDataManager sql(QStringLiteral(":memory:"));
         QVERIFY(sql.initialize());
@@ -4558,7 +4488,7 @@ private slots:
         controller.endSendRun();
         QVERIFY(!controller.sendRunActive());
 
-        // Legacy entry: empty override, fresh stopped set.
+        // Empty override, fresh stopped set.
         QVERIFY(controller.beginSendRun({}));
         QVERIFY(controller.destinationOwnerByPackIdForTest().isEmpty());
         QVERIFY(controller.stoppedPackIdsForTest().isEmpty());

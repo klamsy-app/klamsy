@@ -329,26 +329,6 @@ int main(int argc, char *argv[])
     QObject::connect(item, SIGNAL(qmlSendImagesForProcessing(QVariant,bool)),
                      &dataController, SLOT(processAndSaveImages(QVariant,bool)));
 
-    // There is a new image opened, AString holds Base64 of an image to analyse
-    QObject::connect(item, SIGNAL(qmlSendCurrentImageToRecognize()),
-                     &controller, SLOT(sendCurrentImageToRecognize()));
-
-    // On-device recognition finishes after the photo is shown; redraw the boxes then.
-    QObject::connect(&dataController, &DataController::predictionsComputed,
-                     &controller, &AiModelController::predictionsReady);
-
-    // There is a new image opened, AString holds Base64 of an image to analyse
-    QObject::connect(item, SIGNAL(qmlSendAllImagesToRecognize()),
-                     &controller, SLOT(sendAllImagesToRecognize()));
-
-    // Signal for linking Send button - for sending the image to the Model Server.
-    // The image will be added to Dataset and can be used for training
-    QObject::connect(item, SIGNAL(qmlSendImagesMenuItemSignal(bool)),
-                     &controller, SLOT(sendImagesClicked(bool)));
-
-    QObject::connect(item, SIGNAL(qmlSendOnlyAnnotationsButtonClickedSignal(bool)),
-                     &controller, SLOT(sendOnlyAnnotations(bool)));
-
     // If The Model Server replies that the image was already uploaded, we can replace annotations,
     // this connections serves to replace Model Server's annotations to Client's suggestion
     QObject::connect(item, SIGNAL(qmlForceSendAnnotationToSave()),

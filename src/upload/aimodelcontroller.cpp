@@ -273,16 +273,6 @@ void AiModelController::saveCapturedPictureButtonClicked(const QString &pathToIm
     saveCapturedPictureReady(pathToImage);
 }
 
-void AiModelController::sendAllImagesToRecognize()
-{
-    qDebug() << "sendAllImagesToRecognize";
-    QStringList openImages = dataController.getOpenedImagesNameHashes();
-    for (auto pathHash : openImages)
-    {
-        sendImageToRecognizeByHash(pathHash);
-    }
-}
-
 QByteArray AiModelController::getImageBase64EncodingByFileHash(const QString& fileHash)
 {
     const QString filePath = dataController.getImagePathHash(fileHash);
@@ -315,13 +305,6 @@ void AiModelController::sendCurrentImageToRecognize()
     }
 
     sendImageToRecognizeByHash(dataController.getImageHashByPath(path));
-}
-
-void AiModelController::sendImagesClicked(bool resized)
-{
-    qDebug() << "Send full button clicked";
-    //if send only active
-    sendImages(resized ? SendingType::RESIZED_IMAGE : SendingType::FULL_IMAGE);
 }
 
 void AiModelController::sendImageToRecognize(const QByteArray& base64EncodedImage, const QString& hash)
@@ -1653,100 +1636,6 @@ bool AiModelController::noteUploadFailure(QNetworkReply::NetworkError error, int
     return true;
 }
 
-QStringList AiModelController::withoutOtherPackPhotos(const QStringList &hashes, int *skipped) const
-{
-    QStringList kept;
-    int skippedCount = 0;
-    for (const QString &hash : hashes) {
-        if (uploadRestrictsToBundledPackForHash(hash) && dataController.annotatedWithOtherPack(hash)) {
-            qDebug() << "Not sent, annotated with another model pack:"
-                     << dataController.getImagePathHash(hash);
-            ++skippedCount;
-        } else {
-            kept.append(hash);
-        }
-    }
-    if (skipped)
-        *skipped = skippedCount;
-    return kept;
-}
-
-void AiModelController::sendOnlyAnnotations(const bool resized)
-{
-    qDebug() << "Send only annotations button clicked";
-    if (!m_sendingAllowed) {
-        qWarning("send refused: this build cannot send");
-        return;
-    }
-    if (!beginSendRun({}))
-        return;
-
-    // Per-photo sendAnnotationToSaveGoogle gates on that photo's plan (same as full send).
-    const QStringList openedFilesHashes = withoutOtherPackPhotos(dataController.getOpenedImagesNameHashes());
-    QString messageToUser = tr("Start sending annotations...");
-    //emit startOfImagesSendingProcessing(messageToUser, "");
-    int i = 0;
-    dataController.clearresizedFilesForSend();
-    callbackCounter = 0;
-    for (auto& hash : openedFilesHashes) {
-        // TODO maybe make some async upload manager, thich will track progres and fire signals to QML.
-        // ot just send data further to async calls, better create a struct for that which will cosist spome payload about current file {hash}
-        //messageToUser = QString("Processing %1 of %2: %3").arg(++i).arg(openedFilesHashes.size()).arg(dataController.getImagePathHash(hash));
-
-        const QString filePath = dataController.getImagePathHash(hash);
-        auto newName = filePath; // NO need to save a copy here dataController.save!CopyOfImage(filePath, resized);
-        /*if(!newName){
-            qDebug() << "No message sent: " << filePath;
-            return;
-        }*/
-        dataController.clearresizedFilesForSend();
-        dataController.setFileForSend(hash, newName/*.value()*/);
-
-        //sendImageToSaveWithAnnotations(base64Encoding, hash); // TODO - make google or roboflow configurable
-        ++callbackCounter;
-        sendAnnotationToSaveGoogle(hash, buildSendPlan(hash, resized));
-    }
-    if (callbackCounter > 0)
-        waitForAllCallbacks();
-    endSendRun();
-    //messageToUser = QString("processed %1 images").arg(i);
-}
-
-void AiModelController::sendImages(SendingType type)
-{
-    qDebug() << "Sending full images";
-    if (!m_sendingAllowed) {
-        qWarning("send refused: this build cannot send");
-        return;
-    }
-    if (!beginSendRun({}))
-        return;
-    int otherPacks = 0;
-    const QStringList openedFilesHashes = withoutOtherPackPhotos(dataController.getOpenedImagesNameHashes(), &otherPacks);
-    QString messageToUser = tr("Start sending messages...");
-    ///emit startOfImagesSendingProcessing(messageToUser, "");
-    int i = 0;
-    callbackCounter = 0;
-    for (auto& hash : openedFilesHashes) { // TODO add to this container also the name of a file and use it in processAndSendImage
-        // TODO maybe make some async upload manager, thich will track progres and fire signals to QML.
-        // ot just send data further to async calls, better create a struct for that which will cosist spome payload about current file {hash}
-        messageToUser = QString(tr("Processing %1 of %2: %3")).arg(++i).arg(openedFilesHashes.size()).arg(dataController.getImagePathHash(hash));
-        //emit progressInImagesSendingProcessing(messageToUser);
-
-        const QString filePath = dataController.getImagePathHash(hash);
-        qDebug() << "AiModelController::sendImages, hash = " << hash << ", filePath = " << filePath  << ", type = " << static_cast<int>(type);
-        ++callbackCounter;
-        processAndSendImage(filePath, hash, type);
-    }
-    if (callbackCounter > 0)
-        waitForAllCallbacks();
-    endSendRun();
-    messageToUser = QString(tr("processed %1 images")).arg(i); // TODO check if this message is needed
-    if (otherPacks > 0)
-        messageToUser += tr("; %1 photos annotated with other models are not sent").arg(otherPacks);
-    emit endOfImagesSendingProcessing(messageToUser, "");
-}
-
 void AiModelController::processAndSendImage(const QString& filePath, const QString& hash, SendingType type) {
 
     qDebug() << "AiModelController::processAndSendImage, filePath = " << filePath;
@@ -2127,7 +2016,7 @@ Q_INVOKABLE void AiModelController::sendUpdatedFullImages(const bool resized) {
         qWarning("send refused: this build cannot send");
         return;
     }
-    // Legacy entry: empty override map (same as sendImages).
+    // Legacy entry: empty override map.
     if (!beginSendRun({}))
         return;
 

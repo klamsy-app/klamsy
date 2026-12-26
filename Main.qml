@@ -34,11 +34,7 @@ ApplicationWindow {
     property real heightScaleFactor: scaledImageHeight / mainImage.sourceSize.height
 
     signal qmlSendCurrentImageToRecognize()
-    signal qmlSendAllImagesToRecognize()
     //signal qmlSendButtonClickedSignal()
-    signal qmlSendImagesMenuItemSignal(bool resized)
-    signal qmlSendAllImagesMenuItemSignal(bool resized)
-    signal qmlSendOnlyAnnotationsButtonClickedSignal(bool resized)
     signal qmlForceSendAnnotationToSave()
     signal qmlSaveCaptureButtonClickedSignal(string path)
     // recognizeIfMissing: false for session restore (never re-detect); true for new photos.
@@ -4363,7 +4359,6 @@ ApplicationWindow {
                     onClicked: {
                         openFeatureButton.idle = false;
                         //sendFeatureButton.enabled = false;
-                        //sendOnlyAnnotationsButton.enabled = false;
                         photoFeatureButton.enabled = false;
                         cleanModel = false ; // just add to the model new files
                         fileDialog.open();
@@ -4450,31 +4445,6 @@ ApplicationWindow {
                 }
 
 
-                /*RoundButton {
-                            id: sendOnlyAnnotationsButton
-                            visible: false
-                            icon.name: "send"
-                            icon.source: "qrc:/icons/material/send-annotations.svg"
-                            icon.color: Theme.ink // monochrome SVG, tinted for contrast on the light grey buttons
-                            icon.width: 28
-                            icon.height: 28
-
-                            onClicked: {
-                                startProcessing();
-                                sendingFilesPopup.open();
-
-                                console.log("Call sendOnlyAnnotations from QML ");
-                                sendingFilesPopup.listViewModel.clear();
-                                qmlSendOnlyAnnotationsButtonClickedSignal(true);
-                                openFeatureButton.idle = false;
-                                //sendFeatureButton.enabled = false;
-                                sendOnlyAnnotationsButton.enabled = false;
-                                photoFeatureButton.enabled = false;
-                                showMessage(qsTr("Sending only annotations"))
-                            }
-                            enabled : false;
-                            //drawRectangles(annotations)
-                        }*/
             }
         }
 
@@ -4691,7 +4661,6 @@ ApplicationWindow {
 
                 openFeatureButton.idle  = true;
                 //sendFeatureButton.enabled  = true;
-                //sendOnlyAnnotationsButton.enabled = true;
                 photoFeatureButton.enabled = true;
             }
 
@@ -4715,7 +4684,6 @@ ApplicationWindow {
 
                 openFeatureButton.idle  = true;
                 //sendFeatureButton.enabled  = true;
-                //sendOnlyAnnotationsButton.enabled = true;
                 photoFeatureButton.enabled = true;
             }
 
