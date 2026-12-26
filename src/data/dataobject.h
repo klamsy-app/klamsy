@@ -942,6 +942,7 @@ public:
     // The screen of all photos of the open project. Filters: 0 all, 1 without boxes, 2 with
     // boxes, 3 with boxes not sent
     Q_INVOKABLE QVariantList photoFilterCounts() const;
+    Q_INVOKABLE QStringList photosOfFilter(int filter) const;
     // [{day: "2026-12-25", count: 3}], newest first
     Q_INVOKABLE QVariantList photoDays(int filter) const;
     // [{path, boxes}] of one day, newest first

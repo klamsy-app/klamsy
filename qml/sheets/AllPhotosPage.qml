@@ -20,7 +20,7 @@ Popup {
     readonly property int insetTop: typeof systemBarsInsets !== "undefined" && systemBarsInsets ? systemBarsInsets.top : 0
     readonly property int insetBottom: typeof systemBarsInsets !== "undefined" && systemBarsInsets ? systemBarsInsets.bottom : 0
 
-    signal photoChosen(string path)
+    signal photoChosen(string path, int filter)
 
     modal: true
     focus: true
@@ -29,8 +29,8 @@ Popup {
     height: parent ? parent.height : 0
     closePolicy: Popup.CloseOnEscape
 
-    function show() {
-        filter = 0
+    function show(shownFilter) {
+        filter = shownFilter || 0
         reload()
         open()
         list.positionViewAtBeginning()
@@ -174,7 +174,7 @@ Popup {
                             height: list.cell
                             focusPolicy: Qt.StrongFocus
                             Accessible.name: modelData.path.substring(modelData.path.lastIndexOf("/") + 1)
-                            onClicked: page.photoChosen(modelData.path)
+                            onClicked: page.photoChosen(modelData.path, page.filter)
 
                             contentItem: Image {
                                 source: tile.modelData.path

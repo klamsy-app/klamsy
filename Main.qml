@@ -674,6 +674,7 @@ ApplicationWindow {
         }
         // The strip lists every photo at once. A photo's file is read when the photo is shown, and
         // its thumbnail when it scrolls into view, so that opening does not grow with the project.
+        setStripFilter(0);
         clearSelectionVisual();
         selectedImages = [];
         dataController.clearOpenedFilesAndPredictions();
@@ -698,7 +699,53 @@ ApplicationWindow {
         endSelectionEdit()
         allPhotosPage.projectName = dataController.currentProjectName
         allPhotosPage.currentPath = stripPaths()[imageListView.currentIndex] || ""
-        allPhotosPage.show()
+        allPhotosPage.show(stripFilter)
+    }
+
+    // While a filter of All photos holds, the strip shows and steps through its photos only.
+    // The model of the strip stays the whole project, which everything else works on
+    property int stripFilter: 0
+    property var filteredPaths: []
+    property int stripCount: 0
+
+    function setStripFilter(filter) {
+        filteredPaths = filter > 0 ? dataController.photosOfFilter(filter) : []
+        stripFilter = filteredPaths.length > 0 ? filter : 0
+        stripCount = imageListView.model.count
+    }
+
+    function filteredStripName() {
+        return [qsTr("All"), qsTr("No boxes"), qsTr("With boxes"), qsTr("Not sent")][stripFilter]
+    }
+
+    // A photo added ends the filter; a photo taken out leaves it, and its neighbour there opens
+    function followStripFilter() {
+        const count = imageListView.model.count
+        const added = count > stripCount
+        stripCount = count
+        if (stripFilter === 0)
+            return
+        const there = {}
+        for (const path of stripPaths())
+            there[path] = true
+        const place = Math.max(0, filteredPaths.indexOf(String(imageUrl)))
+        const left = filteredPaths.filter(path => there[path])
+        if (added || left.length === 0) {
+            setStripFilter(0)
+            return
+        }
+        filteredPaths = left
+        const next = left[Math.min(place, left.length - 1)]
+        Qt.callLater(() => {
+            if (stripFilter !== 0 && filteredPaths.indexOf(String(imageUrl)) < 0)
+                openListedPhoto(next)
+        })
+    }
+
+    function stepInFilter(step) {
+        const count = filteredPaths.length
+        const at = filteredPaths.indexOf(String(imageUrl))
+        openListedPhoto(filteredPaths[at < 0 ? 0 : (at + step + count) % count])
     }
 
     function openListedPhoto(path) {
@@ -1590,6 +1637,10 @@ ApplicationWindow {
     }
 
     function moveToTheLeftItemInListView() {
+        if (stripFilter !== 0) {
+            stepInFilter(-1)
+            return
+        }
         // Move to the previous item
         if (imageListView.currentIndex > 0) {
             imageListView.currentIndex -= 1;
@@ -1605,6 +1656,10 @@ ApplicationWindow {
     }
 
     function moveToTheRightItemInListView() {
+        if (stripFilter !== 0) {
+            stepInFilter(1)
+            return
+        }
         // Move to the next item
         if (imageListView.currentIndex < imageListView.model.count - 1) {
             imageListView.currentIndex += 1;
@@ -1644,6 +1699,7 @@ ApplicationWindow {
 
     function clearCurrentOpenedImages()
     {
+        setStripFilter(0);
         endStripSelection();
         clearSelectionVisual();
         imageListView.model.clear();
@@ -3872,6 +3928,18 @@ ApplicationWindow {
                     Layout.preferredHeight: Theme.tapTarget
                     Accessible.name: qsTr("All photos")
                     onClicked: mainWindow.showAllPhotos()
+
+                    KButton {
+                        objectName: "stripFilterOff"
+                        visible: mainWindow.stripFilter !== 0
+                        anchors.right: parent.right
+                        anchors.verticalCenter: parent.verticalCenter
+                        variant: "icon"
+                        overPhoto: photoBottomStack.overPhoto
+                        iconSource: "qrc:/icons/material/close.svg"
+                        Accessible.name: qsTr("Show all photos")
+                        onClicked: mainWindow.setStripFilter(0)
+                    }
                     contentItem: Column {
                         topPadding: Theme.space2
                         spacing: Theme.space1
@@ -3886,7 +3954,11 @@ ApplicationWindow {
                             visible: !photoBottomStack.landscapeRail
                             width: parent.width
                             horizontalAlignment: Text.AlignHCenter
-                            text: qsTr("photo %1 of %2").arg(imageListView.currentIndex + 1).arg(imageListView.count)
+                            text: mainWindow.stripFilter === 0
+                                  ? qsTr("photo %1 of %2").arg(imageListView.currentIndex + 1).arg(imageListView.count)
+                                  : qsTr("%1: photo %2 of %3").arg(mainWindow.filteredStripName())
+                                        .arg(mainWindow.filteredPaths.indexOf(String(imageUrl)) + 1)
+                                        .arg(mainWindow.filteredPaths.length)
                             color: photoBottomStack.overPhoto ? Theme.photoInk : Theme.ink
                             font.pixelSize: Theme.fontLabel
                             font.weight: Font.Bold
@@ -3966,7 +4038,11 @@ ApplicationWindow {
                         onWidthChanged: Qt.callLater(ensureThumbnailInView)
                         onHeightChanged: Qt.callLater(ensureThumbnailInView)
                         onOrientationChanged: Qt.callLater(ensureThumbnailInView)
-                        onCountChanged: Qt.callLater(ensureThumbnailInView)
+                        onCountChanged: {
+                            mainWindow.followStripFilter()
+                            Qt.callLater(ensureThumbnailInView)
+                        }
+                        visible: mainWindow.stripFilter === 0
                         onCurrentIndexChanged: Qt.callLater(ensureThumbnailInView)
 
                         model: ListModel { }
@@ -4110,6 +4186,50 @@ ApplicationWindow {
                                         color: Theme.detectionLabelInk
                                     }
                                 }
+                            }
+                        }
+                    }
+
+                    // The photos of the filter in force, in place of the whole strip
+                    ListView {
+                        id: filteredStrip
+                        objectName: "filteredStrip"
+                        visible: mainWindow.stripFilter !== 0
+                        Layout.fillWidth: true
+                        Layout.fillHeight: photoBottomStack.landscapeRail
+                        Layout.preferredHeight: photoBottomStack.landscapeRail ? -1 : 50
+                        Layout.minimumHeight: photoBottomStack.landscapeRail ? 0 : 50
+                        Layout.maximumHeight: photoBottomStack.landscapeRail ? Number.POSITIVE_INFINITY : 50
+                        orientation: imageListView.orientation
+                        clip: true
+                        model: mainWindow.filteredPaths
+                        currentIndex: mainWindow.filteredPaths.indexOf(String(imageUrl))
+                        highlightMoveDuration: 0
+                        onCurrentIndexChanged: positionViewAtIndex(currentIndex, ListView.Contain)
+
+                        delegate: AbstractButton {
+                            required property string modelData
+                            required property int index
+                            width: 50
+                            height: 50
+                            padding: 3
+                            rotation: mainWindow.iconRotation
+                            Accessible.name: modelData.substring(modelData.lastIndexOf("/") + 1)
+                            onClicked: mainWindow.openListedPhoto(modelData)
+                            contentItem: Image {
+                                source: dataController.thumbnailIfMade(modelData) || modelData
+                                fillMode: Image.PreserveAspectCrop
+                                autoTransform: true
+                                asynchronous: true
+                                sourceSize.width: 96
+                                sourceSize.height: 96
+                                clip: true
+                            }
+                            background: Rectangle {
+                                color: "transparent"
+                                border.width: 2
+                                border.color: index === filteredStrip.currentIndex ? Theme.bracket : "transparent"
+                                radius: Theme.radiusSmall
                             }
                         }
                     }
@@ -4946,8 +5066,9 @@ ApplicationWindow {
     AllPhotosPage {
         id: allPhotosPage
         parent: Overlay.overlay
-        onPhotoChosen: path => {
+        onPhotoChosen: (path, filter) => {
             close()
+            mainWindow.setStripFilter(filter)
             mainWindow.openListedPhoto(path)
         }
     }

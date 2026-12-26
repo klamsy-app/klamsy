@@ -362,6 +362,11 @@ QVariantList DataController::photoFilterCounts() const
     return {};
 }
 
+QStringList DataController::photosOfFilter(int) const
+{
+    return {};
+}
+
 QVariantList DataController::photoDays(int) const
 {
     return {};

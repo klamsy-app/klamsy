@@ -617,6 +617,30 @@
 <context>
     <name>Main</name>
     <message>
+        <source>All</source>
+        <translation>Усі</translation>
+    </message>
+    <message>
+        <source>No boxes</source>
+        <translation>Без рамок</translation>
+    </message>
+    <message>
+        <source>With boxes</source>
+        <translation>З рамками</translation>
+    </message>
+    <message>
+        <source>Not sent</source>
+        <translation>Не відправлені</translation>
+    </message>
+    <message>
+        <source>%1: photo %2 of %3</source>
+        <translation>%1: фото %2 з %3</translation>
+    </message>
+    <message>
+        <source>Show all photos</source>
+        <translation>Показати всі фото</translation>
+    </message>
+    <message>
         <source>All photos</source>
         <translation>Усі фото</translation>
     </message>

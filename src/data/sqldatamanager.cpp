@@ -1576,6 +1576,19 @@ QString SqlDataManager::listedPhotos(PhotoFilter filter) const
                             " >= (SELECT COALESCE(MAX(UpdateDate), '')") + ofPhoto + QStringLiteral(")))");
 }
 
+QStringList SqlDataManager::photoPaths(PhotoFilter filter) const
+{
+    QStringList paths;
+    QSqlQuery query(db);
+    query.setForwardOnly(true);
+    if (!query.exec(QStringLiteral("SELECT Files.FileName") + listedPhotos(filter)
+                    + QStringLiteral(" ORDER BY Files.FileID")))
+        qWarning() << "Photos of the filter not read:" << query.lastError().text();
+    while (query.next())
+        paths.append(query.value(0).toString());
+    return paths;
+}
+
 int SqlDataManager::countPhotos(PhotoFilter filter) const
 {
     QSqlQuery query(db);

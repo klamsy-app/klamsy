@@ -151,6 +151,22 @@ void aStripReadsOnlyWhatIsShown(QObject *window)
     inWindow(window, QStringLiteral("updateAndProcessImage(\"%1\")").arg(paths.first()));
     check(waitFor(window, QStringLiteral("annotations.length === 1")),
           "a photo shown later brings its boxes");
+    // With a filter the strip and the arrows keep to its photos; the whole project stays listed
+    inWindow(window, QStringLiteral("setStripFilter(2); openListedPhoto(filteredPaths[0])"));
+    check(waitFor(window, QStringLiteral("stripFilter === 2 && filteredPaths.length === 2 && filteredStrip.visible"
+                                         " && imageListView.count === %1").arg(count)),
+          "a filter shows its photos in the strip");
+    inWindow(window, QStringLiteral("moveToTheRightItemInListView()"));
+    check(inWindow(window, QStringLiteral("String(imageUrl) === \"%1\"").arg(paths.first())).toBool(),
+          "the next photo is one of the filter");
+    inWindow(window, QStringLiteral("removeCurrentPhoto(false)"));
+    check(waitFor(window, QStringLiteral("stripFilter === 2 && filteredPaths.length === 1"
+                                         " && String(imageUrl) === filteredPaths[0]"
+                                         " && imageListView.count === %1").arg(count - 1)),
+          "a photo taken out leaves the filter and its neighbour there opens");
+    inWindow(window, QStringLiteral("undoRemovePhotos()"));
+    check(waitFor(window, QStringLiteral("stripFilter === 0 && imageListView.count === %1").arg(count)),
+          "Undo brings it back and shows the whole project");
 }
 
 // Puts one box on the open photo, takes it into edit mode and moves it
@@ -414,7 +430,7 @@ void editingAPhoto(QObject *window)
     check(waitFor(window, QStringLiteral("allPhotosPage.opened && allPhotosPage.counts[0] === 1"
                                          " && allPhotosPage.counts[2] === 1 && allPhotosPage.rows.length === 2")),
           "all photos lists the project's photo under its day");
-    inWindow(window, QStringLiteral("allPhotosPage.photoChosen(dataController.photosOfProject()[0])"));
+    inWindow(window, QStringLiteral("allPhotosPage.photoChosen(dataController.photosOfProject()[0], 0)"));
     check(waitFor(window, QStringLiteral("!allPhotosPage.visible && imageListView.currentIndex === 0"
                                          " && String(imageUrl) === dataController.photosOfProject()[0]")),
           "a photo chosen there opens");

@@ -112,6 +112,8 @@ public:
     // were added on, newest first with how many on each, and one day's photos a page at a time
     enum PhotoFilter { AllPhotos, PhotosWithoutBoxes, PhotosWithBoxes, PhotosNotSent };
     int countPhotos(PhotoFilter filter) const;
+    // The paths the filter lists, in the order the strip has them
+    QStringList photoPaths(PhotoFilter filter) const;
     QList<QPair<QString, int>> photoDays(PhotoFilter filter) const;
     // The path of each photo and how many boxes it has, newest first
     QList<QPair<QString, int>> photosOfDay(PhotoFilter filter, const QString &day, int offset, int limit) const;

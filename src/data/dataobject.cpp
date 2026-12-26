@@ -2337,6 +2337,11 @@ QVariantList DataController::photoFilterCounts() const
     return counts;
 }
 
+QStringList DataController::photosOfFilter(int filter) const
+{
+    return sqlManager->photoPaths(static_cast<SqlDataManager::PhotoFilter>(filter));
+}
+
 QVariantList DataController::photoDays(int filter) const
 {
     QVariantList days;
