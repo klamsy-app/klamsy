@@ -1206,6 +1206,7 @@ static bool joinBoxes(const QSqlDatabase &db, const VersionedBoxes &from, const 
                      [](const Pair &a, const Pair &b) { return a.overlap > b.overlap; });
     const bool incomingLater = from.updated > into.updated;
     int twice = 0;
+    bool changed = false;
     for (const Pair &pair : std::as_const(pairs)) {
         if (placed.contains(pair.incoming) || matched.contains(pair.own))
             continue;
@@ -1213,13 +1214,16 @@ static bool joinBoxes(const QSqlDatabase &db, const VersionedBoxes &from, const 
         matched.insert(pair.own);
         ++twice;
         if (incomingLater) {
+            changed = true;
             document.documentElement().replaceChild(document.importNode(incoming.at(pair.incoming), true),
                                                     own.at(pair.own));
         }
     }
     for (int i = 0; i < incoming.size(); ++i) {
-        if (!placed.contains(i))
+        if (!placed.contains(i)) {
+            changed = true;
             document.documentElement().appendChild(document.importNode(incoming.at(i), true));
+        }
     }
     // The version left out is kept with the project that stays; the one replaced is, by the database
     if (twice > 0 && !incomingLater
@@ -1229,6 +1233,9 @@ static bool joinBoxes(const QSqlDatabase &db, const VersionedBoxes &from, const 
         return false;
     if (joined)
         *joined += twice;
+    // An annotation that stays as it was is not rewritten: the photo would be sent again for nothing
+    if (!changed)
+        return true;
     return run(db, QStringLiteral("UPDATE Annotations SET AnnotationXML = ?, UpdateDate = ? WHERE AnnotationID = ?"),
                {document.toString(), QDateTime::currentDateTime().toString(Qt::ISODate), into.annotationId}, error);
 }

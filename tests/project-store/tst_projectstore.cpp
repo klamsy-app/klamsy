@@ -668,10 +668,15 @@ private slots:
 
         // A second copy joins what is there and doubles nothing
         const QString before = value(of.arg(*to)).toString();
+        exec(QStringLiteral("UPDATE Annotations SET UpdateDate = '2026-01-01T00:00:00' WHERE ProjectID = %1")
+                 .arg(*to));
         QVERIFY2(ProjectStore::copyPhoto(db, 7, *from, *to, &error), qPrintable(error));
         QCOMPARE(value("SELECT COUNT(*) FROM Annotations WHERE FileID = 7").toInt(), 2);
         QCOMPARE(value(of.arg(*to)).toString().count(QStringLiteral("<object")),
                  before.count(QStringLiteral("<object")));
+        QCOMPARE(value(QStringLiteral("SELECT UpdateDate FROM Annotations WHERE FileID = 7 AND ProjectID = %1")
+                           .arg(*to)).toString(),
+                 QStringLiteral("2026-01-01T00:00:00"));
     }
 
     void newerDatabaseIsLeftAlone()
