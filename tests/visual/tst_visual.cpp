@@ -214,6 +214,8 @@ struct CaseResult {
     bool passed = false;
     bool missingGolden = false;
     bool expectedFail = false;
+    // No picture of the case was compared with anything
+    bool notCompared = false;
     QString message;
     double diffShare = 0;
     qint64 differentPixels = 0;
@@ -989,20 +991,12 @@ private slots:
         result.durationMs = caseTimer.elapsed();
         result.message = message;
 
-        auto finishExpectedFailPass = [&]() {
-            result.passed = true;
-            result.expectedFail = true;
-            result.message = QStringLiteral("expected-fail: %1").arg(spec.expectedFail);
-            results.append(result);
-        };
-
         if (!ok) {
-            if (!spec.expectedFail.isEmpty()) {
-                finishExpectedFailPass();
-                return;
-            }
+            // Whatever the inventory expects, a case that compared nothing has checked nothing
+            result.notCompared = true;
+            result.message = QStringLiteral("not compared: %1").arg(result.message);
             result.passed = false;
-            if (result.message.startsWith(QStringLiteral("determinism:")))
+            if (message.startsWith(QStringLiteral("determinism:")))
                 determinismPass = false;
             const QString failDir = reportDir + QStringLiteral("/failures/") + spec.id;
             QDir().mkpath(failDir);
@@ -1016,12 +1010,13 @@ private slots:
             QFAIL(qPrintable(result.message));
         }
 
-        // expectedFail that ran cleanly still compares goldens below; a diff fails
+        // expectedFail that ran cleanly compares goldens below; a diff fails
         // the case. Matching goldens are recorded as xpass after the compare loop.
 
         if (grabs.isEmpty()) {
             result.passed = false;
-            result.message = QStringLiteral("no grabs produced");
+            result.notCompared = true;
+            result.message = QStringLiteral("not compared: no grabs produced");
             results.append(result);
             QFAIL(qPrintable(result.message));
         }
@@ -1802,8 +1797,12 @@ private:
                   QList<GrabbedImage> *grabs,
                   QString *error)
     {
-        for (const QJsonValue &stepVal : spec.steps) {
-            const QJsonObject step = stepVal.toObject();
+        for (qsizetype index = 0; index < spec.steps.size(); ++index) {
+            const QJsonObject step = spec.steps.at(index).toObject();
+            const auto nameStep = qScopeGuard([error, index] {
+                if (!error->isEmpty())
+                    error->prepend(QStringLiteral("step %1: ").arg(index + 1));
+            });
 
             if (step.contains(QStringLiteral("waitMs"))) {
                 QTest::qWait(step.value(QStringLiteral("waitMs")).toInt());
@@ -2126,6 +2125,7 @@ private:
             o.insert(QStringLiteral("passed"), r.passed);
             o.insert(QStringLiteral("missingGolden"), r.missingGolden);
             o.insert(QStringLiteral("expectedFail"), r.expectedFail);
+            o.insert(QStringLiteral("notCompared"), r.notCompared);
             o.insert(QStringLiteral("message"), r.message);
             o.insert(QStringLiteral("diffShare"), r.diffShare);
             o.insert(QStringLiteral("differentPixels"), r.differentPixels);

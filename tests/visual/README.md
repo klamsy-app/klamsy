@@ -136,8 +136,10 @@ siblings so stale attractors do not linger after an intentional UI change.
 
 ### expectedFail and goldens
 
-A case listed under `inventory.json` → `expectedFail` that **fails to run** is recorded as XFAIL
-(passed). One that **runs cleanly** compares every grab that has a golden:
+A case that **fails to run** compares no picture. It is a failure of its own, `not compared: …`
+(`notCompared` in the report), listed under `inventory.json` → `expectedFail` or not, and never
+mixed with a picture that differs. A listed case that **runs cleanly** compares every grab that has
+a golden:
 
 - all present goldens match → **XPASS** (passed; remove the expectedFail when stable)
 - any grab lacks a golden → **XPASS-UNCOMPARED** (not passed; capture with

@@ -149,13 +149,15 @@ out = {
     "cases": cases,
     "passed": passed,
     "failed": failed,
+    "notCompared": sum(1 for c in cases if c.get("notCompared")),
     "total": len(cases),
     "totalTimeMs": None,
 }
 if cov is not None:
     out["coverage"] = cov
 (root / "report.json").write_text(json.dumps(out, indent=2) + "\n", encoding="utf-8")
-print(f"Merged {len(parts)} shards → passed={passed} failed={failed} total={len(cases)}")
+print(f"Merged {len(parts)} shards → passed={passed} failed={failed} total={len(cases)} "
+      f"notCompared={out['notCompared']}")
 PY
 }
 
@@ -252,9 +254,10 @@ missing_real = sum(
 )
 det = data.get("determinismPass", True)
 cov = data.get("coverage") or {}
+not_compared = sum(1 for c in cases if c.get("notCompared"))
 print(
     f"Report: passed={data.get('passed')} failed={failed} "
-    f"notPassed={not_passed} missingGolden={missing_real} "
+    f"notPassed={not_passed} notCompared={not_compared} missingGolden={missing_real} "
     f"determinism={det} timeSec={data.get('totalTimeSec')} "
     f"coverage={cov.get('passed')} platform={data.get('platform')}"
 )
