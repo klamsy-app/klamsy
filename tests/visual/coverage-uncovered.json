@@ -3,7 +3,7 @@
   "controls": [
     {
       "screen": "photo-annotate",
-      "control": "photoDeleteButton",
+      "control": "photoActionsButton",
       "reason": "All tap cases expectedFail: photo chrome control missing or sheet did not open from tap in fixture"
     },
     {

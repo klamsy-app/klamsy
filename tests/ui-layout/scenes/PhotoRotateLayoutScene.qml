@@ -142,7 +142,7 @@ Item {
 
         Repeater {
             model: ["photoCameraButton", "photoOpenButton",
-                    "photoInfoButton", "photoDeleteButton"]
+                    "photoInfoButton", "photoActionsButton"]
             Item {
                 required property string modelData
                 required property int index

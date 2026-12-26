@@ -650,17 +650,12 @@ ApplicationWindow {
             cameraScreen.state = "PhotoCapture"
     }
 
-    function copyOpenPhoto(projectId, name) {
-        const row = imageListView.currentIndex >= 0 ? imageListView.model.get(imageListView.currentIndex) : null
-        if (!row)
-            return
-        const path = String(row.originalImage)
-        const problem = dataController.copyPhotoToProject(path, projectId)
-        if (problem !== "") {
-            showMessageWithTimer(problem)
-            return
-        }
-        showMessageWithTimer(qsTr("Copied to “%1”").arg(name))
+    function copyPhotos(paths, projectId, name) {
+        endSelectionEdit()
+        let problem = ""
+        for (const path of paths)
+            problem = dataController.copyPhotoToProject(path, projectId) || problem
+        showMessageWithTimer(problem !== "" ? problem : qsTr("Copied to “%1”").arg(name))
     }
 
     function saveSession() {
@@ -1150,6 +1145,7 @@ ApplicationWindow {
     // Takes photos already gone from the strip out of the project, with their boxes in it
     function takeOutOfProject(paths, canBeUndone) {
         removedPhotos = null
+        clearedPhotos = null
         if (!dataController.removeFromProject(paths, stripPaths()))
             showMessageWithTimer(qsTr("Not every photo could be removed from the project"))
         else if (canBeUndone)
@@ -1473,14 +1469,39 @@ ApplicationWindow {
         setPredictionsChanged(true)
     }
 
-    function confirmClearAnnotations() {
-        if (annotations.length === 0)
-            return
-        if (typeof actionsMenu !== "undefined" && actionsMenu)
-            actionsMenu.dismiss()
-        const more = (photoMoreButtonLandscape && photoMoreButtonLandscape.visible)
-                     ? photoMoreButtonLandscape : photoMoreButton
-        clearAnnotationsSheet.openFrom(more)
+    // The photos whose boxes were cleared last, while that can be undone
+    property var clearedPhotos: null
+
+    function clearAnnotationsOf(paths) {
+        // An edit under way is written first: afterwards it would give the photo its boxes back
+        endSelectionEdit()
+        clearedPhotos = null
+        if (!dataController.clearAnnotations(paths))
+            showMessageWithTimer(qsTr("Not every box could be removed"))
+        else
+            clearedPhotos = paths
+        if (paths.indexOf(String(imageUrl)) >= 0) {
+            annotations = []
+            mainImage.removeRectangles()
+            setPredictionsChanged(false)
+        }
+    }
+
+    function undoClearAnnotations() {
+        clearedPhotos = null
+        endSelectionEdit({ redraw: false })
+        if (!dataController.undoClearAnnotations())
+            showMessageWithTimer(qsTr("The boxes could not be brought back"))
+        updateAndProcessImage(imageUrl)
+    }
+
+    // The photos the actions are about: those ticked in the strip, else the open one
+    function photoActionTargets() {
+        if (stripSelecting && stripSelectedCount > 0)
+            return Object.keys(stripSelected)
+        const index = imageListView.currentIndex
+        return index >= 0 && index < imageListView.model.count
+                ? [String(imageListView.model.get(index).originalImage)] : []
     }
 
     // An edit in progress is finished in the project it was started in
@@ -2150,6 +2171,7 @@ ApplicationWindow {
         // Another project has its own boxes: nothing that was to be undone or edited is left
         function onCurrentProjectChanged() {
             removedPhotos = null
+            clearedPhotos = null
             showPhotosOfOpenProject()
             removedBox = null
             refreshPhotoPack()
@@ -2840,13 +2862,9 @@ ApplicationWindow {
                         const pack = packManager.active.name || packManager.activeId || ""
                         photoInfoSheet.openFor(imageUrl, pack, mainWindow.photoBoxCount, anchor)
                     }
-                    onRemove: function(anchor) {
+                    onActionsRequested: function(anchor) {
                         firstBoxesCelebration.dismissOnInteraction()
-                        // While photos are ticked in the strip, Remove acts on the ticked photos
-                        if (mainWindow.stripSelecting && mainWindow.stripSelectedCount > 0)
-                            removePhotosSheet.openFrom(anchor)
-                        else
-                            removePhotoSheet.openFrom(anchor)
+                        photoMenuSheet.show(anchor, mainWindow.photoActionTargets())
                     }
                 }
 
@@ -4841,7 +4859,7 @@ ApplicationWindow {
     CopyPhotoSheet {
         id: copyPhotoSheet
         parent: Overlay.overlay
-        onChosen: (projectId, name) => mainWindow.copyOpenPhoto(projectId, name)
+        onChosen: (projectId, name) => mainWindow.copyPhotos(photoMenuSheet.paths, projectId, name)
     }
 
     ProjectModelSheet {
@@ -4896,42 +4914,22 @@ ApplicationWindow {
         parent: Overlay.overlay
     }
 
-    KSheet {
-        id: clearAnnotationsSheet
-        objectName: "clearAnnotationsSheet"
+    PhotoMenuSheet {
+        id: photoMenuSheet
         parent: Overlay.overlay
-        title: qsTr("Clear current annotations?")
-        anchorMode: "corner"
-
-        Text {
-            Layout.fillWidth: true
-            text: qsTr("Removes every box on this photo. The photo stays.")
-            color: Theme.ink
-            font.pixelSize: Theme.fontBody
-            wrapMode: Text.WordWrap
+        onCopyRequested: copyPhotoSheet.show()
+        onClearRequested: mainWindow.clearAnnotationsOf(paths)
+        onRemoveRequested: {
+            if (mainWindow.stripSelecting && mainWindow.stripSelectedCount > 0)
+                mainWindow.removeSelectedPhotos(false)
+            else
+                mainWindow.removeCurrentPhoto(false)
         }
-
-        footer: RowLayout {
-            Layout.fillWidth: true
-            spacing: Theme.space3
-            KButton {
-                objectName: "clearAnnotationsCancel"
-                Layout.fillWidth: true
-                variant: "outline"
-                text: qsTr("Cancel")
-                onClicked: clearAnnotationsSheet.close()
-            }
-            KButton {
-                objectName: "clearAnnotationsConfirm"
-                Layout.fillWidth: true
-                variant: "primary"
-                danger: true
-                text: qsTr("Clear")
-                onClicked: {
-                    clearAnnotationsSheet.close()
-                    deleteAllAnnotations()
-                }
-            }
+        onDeviceRemoveRequested: anchor => {
+            if (mainWindow.stripSelecting && mainWindow.stripSelectedCount > 0)
+                removePhotosSheet.openFrom(anchor)
+            else
+                removePhotoSheet.openFrom(anchor)
         }
     }
 
@@ -5132,11 +5130,11 @@ ApplicationWindow {
         }
     }
 
-    // Photos were removed from the project: one tap gives them back
+    // Photos were removed, or their boxes: one tap gives them back
     Rectangle {
         objectName: "removePhotosUndoPill"
         parent: Overlay.overlay
-        visible: mainWindow.removedPhotos !== null
+        visible: mainWindow.removedPhotos !== null || mainWindow.clearedPhotos !== null
         anchors.horizontalCenter: parent ? parent.horizontalCenter : undefined
         anchors.top: parent ? parent.top : undefined
         anchors.topMargin: (mainWindow.photoLandscape ? systemBarsInsets.top : mainWindow.viewStart)
@@ -5152,8 +5150,10 @@ ApplicationWindow {
             spacing: Theme.space3
             Text {
                 anchors.verticalCenter: parent.verticalCenter
-                text: qsTr("Removed %n photo(s) from this project", "",
-                           mainWindow.removedPhotos ? mainWindow.removedPhotos.paths.length : 0)
+                text: mainWindow.removedPhotos
+                      ? qsTr("Removed %n photo(s) from this project", "", mainWindow.removedPhotos.paths.length)
+                      : qsTr("Cleared the boxes of %n photo(s)", "",
+                             mainWindow.clearedPhotos ? mainWindow.clearedPhotos.length : 0)
                 color: Theme.photoInk
                 font.pixelSize: Theme.fontCaption
             }
@@ -5167,12 +5167,16 @@ ApplicationWindow {
         }
         MouseArea {
             anchors.fill: parent
-            onClicked: mainWindow.undoRemovePhotos()
+            onClicked: mainWindow.removedPhotos ? mainWindow.undoRemovePhotos()
+                                               : mainWindow.undoClearAnnotations()
         }
         Timer {
             interval: 8000
-            running: mainWindow.removedPhotos !== null
-            onTriggered: mainWindow.removedPhotos = null
+            running: mainWindow.removedPhotos !== null || mainWindow.clearedPhotos !== null
+            onTriggered: {
+                mainWindow.removedPhotos = null
+                mainWindow.clearedPhotos = null
+            }
         }
     }
 
@@ -5214,7 +5218,7 @@ ApplicationWindow {
             projectsSheet.goBack()
             return
         }
-        for (const sheet of [copyPhotoSheet, projectModelSheet, clearCacheSheet, sendAnnotationAgainDialog]) {
+        for (const sheet of [photoMenuSheet, copyPhotoSheet, projectModelSheet, clearCacheSheet, sendAnnotationAgainDialog]) {
             if (sheet.opened) {
                 close.accepted = false
                 sheet.close()
@@ -5224,11 +5228,6 @@ ApplicationWindow {
         if (projectClassesSheet.opened) {
             close.accepted = false
             projectClassesSheet.close()
-            return
-        }
-        if (clearAnnotationsSheet.opened) {
-            close.accepted = false
-            clearAnnotationsSheet.close()
             return
         }
         if (removePhotoSheet.opened) {

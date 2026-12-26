@@ -31,6 +31,7 @@ set(VISUAL_RESOURCES
     "${APP_DIR}/resources/icons/material/cloud_sync.svg"
     "${APP_DIR}/resources/icons/material/cloud_upload.svg"
     "${APP_DIR}/resources/icons/material/delete.svg"
+    "${APP_DIR}/resources/icons/material/more_horiz.svg"
     "${APP_DIR}/resources/icons/material/description.svg"
     "${APP_DIR}/resources/icons/material/expand_more.svg"
     "${APP_DIR}/resources/icons/material/file_export.svg"

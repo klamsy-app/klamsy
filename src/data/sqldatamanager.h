@@ -61,6 +61,8 @@ public:
     // Takes a photo out of the open project: its boxes there, its place in it and its send
     // history there. The file and other projects stay. All or nothing
     std::optional<RemovedPhoto> takePhotoFromProject(int fileId);
+    // The boxes of a photo, taken off it and kept to be put back
+    std::optional<RemovedPhoto> takeBoxesOfPhoto(int fileId);
     bool putPhotoBack(const RemovedPhoto &removed);
     AnnotationRecord selectAnnotation(const QString &annotationID);
 

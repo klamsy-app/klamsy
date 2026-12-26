@@ -156,12 +156,6 @@ Controls.Menu {
         raw.push({ kind: "projects" })
         raw.push({ kind: "settings" })
         raw.push({ kind: "sep" })
-        if (context !== "camera") {
-            const dc = (typeof dataController !== "undefined") ? dataController : null
-            if (dc && typeof dc.ownProjects === "function" && dc.ownProjects().length > 1)
-                raw.push({ kind: "copyPhoto" })
-            raw.push({ kind: "clear" })
-        }
         return collapseSeparators(raw)
     }
 

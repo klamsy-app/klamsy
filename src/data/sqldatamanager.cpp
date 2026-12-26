@@ -534,6 +534,25 @@ std::optional<RemovedPhoto> SqlDataManager::takePhotoFromProject(int fileId)
     return std::nullopt;
 }
 
+std::optional<RemovedPhoto> SqlDataManager::takeBoxesOfPhoto(int fileId)
+{
+    RemovedPhoto removed;
+    removed.annotationsTable = QStringLiteral("Annotations");
+    if (!db.transaction())
+        return std::nullopt;
+    QSqlQuery query(db);
+    query.prepare(QStringLiteral("SELECT * FROM Annotations WHERE FileID = ?") + projectCondition());
+    query.addBindValue(fileId);
+    bool done = query.exec();
+    while (done && query.next())
+        removed.annotations.append(query.record());
+    query.finish();
+    if (done && deleteAnnotationsByFileId(QString::number(fileId)) && db.commit())
+        return removed;
+    db.rollback();
+    return std::nullopt;
+}
+
 bool SqlDataManager::putPhotoBack(const RemovedPhoto &removed)
 {
     if (!db.transaction())

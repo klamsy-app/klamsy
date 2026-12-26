@@ -12,6 +12,7 @@ AbstractButton {
     property bool showSwatch: false
     property string note: ""
     property bool marked: false
+    property color textColor: Theme.ink
 
     focusPolicy: Qt.StrongFocus
     implicitHeight: Math.max(52, contentItem.implicitHeight + Theme.space2)
@@ -39,7 +40,7 @@ AbstractButton {
         Text {
             Layout.fillWidth: true
             text: control.text
-            color: Theme.ink
+            color: control.textColor
             font.pixelSize: Theme.fontBody
             font.weight: Font.Bold
             wrapMode: Text.Wrap

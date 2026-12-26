@@ -1058,6 +1058,18 @@ a photo</source>
         <source>%n photo(s) go to the trash of the device and leave this project.</source>
         <translation><numerusform>%n фото піде в кошик пристрою й зникне з цього проєкту.</numerusform><numerusform>%n фото підуть у кошик пристрою й зникнуть з цього проєкту.</numerusform><numerusform>%n фото підуть у кошик пристрою й зникнуть з цього проєкту.</numerusform></translation>
     </message>
+    <message>
+        <source>Not every box could be removed</source>
+        <translation>Не всі рамки вдалося прибрати</translation>
+    </message>
+    <message>
+        <source>The boxes could not be brought back</source>
+        <translation>Рамки не вдалося повернути</translation>
+    </message>
+    <message numerus="yes">
+        <source>Cleared the boxes of %n photo(s)</source>
+        <translation><numerusform>Прибрано рамки з %n фото</numerusform><numerusform>Прибрано рамки з %n фото</numerusform><numerusform>Прибрано рамки з %n фото</numerusform></translation>
+    </message>
 </context>
 <context>
     <name>OpenFileButton</name>
@@ -2473,6 +2485,10 @@ to return click Back button</source>
         <source>Remove from this set</source>
         <translation>Прибрати з цього проєкту</translation>
     </message>
+    <message>
+        <source>Photo actions</source>
+        <translation>Дії з фото</translation>
+    </message>
 </context>
 <context>
     <name>AnnotationEditorDialog</name>
@@ -3354,6 +3370,33 @@ to return click Back button</source>
     <message>
         <source>Back</source>
         <translation>Назад</translation>
+    </message>
+</context>
+<context>
+    <name>PhotoMenuSheet</name>
+    <message numerus="yes">
+        <source>%n photo(s)</source>
+        <translation><numerusform>%n фото</numerusform><numerusform>%n фото</numerusform><numerusform>%n фото</numerusform></translation>
+    </message>
+    <message>
+        <source>This photo</source>
+        <translation>Це фото</translation>
+    </message>
+    <message>
+        <source>Copy to another project</source>
+        <translation>Копіювати в інший проєкт</translation>
+    </message>
+    <message>
+        <source>Clear annotations</source>
+        <translation>Прибрати рамки</translation>
+    </message>
+    <message>
+        <source>Remove from project</source>
+        <translation>Прибрати з проєкту</translation>
+    </message>
+    <message>
+        <source>Remove from device</source>
+        <translation>Прибрати з пристрою</translation>
     </message>
 </context>
 </TS>

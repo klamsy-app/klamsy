@@ -16,6 +16,8 @@ supported once you use projects.
 - Sending annotated photos to a Hugging Face dataset.
 - A choice of language: English, Ukrainian, or the phone's.
 - A cross on a box deletes it, with Undo.
+- A menu of the photo’s own actions, in place of the bin: copy to another project, clear its boxes
+  (with Undo), remove it from the project, or from the device.
 - Deleting a photo from the device puts it in the device’s trash where there is one (Android 11 and
   later), and its boxes go only once the file has.
 

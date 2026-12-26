@@ -311,7 +311,7 @@ void editingAPhoto(QObject *window)
     inWindow(window, QStringLiteral(
         "dataController.insertOrUpdatePrediction(imageListView.model.get(0).originalImage,"
         " [{x: 100, y: 100, width: 60, height: 40, confidence: 1.0, class: \"0\"}]);"
-        "copyOpenPhoto(dataController.ownProjects().find(p => p.name === \"bare\").projectId, \"bare\");"
+        "copyPhotos(photoActionTargets(), dataController.ownProjects().find(p => p.name === \"bare\").projectId, \"bare\");"
         "dataController.openProject(dataController.ownProjects().find(p => p.name === \"bare\").projectId)"));
     check(waitFor(window, QStringLiteral("imageListView.model.count === 1"
                                          " && dataController.getImagesPredictionsByFileName("

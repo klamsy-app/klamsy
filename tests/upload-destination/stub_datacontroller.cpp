@@ -124,6 +124,8 @@ QMap<int, QString> DataController::exportNames(const QString &) const { return {
 int DataController::boxesOfProject(int) const { return 0; }
 QStringList DataController::photosOfProject() const { return {}; }
 void DataController::adoptSavedStrips() {}
+bool DataController::clearAnnotations(const QStringList &) { return false; }
+bool DataController::undoClearAnnotations() { return false; }
 void DataController::ensureProjectOfPack(const QString &packId)
 {
     ProjectStore::Packs packs;

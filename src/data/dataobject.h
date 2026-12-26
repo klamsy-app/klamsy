@@ -266,6 +266,9 @@ public:
     Q_INVOKABLE bool removeFromProject(const QStringList &imagePaths, const QStringList &staying = {});
     Q_INVOKABLE bool undoRemoveFromProject();
     Q_INVOKABLE int boxesOfProject(int projectId) const;
+    // Takes the boxes of these photos off them in the open project, until the next such call
+    Q_INVOKABLE bool clearAnnotations(const QStringList &imagePaths);
+    Q_INVOKABLE bool undoClearAnnotations();
     // The photos of the open project: what its strip holds
     Q_INVOKABLE QStringList photosOfProject() const;
     // The strips an older version kept in the settings: their photos that belong to no project
@@ -1203,6 +1206,7 @@ private:
     // The content hash of a photo, opened since the start or not
     QString hashOfPhoto(const QString &imagePath);
     QList<RemovedPhoto> m_removed;
+    QList<RemovedPhoto> m_cleared;
     // Adds a model to a project or takes it out, with its classes
     bool useModel(int projectId, const QString &packId, bool used);
     static inline const QString currentProjectKey = QStringLiteral("Projects/current");

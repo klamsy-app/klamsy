@@ -2223,6 +2223,39 @@ void DataController::adoptSavedStrips()
     }
 }
 
+bool DataController::clearAnnotations(const QStringList &imagePaths)
+{
+    m_cleared.clear();
+    bool done = true;
+    for (const QString &imagePath : imagePaths) {
+        const QString hash = hashOfPhoto(imagePath);
+        const auto [exists, fileId] = sqlManager->isFilesContainsFile(hash);
+        if (!exists)
+            continue;
+        const auto taken = sqlManager->takeBoxesOfPhoto(fileId);
+        if (!taken) {
+            done = false;
+            continue;
+        }
+        m_cleared.append(*taken);
+        imagesPredictions.remove(hash);
+        editPackOfPhoto.remove(hash);
+        emit photoPackChanged(imagePath);
+    }
+    emit imagesPredictionsChanged();
+    return done;
+}
+
+bool DataController::undoClearAnnotations()
+{
+    bool done = !m_cleared.isEmpty();
+    for (const RemovedPhoto &cleared : std::as_const(m_cleared))
+        done = sqlManager->putPhotoBack(cleared) && done;
+    m_cleared.clear();
+    readOpenedPredictions();
+    return done;
+}
+
 bool DataController::undoRemoveFromProject()
 {
     bool done = !m_removed.isEmpty();

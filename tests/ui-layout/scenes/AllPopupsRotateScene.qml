@@ -132,7 +132,7 @@ Item {
         }
         Button {
             id: deleteButton
-            objectName: "photoDeleteButton"
+            objectName: "photoActionsButton"
             width: 64
             height: 48
             text: "X"
