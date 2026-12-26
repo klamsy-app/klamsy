@@ -530,12 +530,13 @@ Dialog {
         contentHeight: bodyColumn.implicitHeight
         interactive: contentHeight > height + 1
         ScrollBar.vertical: KScrollBar {
+            id: sendBar
             policy: body.interactive ? ScrollBar.AsNeeded : ScrollBar.AlwaysOff
         }
 
     ColumnLayout {
         id: bodyColumn
-        width: body.width
+        width: body.width - sendBar.strip
         spacing: 8
 
         Label {
@@ -760,6 +761,7 @@ Dialog {
                     }
                     // Hysteresis: AsNeeded at height+1 flips the bar on/off and shifts rows by 1 px.
                     ScrollBar.vertical: KScrollBar {
+                        id: packBar
                         policy: packList.contentHeight > packList.height + Theme.space2
                                 ? ScrollBar.AlwaysOn : ScrollBar.AlwaysOff
                     }
@@ -776,7 +778,7 @@ Dialog {
                         property int defaultImageQuality: (modelData.defaultImageQuality !== undefined
                                                            && modelData.defaultImageQuality !== null)
                                 ? modelData.defaultImageQuality : 100
-                        width: packList.width
+                        width: packList.width - packBar.strip
                         // Material + custom contentItem needs an explicit height or rows stack at y=0.
                         height: Math.max(indicator ? indicator.height : 0,
                                          packLabels.implicitHeight) + topPadding + bottomPadding

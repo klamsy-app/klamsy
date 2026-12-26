@@ -191,15 +191,15 @@ Popup {
             Layout.fillWidth: true
             Layout.fillHeight: true
             Layout.leftMargin: Theme.space4
-            Layout.rightMargin: Theme.space4
+            Layout.rightMargin: Theme.space4 - listBar.strip
             Layout.bottomMargin: page.selecting ? 0 : page.insetBottom
             clip: true
             spacing: Theme.space2
             boundsBehavior: Flickable.StopAtBounds
             model: page.rows
-            ScrollBar.vertical: KScrollBar {}
+            ScrollBar.vertical: KScrollBar { id: listBar }
 
-            readonly property real cell: (width - Theme.space2 * (page.columns - 1)) / page.columns
+            readonly property real cell: (width - listBar.strip - Theme.space2 * (page.columns - 1)) / page.columns
 
             delegate: Item {
                 id: line

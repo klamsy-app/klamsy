@@ -204,6 +204,10 @@ void aStripReadsOnlyWhatIsShown(QObject *window)
                                          " && actionsMenu.activeSendSheet.filterCount === 2"
                                          " && controller.sendSheetPhotoCount(\"filtered\") === 2")),
           "the send window offers the photos of the filter");
+    check(inWindow(window, QStringLiteral(
+              "(function() { const body = actionsMenu.activeSendSheet.contentItem;"
+              " return body.contentItem.children[0].width <= body.width - 12 })()")).toBool(),
+          "the send window leaves its scroll bar a strip of its own");
     inWindow(window, QStringLiteral("actionsMenu.activeSendSheet.close()"));
     wait(openMs);
     inWindow(window, QStringLiteral("moveToTheRightItemInListView()"));

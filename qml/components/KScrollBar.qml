@@ -11,6 +11,8 @@ T.ScrollBar {
     property bool moving: false
     readonly property int thickness: 4
     readonly property int touchWidth: 12
+    // What the content beside the bar leaves free at its right, so that the bar never lies on it
+    readonly property int strip: touchWidth
     readonly property int fadeDelay: 600
     readonly property int fadeTime: 300
 

@@ -430,7 +430,8 @@ Popup {
                         Layout.fillHeight: true
                         Layout.preferredHeight: useTurnedLayout ? 0 : body.implicitHeight
                         Layout.leftMargin: Theme.space4
-                        Layout.rightMargin: Theme.space4
+                        // The rest of the margin is the scroll bar's strip, inside the Flickable
+                        Layout.rightMargin: Theme.space4 - bodyBar.strip
                         Layout.bottomMargin: footerColumn.visible ? 0 : Theme.space5
                         clip: true
                         boundsBehavior: Flickable.StopAtBounds
@@ -439,12 +440,13 @@ Popup {
                         interactive: contentHeight > height + 1
                         onDraggingChanged: if (dragging) Qt.inputMethod.hide()
                         ScrollBar.vertical: KScrollBar {
+                            id: bodyBar
                             policy: bodyFlick.interactive ? ScrollBar.AsNeeded : ScrollBar.AlwaysOff
                         }
 
                         ColumnLayout {
                             id: body
-                            width: bodyFlick.width
+                            width: bodyFlick.width - bodyBar.strip
                             spacing: Theme.space3
                             onImplicitHeightChanged: root.relayoutTurnedSoon()
                         }
