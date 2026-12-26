@@ -6241,6 +6241,222 @@
       "coverageControl": "cameraSwitchButton"
     },
     {
+      "id": "tap-camera-menu-actionsMenuAboutButton-tap-r0-dark",
+      "group": "tap",
+      "scene": "VisualCameraScene",
+      "width": 390,
+      "height": 844,
+      "rotation": 0,
+      "theme": "dark",
+      "variant": "menu",
+      "steps": [
+        {
+          "golden": "start",
+          "assertVisible": "actionsMenuAboutButton"
+        },
+        {
+          "tap": "actionsMenuAboutButton"
+        },
+        {
+          "waitMs": 160
+        },
+        {
+          "golden": "after-tap"
+        }
+      ],
+      "target": "actionsMenuRotatedPanel",
+      "coverageControl": "actionsMenuAboutButton"
+    },
+    {
+      "id": "tap-camera-menu-actionsMenuAboutButton-tap-r0-light",
+      "group": "tap",
+      "scene": "VisualCameraScene",
+      "width": 390,
+      "height": 844,
+      "rotation": 0,
+      "theme": "light",
+      "variant": "menu",
+      "steps": [
+        {
+          "golden": "start",
+          "assertVisible": "actionsMenuAboutButton"
+        },
+        {
+          "tap": "actionsMenuAboutButton"
+        },
+        {
+          "waitMs": 160
+        },
+        {
+          "golden": "after-tap"
+        }
+      ],
+      "target": "actionsMenuRotatedPanel",
+      "coverageControl": "actionsMenuAboutButton"
+    },
+    {
+      "id": "tap-camera-menu-actionsMenuAboutButton-tap-r180-dark",
+      "group": "tap",
+      "scene": "VisualCameraScene",
+      "width": 390,
+      "height": 844,
+      "rotation": 180,
+      "theme": "dark",
+      "variant": "menu",
+      "steps": [
+        {
+          "golden": "start",
+          "assertVisible": "actionsMenuAboutButton"
+        },
+        {
+          "tap": "actionsMenuAboutButton"
+        },
+        {
+          "waitMs": 160
+        },
+        {
+          "golden": "after-tap"
+        }
+      ],
+      "target": "actionsMenuRotatedPanel",
+      "coverageControl": "actionsMenuAboutButton"
+    },
+    {
+      "id": "tap-camera-menu-actionsMenuAboutButton-tap-r180-light",
+      "group": "tap",
+      "scene": "VisualCameraScene",
+      "width": 390,
+      "height": 844,
+      "rotation": 180,
+      "theme": "light",
+      "variant": "menu",
+      "steps": [
+        {
+          "golden": "start",
+          "assertVisible": "actionsMenuAboutButton"
+        },
+        {
+          "tap": "actionsMenuAboutButton"
+        },
+        {
+          "waitMs": 160
+        },
+        {
+          "golden": "after-tap"
+        }
+      ],
+      "target": "actionsMenuRotatedPanel",
+      "coverageControl": "actionsMenuAboutButton"
+    },
+    {
+      "id": "tap-camera-menu-actionsMenuAboutButton-tap-r270-dark",
+      "group": "tap",
+      "scene": "VisualCameraScene",
+      "width": 390,
+      "height": 844,
+      "rotation": 270,
+      "theme": "dark",
+      "variant": "menu",
+      "steps": [
+        {
+          "golden": "start",
+          "assertVisible": "actionsMenuAboutButton"
+        },
+        {
+          "tap": "actionsMenuAboutButton"
+        },
+        {
+          "waitMs": 160
+        },
+        {
+          "golden": "after-tap"
+        }
+      ],
+      "target": "actionsMenuRotatedPanel",
+      "coverageControl": "actionsMenuAboutButton"
+    },
+    {
+      "id": "tap-camera-menu-actionsMenuAboutButton-tap-r270-light",
+      "group": "tap",
+      "scene": "VisualCameraScene",
+      "width": 390,
+      "height": 844,
+      "rotation": 270,
+      "theme": "light",
+      "variant": "menu",
+      "steps": [
+        {
+          "golden": "start",
+          "assertVisible": "actionsMenuAboutButton"
+        },
+        {
+          "tap": "actionsMenuAboutButton"
+        },
+        {
+          "waitMs": 160
+        },
+        {
+          "golden": "after-tap"
+        }
+      ],
+      "target": "actionsMenuRotatedPanel",
+      "coverageControl": "actionsMenuAboutButton"
+    },
+    {
+      "id": "tap-camera-menu-actionsMenuAboutButton-tap-r90-dark",
+      "group": "tap",
+      "scene": "VisualCameraScene",
+      "width": 390,
+      "height": 844,
+      "rotation": 90,
+      "theme": "dark",
+      "variant": "menu",
+      "steps": [
+        {
+          "golden": "start",
+          "assertVisible": "actionsMenuAboutButton"
+        },
+        {
+          "tap": "actionsMenuAboutButton"
+        },
+        {
+          "waitMs": 160
+        },
+        {
+          "golden": "after-tap"
+        }
+      ],
+      "target": "actionsMenuRotatedPanel",
+      "coverageControl": "actionsMenuAboutButton"
+    },
+    {
+      "id": "tap-camera-menu-actionsMenuAboutButton-tap-r90-light",
+      "group": "tap",
+      "scene": "VisualCameraScene",
+      "width": 390,
+      "height": 844,
+      "rotation": 90,
+      "theme": "light",
+      "variant": "menu",
+      "steps": [
+        {
+          "golden": "start",
+          "assertVisible": "actionsMenuAboutButton"
+        },
+        {
+          "tap": "actionsMenuAboutButton"
+        },
+        {
+          "waitMs": 160
+        },
+        {
+          "golden": "after-tap"
+        }
+      ],
+      "target": "actionsMenuRotatedPanel",
+      "coverageControl": "actionsMenuAboutButton"
+    },
+    {
       "id": "tap-camera-menu-actionsMenuPhotoPack-outside-r180-dark",
       "group": "tap",
       "scene": "VisualCameraScene",
@@ -11641,6 +11857,222 @@
       "coverageControl": "mascotTourSkip"
     },
     {
+      "id": "tap-menu-root-actionsMenuAboutButton-tap-r0-dark",
+      "group": "tap",
+      "scene": "VisualMenuScene",
+      "width": 390,
+      "height": 844,
+      "rotation": 0,
+      "theme": "dark",
+      "variant": "root",
+      "steps": [
+        {
+          "golden": "start",
+          "assertVisible": "actionsMenuAboutButton"
+        },
+        {
+          "tap": "actionsMenuAboutButton"
+        },
+        {
+          "waitMs": 160
+        },
+        {
+          "golden": "after-tap"
+        }
+      ],
+      "target": "actionsMenuRotatedPanel",
+      "coverageControl": "actionsMenuAboutButton"
+    },
+    {
+      "id": "tap-menu-root-actionsMenuAboutButton-tap-r0-light",
+      "group": "tap",
+      "scene": "VisualMenuScene",
+      "width": 390,
+      "height": 844,
+      "rotation": 0,
+      "theme": "light",
+      "variant": "root",
+      "steps": [
+        {
+          "golden": "start",
+          "assertVisible": "actionsMenuAboutButton"
+        },
+        {
+          "tap": "actionsMenuAboutButton"
+        },
+        {
+          "waitMs": 160
+        },
+        {
+          "golden": "after-tap"
+        }
+      ],
+      "target": "actionsMenuRotatedPanel",
+      "coverageControl": "actionsMenuAboutButton"
+    },
+    {
+      "id": "tap-menu-root-actionsMenuAboutButton-tap-r180-dark",
+      "group": "tap",
+      "scene": "VisualMenuScene",
+      "width": 390,
+      "height": 844,
+      "rotation": 180,
+      "theme": "dark",
+      "variant": "root",
+      "steps": [
+        {
+          "golden": "start",
+          "assertVisible": "actionsMenuAboutButton"
+        },
+        {
+          "tap": "actionsMenuAboutButton"
+        },
+        {
+          "waitMs": 160
+        },
+        {
+          "golden": "after-tap"
+        }
+      ],
+      "target": "actionsMenuRotatedPanel",
+      "coverageControl": "actionsMenuAboutButton"
+    },
+    {
+      "id": "tap-menu-root-actionsMenuAboutButton-tap-r180-light",
+      "group": "tap",
+      "scene": "VisualMenuScene",
+      "width": 390,
+      "height": 844,
+      "rotation": 180,
+      "theme": "light",
+      "variant": "root",
+      "steps": [
+        {
+          "golden": "start",
+          "assertVisible": "actionsMenuAboutButton"
+        },
+        {
+          "tap": "actionsMenuAboutButton"
+        },
+        {
+          "waitMs": 160
+        },
+        {
+          "golden": "after-tap"
+        }
+      ],
+      "target": "actionsMenuRotatedPanel",
+      "coverageControl": "actionsMenuAboutButton"
+    },
+    {
+      "id": "tap-menu-root-actionsMenuAboutButton-tap-r270-dark",
+      "group": "tap",
+      "scene": "VisualMenuScene",
+      "width": 390,
+      "height": 844,
+      "rotation": 270,
+      "theme": "dark",
+      "variant": "root",
+      "steps": [
+        {
+          "golden": "start",
+          "assertVisible": "actionsMenuAboutButton"
+        },
+        {
+          "tap": "actionsMenuAboutButton"
+        },
+        {
+          "waitMs": 160
+        },
+        {
+          "golden": "after-tap"
+        }
+      ],
+      "target": "actionsMenuRotatedPanel",
+      "coverageControl": "actionsMenuAboutButton"
+    },
+    {
+      "id": "tap-menu-root-actionsMenuAboutButton-tap-r270-light",
+      "group": "tap",
+      "scene": "VisualMenuScene",
+      "width": 390,
+      "height": 844,
+      "rotation": 270,
+      "theme": "light",
+      "variant": "root",
+      "steps": [
+        {
+          "golden": "start",
+          "assertVisible": "actionsMenuAboutButton"
+        },
+        {
+          "tap": "actionsMenuAboutButton"
+        },
+        {
+          "waitMs": 160
+        },
+        {
+          "golden": "after-tap"
+        }
+      ],
+      "target": "actionsMenuRotatedPanel",
+      "coverageControl": "actionsMenuAboutButton"
+    },
+    {
+      "id": "tap-menu-root-actionsMenuAboutButton-tap-r90-dark",
+      "group": "tap",
+      "scene": "VisualMenuScene",
+      "width": 390,
+      "height": 844,
+      "rotation": 90,
+      "theme": "dark",
+      "variant": "root",
+      "steps": [
+        {
+          "golden": "start",
+          "assertVisible": "actionsMenuAboutButton"
+        },
+        {
+          "tap": "actionsMenuAboutButton"
+        },
+        {
+          "waitMs": 160
+        },
+        {
+          "golden": "after-tap"
+        }
+      ],
+      "target": "actionsMenuRotatedPanel",
+      "coverageControl": "actionsMenuAboutButton"
+    },
+    {
+      "id": "tap-menu-root-actionsMenuAboutButton-tap-r90-light",
+      "group": "tap",
+      "scene": "VisualMenuScene",
+      "width": 390,
+      "height": 844,
+      "rotation": 90,
+      "theme": "light",
+      "variant": "root",
+      "steps": [
+        {
+          "golden": "start",
+          "assertVisible": "actionsMenuAboutButton"
+        },
+        {
+          "tap": "actionsMenuAboutButton"
+        },
+        {
+          "waitMs": 160
+        },
+        {
+          "golden": "after-tap"
+        }
+      ],
+      "target": "actionsMenuRotatedPanel",
+      "coverageControl": "actionsMenuAboutButton"
+    },
+    {
       "id": "tap-menu-root-actionsMenuSettingsRow-back-r0-dark",
       "group": "tap",
       "scene": "VisualMenuScene",
@@ -16991,6 +17423,794 @@
       "coverageControl": "editConfirmButton"
     },
     {
+      "id": "tap-photo-annotate-photoActionsButton-back-r0-dark",
+      "group": "tap",
+      "scene": "VisualPhotoScene",
+      "width": 390,
+      "height": 844,
+      "rotation": 0,
+      "theme": "dark",
+      "variant": "default",
+      "steps": [
+        {
+          "golden": "start",
+          "assertVisible": "photoActionsButton"
+        },
+        {
+          "tap": "photoActionsButton"
+        },
+        {
+          "waitMs": 240
+        },
+        {
+          "golden": "open",
+          "assertVisible": "kSheetRotatedPanel"
+        },
+        {
+          "back": true
+        },
+        {
+          "waitMs": 240
+        },
+        {
+          "golden": "closed",
+          "assertHidden": "kSheetRotatedPanel",
+          "assertVisible": "photoActionsButton"
+        },
+        {
+          "tap": "photoActionsButton"
+        },
+        {
+          "waitMs": 240
+        },
+        {
+          "golden": "reopen",
+          "assertVisible": "kSheetRotatedPanel"
+        }
+      ],
+      "target": "photoCameraButton",
+      "expectedFail": "grab target flat/blank under software offscreen",
+      "coverageControl": "photoActionsButton"
+    },
+    {
+      "id": "tap-photo-annotate-photoActionsButton-back-r0-light",
+      "group": "tap",
+      "scene": "VisualPhotoScene",
+      "width": 390,
+      "height": 844,
+      "rotation": 0,
+      "theme": "light",
+      "variant": "default",
+      "steps": [
+        {
+          "golden": "start",
+          "assertVisible": "photoActionsButton"
+        },
+        {
+          "tap": "photoActionsButton"
+        },
+        {
+          "waitMs": 240
+        },
+        {
+          "golden": "open",
+          "assertVisible": "kSheetRotatedPanel"
+        },
+        {
+          "back": true
+        },
+        {
+          "waitMs": 240
+        },
+        {
+          "golden": "closed",
+          "assertHidden": "kSheetRotatedPanel",
+          "assertVisible": "photoActionsButton"
+        },
+        {
+          "tap": "photoActionsButton"
+        },
+        {
+          "waitMs": 240
+        },
+        {
+          "golden": "reopen",
+          "assertVisible": "kSheetRotatedPanel"
+        }
+      ],
+      "target": "photoCameraButton",
+      "expectedFail": "grab target flat/blank under software offscreen",
+      "coverageControl": "photoActionsButton"
+    },
+    {
+      "id": "tap-photo-annotate-photoActionsButton-back-r180-dark",
+      "group": "tap",
+      "scene": "VisualPhotoScene",
+      "width": 390,
+      "height": 844,
+      "rotation": 180,
+      "theme": "dark",
+      "variant": "default",
+      "steps": [
+        {
+          "golden": "start",
+          "assertVisible": "photoActionsButton"
+        },
+        {
+          "tap": "photoActionsButton"
+        },
+        {
+          "waitMs": 240
+        },
+        {
+          "golden": "open",
+          "assertVisible": "kSheetRotatedPanel"
+        },
+        {
+          "back": true
+        },
+        {
+          "waitMs": 240
+        },
+        {
+          "golden": "closed",
+          "assertHidden": "kSheetRotatedPanel",
+          "assertVisible": "photoActionsButton"
+        },
+        {
+          "tap": "photoActionsButton"
+        },
+        {
+          "waitMs": 240
+        },
+        {
+          "golden": "reopen",
+          "assertVisible": "kSheetRotatedPanel"
+        }
+      ],
+      "target": "photoCameraButton",
+      "coverageControl": "photoActionsButton"
+    },
+    {
+      "id": "tap-photo-annotate-photoActionsButton-back-r180-light",
+      "group": "tap",
+      "scene": "VisualPhotoScene",
+      "width": 390,
+      "height": 844,
+      "rotation": 180,
+      "theme": "light",
+      "variant": "default",
+      "steps": [
+        {
+          "golden": "start",
+          "assertVisible": "photoActionsButton"
+        },
+        {
+          "tap": "photoActionsButton"
+        },
+        {
+          "waitMs": 240
+        },
+        {
+          "golden": "open",
+          "assertVisible": "kSheetRotatedPanel"
+        },
+        {
+          "back": true
+        },
+        {
+          "waitMs": 240
+        },
+        {
+          "golden": "closed",
+          "assertHidden": "kSheetRotatedPanel",
+          "assertVisible": "photoActionsButton"
+        },
+        {
+          "tap": "photoActionsButton"
+        },
+        {
+          "waitMs": 240
+        },
+        {
+          "golden": "reopen",
+          "assertVisible": "kSheetRotatedPanel"
+        }
+      ],
+      "target": "photoCameraButton",
+      "coverageControl": "photoActionsButton"
+    },
+    {
+      "id": "tap-photo-annotate-photoActionsButton-back-r270-dark",
+      "group": "tap",
+      "scene": "VisualPhotoScene",
+      "width": 390,
+      "height": 844,
+      "rotation": 270,
+      "theme": "dark",
+      "variant": "default",
+      "steps": [
+        {
+          "golden": "start",
+          "assertVisible": "photoActionsButton"
+        },
+        {
+          "tap": "photoActionsButton"
+        },
+        {
+          "waitMs": 240
+        },
+        {
+          "golden": "open",
+          "assertVisible": "kSheetRotatedPanel"
+        },
+        {
+          "back": true
+        },
+        {
+          "waitMs": 240
+        },
+        {
+          "golden": "closed",
+          "assertHidden": "kSheetRotatedPanel",
+          "assertVisible": "photoActionsButton"
+        },
+        {
+          "tap": "photoActionsButton"
+        },
+        {
+          "waitMs": 240
+        },
+        {
+          "golden": "reopen",
+          "assertVisible": "kSheetRotatedPanel"
+        }
+      ],
+      "target": "photoCameraButton",
+      "coverageControl": "photoActionsButton"
+    },
+    {
+      "id": "tap-photo-annotate-photoActionsButton-back-r270-light",
+      "group": "tap",
+      "scene": "VisualPhotoScene",
+      "width": 390,
+      "height": 844,
+      "rotation": 270,
+      "theme": "light",
+      "variant": "default",
+      "steps": [
+        {
+          "golden": "start",
+          "assertVisible": "photoActionsButton"
+        },
+        {
+          "tap": "photoActionsButton"
+        },
+        {
+          "waitMs": 240
+        },
+        {
+          "golden": "open",
+          "assertVisible": "kSheetRotatedPanel"
+        },
+        {
+          "back": true
+        },
+        {
+          "waitMs": 240
+        },
+        {
+          "golden": "closed",
+          "assertHidden": "kSheetRotatedPanel",
+          "assertVisible": "photoActionsButton"
+        },
+        {
+          "tap": "photoActionsButton"
+        },
+        {
+          "waitMs": 240
+        },
+        {
+          "golden": "reopen",
+          "assertVisible": "kSheetRotatedPanel"
+        }
+      ],
+      "target": "photoCameraButton",
+      "coverageControl": "photoActionsButton"
+    },
+    {
+      "id": "tap-photo-annotate-photoActionsButton-back-r90-dark",
+      "group": "tap",
+      "scene": "VisualPhotoScene",
+      "width": 390,
+      "height": 844,
+      "rotation": 90,
+      "theme": "dark",
+      "variant": "default",
+      "steps": [
+        {
+          "golden": "start",
+          "assertVisible": "photoActionsButton"
+        },
+        {
+          "tap": "photoActionsButton"
+        },
+        {
+          "waitMs": 240
+        },
+        {
+          "golden": "open",
+          "assertVisible": "kSheetRotatedPanel"
+        },
+        {
+          "back": true
+        },
+        {
+          "waitMs": 240
+        },
+        {
+          "golden": "closed",
+          "assertHidden": "kSheetRotatedPanel",
+          "assertVisible": "photoActionsButton"
+        },
+        {
+          "tap": "photoActionsButton"
+        },
+        {
+          "waitMs": 240
+        },
+        {
+          "golden": "reopen",
+          "assertVisible": "kSheetRotatedPanel"
+        }
+      ],
+      "target": "photoCameraButton",
+      "coverageControl": "photoActionsButton"
+    },
+    {
+      "id": "tap-photo-annotate-photoActionsButton-back-r90-light",
+      "group": "tap",
+      "scene": "VisualPhotoScene",
+      "width": 390,
+      "height": 844,
+      "rotation": 90,
+      "theme": "light",
+      "variant": "default",
+      "steps": [
+        {
+          "golden": "start",
+          "assertVisible": "photoActionsButton"
+        },
+        {
+          "tap": "photoActionsButton"
+        },
+        {
+          "waitMs": 240
+        },
+        {
+          "golden": "open",
+          "assertVisible": "kSheetRotatedPanel"
+        },
+        {
+          "back": true
+        },
+        {
+          "waitMs": 240
+        },
+        {
+          "golden": "closed",
+          "assertHidden": "kSheetRotatedPanel",
+          "assertVisible": "photoActionsButton"
+        },
+        {
+          "tap": "photoActionsButton"
+        },
+        {
+          "waitMs": 240
+        },
+        {
+          "golden": "reopen",
+          "assertVisible": "kSheetRotatedPanel"
+        }
+      ],
+      "target": "photoCameraButton",
+      "coverageControl": "photoActionsButton"
+    },
+    {
+      "id": "tap-photo-annotate-photoActionsButton-outside-r0-dark",
+      "group": "tap",
+      "scene": "VisualPhotoScene",
+      "width": 390,
+      "height": 844,
+      "rotation": 0,
+      "theme": "dark",
+      "variant": "default",
+      "steps": [
+        {
+          "golden": "start",
+          "assertVisible": "photoActionsButton"
+        },
+        {
+          "tap": "photoActionsButton"
+        },
+        {
+          "waitMs": 240
+        },
+        {
+          "golden": "open",
+          "assertVisible": "kSheetRotatedPanel"
+        },
+        {
+          "tapOutside": "kSheetRotatedPanel"
+        },
+        {
+          "waitMs": 240
+        },
+        {
+          "golden": "closed",
+          "assertHidden": "kSheetRotatedPanel",
+          "assertVisible": "photoActionsButton"
+        },
+        {
+          "tap": "photoActionsButton"
+        },
+        {
+          "waitMs": 240
+        },
+        {
+          "golden": "reopen",
+          "assertVisible": "kSheetRotatedPanel"
+        }
+      ],
+      "target": "photoCameraButton",
+      "expectedFail": "grab target flat/blank under software offscreen",
+      "coverageControl": "photoActionsButton"
+    },
+    {
+      "id": "tap-photo-annotate-photoActionsButton-outside-r0-light",
+      "group": "tap",
+      "scene": "VisualPhotoScene",
+      "width": 390,
+      "height": 844,
+      "rotation": 0,
+      "theme": "light",
+      "variant": "default",
+      "steps": [
+        {
+          "golden": "start",
+          "assertVisible": "photoActionsButton"
+        },
+        {
+          "tap": "photoActionsButton"
+        },
+        {
+          "waitMs": 240
+        },
+        {
+          "golden": "open",
+          "assertVisible": "kSheetRotatedPanel"
+        },
+        {
+          "tapOutside": "kSheetRotatedPanel"
+        },
+        {
+          "waitMs": 240
+        },
+        {
+          "golden": "closed",
+          "assertHidden": "kSheetRotatedPanel",
+          "assertVisible": "photoActionsButton"
+        },
+        {
+          "tap": "photoActionsButton"
+        },
+        {
+          "waitMs": 240
+        },
+        {
+          "golden": "reopen",
+          "assertVisible": "kSheetRotatedPanel"
+        }
+      ],
+      "target": "photoCameraButton",
+      "expectedFail": "grab target flat/blank under software offscreen",
+      "coverageControl": "photoActionsButton"
+    },
+    {
+      "id": "tap-photo-annotate-photoActionsButton-outside-r180-dark",
+      "group": "tap",
+      "scene": "VisualPhotoScene",
+      "width": 390,
+      "height": 844,
+      "rotation": 180,
+      "theme": "dark",
+      "variant": "default",
+      "steps": [
+        {
+          "golden": "start",
+          "assertVisible": "photoActionsButton"
+        },
+        {
+          "tap": "photoActionsButton"
+        },
+        {
+          "waitMs": 240
+        },
+        {
+          "golden": "open",
+          "assertVisible": "kSheetRotatedPanel"
+        },
+        {
+          "tapOutside": "kSheetRotatedPanel"
+        },
+        {
+          "waitMs": 240
+        },
+        {
+          "golden": "closed",
+          "assertHidden": "kSheetRotatedPanel",
+          "assertVisible": "photoActionsButton"
+        },
+        {
+          "tap": "photoActionsButton"
+        },
+        {
+          "waitMs": 240
+        },
+        {
+          "golden": "reopen",
+          "assertVisible": "kSheetRotatedPanel"
+        }
+      ],
+      "target": "photoCameraButton",
+      "coverageControl": "photoActionsButton"
+    },
+    {
+      "id": "tap-photo-annotate-photoActionsButton-outside-r180-light",
+      "group": "tap",
+      "scene": "VisualPhotoScene",
+      "width": 390,
+      "height": 844,
+      "rotation": 180,
+      "theme": "light",
+      "variant": "default",
+      "steps": [
+        {
+          "golden": "start",
+          "assertVisible": "photoActionsButton"
+        },
+        {
+          "tap": "photoActionsButton"
+        },
+        {
+          "waitMs": 240
+        },
+        {
+          "golden": "open",
+          "assertVisible": "kSheetRotatedPanel"
+        },
+        {
+          "tapOutside": "kSheetRotatedPanel"
+        },
+        {
+          "waitMs": 240
+        },
+        {
+          "golden": "closed",
+          "assertHidden": "kSheetRotatedPanel",
+          "assertVisible": "photoActionsButton"
+        },
+        {
+          "tap": "photoActionsButton"
+        },
+        {
+          "waitMs": 240
+        },
+        {
+          "golden": "reopen",
+          "assertVisible": "kSheetRotatedPanel"
+        }
+      ],
+      "target": "photoCameraButton",
+      "coverageControl": "photoActionsButton"
+    },
+    {
+      "id": "tap-photo-annotate-photoActionsButton-outside-r270-dark",
+      "group": "tap",
+      "scene": "VisualPhotoScene",
+      "width": 390,
+      "height": 844,
+      "rotation": 270,
+      "theme": "dark",
+      "variant": "default",
+      "steps": [
+        {
+          "golden": "start",
+          "assertVisible": "photoActionsButton"
+        },
+        {
+          "tap": "photoActionsButton"
+        },
+        {
+          "waitMs": 240
+        },
+        {
+          "golden": "open",
+          "assertVisible": "kSheetRotatedPanel"
+        },
+        {
+          "tapOutside": "kSheetRotatedPanel"
+        },
+        {
+          "waitMs": 240
+        },
+        {
+          "golden": "closed",
+          "assertHidden": "kSheetRotatedPanel",
+          "assertVisible": "photoActionsButton"
+        },
+        {
+          "tap": "photoActionsButton"
+        },
+        {
+          "waitMs": 240
+        },
+        {
+          "golden": "reopen",
+          "assertVisible": "kSheetRotatedPanel"
+        }
+      ],
+      "target": "photoCameraButton",
+      "coverageControl": "photoActionsButton"
+    },
+    {
+      "id": "tap-photo-annotate-photoActionsButton-outside-r270-light",
+      "group": "tap",
+      "scene": "VisualPhotoScene",
+      "width": 390,
+      "height": 844,
+      "rotation": 270,
+      "theme": "light",
+      "variant": "default",
+      "steps": [
+        {
+          "golden": "start",
+          "assertVisible": "photoActionsButton"
+        },
+        {
+          "tap": "photoActionsButton"
+        },
+        {
+          "waitMs": 240
+        },
+        {
+          "golden": "open",
+          "assertVisible": "kSheetRotatedPanel"
+        },
+        {
+          "tapOutside": "kSheetRotatedPanel"
+        },
+        {
+          "waitMs": 240
+        },
+        {
+          "golden": "closed",
+          "assertHidden": "kSheetRotatedPanel",
+          "assertVisible": "photoActionsButton"
+        },
+        {
+          "tap": "photoActionsButton"
+        },
+        {
+          "waitMs": 240
+        },
+        {
+          "golden": "reopen",
+          "assertVisible": "kSheetRotatedPanel"
+        }
+      ],
+      "target": "photoCameraButton",
+      "coverageControl": "photoActionsButton"
+    },
+    {
+      "id": "tap-photo-annotate-photoActionsButton-outside-r90-dark",
+      "group": "tap",
+      "scene": "VisualPhotoScene",
+      "width": 390,
+      "height": 844,
+      "rotation": 90,
+      "theme": "dark",
+      "variant": "default",
+      "steps": [
+        {
+          "golden": "start",
+          "assertVisible": "photoActionsButton"
+        },
+        {
+          "tap": "photoActionsButton"
+        },
+        {
+          "waitMs": 240
+        },
+        {
+          "golden": "open",
+          "assertVisible": "kSheetRotatedPanel"
+        },
+        {
+          "tapOutside": "kSheetRotatedPanel"
+        },
+        {
+          "waitMs": 240
+        },
+        {
+          "golden": "closed",
+          "assertHidden": "kSheetRotatedPanel",
+          "assertVisible": "photoActionsButton"
+        },
+        {
+          "tap": "photoActionsButton"
+        },
+        {
+          "waitMs": 240
+        },
+        {
+          "golden": "reopen",
+          "assertVisible": "kSheetRotatedPanel"
+        }
+      ],
+      "target": "photoCameraButton",
+      "coverageControl": "photoActionsButton"
+    },
+    {
+      "id": "tap-photo-annotate-photoActionsButton-outside-r90-light",
+      "group": "tap",
+      "scene": "VisualPhotoScene",
+      "width": 390,
+      "height": 844,
+      "rotation": 90,
+      "theme": "light",
+      "variant": "default",
+      "steps": [
+        {
+          "golden": "start",
+          "assertVisible": "photoActionsButton"
+        },
+        {
+          "tap": "photoActionsButton"
+        },
+        {
+          "waitMs": 240
+        },
+        {
+          "golden": "open",
+          "assertVisible": "kSheetRotatedPanel"
+        },
+        {
+          "tapOutside": "kSheetRotatedPanel"
+        },
+        {
+          "waitMs": 240
+        },
+        {
+          "golden": "closed",
+          "assertHidden": "kSheetRotatedPanel",
+          "assertVisible": "photoActionsButton"
+        },
+        {
+          "tap": "photoActionsButton"
+        },
+        {
+          "waitMs": 240
+        },
+        {
+          "golden": "reopen",
+          "assertVisible": "kSheetRotatedPanel"
+        }
+      ],
+      "target": "photoCameraButton",
+      "coverageControl": "photoActionsButton"
+    },
+    {
       "id": "tap-photo-annotate-photoCameraButton-tap-r0-dark",
       "group": "tap",
       "scene": "VisualPhotoScene",
@@ -17205,806 +18425,6 @@
       ],
       "target": "photoCameraButton",
       "coverageControl": "photoCameraButton"
-    },
-    {
-      "id": "tap-photo-annotate-photoDeleteButton-back-r0-dark",
-      "group": "tap",
-      "scene": "VisualPhotoScene",
-      "width": 390,
-      "height": 844,
-      "rotation": 0,
-      "theme": "dark",
-      "variant": "default",
-      "steps": [
-        {
-          "golden": "start",
-          "assertVisible": "photoDeleteButton"
-        },
-        {
-          "tap": "photoDeleteButton"
-        },
-        {
-          "waitMs": 240
-        },
-        {
-          "golden": "open",
-          "assertVisible": "removePhotoSheet"
-        },
-        {
-          "back": true
-        },
-        {
-          "waitMs": 240
-        },
-        {
-          "golden": "closed",
-          "assertHidden": "removePhotoSheet",
-          "assertVisible": "photoDeleteButton"
-        },
-        {
-          "tap": "photoDeleteButton"
-        },
-        {
-          "waitMs": 240
-        },
-        {
-          "golden": "reopen",
-          "assertVisible": "removePhotoSheet"
-        }
-      ],
-      "target": "photoCameraButton",
-      "expectedFail": "photo chrome control missing or sheet did not open from tap in fixture",
-      "coverageControl": "photoDeleteButton"
-    },
-    {
-      "id": "tap-photo-annotate-photoDeleteButton-back-r0-light",
-      "group": "tap",
-      "scene": "VisualPhotoScene",
-      "width": 390,
-      "height": 844,
-      "rotation": 0,
-      "theme": "light",
-      "variant": "default",
-      "steps": [
-        {
-          "golden": "start",
-          "assertVisible": "photoDeleteButton"
-        },
-        {
-          "tap": "photoDeleteButton"
-        },
-        {
-          "waitMs": 240
-        },
-        {
-          "golden": "open",
-          "assertVisible": "removePhotoSheet"
-        },
-        {
-          "back": true
-        },
-        {
-          "waitMs": 240
-        },
-        {
-          "golden": "closed",
-          "assertHidden": "removePhotoSheet",
-          "assertVisible": "photoDeleteButton"
-        },
-        {
-          "tap": "photoDeleteButton"
-        },
-        {
-          "waitMs": 240
-        },
-        {
-          "golden": "reopen",
-          "assertVisible": "removePhotoSheet"
-        }
-      ],
-      "target": "photoCameraButton",
-      "expectedFail": "photo chrome control missing or sheet did not open from tap in fixture",
-      "coverageControl": "photoDeleteButton"
-    },
-    {
-      "id": "tap-photo-annotate-photoDeleteButton-back-r180-dark",
-      "group": "tap",
-      "scene": "VisualPhotoScene",
-      "width": 390,
-      "height": 844,
-      "rotation": 180,
-      "theme": "dark",
-      "variant": "default",
-      "steps": [
-        {
-          "golden": "start",
-          "assertVisible": "photoDeleteButton"
-        },
-        {
-          "tap": "photoDeleteButton"
-        },
-        {
-          "waitMs": 240
-        },
-        {
-          "golden": "open",
-          "assertVisible": "removePhotoSheet"
-        },
-        {
-          "back": true
-        },
-        {
-          "waitMs": 240
-        },
-        {
-          "golden": "closed",
-          "assertHidden": "removePhotoSheet",
-          "assertVisible": "photoDeleteButton"
-        },
-        {
-          "tap": "photoDeleteButton"
-        },
-        {
-          "waitMs": 240
-        },
-        {
-          "golden": "reopen",
-          "assertVisible": "removePhotoSheet"
-        }
-      ],
-      "target": "photoCameraButton",
-      "expectedFail": "photo chrome control missing or sheet did not open from tap in fixture",
-      "coverageControl": "photoDeleteButton"
-    },
-    {
-      "id": "tap-photo-annotate-photoDeleteButton-back-r180-light",
-      "group": "tap",
-      "scene": "VisualPhotoScene",
-      "width": 390,
-      "height": 844,
-      "rotation": 180,
-      "theme": "light",
-      "variant": "default",
-      "steps": [
-        {
-          "golden": "start",
-          "assertVisible": "photoDeleteButton"
-        },
-        {
-          "tap": "photoDeleteButton"
-        },
-        {
-          "waitMs": 240
-        },
-        {
-          "golden": "open",
-          "assertVisible": "removePhotoSheet"
-        },
-        {
-          "back": true
-        },
-        {
-          "waitMs": 240
-        },
-        {
-          "golden": "closed",
-          "assertHidden": "removePhotoSheet",
-          "assertVisible": "photoDeleteButton"
-        },
-        {
-          "tap": "photoDeleteButton"
-        },
-        {
-          "waitMs": 240
-        },
-        {
-          "golden": "reopen",
-          "assertVisible": "removePhotoSheet"
-        }
-      ],
-      "target": "photoCameraButton",
-      "expectedFail": "photo chrome control missing or sheet did not open from tap in fixture",
-      "coverageControl": "photoDeleteButton"
-    },
-    {
-      "id": "tap-photo-annotate-photoDeleteButton-back-r270-dark",
-      "group": "tap",
-      "scene": "VisualPhotoScene",
-      "width": 390,
-      "height": 844,
-      "rotation": 270,
-      "theme": "dark",
-      "variant": "default",
-      "steps": [
-        {
-          "golden": "start",
-          "assertVisible": "photoDeleteButton"
-        },
-        {
-          "tap": "photoDeleteButton"
-        },
-        {
-          "waitMs": 240
-        },
-        {
-          "golden": "open",
-          "assertVisible": "removePhotoSheet"
-        },
-        {
-          "back": true
-        },
-        {
-          "waitMs": 240
-        },
-        {
-          "golden": "closed",
-          "assertHidden": "removePhotoSheet",
-          "assertVisible": "photoDeleteButton"
-        },
-        {
-          "tap": "photoDeleteButton"
-        },
-        {
-          "waitMs": 240
-        },
-        {
-          "golden": "reopen",
-          "assertVisible": "removePhotoSheet"
-        }
-      ],
-      "target": "photoCameraButton",
-      "expectedFail": "photo chrome control missing or sheet did not open from tap in fixture",
-      "coverageControl": "photoDeleteButton"
-    },
-    {
-      "id": "tap-photo-annotate-photoDeleteButton-back-r270-light",
-      "group": "tap",
-      "scene": "VisualPhotoScene",
-      "width": 390,
-      "height": 844,
-      "rotation": 270,
-      "theme": "light",
-      "variant": "default",
-      "steps": [
-        {
-          "golden": "start",
-          "assertVisible": "photoDeleteButton"
-        },
-        {
-          "tap": "photoDeleteButton"
-        },
-        {
-          "waitMs": 240
-        },
-        {
-          "golden": "open",
-          "assertVisible": "removePhotoSheet"
-        },
-        {
-          "back": true
-        },
-        {
-          "waitMs": 240
-        },
-        {
-          "golden": "closed",
-          "assertHidden": "removePhotoSheet",
-          "assertVisible": "photoDeleteButton"
-        },
-        {
-          "tap": "photoDeleteButton"
-        },
-        {
-          "waitMs": 240
-        },
-        {
-          "golden": "reopen",
-          "assertVisible": "removePhotoSheet"
-        }
-      ],
-      "target": "photoCameraButton",
-      "expectedFail": "photo chrome control missing or sheet did not open from tap in fixture",
-      "coverageControl": "photoDeleteButton"
-    },
-    {
-      "id": "tap-photo-annotate-photoDeleteButton-back-r90-dark",
-      "group": "tap",
-      "scene": "VisualPhotoScene",
-      "width": 390,
-      "height": 844,
-      "rotation": 90,
-      "theme": "dark",
-      "variant": "default",
-      "steps": [
-        {
-          "golden": "start",
-          "assertVisible": "photoDeleteButton"
-        },
-        {
-          "tap": "photoDeleteButton"
-        },
-        {
-          "waitMs": 240
-        },
-        {
-          "golden": "open",
-          "assertVisible": "removePhotoSheet"
-        },
-        {
-          "back": true
-        },
-        {
-          "waitMs": 240
-        },
-        {
-          "golden": "closed",
-          "assertHidden": "removePhotoSheet",
-          "assertVisible": "photoDeleteButton"
-        },
-        {
-          "tap": "photoDeleteButton"
-        },
-        {
-          "waitMs": 240
-        },
-        {
-          "golden": "reopen",
-          "assertVisible": "removePhotoSheet"
-        }
-      ],
-      "target": "photoCameraButton",
-      "expectedFail": "photo chrome control missing or sheet did not open from tap in fixture",
-      "coverageControl": "photoDeleteButton"
-    },
-    {
-      "id": "tap-photo-annotate-photoDeleteButton-back-r90-light",
-      "group": "tap",
-      "scene": "VisualPhotoScene",
-      "width": 390,
-      "height": 844,
-      "rotation": 90,
-      "theme": "light",
-      "variant": "default",
-      "steps": [
-        {
-          "golden": "start",
-          "assertVisible": "photoDeleteButton"
-        },
-        {
-          "tap": "photoDeleteButton"
-        },
-        {
-          "waitMs": 240
-        },
-        {
-          "golden": "open",
-          "assertVisible": "removePhotoSheet"
-        },
-        {
-          "back": true
-        },
-        {
-          "waitMs": 240
-        },
-        {
-          "golden": "closed",
-          "assertHidden": "removePhotoSheet",
-          "assertVisible": "photoDeleteButton"
-        },
-        {
-          "tap": "photoDeleteButton"
-        },
-        {
-          "waitMs": 240
-        },
-        {
-          "golden": "reopen",
-          "assertVisible": "removePhotoSheet"
-        }
-      ],
-      "target": "photoCameraButton",
-      "expectedFail": "photo chrome control missing or sheet did not open from tap in fixture",
-      "coverageControl": "photoDeleteButton"
-    },
-    {
-      "id": "tap-photo-annotate-photoDeleteButton-removePhotoCancel-r0-dark",
-      "group": "tap",
-      "scene": "VisualPhotoScene",
-      "width": 390,
-      "height": 844,
-      "rotation": 0,
-      "theme": "dark",
-      "variant": "default",
-      "steps": [
-        {
-          "golden": "start",
-          "assertVisible": "photoDeleteButton"
-        },
-        {
-          "tap": "photoDeleteButton"
-        },
-        {
-          "waitMs": 240
-        },
-        {
-          "golden": "open",
-          "assertVisible": "removePhotoSheet"
-        },
-        {
-          "tap": "removePhotoCancel"
-        },
-        {
-          "waitMs": 240
-        },
-        {
-          "golden": "closed",
-          "assertHidden": "removePhotoSheet",
-          "assertVisible": "photoDeleteButton"
-        },
-        {
-          "tap": "photoDeleteButton"
-        },
-        {
-          "waitMs": 240
-        },
-        {
-          "golden": "reopen",
-          "assertVisible": "removePhotoSheet"
-        }
-      ],
-      "target": "photoCameraButton",
-      "expectedFail": "photo chrome control missing or sheet did not open from tap in fixture",
-      "coverageControl": "photoDeleteButton"
-    },
-    {
-      "id": "tap-photo-annotate-photoDeleteButton-removePhotoCancel-r0-light",
-      "group": "tap",
-      "scene": "VisualPhotoScene",
-      "width": 390,
-      "height": 844,
-      "rotation": 0,
-      "theme": "light",
-      "variant": "default",
-      "steps": [
-        {
-          "golden": "start",
-          "assertVisible": "photoDeleteButton"
-        },
-        {
-          "tap": "photoDeleteButton"
-        },
-        {
-          "waitMs": 240
-        },
-        {
-          "golden": "open",
-          "assertVisible": "removePhotoSheet"
-        },
-        {
-          "tap": "removePhotoCancel"
-        },
-        {
-          "waitMs": 240
-        },
-        {
-          "golden": "closed",
-          "assertHidden": "removePhotoSheet",
-          "assertVisible": "photoDeleteButton"
-        },
-        {
-          "tap": "photoDeleteButton"
-        },
-        {
-          "waitMs": 240
-        },
-        {
-          "golden": "reopen",
-          "assertVisible": "removePhotoSheet"
-        }
-      ],
-      "target": "photoCameraButton",
-      "expectedFail": "photo chrome control missing or sheet did not open from tap in fixture",
-      "coverageControl": "photoDeleteButton"
-    },
-    {
-      "id": "tap-photo-annotate-photoDeleteButton-removePhotoCancel-r180-dark",
-      "group": "tap",
-      "scene": "VisualPhotoScene",
-      "width": 390,
-      "height": 844,
-      "rotation": 180,
-      "theme": "dark",
-      "variant": "default",
-      "steps": [
-        {
-          "golden": "start",
-          "assertVisible": "photoDeleteButton"
-        },
-        {
-          "tap": "photoDeleteButton"
-        },
-        {
-          "waitMs": 240
-        },
-        {
-          "golden": "open",
-          "assertVisible": "removePhotoSheet"
-        },
-        {
-          "tap": "removePhotoCancel"
-        },
-        {
-          "waitMs": 240
-        },
-        {
-          "golden": "closed",
-          "assertHidden": "removePhotoSheet",
-          "assertVisible": "photoDeleteButton"
-        },
-        {
-          "tap": "photoDeleteButton"
-        },
-        {
-          "waitMs": 240
-        },
-        {
-          "golden": "reopen",
-          "assertVisible": "removePhotoSheet"
-        }
-      ],
-      "target": "photoCameraButton",
-      "expectedFail": "photo chrome control missing or sheet did not open from tap in fixture",
-      "coverageControl": "photoDeleteButton"
-    },
-    {
-      "id": "tap-photo-annotate-photoDeleteButton-removePhotoCancel-r180-light",
-      "group": "tap",
-      "scene": "VisualPhotoScene",
-      "width": 390,
-      "height": 844,
-      "rotation": 180,
-      "theme": "light",
-      "variant": "default",
-      "steps": [
-        {
-          "golden": "start",
-          "assertVisible": "photoDeleteButton"
-        },
-        {
-          "tap": "photoDeleteButton"
-        },
-        {
-          "waitMs": 240
-        },
-        {
-          "golden": "open",
-          "assertVisible": "removePhotoSheet"
-        },
-        {
-          "tap": "removePhotoCancel"
-        },
-        {
-          "waitMs": 240
-        },
-        {
-          "golden": "closed",
-          "assertHidden": "removePhotoSheet",
-          "assertVisible": "photoDeleteButton"
-        },
-        {
-          "tap": "photoDeleteButton"
-        },
-        {
-          "waitMs": 240
-        },
-        {
-          "golden": "reopen",
-          "assertVisible": "removePhotoSheet"
-        }
-      ],
-      "target": "photoCameraButton",
-      "expectedFail": "photo chrome control missing or sheet did not open from tap in fixture",
-      "coverageControl": "photoDeleteButton"
-    },
-    {
-      "id": "tap-photo-annotate-photoDeleteButton-removePhotoCancel-r270-dark",
-      "group": "tap",
-      "scene": "VisualPhotoScene",
-      "width": 390,
-      "height": 844,
-      "rotation": 270,
-      "theme": "dark",
-      "variant": "default",
-      "steps": [
-        {
-          "golden": "start",
-          "assertVisible": "photoDeleteButton"
-        },
-        {
-          "tap": "photoDeleteButton"
-        },
-        {
-          "waitMs": 240
-        },
-        {
-          "golden": "open",
-          "assertVisible": "removePhotoSheet"
-        },
-        {
-          "tap": "removePhotoCancel"
-        },
-        {
-          "waitMs": 240
-        },
-        {
-          "golden": "closed",
-          "assertHidden": "removePhotoSheet",
-          "assertVisible": "photoDeleteButton"
-        },
-        {
-          "tap": "photoDeleteButton"
-        },
-        {
-          "waitMs": 240
-        },
-        {
-          "golden": "reopen",
-          "assertVisible": "removePhotoSheet"
-        }
-      ],
-      "target": "photoCameraButton",
-      "expectedFail": "photo chrome control missing or sheet did not open from tap in fixture",
-      "coverageControl": "photoDeleteButton"
-    },
-    {
-      "id": "tap-photo-annotate-photoDeleteButton-removePhotoCancel-r270-light",
-      "group": "tap",
-      "scene": "VisualPhotoScene",
-      "width": 390,
-      "height": 844,
-      "rotation": 270,
-      "theme": "light",
-      "variant": "default",
-      "steps": [
-        {
-          "golden": "start",
-          "assertVisible": "photoDeleteButton"
-        },
-        {
-          "tap": "photoDeleteButton"
-        },
-        {
-          "waitMs": 240
-        },
-        {
-          "golden": "open",
-          "assertVisible": "removePhotoSheet"
-        },
-        {
-          "tap": "removePhotoCancel"
-        },
-        {
-          "waitMs": 240
-        },
-        {
-          "golden": "closed",
-          "assertHidden": "removePhotoSheet",
-          "assertVisible": "photoDeleteButton"
-        },
-        {
-          "tap": "photoDeleteButton"
-        },
-        {
-          "waitMs": 240
-        },
-        {
-          "golden": "reopen",
-          "assertVisible": "removePhotoSheet"
-        }
-      ],
-      "target": "photoCameraButton",
-      "expectedFail": "photo chrome control missing or sheet did not open from tap in fixture",
-      "coverageControl": "photoDeleteButton"
-    },
-    {
-      "id": "tap-photo-annotate-photoDeleteButton-removePhotoCancel-r90-dark",
-      "group": "tap",
-      "scene": "VisualPhotoScene",
-      "width": 390,
-      "height": 844,
-      "rotation": 90,
-      "theme": "dark",
-      "variant": "default",
-      "steps": [
-        {
-          "golden": "start",
-          "assertVisible": "photoDeleteButton"
-        },
-        {
-          "tap": "photoDeleteButton"
-        },
-        {
-          "waitMs": 240
-        },
-        {
-          "golden": "open",
-          "assertVisible": "removePhotoSheet"
-        },
-        {
-          "tap": "removePhotoCancel"
-        },
-        {
-          "waitMs": 240
-        },
-        {
-          "golden": "closed",
-          "assertHidden": "removePhotoSheet",
-          "assertVisible": "photoDeleteButton"
-        },
-        {
-          "tap": "photoDeleteButton"
-        },
-        {
-          "waitMs": 240
-        },
-        {
-          "golden": "reopen",
-          "assertVisible": "removePhotoSheet"
-        }
-      ],
-      "target": "photoCameraButton",
-      "expectedFail": "photo chrome control missing or sheet did not open from tap in fixture",
-      "coverageControl": "photoDeleteButton"
-    },
-    {
-      "id": "tap-photo-annotate-photoDeleteButton-removePhotoCancel-r90-light",
-      "group": "tap",
-      "scene": "VisualPhotoScene",
-      "width": 390,
-      "height": 844,
-      "rotation": 90,
-      "theme": "light",
-      "variant": "default",
-      "steps": [
-        {
-          "golden": "start",
-          "assertVisible": "photoDeleteButton"
-        },
-        {
-          "tap": "photoDeleteButton"
-        },
-        {
-          "waitMs": 240
-        },
-        {
-          "golden": "open",
-          "assertVisible": "removePhotoSheet"
-        },
-        {
-          "tap": "removePhotoCancel"
-        },
-        {
-          "waitMs": 240
-        },
-        {
-          "golden": "closed",
-          "assertHidden": "removePhotoSheet",
-          "assertVisible": "photoDeleteButton"
-        },
-        {
-          "tap": "photoDeleteButton"
-        },
-        {
-          "waitMs": 240
-        },
-        {
-          "golden": "reopen",
-          "assertVisible": "removePhotoSheet"
-        }
-      ],
-      "target": "photoCameraButton",
-      "expectedFail": "photo chrome control missing or sheet did not open from tap in fixture",
-      "coverageControl": "photoDeleteButton"
     },
     {
       "id": "tap-photo-annotate-photoInfoButton-back-r0-dark",
