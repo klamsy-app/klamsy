@@ -299,6 +299,8 @@ bool SqlDataManager::initialize()
     // The queue asks of every photo whether it has boxes: without this each asks all of them.
     // After the updates above, which may rebuild the table
     query.exec("CREATE INDEX IF NOT EXISTS idx_annotations_file ON Annotations(FileID)");
+    // Selecting and removing find each photo by its path
+    query.exec("CREATE INDEX IF NOT EXISTS idx_files_name ON Files(FileName)");
     qDebug() << "[SqlDataManager::initialize]: OK";
     return true;
 }
@@ -1528,6 +1530,21 @@ void SqlDataManager::joinOpenProject(int fileId)
     query.addBindValue(fileId);
     if (!query.exec())
         qWarning() << "Photo not added to the project:" << query.lastError().text();
+}
+
+QString SqlDataManager::hashOfPhotoFile(const QString &path) const
+{
+    QSqlQuery query(db);
+    // The open project's photo of that path first, and of several the newest
+    query.prepare(QStringLiteral(
+        "SELECT Files.FileHash FROM Files LEFT JOIN ProjectPhotos ON ProjectPhotos.FileID = Files.FileID "
+        "AND ProjectPhotos.ProjectID = ? WHERE Files.FileName = ? "
+        "ORDER BY ProjectPhotos.FileID IS NULL, Files.FileID DESC LIMIT 1"));
+    query.addBindValue(m_project.value_or(0));
+    query.addBindValue(path);
+    if (!query.exec())
+        qWarning() << "Photo not looked up by its path:" << query.lastError().text();
+    return query.next() ? query.value(0).toString() : QString();
 }
 
 QStringList SqlDataManager::photosOfProject() const

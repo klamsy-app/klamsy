@@ -1104,6 +1104,11 @@ public:
 
     // The content hash of a photo, opened since the start or not
     QString hashOfPhoto(const QString &imagePath);
+    // False when the file has been replaced since its hash was recorded; reads it only when its
+    // size or date are new
+    bool fileStillHasHash(const QString &imagePath, const QString &hash);
+    // How many photo files have been read to know them, for tests
+    static int photoFilesReadForHash();
 
     // Says once that a model did not run, until the ticks of the models change
     void reportModelFailed(const QString &model);

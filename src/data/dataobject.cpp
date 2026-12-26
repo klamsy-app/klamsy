@@ -857,8 +857,16 @@ static std::optional<QString> getFileHash(const QImage& image)
 
 // FileHash stays tied to the untransformed decode so existing DB hashes still match.
 // Decodes, re-encodes as JPEG and hashes; call it on a worker.
+static std::atomic_int photoFilesHashed = 0;
+
+int DataController::photoFilesReadForHash()
+{
+    return photoFilesHashed;
+}
+
 static QString hashOfLocalFile(const QString &localPath)
 {
+    ++photoFilesHashed;
     const QImage hashImage(localPath);
     if (hashImage.isNull())
         return QString();
@@ -1378,6 +1386,8 @@ std::optional<QString> DataController::saveCopyOfImage(const QString& imagePath,
 
 
 #include <QElapsedTimer>
+
+#include <atomic>
 
 
 
@@ -2262,19 +2272,27 @@ QString DataController::copyPhotoToProject(const QString &imagePath, int project
 
 QString DataController::hashOfPhoto(const QString &imagePath)
 {
+    // Never reads the file: hundreds of photos are asked about at once
     QString hash = getImageHashByPath(imagePath);
-    if (hash.isEmpty()) {
-        // Not opened since the app started: by what was remembered of the file, or else by its content
-        const QString localPath = QQmlFile::urlToLocalFileOrQrc(imagePath);
-        const QString path = localPath.isEmpty() ? imagePath : localPath;
-        hash = cachedHashForLocalPath(path);
-        if (hash.isEmpty()) {
-            hash = hashOfLocalFile(path);
-            rememberHashForLocalPath(path, hash);
-        }
-        rememberPathHash(imagePath, hash);
+    if (!hash.isEmpty())
+        return hash;
+    const QString localPath = QQmlFile::urlToLocalFileOrQrc(imagePath);
+    hash = cachedHashForLocalPath(localPath.isEmpty() ? imagePath : localPath);
+    return hash.isEmpty() ? sqlManager->hashOfPhotoFile(imagePath) : hash;
+}
+
+bool DataController::fileStillHasHash(const QString &imagePath, const QString &hash)
+{
+    const QString localPath = QQmlFile::urlToLocalFileOrQrc(imagePath);
+    const QString path = localPath.isEmpty() ? imagePath : localPath;
+    // A file of the same size and date is taken to be the same
+    QString now = cachedHashForLocalPath(path);
+    if (now.isEmpty()) {
+        now = QtConcurrent::run(hashOfLocalFile, path).result();
+        rememberHashForLocalPath(path, now);
     }
-    return hash;
+    // One that cannot be read is reported by what reads it next
+    return now.isEmpty() || now == hash;
 }
 
 int DataController::boxesInProject(const QStringList &imagePaths)

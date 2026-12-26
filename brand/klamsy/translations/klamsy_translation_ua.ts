@@ -217,6 +217,10 @@
         <translation>Файл фото зник</translation>
     </message>
     <message>
+        <source>The photo file has changed, open the photo again</source>
+        <translation>Файл фото змінився, відкрий фото знову</translation>
+    </message>
+    <message>
         <source>The server asks to wait, send again later</source>
         <translation>Сервер просить зачекати, надішліть пізніше</translation>
     </message>

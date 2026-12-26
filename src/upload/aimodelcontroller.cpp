@@ -1960,13 +1960,16 @@ void AiModelController::sendPhotoList(const QList<QPair<QString, QString>> &imag
         qDebug() << "Start batchProcess for the next batch";
 
         QSet<QString> startedHashes;
+        QSet<QString> changedFiles;
         for (const auto &image : batchImages) {
             if (isUploadStoppedForHash(image.second))
                 continue;
             const QString imagePath = image.first;
             const QString fileHash = image.second;
-            auto ok = dataController.processImageByPathHash(imagePath, fileHash);
-            if (Q_UNLIKELY(!ok))
+            // Its boxes belong to the picture that was recorded, not to what replaced it
+            if (!dataController.fileStillHasHash(imagePath, fileHash))
+                changedFiles.insert(fileHash);
+            else if (Q_UNLIKELY(!dataController.processImageByPathHash(imagePath, fileHash)))
                 qDebug() << " adding the file in a batch failed:" << imagePath << "|" << fileHash;
             emit sendImageToSave(imagePath, fileHash);
             startedHashes.insert(fileHash);
@@ -1981,7 +1984,10 @@ void AiModelController::sendPhotoList(const QList<QPair<QString, QString>> &imag
                 continue;
             }
             ++callbackCounter;
-            processAndSendImage(image.first, image.second, SendingType::FULL_IMAGE);
+            if (changedFiles.contains(image.second))
+                failBeforeSending(image.first, image.second, tr("The photo file has changed, open the photo again"));
+            else
+                processAndSendImage(image.first, image.second, SendingType::FULL_IMAGE);
         }
 
         if (callbackCounter > 0)

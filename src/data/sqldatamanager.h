@@ -146,6 +146,8 @@ public slots:
                                                            bool withBoxesOnly = false);
     // The photo belongs to the open project from now on, with boxes or without
     void joinOpenProject(int fileId);
+    // The hash recorded for the photo of this path, empty for a path without a record
+    QString hashOfPhotoFile(const QString &path) const;
     // The paths of the open project's photos, in the order they were added to the app
     QStringList photosOfProject() const;
     // Puts a photo that belongs to no project into the project given

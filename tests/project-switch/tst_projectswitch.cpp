@@ -3,6 +3,7 @@
 #include "projectstore.h"
 #include "sqldatamanager.h"
 
+#include <QPainter>
 #include <QSqlDatabase>
 #include <QJsonDocument>
 #include <QJsonArray>
@@ -704,6 +705,57 @@ private slots:
         QCOMPARE(page.first().toMap().value(QStringLiteral("boxes")).toInt(), 1);
         QCOMPARE(m_app->data.photosOfDay(2, today, 1, 1).first().toMap().value(QStringLiteral("path")).toString(), sent);
         QCOMPARE(m_app->data.photosOfDay(3, today, 0, 10).size(), 1);
+    }
+
+    // Hundreds are removed and ticked at once: a photo is known by its record, not by its file
+    void selectingAndRemovingReadNoPhotoFile()
+    {
+        startClearProject();
+        const int project = m_app->data.currentProject();
+        QStringList photos;
+        for (int i = 0; i < 200; ++i)
+        {
+            // The number in black blocks, large enough to outlast the JPEG the hash is taken of
+            QImage image(photoWidth, photoHeight, QImage::Format_RGB32);
+            image.fill(Qt::gray);
+            QPainter painter(&image);
+            for (int bit = 0; bit < 8; ++bit) {
+                if (i >> bit & 1)
+                    painter.fillRect(bit * 64, 64, 32, 32, Qt::black);
+            }
+            painter.end();
+            const QString file = m_dir.filePath(QStringLiteral("unread-%1.png").arg(i));
+            const QString path = QUrl::fromLocalFile(file).toString();
+            QVERIFY(image.save(file) && m_app->data.processImageByPath(path, false));
+            m_app->data.insertOrUpdatePrediction(path, box(10));
+            photos.append(path);
+        }
+        QSqlQuery query(m_app->sql.database());
+        QVERIFY(query.exec(QStringLiteral("DELETE FROM FilePathHash")));
+        // The app as started again: nothing of the files is remembered
+        const QString database = m_app->sql.database().databaseName();
+        m_app.reset();
+        m_app = std::make_unique<App>(database);
+        QVERIFY(m_app->packs.activate(m_firstPack));
+        QVERIFY(m_app->data.openProject(project));
+
+        const int read = DataController::photoFilesReadForHash();
+        QCOMPARE(m_app->data.boxesInAllProjects(photos), 200);
+        for (const QString &photo : std::as_const(photos))
+            QVERIFY(!m_app->data.hashOfPhoto(photo).isEmpty());
+        const QString removed = photos.takeFirst();
+        QVERIFY(m_app->data.removeFromProject({removed}, photos));
+        QCOMPARE(m_app->data.photosOfProject().size(), 199);
+        QCOMPARE(DataController::photoFilesReadForHash(), read);
+
+        // Sending reads each file, and notices one that was replaced
+        const QString first = photos.at(0);
+        const QString recorded = m_app->data.hashOfPhoto(first);
+        QVERIFY(m_app->data.fileStillHasHash(first, recorded));
+        QImage other(photoWidth, photoHeight, QImage::Format_RGB32);
+        other.fill(Qt::black);
+        QVERIFY(other.save(QUrl(photos.at(1)).toLocalFile()));
+        QVERIFY(!m_app->data.fileStillHasHash(photos.at(1), m_app->data.hashOfPhoto(photos.at(1))));
     }
 
     // A model that does not run is named once, and again after the ticks change

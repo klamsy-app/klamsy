@@ -357,6 +357,11 @@ QString DataController::thumbnailIfMade(const QString &) const
     return {};
 }
 
+bool DataController::fileStillHasHash(const QString &, const QString &)
+{
+    return true;
+}
+
 QString DataController::hashOfPhoto(const QString &imagePath)
 {
     return getImageHashByPath(imagePath);
