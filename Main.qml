@@ -1707,8 +1707,6 @@ ApplicationWindow {
     Connections {
         target: deviceFileDeleter
         function onFinished(deleted, notDeletedCount) {
-            // An edit under way is written first: afterwards it would bring a deleted photo back
-            mainWindow.endSelectionEdit()
             const staying = mainWindow.stripPaths().filter(path => deleted.indexOf(path) < 0)
             dataController.forgetPhotos(deleted, staying)
             mainWindow.removedPhotos = null
