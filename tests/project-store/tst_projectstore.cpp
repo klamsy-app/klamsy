@@ -948,8 +948,10 @@ private slots:
         QFETCH(QString, target);
         QFETCH(QString, expected);
         QVERIFY2(migrate(), qPrintable(error));
-        const auto from = ProjectStore::createProject(db, "from", std::nullopt, &error);
-        const auto to = ProjectStore::createProject(db, "to", std::nullopt, &error);
+        // The classes the boxes name, so that their numbers are the same in every project
+        const QStringList named{"first", "second"};
+        const auto from = ProjectStore::createProject(db, "from", std::nullopt, &error, named);
+        const auto to = ProjectStore::createProject(db, "to", std::nullopt, &error, named);
         QVERIFY(from && to);
         for (const int project : {*from, *to})
             exec(QStringLiteral("INSERT INTO ProjectPhotos (ProjectID, FileID) VALUES (%1, 7)").arg(project));
@@ -964,9 +966,11 @@ private slots:
     void aLaterEditSurvivesAJoinThatPassedThroughAnotherProject()
     {
         QVERIFY2(migrate(), qPrintable(error));
-        const auto p1 = ProjectStore::createProject(db, "p1", std::nullopt, &error);
-        const auto p2 = ProjectStore::createProject(db, "p2", std::nullopt, &error);
-        const auto p3 = ProjectStore::createProject(db, "p3", std::nullopt, &error);
+        // The classes the boxes name, so that their numbers are the same in every project
+        const QStringList named{"first", "second"};
+        const auto p1 = ProjectStore::createProject(db, "p1", std::nullopt, &error, named);
+        const auto p2 = ProjectStore::createProject(db, "p2", std::nullopt, &error, named);
+        const auto p3 = ProjectStore::createProject(db, "p3", std::nullopt, &error, named);
         QVERIFY(p1 && p2 && p3);
         for (const int project : {*p1, *p2, *p3})
             exec(QStringLiteral("INSERT INTO ProjectPhotos (ProjectID, FileID) VALUES (%1, 7)").arg(project));
