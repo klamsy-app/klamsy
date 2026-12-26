@@ -1693,10 +1693,17 @@ QList<QPair<QString, QString>> SqlDataManager::selectAnnotatedImages()
 {
     QList<QPair<QString, QString>> images;
     QSqlQuery query(db);
+    // Also a photo whose boxes were all removed after it was sent: the server still has them
+    const QString rows = sendHistoryHasProjects() ? sendRowsCondition() : QString();
     if (!query.exec(QStringLiteral("SELECT FileName, FileHash FROM Files WHERE EXISTS "
                                    "(SELECT 1 FROM Annotations WHERE Annotations.FileID = Files.FileID%1 "
                                    "AND AnnotationXML LIKE '%<object>%') "
-                                   "ORDER BY FileID").arg(projectCondition()))) {
+                                   "OR EXISTS (SELECT 1 FROM %2 AS SendHistory WHERE SendHistory.FileID = Files.FileID %3 "
+                                   "AND SendHistory.SendAnnotationStatus = %4 AND EXISTS (SELECT 1 FROM Annotations "
+                                   "WHERE Annotations.FileID = Files.FileID%1 "
+                                   "AND Annotations.UpdateDate > SendHistory.SendAnnotationDate)) "
+                                   "ORDER BY FileID")
+                        .arg(projectCondition(), sendTable(), rows, QString::number(sendStatus::succeeded)))) {
         qDebug() << "selectAnnotatedImages SQL error:" << query.lastError().text();
         return images;
     }

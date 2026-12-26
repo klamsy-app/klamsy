@@ -134,7 +134,7 @@ public slots:
     // Photos with at least one box; the sheet offers to send all of them ("allAnnotated")
     Q_INVOKABLE int annotatedPhotoCount() const;
     // Send sheet: mode "newChanged" (DB queue; "newChangedBoxed" leaves out photos without
-    // boxes), "project" (every photo of the open project), "filtered", "selected" or "allAnnotated". Pack rows for the
+    // boxes), "project" (every photo of the open project), "filtered", "selected", "allAnnotated", "filteredBoxed" or "selectedBoxed". Pack rows for the
     // sheet; startSendFromSheet sends checked packs that have a set-up destination (own or
     // per-send override) and stops on fatal errors for the chosen destination.
     // Virtual so tests can count calls without a production counter.

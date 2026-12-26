@@ -636,6 +636,7 @@ endif()
         "qml/sheets/CopyPhotoSheet.qml"
         "qml/sheets/PhotoMenuSheet.qml"
         "qml/sheets/ProjectModelSheet.qml"
+        "qml/sheets/NoDestinationSheet.qml"
         "qml/sheets/PhotoInfoSheet.qml"
         "qml/sheets/AboutSheet.qml"
         "qml/sheets/LicensesSheet.qml"

@@ -2232,16 +2232,8 @@ to return click Back button</source>
 <context>
     <name>SendSheet</name>
     <message>
-        <source>Photos in the filter (%1)</source>
-        <translation>Фото у фільтрі (%1)</translation>
-    </message>
-    <message>
         <source>Selected photos (%1)</source>
         <translation>Вибрані фото (%1)</translation>
-    </message>
-    <message>
-        <source>All photos with boxes, sent before too (%1)</source>
-        <translation>Усі фото з рамками, і вже надіслані (%1)</translation>
     </message>
     <message>
         <location filename="../qml/SendSheet.qml" line="10"/>
@@ -2255,29 +2247,9 @@ to return click Back button</source>
         <translation>Зареєструйтеся, щоб відправляти в хмару %1</translation>
     </message>
     <message>
-        <location filename="../qml/SendSheet.qml" line="304"/>
-        <source>What to send</source>
-        <translation>Що відправити</translation>
-    </message>
-    <message>
-        <location filename="../qml/SendSheet.qml" line="316"/>
-        <source>New and changed (%1)</source>
-        <translation>Нові та змінені (%1)</translation>
-    </message>
-    <message>
-        <location filename="../qml/SendSheet.qml" line="353"/>
-        <source>Only open now (%1)</source>
-        <translation>Лише відкрите зараз (%1)</translation>
-    </message>
-    <message>
         <location filename="../qml/SendSheet.qml" line="374"/>
         <source>Where to send it</source>
         <translation>Куди відправити</translation>
-    </message>
-    <message>
-        <location filename="../qml/SendSheet.qml" line="406"/>
-        <source>%1 → destination</source>
-        <translation>%1 → призначення</translation>
     </message>
     <message>
         <location filename="../qml/SendSheet.qml" line="483"/>
@@ -2295,26 +2267,6 @@ to return click Back button</source>
         <translation>Скасувати</translation>
     </message>
 
-    <message>
-        <location filename="../qml/SendSheet.qml"/>
-        <source>"New and changed" counts photos that are new (never sent), failed earlier, or have boxes that have not been sent yet. "Only open now" sends only the photo that is open right now.</source>
-        <translation>"Нові та змінені" враховують фото, які нові (ще не відправлялися), раніше не вдалися, або мають коробки, що ще не відправлялися. "Лише відкрите зараз" відправляє лише фото, відкрите зараз.</translation>
-    </message>
-    <message>
-        <location filename="../qml/SendSheet.qml"/>
-        <source>A destination is where photos go (for example Roboflow, cloud, or your server). "not set up (skipped)" means that pack has no destination yet — set one in Settings under the pack's send destination. Those photos are skipped until you pick a destination here or set one up.</source>
-        <translation>Призначення — куди йдуть фото (наприклад Roboflow, хмара або ваш сервер). "not set up (skipped)" означає, що в пакета ще немає призначення — налаштуйте його в Параметрах у призначенні відправки пакета. Ці фото пропускаються, доки ви не виберете призначення тут або не налаштуєте його.</translation>
-    </message>
-    <message>
-        <location filename="../qml/SendSheet.qml"/>
-        <source>"settings from …" means photo size and quality for this send come from that model pack's send settings. Choose another destination in the list to use a different pack's settings.</source>
-        <translation>"settings from …" означає, що розмір і якість фото для цієї відправки беруться з налаштувань відправки того пакета моделі. Оберіть інше призначення в списку, щоб використати налаштування іншого пакета.</translation>
-    </message>
-    <message>
-        <location filename="../qml/SendSheet.qml"/>
-        <source>?</source>
-        <translation>?</translation>
-    </message>
 
     <message>
         <location filename="../qml/SendSheet.qml"/>
@@ -2335,22 +2287,6 @@ to return click Back button</source>
         <location filename="../qml/SendSheet.qml"/>
         <source>Choose a destination for a ticked model.</source>
         <translation>Оберіть призначення для позначеної моделі.</translation>
-    </message>
-    <message>
-        <source>&quot;New and changed&quot; counts photos that are new (never sent), failed earlier, or have boxes that have not been sent yet, from every photo this app has taken or opened, not only the ones open now. &quot;All photos open now&quot; sends every photo in the thumbnail row, not only the one on screen.</source>
-        <translation>«Нові та змінені» — це фото, які ще не надсилалися, не надіслалися раніше або мають ненадіслані рамки, серед усіх фото, які цей застосунок зняв чи відкрив, а не лише відкритих зараз. «Усі відкриті фото» надсилає кожне фото з ряду мініатюр, а не лише те, що на екрані.</translation>
-    </message>
-    <message>
-        <source>Each row is a model pack that has photos in this send. Pick where its photos go. &quot;None&quot; skips that pack. Photo size and JPEG quality below apply to this send only and do not change the pack&apos;s Settings.</source>
-        <translation>Кожен рядок — пакет моделі, фото якого є в цьому надсиланні. Виберіть, куди надсилати його фото. «Нікуди» пропускає цей пакет. Розмір фото та якість JPEG нижче діють лише для цього надсилання й не змінюють налаштувань пакета.</translation>
-    </message>
-    <message>
-        <source>Choose where this pack&apos;s photos go. Photo size and JPEG quality default to this pack&apos;s send settings; changing them here applies to this send only.</source>
-        <translation>Виберіть, куди йдуть фото цього пакета. Розмір фото та якість JPEG беруться з налаштувань пакета; зміни тут діють лише для цього надсилання.</translation>
-    </message>
-    <message>
-        <source>All photos of this project (%1)</source>
-        <translation>Усі фото цього проєкту (%1)</translation>
     </message>
     <message>
         <source>%1 · %2 photos</source>
@@ -2381,28 +2317,52 @@ to return click Back button</source>
         <translation><numerusform>%n фото не надішлеться: хмара не знає %1.</numerusform><numerusform>%n фото не надішлються: хмара не знає %1.</numerusform><numerusform>%n фото не надішлються: хмара не знає %1.</numerusform></translation>
     </message>
     <message>
-        <source>Project: %1</source>
-        <translation>Проєкт: %1</translation>
-    </message>
-    <message numerus="yes">
-        <source>%n photo(s) without boxes stay on the phone.</source>
-        <translation><numerusform>%n фото без рамок залишиться на телефоні.</numerusform><numerusform>%n фото без рамок залишаться на телефоні.</numerusform><numerusform>%n фото без рамок залишаться на телефоні.</numerusform></translation>
-    </message>
-    <message>
-        <source>Send photos without boxes too</source>
-        <translation>Надіслати й фото без рамок</translation>
-    </message>
-    <message>
         <source>No photo with boxes is waiting to be sent.</source>
         <translation>Немає фото з рамками, які чекають на надсилання.</translation>
     </message>
     <message>
-        <source>New and changed: never sent, failed earlier, or with boxes not sent yet.</source>
-        <translation>Нові й змінені: ще не надсилалися, не надіслалися раніше або мають ненадіслані рамки.</translation>
-    </message>
-    <message>
         <source>What you choose here is for this send only.</source>
         <translation>Вибране тут діє лише для цього надсилання.</translation>
+    </message>
+    <message>
+        <source>To: %1</source>
+        <translation>Куди: %1</translation>
+    </message>
+    <message>
+        <source>Change</source>
+        <translation>Змінити</translation>
+    </message>
+    <message>
+        <source>Which photos?</source>
+        <translation>Які фото?</translation>
+    </message>
+    <message>
+        <source>New or changed (%1)</source>
+        <translation>Нові або змінені (%1)</translation>
+    </message>
+    <message>
+        <source>All, even if already sent (%1)</source>
+        <translation>Усі, навіть уже надіслані (%1)</translation>
+    </message>
+    <message>
+        <source>In the filter (%1)</source>
+        <translation>У фільтрі (%1)</translation>
+    </message>
+    <message>
+        <source>Include photos without boxes (%1)</source>
+        <translation>Додати фото без рамок (%1)</translation>
+    </message>
+    <message>
+        <source>Send photos: %1</source>
+        <translation>Надіслати фото: %1</translation>
+    </message>
+    <message>
+        <source>No photos to send.</source>
+        <translation>Немає фото для надсилання.</translation>
+    </message>
+    <message>
+        <source>Choose a destination for this project.</source>
+        <translation>Виберіть, куди надсилати фото проєкту.</translation>
     </message>
 </context>
 <context>
@@ -3684,6 +3644,29 @@ to return click Back button</source>
     <message>
         <source>Not sent %1</source>
         <translation>Не відправлені %1</translation>
+    </message>
+</context>
+<context>
+    <name>NoDestinationSheet</name>
+    <message>
+        <source>Where should photos go?</source>
+        <translation>Куди надсилати фото?</translation>
+    </message>
+    <message>
+        <source>This project has no place to send photos to yet. Set it up, then send.</source>
+        <translation>Для цього проєкту ще не вказано, куди надсилати фото. Вкажіть місце й надсилайте.</translation>
+    </message>
+    <message>
+        <source>Sending to this destination is not allowed yet. Allow it, then send.</source>
+        <translation>Надсилання за цією адресою ще не дозволене. Дозвольте його й надсилайте.</translation>
+    </message>
+    <message>
+        <source>Set up</source>
+        <translation>Налаштувати</translation>
+    </message>
+    <message>
+        <source>Cancel</source>
+        <translation>Скасувати</translation>
     </message>
 </context>
 </TS>

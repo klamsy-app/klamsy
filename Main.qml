@@ -2563,6 +2563,7 @@ ApplicationWindow {
                         return mainWindow.photoPackSubtitleText
                     }
                     onProjectsRequested: mainWindow.showProjects()
+                    onDestinationMissing: code => noDestinationSheet.ask(code)
                     onCopyPhotoRequested: {
                         // A box left in edit mode is saved first, so that the copy has it
                         mainWindow.endSelectionEdit()
@@ -3005,6 +3006,12 @@ ApplicationWindow {
                     onTakePhotoRequested: mainWindow.openCamera()
                     onPickPhotosRequested: mainWindow.openGallery()
                     onEditRequested: projectId => actionsMenu.openSettings("project", projectId)
+                }
+
+                NoDestinationSheet {
+                    id: noDestinationSheet
+                    parent: Overlay.overlay
+                    onSetUpRequested: actionsMenu.openDestination()
                 }
 
                 ProjectClassesSheet {
@@ -5384,7 +5391,7 @@ ApplicationWindow {
             projectsSheet.goBack()
             return
         }
-        for (const sheet of [photoMenuSheet, copyPhotoSheet, projectModelSheet, clearCacheSheet, sendAnnotationAgainDialog]) {
+        for (const sheet of [noDestinationSheet, photoMenuSheet, copyPhotoSheet, projectModelSheet, clearCacheSheet, sendAnnotationAgainDialog]) {
             if (sheet.opened) {
                 close.accepted = false
                 sheet.close()

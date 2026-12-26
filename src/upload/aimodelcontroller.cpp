@@ -1763,9 +1763,17 @@ QVariantList AiModelController::sendSheetPhotos(const QString &mode) const
         }
         return photos;
     }
-    const bool chosen = mode == QLatin1String("selected") || mode == QLatin1String("filtered");
+    // "…Boxed": of the chosen photos only those with boxes
+    const bool boxedChoice = mode == QLatin1String("selectedBoxed") || mode == QLatin1String("filteredBoxed");
+    const bool chosen = boxedChoice || mode == QLatin1String("selected") || mode == QLatin1String("filtered");
     if (chosen || mode == QLatin1String("allAnnotated")) {
-        const auto images = chosen ? m_selectedPhotos : readableAnnotatedImages();
+        auto images = chosen ? m_selectedPhotos : readableAnnotatedImages();
+        if (boxedChoice) {
+            QSet<QString> boxed;
+            for (const auto &image : readableAnnotatedImages())
+                boxed.insert(image.second);
+            images.removeIf([&boxed](const auto &image) { return !boxed.contains(image.second); });
+        }
         for (const auto &image : images) {
             photos.append(QVariantMap{{QStringLiteral("fileName"), image.first},
                                       {QStringLiteral("fileHash"), image.second},
@@ -1781,6 +1789,11 @@ QVariantList AiModelController::sendSheetPhotos(const QString &mode) const
                                                            wholeQueue, false,
                                                            mode == QLatin1String("newChangedBoxed"));
     for (const auto &image : unsent) {
+        // Gone for certain only when there is a full path and nothing at it: an address with
+        // no path of its own stays in the queue
+        const QString path = QQmlFile::urlToLocalFileOrQrc(image.first);
+        if (QDir::isAbsolutePath(path) && !QFile::exists(path))
+            continue;
         photos.append(QVariantMap{{QStringLiteral("fileName"), image.first},
                                   {QStringLiteral("fileHash"), image.second},
                                   {QStringLiteral("packId"), packIdForHash(image.second)}});

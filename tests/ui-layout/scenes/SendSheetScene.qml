@@ -5,7 +5,7 @@ import "../../../qml"
 // Pack rows and radio labels must fit a 360 dp wide sheet (phone portrait width).
 // Also: 3+ rows stay non-overlapping across mode toggles; only the active pack is ticked;
 // indicators sit left of labels; Send is enabled from open when the active pack is ticked.
-// Section labels "What to send" / "Where to send it"; each pack row is "<name> · N photos".
+// Section labels "Which photos?" / "Where to send it"; each pack row is "<name> · N photos".
 // "?" help buttons open a plain-text explanation dialog.
 // Active pack row is first; "More below" hint when the pack list overflows.
 // Configured destination rows start ticked; disabled Send shows a reason line.
@@ -249,7 +249,7 @@ Item {
             findNamed(Overlay.overlay, "whatToSendLabel", what)
             findNamed(Overlay.overlay, "whereToSendLabel", where)
         }
-        if (what.length === 0 || String(what[0].text).indexOf("What to send") < 0)
+        if (what.length === 0 || String(what[0].text).indexOf("Which photos?") < 0)
             out.push("whatToSendLabel missing or wrong text")
         if (where.length === 0 || String(where[0].text).indexOf("Where to send it") < 0)
             out.push("whereToSendLabel missing or wrong text")
@@ -284,17 +284,15 @@ Item {
 
 
 
-    function checkFitAndBreakdown(out) {
+    function checkFit(out) {
         checkSectionLabels(out)
 
         const labels = []
         findNamed(sheet, "packNameLabel", labels)
         findNamed(sheet, "packDetailLabel", labels)
-        findNamed(sheet, "breakdownLabel", labels)
         if (typeof Overlay !== "undefined" && Overlay.overlay) {
             findNamed(Overlay.overlay, "packNameLabel", labels)
             findNamed(Overlay.overlay, "packDetailLabel", labels)
-            findNamed(Overlay.overlay, "breakdownLabel", labels)
             findNamed(Overlay.overlay, "newChangedRadio", labels)
             findNamed(Overlay.overlay, "projectRadio", labels)
         }
@@ -371,18 +369,6 @@ Item {
         }
         if (seenSizes.length < 3)
             out.push("expected packPhotoSizeCombo on each pack row, got " + seenSizes.length)
-
-        const breakdown = []
-        if (typeof Overlay !== "undefined" && Overlay.overlay)
-            findNamed(Overlay.overlay, "breakdownLabel", breakdown)
-        findNamed(sheet, "breakdownLabel", breakdown)
-        let breakdownOk = false
-        for (let i = 0; i < breakdown.length; ++i) {
-            if (breakdown[i].visible && String(breakdown[i].text).indexOf("failed earlier") >= 0)
-                breakdownOk = true
-        }
-        if (!breakdownOk)
-            out.push("breakdown label missing or empty (expected 'failed earlier')")
     }
 
     function assertSendEnabled(out, tag, expectEnabled) {
@@ -421,7 +407,7 @@ Item {
             if (phase === 0) {
                 if (!sheet.visible && !sheet.opened)
                     out.push("SendSheet is not open")
-                checkFitAndBreakdown(out)
+                checkFit(out)
                 assertRowsOk(packRowsFromList(), out, "initial")
                 checkMoreBelowHint(out, "initial")
                 assertIndicatorsOk(out, "initial")
@@ -535,7 +521,7 @@ Item {
                     out.push("no packDestinationCombo with 2+ choices to change")
             } else {
                 assertRowsOk(packRowsFromList(), out, "after-destination-choice")
-                checkFitAndBreakdown(out)
+                checkFit(out)
                 assertRowsOk(packRowsFromList(), out, "final")
                 assertIndicatorsOk(out, "final")
                 assertSendEnabled(out, "final", true)

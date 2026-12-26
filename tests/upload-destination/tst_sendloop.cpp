@@ -17,6 +17,7 @@
 #include <QProcess>
 #include <QRegularExpression>
 #include <QSettings>
+#include <QSqlQuery>
 #include <QTcpServer>
 #include <QTcpSocket>
 #include <QTemporaryDir>
@@ -511,6 +512,90 @@ private slots:
         press(controller, waiting(sql));
         QCOMPARE(again.requests, photos - numbers.first);
         QCOMPARE(succeeded(sql, photos), photos);
+    }
+
+    // The Send window's choices, with photos without boxes or not: each sends exactly the photos
+    // it counts, among sent, changed, failed, boxless, emptied and missing ones
+    void everyChoiceSendsWhatItCounts()
+    {
+        QTemporaryDir folder;
+        SqlDataManager sql(QStringLiteral(":memory:"));
+        QVERIFY(sql.initialize());
+        constexpr int photos = 8;
+        queue(sql, folder.path(), photos);
+        const QDateTime before(QDate(2026, 12, 1), QTime(10, 0));
+        const QDateTime sent = before.addDays(1);
+        const QDateTime after = before.addDays(2);
+        const QString withBox = QStringLiteral("<annotation><object><name>0</name></object></annotation>");
+        const QString empty = QStringLiteral("<annotation></annotation>");
+        const auto boxes = [&sql](int photo, const QString &xml, const QDateTime &when) {
+            AnnotationRecord record;
+            record.userID = 1;
+            record.fileID = photo + 1;
+            record.annotationXML = xml;
+            record.updateDate = when;
+            QVERIFY(sql.addAnnotation(record));
+        };
+        const auto history = [&sql](int photo, int status, const QDateTime &when) {
+            SendHistoryRecord record;
+            record.fileHash = photoName(photo);
+            record.sendAnnotationDate = when;
+            record.sendAnnotationStatus = status;
+            QVERIFY(sql.updateAnnotationSendByHash(record.fileHash, record));
+            QSqlQuery query(sql.database());
+            QVERIFY(query.exec(QStringLiteral("UPDATE SendHistory SET SendFileStatus = %1 WHERE FileHash = '%2'")
+                                   .arg(status).arg(record.fileHash)));
+        };
+        boxes(0, withBox, before); history(0, sendStatus::succeeded, sent); // sent, unchanged
+        boxes(1, withBox, after);  history(1, sendStatus::succeeded, sent); // changed since
+        boxes(2, withBox, before); history(2, sendStatus::failed, sent);    // failed
+        boxes(3, empty, before);                                            // no boxes, never sent
+        boxes(4, empty, after);    history(4, sendStatus::succeeded, sent); // emptied since sent
+        boxes(5, withBox, before);                                          // file gone below
+        boxes(6, withBox, before);                                          // new
+        boxes(7, empty, before);   history(7, sendStatus::succeeded, sent); // sent without boxes
+        QVERIFY(QFile::remove(folder.path() + QLatin1Char('/') + photoName(5) + QStringLiteral(".jpg")));
+
+        DataController data(&sql);
+        LoopController controller(data, &sql);
+        UploadManager mgr;
+        StandIn server;
+        QVERIFY(server.start());
+        configure(mgr, controller, server.url());
+        QStringList chosen; // every photo of the folder, as a filter or a selection would list them
+        for (int i = 0; i < photos; ++i) {
+            const QString path = QUrl::fromLocalFile(folder.path() + QLatin1Char('/') + photoName(i)
+                                                     + QStringLiteral(".jpg")).toString();
+            chosen << path;
+            data.processImageByPathHash(path, photoName(i));
+        }
+        controller.setSelectedPhotos(chosen);
+
+        const auto named = [](std::initializer_list<int> numbers) {
+            QStringList names;
+            for (const int n : numbers)
+                names << photoName(n);
+            return names;
+        };
+        const struct { const char *mode; QStringList sends; } choices[] = {
+            {"newChangedBoxed", named({1, 2, 4, 6})},
+            {"newChanged", named({1, 2, 3, 4, 6})},
+            {"allAnnotated", named({0, 1, 2, 4, 6})},
+            {"selectedBoxed", named({0, 1, 2, 4, 6})},
+            {"selected", named({0, 1, 2, 3, 4, 6, 7})},
+            {"filteredBoxed", named({0, 1, 2, 4, 6})},
+            {"filtered", named({0, 1, 2, 3, 4, 6, 7})},
+        };
+        for (const auto &choice : choices) {
+            const QString mode = QLatin1String(choice.mode);
+            QStringList counted;
+            const QVariantList listed = controller.sendSheetPhotos(mode);
+            for (const QVariant &photo : listed)
+                counted << photo.toMap().value(QStringLiteral("fileHash")).toString();
+            counted.sort();
+            QVERIFY2(counted == choice.sends, qPrintable(mode + QStringLiteral(": ") + counted.join(QLatin1Char(' '))));
+            QCOMPARE(controller.sendSheetPhotoCount(mode), int(choice.sends.size()));
+        }
     }
 
     void aFileIsGone()

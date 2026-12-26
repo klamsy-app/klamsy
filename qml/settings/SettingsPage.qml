@@ -83,11 +83,18 @@ Dialog {
         return titles[currentSection] || qsTr("Settings")
     }
 
+    // The section Settings was opened straight at; Back from it leaves
+    property string entrySection: ""
+
     // One step back: from a setting to the page of its model or project, and from there on
     property alias projectEditor: projectPage
 
     function goUp() {
         const owner = projectId > 0 ? "project" : modelId ? "model" : "list"
+        if (entrySection !== "" && currentSection === entrySection) {
+            reject()
+            return
+        }
         if (currentSection === "send" || currentSection === "photos")
             currentSection = owner
         else if (currentSection === "modelClasses")

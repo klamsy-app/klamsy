@@ -2,7 +2,7 @@ import QtQuick
 import QtQuick.Controls
 import "../../../qml"
 
-// Section labels "What to send" / "Where to send it" and per-pack "<name> · N photos".
+// Section labels "Which photos?" / "Where to send it" and per-pack "<name> · N photos".
 Item {
     id: frame
     width: 360
@@ -63,7 +63,7 @@ Item {
                 findNamed(Overlay.overlay, "whatToSendLabel", what)
                 findNamed(Overlay.overlay, "whereToSendLabel", where)
             }
-            if (what.length === 0 || String(what[0].text).indexOf("What to send") < 0)
+            if (what.length === 0 || String(what[0].text).indexOf("Which photos?") < 0)
                 out.push("whatToSendLabel missing or wrong text")
             if (where.length === 0 || String(where[0].text).indexOf("Where to send it") < 0)
                 out.push("whereToSendLabel missing or wrong text")

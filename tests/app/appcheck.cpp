@@ -199,6 +199,20 @@ void aStripReadsOnlyWhatIsShown(QObject *window)
     check(waitFor(window, QStringLiteral("stripFilter === 2 && filteredPaths.length === 2 && filteredStrip.visible"
                                          " && imageListView.count === %1").arg(count)),
           "a filter shows its photos in the strip");
+    // With nowhere to send, a small window says so in place of Send
+    inWindow(window, QStringLiteral("actionsMenu.openSendSheet()"));
+    check(waitFor(window, QStringLiteral("noDestinationSheet.opened && actionsMenu.activeSendSheet === null")),
+          "Send without a destination asks for one");
+    inWindow(window, QStringLiteral("noDestinationSheet.close(); actionsMenu.openDestination()"));
+    wait(openMs);
+    inWindow(window, QStringLiteral("actionsMenu.settingsPage.goUp()"));
+    check(waitFor(window, QStringLiteral("!actionsMenu.settingsPage.opened")),
+          "Back from the destination's setting leaves it");
+    // A destination of its own for the checks below
+    inWindow(window, QStringLiteral(
+        "uploadManager.editingPackId = \"project-\" + dataController.currentProject;"
+        " uploadManager.destinationId = \"http\"; uploadManager.httpFileUrl = \"https://example.test/photo\";"
+        " uploadManager.allowed = true"));
     inWindow(window, QStringLiteral("actionsMenu.openSendSheet()"));
     check(waitFor(window, QStringLiteral("actionsMenu.activeSendSheet !== null"
                                          " && actionsMenu.activeSendSheet.filterCount === 2"
@@ -496,12 +510,21 @@ void theTitlePanelShowsTheProject(QObject *window)
 // The Send window names the project and leaves photos without boxes behind unless asked
 void theSendWindowLeavesEmptyPhotos(QObject *window)
 {
+    inWindow(window, QStringLiteral(
+        "uploadManager.editingPackId = \"project-\" + dataController.currentProject;"
+        " uploadManager.destinationId = \"http\"; uploadManager.httpFileUrl = \"https://example.test/photo\";"
+        " uploadManager.allowed = true"));
     inWindow(window, QStringLiteral("actionsMenu.activateEntry(\"send\")"));
     wait(openMs);
     check(inWindow(window, QStringLiteral(
               "actionsMenu.activeSendSheet.opened && actionsMenu.activeSendSheet.sendMode === \"newChangedBoxed\""
               " && !actionsMenu.activeSendSheet.includeUnboxed")).toBool(),
           "Send leaves photos without boxes out until asked");
+    check(inWindow(window, QStringLiteral(
+              "actionsMenu.activeSendSheet.inProject"
+              " && actionsMenu.activeSendSheet.destinationName.length > 0"
+              " && actionsMenu.activeSendSheet.checkedIds.length === actionsMenu.activeSendSheet.packRows.length")).toBool(),
+          "inside a project Send names one destination and takes all its photos");
     inWindow(window, QStringLiteral("actionsMenu.activeSendSheet.close()"));
     wait(openMs);
 }

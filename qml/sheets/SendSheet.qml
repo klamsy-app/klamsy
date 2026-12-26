@@ -5,8 +5,8 @@ import QtQuick.Controls 2.15
 import QtQuick.Layouts 1.15
 import "../components/RotatedAnchor.js" as RotatedAnchor
 
-// One Send action: choose new/changed vs open-now, tick packs, pick a destination for this
-// send only, then send. Destination choice resets every time the sheet opens.
+// One Send action: where the photos go, which of them, then send. Outside a project the models
+// are ticked and a destination picked for this send only.
 Dialog {
     id: sheet
     // Keep clear of the status and navigation bars (edge-to-edge)
@@ -96,14 +96,47 @@ Dialog {
     // The photos the filter of the strip lists, 0 without a filter
     property int filterCount: 0
     property var packRows: []
-    // Photos waiting that have no box stay on the phone unless asked for
-    property bool includeUnboxed: false
+    // Photos without boxes go only when asked for; a filter or a selection starts with them, as
+    // the person pointed at those photos. -1 until the box is touched
+    property int unboxedAsked: -1
+    readonly property bool includeUnboxed: includesUnboxed(mode)
+    property int filteredSendCount: 0
+    readonly property bool inProject: typeof dataController !== "undefined" && !!dataController
+                                      && dataController.currentProject > 0
+    property string destinationName: ""
+    signal destinationRequested()
     property int unboxedCount: 0
-    readonly property string sendMode: mode === "newChanged" && !includeUnboxed ? "newChangedBoxed" : mode
+    readonly property string sendMode: modeFor(mode, includeUnboxed)
+
+    function includesUnboxed(choice) {
+        return unboxedAsked < 0 ? choice === "filtered" || choice === "selected" : unboxedAsked === 1
+    }
+    // The controller's mode for what is chosen, with photos without boxes or not
+    function modeFor(choice, unboxed) {
+        if (choice === "newChanged")
+            return unboxed ? "newChanged" : "newChangedBoxed"
+        if (choice === "project")
+            return unboxed ? "project" : "allAnnotated"
+        return unboxed ? choice : choice + "Boxed"
+    }
+    function photosIn(mode) {
+        const ctrl = resolvedController()
+        return ctrl.sendSheetPhotoCount ? ctrl.sendSheetPhotoCount(mode) : countForMode(mode)
+    }
+    // What the button will send, photos waiting for a registration counted too
+    readonly property int sendCount: {
+        const ids = checkedIds
+        const rows = packRows
+        let n = 0
+        for (let i = 0; i < rows.length; ++i) {
+            if (ids.indexOf(rows[i].packId) >= 0 && sheet.hasSendableDestination(rows[i].packId, rows[i]))
+                n += rows[i].photoCount
+        }
+        return n
+    }
     // Photos of this send the cloud refuses for their classes: {photos, classes}
     property var heldBack: ({ photos: 0, classes: [] })
     readonly property bool sendsToCloud: (packRows || []).some(row => row.destinationId === "gcp")
-    property var breakdown: ({ neverSent: 0, failedEarlier: 0, boxesNotSent: 0, boxesChanged: 0 })
     // Mode radio counts — filled in refresh(); avoid re-calling sendSheetPackRows from bindings.
     property int newChangedCount: 0
     property int projectCount: 0
@@ -157,12 +190,15 @@ Dialog {
     readonly property string sendDisabledReason: {
         if (resolvedController() && resolvedController().sendRunActive)
             return qsTr("A send is already in progress.")
+        if (mode === "newChanged" && unboxedCount > 0 && sendCount === 0 && !includeUnboxed)
+            return qsTr("No photo with boxes is waiting to be sent.")
+        if (packRows.length === 0)
+            return qsTr("No photos to send.")
         if (!checkedIds || checkedIds.length === 0)
-            return qsTr("Tick at least one model to send.")
+            return inProject ? qsTr("Choose a destination for this project.")
+                             : qsTr("Tick at least one model to send.")
         if (selectedPhotoCount > 0 || hasRegistrationPending)
             return ""
-        if (mode === "newChanged" && unboxedCount > 0 && newChangedCount === 0)
-            return qsTr("No photo with boxes is waiting to be sent.")
         // Ticked rows have nowhere to send — surface the first cannot-send reason when available.
         const uploads = resolvedUploadManager()
         if (uploads && typeof uploads.cannotSendPackStatus === "function") {
@@ -422,30 +458,17 @@ Dialog {
         packRows = rows
         heldBack = sendsToCloud && ctrl.sendSheetHeldBack
                 ? ctrl.sendSheetHeldBack(sendMode) : ({ photos: 0, classes: [] })
-        const modeCount = photoCountFromRows(rows)
-        annotatedCount = ctrl.annotatedPhotoCount ? ctrl.annotatedPhotoCount() : 0
-        selectedModeCount = mode === "selected" ? modeCount : 0
-        // Count-only for the other mode's radio — does not build destination choices.
-        if (mode === "newChanged") {
-            newChangedCount = modeCount
-            unboxedCount = ctrl.sendSheetUnboxedCount ? ctrl.sendSheetUnboxedCount() : 0
-            projectCount = ctrl.sendSheetPhotoCount
-                    ? ctrl.sendSheetPhotoCount("project")
-                    : countForMode("project")
-        } else {
-            projectCount = mode === "project" ? modeCount
-                    : ctrl.sendSheetPhotoCount ? ctrl.sendSheetPhotoCount("project")
-                                               : countForMode("project")
-            const queue = includeUnboxed ? "newChanged" : "newChangedBoxed"
-            newChangedCount = ctrl.sendSheetPhotoCount
-                    ? ctrl.sendSheetPhotoCount(queue)
-                    : countForMode(queue)
-            unboxedCount = 0
-        }
+        const counted = choice => photosIn(modeFor(choice, includesUnboxed(choice)))
+        newChangedCount = counted("newChanged")
+        projectCount = counted("project")
+        filteredSendCount = filterCount > 0 ? counted("filtered") : 0
+        selectedModeCount = startMode === "selected" ? counted("selected") : 0
+        unboxedCount = photosIn(modeFor(mode, true)) - photosIn(modeFor(mode, false))
         // Seed ticked state from the rows (active pack only); notifies selectedPhotoCount.
         const ids = []
         for (let i = 0; i < rows.length; ++i) {
-            if (rows[i].checked)
+            // A project sends all it has to its one destination
+            if (inProject ? !!rows[i].defaultOwnerPackId : rows[i].checked)
                 ids.push(rows[i].packId)
         }
         checkedIds = ids
@@ -484,15 +507,14 @@ Dialog {
         packList.model = null
         packList.model = packRows
         packList.remeasureHeight()
-        if (mode === "newChanged" && ctrl.sendSheetBreakdown)
-            breakdown = ctrl.sendSheetBreakdown()
-        else
-            breakdown = ({ neverSent: 0, failedEarlier: 0, boxesNotSent: 0, boxesChanged: 0 })
+        const uploads = resolvedUploadManager()
+        destinationName = uploads && typeof uploads.packDestinationLabel === "function" && pm.activeId
+                ? uploads.packDestinationLabel(pm.activeId) : ""
     }
 
     function openSheet() {
         mode = startMode
-        includeUnboxed = false
+        unboxedAsked = -1
         refresh()
         open()
     }
@@ -539,43 +561,35 @@ Dialog {
         width: body.width - sendBar.strip
         spacing: 8
 
-        Label {
-            objectName: "sendProjectName"
+        // Where a project's photos go, and the way to change it
+        RowLayout {
+            objectName: "sendDestinationRow"
             Layout.fillWidth: true
-            visible: text !== ""
-            text: typeof dataController !== "undefined" && dataController
-                  && dataController.currentProject > 0
-                  ? qsTr("Project: %1").arg(dataController.currentProjectName) : ""
-            textFormat: Text.PlainText
-            wrapMode: Text.WordWrap
-            font.bold: true
+            visible: sheet.inProject
+            Label {
+                objectName: "sendDestinationName"
+                Layout.fillWidth: true
+                text: qsTr("To: %1").arg(sheet.destinationName)
+                textFormat: Text.PlainText
+                wrapMode: Text.WordWrap
+                color: Theme.ink
+            }
+            Button {
+                objectName: "sendChangeDestination"
+                flat: true
+                text: qsTr("Change")
+                onClicked: sheet.destinationRequested()
+            }
         }
 
         Label {
             id: whatToSendLabel
             objectName: "whatToSendLabel"
-            text: qsTr("What to send")
+            text: qsTr("Which photos?")
             font.bold: true
         }
 
-        Label {
-            objectName: "whatToSendHint"
-            Layout.fillWidth: true
-            text: qsTr("New and changed: never sent, failed earlier, or with boxes not sent yet.")
-            wrapMode: Text.WordWrap
-            opacity: 0.7
-        }
-
         ButtonGroup { id: modeGroup }
-
-        Label {
-            objectName: "selectedPhotosLabel"
-            visible: sheet.startMode === "selected"
-            Layout.fillWidth: true
-            text: qsTr("Selected photos (%1)").arg(sheet.selectedModeCount)
-            color: Theme.ink
-            wrapMode: Text.WordWrap
-        }
 
         RadioButton {
             id: newChangedRadio
@@ -583,74 +597,17 @@ Dialog {
             visible: sheet.startMode !== "selected"
             Layout.fillWidth: true
             // Material centres the indicator when text is empty; keep text for layout + a11y.
-            text: qsTr("New and changed (%1)").arg(newChangedCount)
-            checked: mode === "newChanged"
+            text: qsTr("New or changed (%1)").arg(sheet.newChangedCount)
+            checked: sheet.mode === "newChanged"
             ButtonGroup.group: modeGroup
-            onClicked: { mode = "newChanged"; refresh() }
-            contentItem: Column {
-                id: newChangedLabels
-                objectName: "newChangedLabels"
+            onClicked: { sheet.mode = "newChanged"; sheet.refresh() }
+            contentItem: Label {
+                objectName: "newChangedTitleLabel"
                 anchors.left: parent.left
                 anchors.right: parent.right
                 anchors.leftMargin: newChangedRadio.indicator.x + newChangedRadio.indicator.width + sheet.labelGap
                 anchors.verticalCenter: parent.verticalCenter
-                spacing: 2
-                Label {
-                    objectName: "newChangedTitleLabel"
-                    width: parent.width
-                    text: newChangedRadio.text
-                    wrapMode: Text.WordWrap
-                    elide: Text.ElideRight
-                    maximumLineCount: 2
-                }
-                Label {
-                    objectName: "breakdownLabel"
-                    width: parent.width
-                    visible: mode === "newChanged" && !!(breakdown && breakdown.text)
-                    text: (breakdown && breakdown.text) ? breakdown.text : ""
-                    wrapMode: Text.WordWrap
-                    elide: Text.ElideRight
-                    maximumLineCount: 3
-                    opacity: 0.7
-                    font.pixelSize: newChangedRadio.font.pixelSize - 1
-                }
-            }
-        }
-        Label {
-            objectName: "sendUnboxedNote"
-            Layout.fillWidth: true
-            visible: sheet.mode === "newChanged" && sheet.unboxedCount > 0 && !sheet.includeUnboxed
-            text: qsTr("%n photo(s) without boxes stay on the phone.", "", sheet.unboxedCount)
-            wrapMode: Text.WordWrap
-        }
-        Switch {
-            objectName: "sendUnboxedSwitch"
-            Layout.fillWidth: true
-            visible: sheet.mode === "newChanged" && sheet.unboxedCount > 0
-            text: qsTr("Send photos without boxes too")
-            checked: sheet.includeUnboxed
-            onToggled: {
-                sheet.includeUnboxed = checked
-                sheet.refresh()
-            }
-        }
-        RadioButton {
-            id: filteredRadio
-            objectName: "filteredRadio"
-            visible: sheet.filterCount > 0 && sheet.startMode !== "selected"
-            Layout.fillWidth: true
-            text: qsTr("Photos in the filter (%1)").arg(filterCount)
-            checked: mode === "filtered"
-            ButtonGroup.group: modeGroup
-            onClicked: { mode = "filtered"; refresh() }
-            contentItem: Label {
-                id: filteredLabel
-                objectName: "filteredTitleLabel"
-                anchors.left: parent.left
-                anchors.right: parent.right
-                anchors.leftMargin: filteredRadio.indicator.x + filteredRadio.indicator.width + sheet.labelGap
-                anchors.verticalCenter: parent.verticalCenter
-                text: filteredRadio.text
+                text: newChangedRadio.text
                 wrapMode: Text.WordWrap
                 elide: Text.ElideRight
                 maximumLineCount: 2
@@ -661,12 +618,12 @@ Dialog {
             objectName: "projectRadio"
             visible: sheet.startMode !== "selected"
             Layout.fillWidth: true
-            text: qsTr("All photos of this project (%1)").arg(projectCount)
-            checked: mode === "project"
+            // Material centres the indicator when text is empty; keep text for layout + a11y.
+            text: qsTr("All, even if already sent (%1)").arg(sheet.projectCount)
+            checked: sheet.mode === "project"
             ButtonGroup.group: modeGroup
-            onClicked: { mode = "project"; refresh() }
+            onClicked: { sheet.mode = "project"; sheet.refresh() }
             contentItem: Label {
-                id: projectLabel
                 objectName: "projectTitleLabel"
                 anchors.left: parent.left
                 anchors.right: parent.right
@@ -679,29 +636,65 @@ Dialog {
             }
         }
         RadioButton {
-            id: allAnnotatedRadio
-            objectName: "allAnnotatedRadio"
+            id: filteredRadio
+            objectName: "filteredRadio"
+            visible: sheet.filterCount > 0 && sheet.startMode !== "selected"
             Layout.fillWidth: true
-            visible: annotatedCount > 0 && sheet.startMode !== "selected"
-            text: qsTr("All photos with boxes, sent before too (%1)").arg(annotatedCount)
-            checked: mode === "allAnnotated"
+            // Material centres the indicator when text is empty; keep text for layout + a11y.
+            text: qsTr("In the filter (%1)").arg(sheet.filteredSendCount)
+            checked: sheet.mode === "filtered"
             ButtonGroup.group: modeGroup
-            onClicked: { mode = "allAnnotated"; refresh() }
+            onClicked: { sheet.mode = "filtered"; sheet.refresh() }
             contentItem: Label {
+                objectName: "filteredTitleLabel"
                 anchors.left: parent.left
                 anchors.right: parent.right
-                anchors.leftMargin: allAnnotatedRadio.indicator.x + allAnnotatedRadio.indicator.width + sheet.labelGap
+                anchors.leftMargin: filteredRadio.indicator.x + filteredRadio.indicator.width + sheet.labelGap
                 anchors.verticalCenter: parent.verticalCenter
-                text: allAnnotatedRadio.text
+                text: filteredRadio.text
                 wrapMode: Text.WordWrap
                 elide: Text.ElideRight
                 maximumLineCount: 2
+            }
+        }
+        RadioButton {
+            id: selectedRadio
+            objectName: "selectedRadio"
+            visible: sheet.startMode === "selected"
+            Layout.fillWidth: true
+            // Material centres the indicator when text is empty; keep text for layout + a11y.
+            text: qsTr("Selected photos (%1)").arg(sheet.selectedModeCount)
+            checked: sheet.mode === "selected"
+            ButtonGroup.group: modeGroup
+            onClicked: { sheet.mode = "selected"; sheet.refresh() }
+            contentItem: Label {
+                objectName: "selectedTitleLabel"
+                anchors.left: parent.left
+                anchors.right: parent.right
+                anchors.leftMargin: selectedRadio.indicator.x + selectedRadio.indicator.width + sheet.labelGap
+                anchors.verticalCenter: parent.verticalCenter
+                text: selectedRadio.text
+                wrapMode: Text.WordWrap
+                elide: Text.ElideRight
+                maximumLineCount: 2
+            }
+        }
+        CheckBox {
+            objectName: "sendUnboxedBox"
+            Layout.fillWidth: true
+            visible: sheet.unboxedCount > 0
+            text: qsTr("Include photos without boxes (%1)").arg(sheet.unboxedCount)
+            checked: sheet.includeUnboxed
+            onToggled: {
+                sheet.unboxedAsked = checked ? 1 : 0
+                sheet.refresh()
             }
         }
 
         Label {
             id: whereToSendLabel
             objectName: "whereToSendLabel"
+            visible: !sheet.inProject
             Layout.topMargin: 4
             text: qsTr("Where to send it")
             font.bold: true
@@ -709,6 +702,7 @@ Dialog {
 
         Label {
             objectName: "whereToSendHint"
+            visible: !sheet.inProject
             Layout.fillWidth: true
             text: qsTr("What you choose here is for this send only.")
             wrapMode: Text.WordWrap
@@ -732,6 +726,7 @@ Dialog {
         ColumnLayout {
             Layout.fillWidth: true
             spacing: 2
+            visible: !sheet.inProject
 
             Item {
                 id: packListFrame
@@ -934,7 +929,7 @@ Dialog {
         Button {
             objectName: "sendButton"
             Layout.margins: Theme.space3
-            text: qsTr("Send")
+            text: qsTr("Send photos: %1").arg(sheet.sendCount)
             enabled: sheet.sendEnabled
             onClicked: {
                 const ids = sheet.checkedPackIds()

@@ -968,6 +968,16 @@ Controls.Menu {
     }
 
     property var activeSendSheet: null
+    // The project's photos have nowhere to go: why, in place of the Send window
+    signal destinationMissing(string code)
+
+    // The destination's own settings; Back from them leaves Settings
+    function openDestination() {
+        openSettings("send", dataController.currentProject)
+        if (settingsPage)
+            settingsPage.entrySection = "send"
+        return settingsPage
+    }
     // The photos the filter of the strip lists, empty without a filter
     property var filteredPaths: []
 
@@ -976,6 +986,14 @@ Controls.Menu {
         // when the app cannot send; this is the same gate for every other caller.
         if (typeof AppFeatures === "undefined" || !AppFeatures || !AppFeatures.sending)
             return
+        if (typeof dataController !== "undefined" && dataController.currentProject > 0
+                && typeof uploadManager !== "undefined" && uploadManager) {
+            const code = uploadManager.cannotSendPackStatus(packManager.activeId, SettingsManager.userName || "").code
+            if (code === "NotSetUp" || code === "NoConsent") {
+                destinationMissing(code)
+                return
+            }
+        }
         const component = Qt.createComponent("SendSheet.qml")
         if (component.status !== Component.Ready) {
             console.log("SendSheet failed to load:", component.errorString())
@@ -1015,6 +1033,11 @@ Controls.Menu {
                 controller.startSendFromSheet(capturedMode, capturedIds, capturedOwners)
                 scheduleDestroy()
             })
+        })
+        dialog.destinationRequested.connect(function() {
+            const page = openDestination()
+            if (page)
+                page.closed.connect(() => dialog.refresh())
         })
         dialog.registrationNeeded.connect(function(reason) {
             if (typeof registrationDialog === "undefined" || !registrationDialog) {
