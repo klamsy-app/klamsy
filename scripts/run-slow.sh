@@ -30,6 +30,8 @@ slow_tests=(
     "project-switch|a strip of 1 000 photos is read from the database at once|eachProjectKeepsItsOwnBoxes aThousandPhotosAreOneStripReadFromTheDatabase"
 )
 
+# Windows finds Qt's DLLs on PATH
+export PATH="$QT_DESKTOP/bin:$PATH"
 export KLAMSY_SLOW_TESTS=1 QT_QPA_PLATFORM=offscreen QT_LOGGING_RULES="*.debug=false"
 
 rows=()
@@ -44,7 +46,7 @@ for entry in "${slow_tests[@]}"; do
     took=-
     if cmake -S "$ROOT/tests/$suite" -B "$build" -DCMAKE_PREFIX_PATH="$QT_DESKTOP" \
             ${MAC_ARGS[@]+"${MAC_ARGS[@]}"} >/dev/null \
-        && cmake --build "$build" --parallel >/dev/null; then
+        && cmake --build "$build" --parallel "${CMAKE_BUILD_PARALLEL_LEVEL:-4}" >/dev/null; then
         exe=$(find "$build" -maxdepth 3 -type f \( -name "$binary" -o -name "$binary.exe" \) | head -1)
         started=$SECONDS
         # shellcheck disable=SC2086 # several function names

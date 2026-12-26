@@ -25,9 +25,8 @@
 #include <QTimer>
 #include <QUrl>
 
+#include <cstdlib>
 #include <functional>
-
-#include <unistd.h>
 
 namespace {
 
@@ -836,7 +835,7 @@ private slots:
         server.appendTo = dir + QStringLiteral("/asked.txt");
         server.onAnswered = [](int n) {
             if (n == 100)
-                _exit(9);
+                std::_Exit(9);
         };
         QVERIFY(server.start());
         configure(mgr, controller, server.url());
