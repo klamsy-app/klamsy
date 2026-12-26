@@ -30,6 +30,8 @@ enum : int {
     rescheduled = 1, // failed, to be sent again
     failed = 2,
 };
+// The comment of an annotation send that succeeded because there was nothing to send
+inline const QString nothingToSend = QStringLiteral("No annotations to send");
 }
 
 // struct with settings

@@ -681,7 +681,7 @@ void AiModelController::sendAnnotationToSaveGoogle(const QString &hash, const Ph
         qDebug() << "No Annotations [no annotations] sent by file:" << dataController.getImagePathHash(hash);
         // Mark annotation send complete so status-based selection does not treat NULL as incomplete
         // and resend this photo on every run (no-boxes / other-pack-cleared paths).
-        recordAnnotationSendStatus(hash, sendStatus::succeeded, QStringLiteral("No annotations to send"));
+        recordAnnotationSendStatus(hash, sendStatus::succeeded, sendStatus::nothingToSend);
         // let QML know that we finished, we have not sent annotation, but call corresponding signal like we have sent.
         // In this case the file in the list will become green and all checks ends.
         emit sendAnnotationToSaveAnswerReady(QVariantMap(), hash, true);

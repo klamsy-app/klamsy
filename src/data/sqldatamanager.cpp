@@ -1458,7 +1458,8 @@ QStringList SqlDataManager::orderPathsByFileId(const QStringList &paths) {
 
 QString SqlDataManager::withBoxesCondition() const
 {
-    return QStringLiteral(" AND (SendHistory.SendAnnotationStatus = ") + QString::number(sendStatus::succeeded)
+    return QStringLiteral(" AND ((SendHistory.SendAnnotationStatus = ") + QString::number(sendStatus::succeeded)
+           + QStringLiteral(" AND IFNULL(SendHistory.SendAnnotationComment, '') <> '%1')").arg(sendStatus::nothingToSend)
            + QStringLiteral(" OR EXISTS (SELECT 1 FROM Annotations WHERE Annotations.FileID = Files.FileID")
            + projectCondition() + QStringLiteral(" AND AnnotationXML LIKE '%<object>%'))");
 }

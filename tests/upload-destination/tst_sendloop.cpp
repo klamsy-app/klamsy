@@ -730,6 +730,26 @@ private slots:
         QVERIFY2(server.received.contains("kept-name"), server.received.right(600).constData());
     }
 
+    // A photo sent without a box is not one with boxes, though it has to be sent again
+    void aPhotoThatNeverHadBoxesIsNotQueuedAsBoxed()
+    {
+        QTemporaryDir folder;
+        SqlDataManager sql(QStringLiteral(":memory:"));
+        QVERIFY(sql.initialize());
+        queue(sql, folder.path(), 1);
+        DataController data(&sql);
+        LoopController controller(data, &sql);
+        UploadManager mgr;
+        StandIn server;
+        QVERIFY(server.start());
+        configure(mgr, controller, server.url());
+        press(controller, waiting(sql));
+        QSqlQuery again(sql.database());
+        QVERIFY(again.exec(QStringLiteral("UPDATE SendHistory SET SendFileStatus = %1").arg(sendStatus::rescheduled)));
+        QCOMPARE(sql.selectUnsentFullImages(QString(), -1, false, false).size(), 1);
+        QCOMPARE(sql.selectUnsentFullImages(QString(), -1, false, true).size(), 0);
+    }
+
     void aFileIsGone()
     {
         QTemporaryDir folder;
