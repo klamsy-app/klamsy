@@ -95,6 +95,10 @@
         <source>What happens to the %n box(es) of “%1”?</source>
         <translation><numerusform>What happens to the %n box of “%1”?</numerusform><numerusform>What happens to the %n boxes of “%1”?</numerusform></translation>
     </message>
+    <message numerus="yes">
+        <source>%n of its classes without boxes go with it.</source>
+        <translation><numerusform>%n of its classes without boxes goes with it.</numerusform><numerusform>%n of its classes without boxes go with it.</numerusform></translation>
+    </message>
 </context>
 <context>
     <name>PhotoMenuSheet</name>

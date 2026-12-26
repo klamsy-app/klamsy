@@ -159,6 +159,11 @@ ColumnLayout {
         }
     }
 
+    // The page's dialogs: as wide as the screen allows, up to a width that still reads well
+    readonly property int dialogMaxWidth: 420
+    readonly property int dialogFallbackWidth: 340
+    readonly property int listFallbackHeight: 320
+
     property var leaving: ({ packId: "", name: "" })
     property int leavingClasses: 0
 
@@ -173,7 +178,7 @@ ColumnLayout {
         objectName: "projectModelRemoveDialog"
         parent: Overlay.overlay
         anchors.centerIn: parent
-        width: Math.min(parent ? parent.width - Theme.space5 : 340, 420)
+        width: Math.min(parent ? parent.width - Theme.space5 : root.dialogFallbackWidth, root.dialogMaxWidth)
         modal: true
         title: qsTr("Take the model out?")
         footer: RowLayout {
@@ -228,7 +233,7 @@ ColumnLayout {
         readonly property int searchFrom: 7
         parent: Overlay.overlay
         anchors.centerIn: parent
-        width: Math.min(parent ? parent.width - Theme.space5 : 340, 420)
+        width: Math.min(parent ? parent.width - Theme.space5 : root.dialogFallbackWidth, root.dialogMaxWidth)
         modal: true
         title: qsTr("Add a model")
         ColumnLayout {
@@ -251,7 +256,7 @@ ColumnLayout {
             ListView {
                 Layout.fillWidth: true
                 // A long list scrolls inside the window that asks
-                Layout.preferredHeight: Math.min(contentHeight, addDialog.parent ? addDialog.parent.height / 2 : 320)
+                Layout.preferredHeight: Math.min(contentHeight, addDialog.parent ? addDialog.parent.height / 2 : root.listFallbackHeight)
                 clip: true
                 spacing: Theme.space2
                 model: addDialog.offered.filter(
@@ -336,7 +341,7 @@ ColumnLayout {
         objectName: "projectDeleteDialog"
         parent: Overlay.overlay
         anchors.centerIn: parent
-        width: Math.min(parent ? parent.width - Theme.space5 : 340, 420)
+        width: Math.min(parent ? parent.width - Theme.space5 : root.dialogFallbackWidth, root.dialogMaxWidth)
         modal: true
         title: qsTr("Delete the project?")
         footer: RowLayout {
