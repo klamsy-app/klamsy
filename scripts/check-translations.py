@@ -132,6 +132,24 @@ def duplicates(ts_path: Path) -> list[tuple[str, str]]:
     return dup
 
 
+# Words of a language not to use, so that one thing keeps one name: Ukrainian says "надіслати"
+UNWANTED = {"ua": re.compile("[Вв]ідправ")}
+
+
+def unwanted(ts_path: Path) -> list[str]:
+    """Translations in use that hold a word their language is not to use."""
+    pattern = UNWANTED.get(ts_path.stem.rsplit("_", 1)[-1])
+    if not pattern:
+        return []
+    text = ts_path.read_text(encoding="utf-8")
+    found = []
+    for tr in re.finditer(r"<translation(?P<attr>[^>]*)>(?P<val>.*?)</translation>", text, re.S):
+        if "vanished" not in tr.group("attr") and "obsolete" not in tr.group("attr") \
+                and pattern.search(tr.group("val")):
+            found.append(html.unescape(tr.group("val")))
+    return found
+
+
 def main() -> int:
     ts_files = [Path(a).resolve() for a in sys.argv[1:]] \
         or sorted(ROOT.glob("brand/*/translations/*.ts"))
@@ -146,6 +164,9 @@ def main() -> int:
         for ctx, src in missing:
             print(f"{ts}: {ctx}: no translation for {src!r}")
         bad += len(missing)
+        for value in unwanted(ts):
+            print(f"{ts}: a word not to use: {value!r}")
+            bad += 1
         for ctx, src in duplicates(ts):
             print(f"{ts}: {ctx}: {src!r} is listed twice")
             bad += 1
