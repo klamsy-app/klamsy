@@ -311,7 +311,7 @@ Item {
 
         // Count-only path: same photo totals as sendSheetPackRows without building choices.
         function sendSheetPhotoCount(mode) {
-            const open = mode === "openNow"
+            const open = mode === "project"
             return (open ? 2 : 9) + (open ? 1 : 4) + (open ? 3 : 22) + (open ? 2 : 5)
                     + (open ? 1 : 3)
         }
@@ -326,7 +326,7 @@ Item {
                 {
                     packId: "builtin",
                     packName: "Sample pack 2026.10 with a long title",
-                    photoCount: mode === "openNow" ? 2 : 9,
+                    photoCount: mode === "project" ? 2 : 9,
                     destinationId: "roboflow-dataset",
                     destinationLabel: "Roboflow: very-long-dataset-slug-name",
                     setUp: true,
@@ -344,7 +344,7 @@ Item {
                 {
                     packId: "coco",
                     packName: "Everyday objects (COCO)",
-                    photoCount: mode === "openNow" ? 1 : 4,
+                    photoCount: mode === "project" ? 1 : 4,
                     destinationId: "none",
                     destinationLabel: "None",
                     setUp: false,
@@ -363,7 +363,7 @@ Item {
                 {
                     packId: "robo",
                     packName: "Model robo",
-                    photoCount: mode === "openNow" ? 3 : 22,
+                    photoCount: mode === "project" ? 3 : 22,
                     destinationId: "roboflow-dataset",
                     destinationLabel: "Roboflow: model-robo",
                     setUp: true,
@@ -382,7 +382,7 @@ Item {
                 {
                     packId: "gcpdrop",
                     packName: "Other pack GCP drops",
-                    photoCount: mode === "openNow" ? 2 : 5,
+                    photoCount: mode === "project" ? 2 : 5,
                     destinationId: "gcp",
                     destinationLabel: "Klamsy cloud (GCP)",
                     setUp: true,
@@ -400,7 +400,7 @@ Item {
                 {
                     packId: "gcpreg",
                     packName: "GCP needs register",
-                    photoCount: mode === "openNow" ? 1 : 3,
+                    photoCount: mode === "project" ? 1 : 3,
                     destinationId: "gcp",
                     destinationLabel: "Klamsy cloud (GCP)",
                     setUp: true,

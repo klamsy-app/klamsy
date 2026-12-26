@@ -1866,7 +1866,7 @@ void AiModelController::setSelectedPhotos(const QStringList &paths)
 QVariantList AiModelController::sendSheetPhotos(const QString &mode) const
 {
     QVariantList photos;
-    if (mode == QLatin1String("openNow")) {
+    if (mode == QLatin1String("project")) {
         for (const auto &image : openPhotos()) {
             photos.append(QVariantMap{{QStringLiteral("fileName"), image.first},
                                       {QStringLiteral("fileHash"), image.second},
@@ -1874,8 +1874,9 @@ QVariantList AiModelController::sendSheetPhotos(const QString &mode) const
         }
         return photos;
     }
-    if (mode == QLatin1String("allAnnotated") || mode == QLatin1String("selected")) {
-        const auto images = mode == QLatin1String("selected") ? m_selectedPhotos : readableAnnotatedImages();
+    const bool chosen = mode == QLatin1String("selected") || mode == QLatin1String("filtered");
+    if (chosen || mode == QLatin1String("allAnnotated")) {
+        const auto images = chosen ? m_selectedPhotos : readableAnnotatedImages();
         for (const auto &image : images) {
             photos.append(QVariantMap{{QStringLiteral("fileName"), image.first},
                                       {QStringLiteral("fileHash"), image.second},
@@ -1920,7 +1921,7 @@ int AiModelController::sendSheetPhotoCount(const QString &mode) const
 {
     if (mode == QLatin1String("allAnnotated"))
         return annotatedPhotoCount();
-    if (mode == QLatin1String("openNow"))
+    if (mode == QLatin1String("project"))
         return openPhotos().size();
     // newChanged: same row set as sendSheetPhotos (selectUnsentFullImages), not a separate count.
     return sendSheetPhotos(mode).size();

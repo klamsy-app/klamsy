@@ -567,7 +567,7 @@
           "tapOnly": true
         },
         {
-          "objectName": "openNowRadio",
+          "objectName": "projectRadio",
           "opens": null,
           "closes": [],
           "visibleWhen": "always",
@@ -1905,11 +1905,11 @@
       "reason": "SendSheet radios/controls not laid out under software offscreen"
     },
     {
-      "id": "tap-send-sheet-openNowRadio-tap-r0-dark",
+      "id": "tap-send-sheet-projectRadio-tap-r0-dark",
       "reason": "SendSheet radios/controls not laid out under software offscreen"
     },
     {
-      "id": "tap-send-sheet-openNowRadio-tap-r270-dark",
+      "id": "tap-send-sheet-projectRadio-tap-r270-dark",
       "reason": "SendSheet radios/controls not laid out under software offscreen"
     },
     {
@@ -2093,11 +2093,11 @@
       "reason": "SendSheet radios/controls not laid out under software offscreen"
     },
     {
-      "id": "tap-send-sheet-openNowRadio-tap-r0-light",
+      "id": "tap-send-sheet-projectRadio-tap-r0-light",
       "reason": "SendSheet radios/controls not laid out under software offscreen"
     },
     {
-      "id": "tap-send-sheet-openNowRadio-tap-r270-light",
+      "id": "tap-send-sheet-projectRadio-tap-r270-light",
       "reason": "SendSheet radios/controls not laid out under software offscreen"
     },
     {
@@ -2273,11 +2273,11 @@
       "reason": "SendSheet radios/controls not laid out under software offscreen"
     },
     {
-      "id": "tap-send-sheet-openNowRadio-tap-r180-dark",
+      "id": "tap-send-sheet-projectRadio-tap-r180-dark",
       "reason": "SendSheet radios/controls not laid out under software offscreen"
     },
     {
-      "id": "tap-send-sheet-openNowRadio-tap-r90-dark",
+      "id": "tap-send-sheet-projectRadio-tap-r90-dark",
       "reason": "SendSheet radios/controls not laid out under software offscreen"
     },
     {
@@ -2449,11 +2449,11 @@
       "reason": "SendSheet radios/controls not laid out under software offscreen"
     },
     {
-      "id": "tap-send-sheet-openNowRadio-tap-r180-light",
+      "id": "tap-send-sheet-projectRadio-tap-r180-light",
       "reason": "SendSheet radios/controls not laid out under software offscreen"
     },
     {
-      "id": "tap-send-sheet-openNowRadio-tap-r90-light",
+      "id": "tap-send-sheet-projectRadio-tap-r90-light",
       "reason": "SendSheet radios/controls not laid out under software offscreen"
     },
     {

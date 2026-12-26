@@ -946,6 +946,8 @@ Controls.Menu {
     }
 
     property var activeSendSheet: null
+    // The photos the filter of the strip lists, empty without a filter
+    property var filteredPaths: []
 
     function openSendSheet(selectedPaths) {
         // The results panel calls this directly. Menu entries are already hidden
@@ -959,10 +961,12 @@ Controls.Menu {
         }
         const host = (typeof frame !== "undefined" && frame) ? frame : parent
         const selected = selectedPaths || []
-        if (selected.length > 0)
-            controller.setSelectedPhotos(selected)
+        const filtered = selected.length > 0 ? [] : filteredPaths
+        if (selected.length > 0 || filtered.length > 0)
+            controller.setSelectedPhotos(selected.length > 0 ? selected : filtered)
         const dialog = component.createObject(host, {
             "startMode": selected.length > 0 ? "selected" : "newChanged",
+            "filterCount": filtered.length,
             "aiController": controller,
             "packs": packManager
         })

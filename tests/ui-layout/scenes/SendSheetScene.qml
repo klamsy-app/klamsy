@@ -107,10 +107,10 @@ Item {
     function assertIndicatorsOk(out, tag) {
         const radios = []
         findNamed(sheet, "newChangedRadio", radios)
-        findNamed(sheet, "openNowRadio", radios)
+        findNamed(sheet, "projectRadio", radios)
         if (typeof Overlay !== "undefined" && Overlay.overlay) {
             findNamed(Overlay.overlay, "newChangedRadio", radios)
-            findNamed(Overlay.overlay, "openNowRadio", radios)
+            findNamed(Overlay.overlay, "projectRadio", radios)
         }
         const seenRadios = []
         for (let i = 0; i < radios.length; ++i) {
@@ -119,7 +119,7 @@ Item {
             seenRadios.push(radios[i])
             const titles = []
             findNamed(radios[i], radios[i].objectName === "newChangedRadio"
-                      ? "newChangedTitleLabel" : "openNowTitleLabel", titles)
+                      ? "newChangedTitleLabel" : "projectTitleLabel", titles)
             if (titles.length === 0)
                 out.push(tag + ": " + radios[i].objectName + " title label missing")
             else
@@ -296,10 +296,10 @@ Item {
             findNamed(Overlay.overlay, "packDetailLabel", labels)
             findNamed(Overlay.overlay, "breakdownLabel", labels)
             findNamed(Overlay.overlay, "newChangedRadio", labels)
-            findNamed(Overlay.overlay, "openNowRadio", labels)
+            findNamed(Overlay.overlay, "projectRadio", labels)
         }
         findNamed(sheet, "newChangedRadio", labels)
-        findNamed(sheet, "openNowRadio", labels)
+        findNamed(sheet, "projectRadio", labels)
 
         const seen = []
         for (let i = 0; i < labels.length; ++i) {
@@ -487,22 +487,22 @@ Item {
                 assertSendEnabled(out, "after-refresh", true)
                 assertDisabledReasonVisible(out, "after-refresh", false)
                 assertIndicatorsOk(out, "after-refresh")
-                sheet.mode = "openNow"
+                sheet.mode = "project"
                 sheet.refresh()
             } else if (phase === 3) {
-                assertRowsOk(packRowsFromList(), out, "after-openNow")
-                assertSendEnabled(out, "after-openNow", true)
-                assertIndicatorsOk(out, "after-openNow")
+                assertRowsOk(packRowsFromList(), out, "after-project")
+                assertSendEnabled(out, "after-project", true)
+                assertIndicatorsOk(out, "after-project")
                 sheet.mode = "newChanged"
                 sheet.refresh()
             } else if (phase === 4) {
                 assertRowsOk(packRowsFromList(), out, "after-newChanged")
                 assertSendEnabled(out, "after-newChanged", true)
-                sheet.mode = "openNow"
+                sheet.mode = "project"
                 sheet.refresh()
             } else if (phase === 5) {
-                assertRowsOk(packRowsFromList(), out, "after-openNow-2")
-                assertSendEnabled(out, "after-openNow-2", true)
+                assertRowsOk(packRowsFromList(), out, "after-project-2")
+                assertSendEnabled(out, "after-project-2", true)
                 sheet.mode = "newChanged"
                 sheet.refresh()
             } else if (phase === 6) {

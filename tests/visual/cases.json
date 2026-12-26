@@ -24347,7 +24347,7 @@
       "coverageControl": "newChangedRadio"
     },
     {
-      "id": "tap-send-sheet-openNowRadio-tap-r0-dark",
+      "id": "tap-send-sheet-projectRadio-tap-r0-dark",
       "group": "tap",
       "scene": "VisualSheetScene",
       "width": 390,
@@ -24358,10 +24358,10 @@
       "steps": [
         {
           "golden": "start",
-          "assertVisible": "openNowRadio"
+          "assertVisible": "projectRadio"
         },
         {
-          "tap": "openNowRadio"
+          "tap": "projectRadio"
         },
         {
           "waitMs": 160
@@ -24372,10 +24372,10 @@
       ],
       "target": "whatToSendLabel",
       "expectedFail": "SendSheet radios/controls not laid out under software offscreen",
-      "coverageControl": "openNowRadio"
+      "coverageControl": "projectRadio"
     },
     {
-      "id": "tap-send-sheet-openNowRadio-tap-r0-light",
+      "id": "tap-send-sheet-projectRadio-tap-r0-light",
       "group": "tap",
       "scene": "VisualSheetScene",
       "width": 390,
@@ -24386,10 +24386,10 @@
       "steps": [
         {
           "golden": "start",
-          "assertVisible": "openNowRadio"
+          "assertVisible": "projectRadio"
         },
         {
-          "tap": "openNowRadio"
+          "tap": "projectRadio"
         },
         {
           "waitMs": 160
@@ -24400,10 +24400,10 @@
       ],
       "target": "whatToSendLabel",
       "expectedFail": "SendSheet radios/controls not laid out under software offscreen",
-      "coverageControl": "openNowRadio"
+      "coverageControl": "projectRadio"
     },
     {
-      "id": "tap-send-sheet-openNowRadio-tap-r180-dark",
+      "id": "tap-send-sheet-projectRadio-tap-r180-dark",
       "group": "tap",
       "scene": "VisualSheetScene",
       "width": 390,
@@ -24414,10 +24414,10 @@
       "steps": [
         {
           "golden": "start",
-          "assertVisible": "openNowRadio"
+          "assertVisible": "projectRadio"
         },
         {
-          "tap": "openNowRadio"
+          "tap": "projectRadio"
         },
         {
           "waitMs": 160
@@ -24428,10 +24428,10 @@
       ],
       "target": "whatToSendLabel",
       "expectedFail": "SendSheet radios/controls not laid out under software offscreen",
-      "coverageControl": "openNowRadio"
+      "coverageControl": "projectRadio"
     },
     {
-      "id": "tap-send-sheet-openNowRadio-tap-r180-light",
+      "id": "tap-send-sheet-projectRadio-tap-r180-light",
       "group": "tap",
       "scene": "VisualSheetScene",
       "width": 390,
@@ -24442,10 +24442,10 @@
       "steps": [
         {
           "golden": "start",
-          "assertVisible": "openNowRadio"
+          "assertVisible": "projectRadio"
         },
         {
-          "tap": "openNowRadio"
+          "tap": "projectRadio"
         },
         {
           "waitMs": 160
@@ -24456,10 +24456,10 @@
       ],
       "target": "whatToSendLabel",
       "expectedFail": "SendSheet radios/controls not laid out under software offscreen",
-      "coverageControl": "openNowRadio"
+      "coverageControl": "projectRadio"
     },
     {
-      "id": "tap-send-sheet-openNowRadio-tap-r270-dark",
+      "id": "tap-send-sheet-projectRadio-tap-r270-dark",
       "group": "tap",
       "scene": "VisualSheetScene",
       "width": 390,
@@ -24470,10 +24470,10 @@
       "steps": [
         {
           "golden": "start",
-          "assertVisible": "openNowRadio"
+          "assertVisible": "projectRadio"
         },
         {
-          "tap": "openNowRadio"
+          "tap": "projectRadio"
         },
         {
           "waitMs": 160
@@ -24484,10 +24484,10 @@
       ],
       "target": "whatToSendLabel",
       "expectedFail": "SendSheet radios/controls not laid out under software offscreen",
-      "coverageControl": "openNowRadio"
+      "coverageControl": "projectRadio"
     },
     {
-      "id": "tap-send-sheet-openNowRadio-tap-r270-light",
+      "id": "tap-send-sheet-projectRadio-tap-r270-light",
       "group": "tap",
       "scene": "VisualSheetScene",
       "width": 390,
@@ -24498,10 +24498,10 @@
       "steps": [
         {
           "golden": "start",
-          "assertVisible": "openNowRadio"
+          "assertVisible": "projectRadio"
         },
         {
-          "tap": "openNowRadio"
+          "tap": "projectRadio"
         },
         {
           "waitMs": 160
@@ -24512,10 +24512,10 @@
       ],
       "target": "whatToSendLabel",
       "expectedFail": "SendSheet radios/controls not laid out under software offscreen",
-      "coverageControl": "openNowRadio"
+      "coverageControl": "projectRadio"
     },
     {
-      "id": "tap-send-sheet-openNowRadio-tap-r90-dark",
+      "id": "tap-send-sheet-projectRadio-tap-r90-dark",
       "group": "tap",
       "scene": "VisualSheetScene",
       "width": 390,
@@ -24526,10 +24526,10 @@
       "steps": [
         {
           "golden": "start",
-          "assertVisible": "openNowRadio"
+          "assertVisible": "projectRadio"
         },
         {
-          "tap": "openNowRadio"
+          "tap": "projectRadio"
         },
         {
           "waitMs": 160
@@ -24540,10 +24540,10 @@
       ],
       "target": "whatToSendLabel",
       "expectedFail": "SendSheet radios/controls not laid out under software offscreen",
-      "coverageControl": "openNowRadio"
+      "coverageControl": "projectRadio"
     },
     {
-      "id": "tap-send-sheet-openNowRadio-tap-r90-light",
+      "id": "tap-send-sheet-projectRadio-tap-r90-light",
       "group": "tap",
       "scene": "VisualSheetScene",
       "width": 390,
@@ -24554,10 +24554,10 @@
       "steps": [
         {
           "golden": "start",
-          "assertVisible": "openNowRadio"
+          "assertVisible": "projectRadio"
         },
         {
-          "tap": "openNowRadio"
+          "tap": "projectRadio"
         },
         {
           "waitMs": 160
@@ -24568,7 +24568,7 @@
       ],
       "target": "whatToSendLabel",
       "expectedFail": "SendSheet radios/controls not laid out under software offscreen",
-      "coverageControl": "openNowRadio"
+      "coverageControl": "projectRadio"
     },
     {
       "id": "tap-settings-boxes-settingsBack-tap-r0-dark",

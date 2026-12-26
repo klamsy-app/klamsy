@@ -2552,6 +2552,7 @@ ApplicationWindow {
 
                 ActionsMenu {
                     id: actionsMenu
+                    filteredPaths: mainWindow.stripFilter !== 0 ? mainWindow.filteredPaths : []
                     // context is set by the opener (photo ⋮ vs camera ⋮).
                     showPhotoHeader: {
                         if (context === "camera")

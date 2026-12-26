@@ -137,7 +137,7 @@ public slots:
     // Photos with at least one box; the sheet offers to send all of them ("allAnnotated")
     Q_INVOKABLE int annotatedPhotoCount() const;
     // Send sheet: mode "newChanged" (DB queue; "newChangedBoxed" leaves out photos without
-    // boxes), "openNow" (opened photos) or "allAnnotated". Pack rows for the
+    // boxes), "project" (every photo of the open project), "filtered", "selected" or "allAnnotated". Pack rows for the
     // sheet; startSendFromSheet sends checked packs that have a set-up destination (own or
     // per-send override) and stops on fatal errors for the chosen destination.
     // Virtual so tests can count calls without a production counter.
@@ -155,7 +155,8 @@ public slots:
     // {ownerPackId, photoSize?, imageQuality?} frozen from the Send sheet choice.
     // Nothing new starts; the photos already on their way finish and keep their answers
     Q_INVOKABLE void stopSendRun();
-    // The photos of the send sheet's "selected" mode: those ticked by the person
+    // The photos of the send sheet's "selected" or "filtered" mode: those ticked by the person, or
+    // listed by the filter of the strip
     Q_INVOKABLE void setSelectedPhotos(const QStringList &paths);
     Q_INVOKABLE void startSendFromSheet(const QString &mode, const QStringList &checkedPackIds,
                                         const QVariantMap &destinationOwnerByPackId = {});

@@ -578,7 +578,7 @@ private slots:
         // for the other mode's radio label.
         const QVariantList rows = controller.sendSheetPackRows(QStringLiteral("newChanged"));
         Q_UNUSED(rows);
-        QCOMPARE(controller.sendSheetPhotoCount(QStringLiteral("openNow")), 0);
+        QCOMPARE(controller.sendSheetPhotoCount(QStringLiteral("project")), 0);
         QVERIFY2(controller.sendSheetPhotosCallCountForTest() <= 2,
                  qPrintable(QStringLiteral("sendSheetPhotos called %1 times")
                                 .arg(controller.sendSheetPhotosCallCountForTest())));
@@ -595,7 +595,7 @@ private slots:
         // A run that starts and ends inside the call also leaves sendRunActive false, so
         // count the start signal: a refused send never begins a run.
         QSignalSpy runSpy(&controller, &AiModelController::sendRunActiveChanged);
-        controller.startSendFromSheet(QStringLiteral("openNow"), {QStringLiteral("pack")});
+        controller.startSendFromSheet(QStringLiteral("project"), {QStringLiteral("pack")});
         controller.sendOnlyAnnotations();
         controller.sendUpdatedFullImages(true);
         controller.sendImagesClicked(true);

@@ -145,7 +145,7 @@ const QStringList chromeAllowlist = {
     QStringLiteral("packImageQualitySlider"),
     QStringLiteral("registerToSendButton"),
     QStringLiteral("newChangedRadio"),
-    QStringLiteral("openNowRadio"),
+    QStringLiteral("projectRadio"),
     QStringLiteral("sendButton"),
     QStringLiteral("sendCancelButton"),
 };

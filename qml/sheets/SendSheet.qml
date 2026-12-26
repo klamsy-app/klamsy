@@ -89,10 +89,12 @@ Dialog {
         }
     }
 
-    property string mode: "newChanged" // newChanged | openNow | allAnnotated | selected
+    property string mode: "newChanged" // newChanged | project | filtered | allAnnotated | selected
     // "selected" for photos the person ticked, which then is the only choice
     property string startMode: "newChanged"
     property int selectedModeCount: 0
+    // The photos the filter of the strip lists, 0 without a filter
+    property int filterCount: 0
     property var packRows: []
     // Photos waiting that have no box stay on the phone unless asked for
     property bool includeUnboxed: false
@@ -104,7 +106,7 @@ Dialog {
     property var breakdown: ({ neverSent: 0, failedEarlier: 0, boxesNotSent: 0, boxesChanged: 0 })
     // Mode radio counts — filled in refresh(); avoid re-calling sendSheetPackRows from bindings.
     property int newChangedCount: 0
-    property int openNowCount: 0
+    property int projectCount: 0
     property int annotatedCount: 0
     // Ticked pack ids — a real property so Send.enabled re-evaluates (itemAtIndex does not notify).
     property var checkedIds: []
@@ -427,13 +429,13 @@ Dialog {
         if (mode === "newChanged") {
             newChangedCount = modeCount
             unboxedCount = ctrl.sendSheetUnboxedCount ? ctrl.sendSheetUnboxedCount() : 0
-            openNowCount = ctrl.sendSheetPhotoCount
-                    ? ctrl.sendSheetPhotoCount("openNow")
-                    : countForMode("openNow")
+            projectCount = ctrl.sendSheetPhotoCount
+                    ? ctrl.sendSheetPhotoCount("project")
+                    : countForMode("project")
         } else {
-            openNowCount = mode === "openNow" ? modeCount
-                    : ctrl.sendSheetPhotoCount ? ctrl.sendSheetPhotoCount("openNow")
-                                               : countForMode("openNow")
+            projectCount = mode === "project" ? modeCount
+                    : ctrl.sendSheetPhotoCount ? ctrl.sendSheetPhotoCount("project")
+                                               : countForMode("project")
             const queue = includeUnboxed ? "newChanged" : "newChangedBoxed"
             newChangedCount = ctrl.sendSheetPhotoCount
                     ? ctrl.sendSheetPhotoCount(queue)
@@ -632,22 +634,44 @@ Dialog {
             }
         }
         RadioButton {
-            id: openNowRadio
-            objectName: "openNowRadio"
-            visible: sheet.startMode !== "selected"
+            id: filteredRadio
+            objectName: "filteredRadio"
+            visible: sheet.filterCount > 0 && sheet.startMode !== "selected"
             Layout.fillWidth: true
-            text: qsTr("All photos open now (%1)").arg(openNowCount)
-            checked: mode === "openNow"
+            text: qsTr("Photos in the filter (%1)").arg(filterCount)
+            checked: mode === "filtered"
             ButtonGroup.group: modeGroup
-            onClicked: { mode = "openNow"; refresh() }
+            onClicked: { mode = "filtered"; refresh() }
             contentItem: Label {
-                id: openNowLabel
-                objectName: "openNowTitleLabel"
+                id: filteredLabel
+                objectName: "filteredTitleLabel"
                 anchors.left: parent.left
                 anchors.right: parent.right
-                anchors.leftMargin: openNowRadio.indicator.x + openNowRadio.indicator.width + sheet.labelGap
+                anchors.leftMargin: filteredRadio.indicator.x + filteredRadio.indicator.width + sheet.labelGap
                 anchors.verticalCenter: parent.verticalCenter
-                text: openNowRadio.text
+                text: filteredRadio.text
+                wrapMode: Text.WordWrap
+                elide: Text.ElideRight
+                maximumLineCount: 2
+            }
+        }
+        RadioButton {
+            id: projectRadio
+            objectName: "projectRadio"
+            visible: sheet.startMode !== "selected"
+            Layout.fillWidth: true
+            text: qsTr("All photos of this project (%1)").arg(projectCount)
+            checked: mode === "project"
+            ButtonGroup.group: modeGroup
+            onClicked: { mode = "project"; refresh() }
+            contentItem: Label {
+                id: projectLabel
+                objectName: "projectTitleLabel"
+                anchors.left: parent.left
+                anchors.right: parent.right
+                anchors.leftMargin: projectRadio.indicator.x + projectRadio.indicator.width + sheet.labelGap
+                anchors.verticalCenter: parent.verticalCenter
+                text: projectRadio.text
                 wrapMode: Text.WordWrap
                 elide: Text.ElideRight
                 maximumLineCount: 2

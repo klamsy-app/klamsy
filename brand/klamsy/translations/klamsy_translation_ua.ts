@@ -2228,6 +2228,10 @@ to return click Back button</source>
 <context>
     <name>SendSheet</name>
     <message>
+        <source>Photos in the filter (%1)</source>
+        <translation>Фото у фільтрі (%1)</translation>
+    </message>
+    <message>
         <source>Selected photos (%1)</source>
         <translation>Вибрані фото (%1)</translation>
     </message>
@@ -2341,8 +2345,8 @@ to return click Back button</source>
         <translation>Виберіть, куди йдуть фото цього пакета. Розмір фото та якість JPEG беруться з налаштувань пакета; зміни тут діють лише для цього надсилання.</translation>
     </message>
     <message>
-        <source>All photos open now (%1)</source>
-        <translation>Усі відкриті фото (%1)</translation>
+        <source>All photos of this project (%1)</source>
+        <translation>Усі фото цього проєкту (%1)</translation>
     </message>
     <message>
         <source>%1 · %2 photos</source>

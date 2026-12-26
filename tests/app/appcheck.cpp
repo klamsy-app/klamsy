@@ -144,8 +144,11 @@ void aStripReadsOnlyWhatIsShown(QObject *window)
     const int count = added + 1;
     check(waitFor(window, QStringLiteral("imageListView.count === %1").arg(count)),
           "a project lists all its photos at once");
-    check(inWindow(window, QStringLiteral("controller.sendSheetPhotoCount(\"openNow\") === %1").arg(count)).toBool(),
-          "the send sheet counts every photo of the strip as open");
+    check(inWindow(window, QStringLiteral("controller.sendSheetPhotoCount(\"project\") === %1").arg(count)).toBool(),
+          "the send sheet counts every photo of the project, read or not");
+    check(inWindow(window, QStringLiteral("controller.sendSheetPhotos(\"project\").length === %1"
+                                          " && dataController.photosOfProject().length === %1").arg(count)).toBool(),
+          "and asks for as many as the database has");
     qInfo() << "Opened a project of" << count << "photos in" << timer.elapsed() << "ms";
     check(inWindow(window, QStringLiteral("dataController.getImagesPredictionsByFileName(\"%1\").length === 0")
                                .arg(paths.first())).toBool(),
@@ -186,6 +189,13 @@ void aStripReadsOnlyWhatIsShown(QObject *window)
     check(waitFor(window, QStringLiteral("stripFilter === 2 && filteredPaths.length === 2 && filteredStrip.visible"
                                          " && imageListView.count === %1").arg(count)),
           "a filter shows its photos in the strip");
+    inWindow(window, QStringLiteral("actionsMenu.openSendSheet()"));
+    check(waitFor(window, QStringLiteral("actionsMenu.activeSendSheet !== null"
+                                         " && actionsMenu.activeSendSheet.filterCount === 2"
+                                         " && controller.sendSheetPhotoCount(\"filtered\") === 2")),
+          "the send window offers the photos of the filter");
+    inWindow(window, QStringLiteral("actionsMenu.activeSendSheet.close()"));
+    wait(openMs);
     inWindow(window, QStringLiteral("moveToTheRightItemInListView()"));
     check(inWindow(window, QStringLiteral("String(imageUrl) === \"%1\"").arg(paths.first())).toBool(),
           "the next photo is one of the filter");
