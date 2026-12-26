@@ -16,6 +16,7 @@
 #include <QSettings>
 #include <QSignalSpy>
 #include "cloudconfig.h"
+#include "fake_hub.h"
 #include "stand_in.h"
 #include "uploadmanager.h"
 #include <QSqlQuery>
@@ -1160,6 +1161,124 @@ private slots:
         QVERIFY(d.openProject(project));
         QCOMPARE(m_app->packs.activeId(), local);
         QCOMPARE(filedUnder(QStringLiteral("after")), local);
+    }
+
+    // Boxes drawn with no model ticked are filed under a name of the project's own, which has no
+    // classes: their photo is sent all the same, and names its boxes as the project does
+    void boxesOfNoModelAreSentWithTheNamesTheProjectShows_data()
+    {
+        QTest::addColumn<QString>("where");
+        QTest::newRow("own server") << QStringLiteral("http");
+        QTest::newRow("Roboflow") << QStringLiteral("roboflow");
+        QTest::newRow("Hugging Face") << QStringLiteral("huggingface");
+    }
+
+    void boxesOfNoModelAreSentWithTheNamesTheProjectShows()
+    {
+        QFETCH(QString, where);
+        startClearProject();
+        DataController &d = m_app->data;
+        const int project = d.createProject(QStringLiteral("modelless"), QStringLiteral("rivet"), QString());
+        QVERIFY(project > 0 && d.openProject(project));
+        const QString key = QStringLiteral("project-%1").arg(project);
+
+        // A class a model brought, which stays once its boxes hold it
+        QVERIFY(d.setModelOfProject(project, m_firstPack, true));
+        QSqlQuery add(m_app->sql.database());
+        QVERIFY(add.exec(QStringLiteral("INSERT INTO Classes (ProjectID, ClassID, Name, Verified) "
+                                        "VALUES (%1, 1, 'bolt', 1)").arg(project)));
+        QVERIFY(add.exec(QStringLiteral("INSERT INTO ModelClassMap (ProjectID, PackID, ModelClass, ClassID) "
+                                        "VALUES (%1, '%2', 1, 1)").arg(project).arg(m_firstPack)));
+        const auto photo = [&](const QString &name, const QString &classId) {
+            const QString path = addPhoto(name, -1);
+            if (!path.isEmpty()) {
+                QVariantList boxes = box(3);
+                QVariantMap one = boxes.first().toMap();
+                one.insert(QStringLiteral("class"), classId);
+                d.insertOrUpdatePrediction(path, {one});
+            }
+            return path;
+        };
+        const QString ofModel = photo(QStringLiteral("h0001x"), QStringLiteral("1"));
+        QCOMPARE(d.photoPackId(ofModel), m_firstPack);
+        QVERIFY(d.removeModelFromProject(project, m_firstPack));
+        const QString own = photo(QStringLiteral("h0002x"), QStringLiteral("0"));
+        const QString left = photo(QStringLiteral("h0003x"), QStringLiteral("1"));
+        QCOMPARE(d.photoPackId(own), key);
+        QCOMPARE(d.photoPackId(left), key);
+        const auto unsent = [&]() { return m_app->sql.selectUnsentFullImages(QString(), -1, false).size(); };
+        // The photo every test starts with has no box and stays out of this
+        const qsizetype before = unsent();
+        QVERIFY(before >= 3);
+
+        LoopController controller(d, &m_app->sql);
+        UploadManager mgr;
+        StandIn server;
+        FakeHub hub;
+        QVERIFY(server.start());
+        if (where == QLatin1String("huggingface")) {
+            mgr.migrateInstalledPacks({m_firstPack});
+            mgr.ensureProjectSettings(key, m_firstPack);
+            mgr.setProjectKey(key);
+            mgr.setEditingPackId(key);
+            mgr.setDestinationId(QStringLiteral("huggingface-dataset"));
+            mgr.setHuggingFaceRepo(QStringLiteral("me/photos"));
+            mgr.setHuggingFaceToken(QStringLiteral("hf_test"));
+            mgr.setPhotoSize(QStringLiteral("original"));
+            mgr.setHostAllowed(QStringLiteral("huggingface.co"), true);
+            controller.setHuggingFaceEndpoint(hub.endpoint());
+            controller.setUploadManager(&mgr);
+        } else {
+            useStandIn(mgr, controller, server, m_firstPack, key,
+                       where == QLatin1String("roboflow") ? Flavour::Roboflow : Flavour::Http);
+            // An own server takes boxes only where it has an address for them
+            if (where == QLatin1String("http"))
+                mgr.setHttpAnnotationUrl(server.url());
+        }
+        int answered = 0;
+        connect(&controller, &AiModelController::sendAnnotationToSaveAnswerReady, &controller,
+                [&](const QVariantMap &, const QString &, bool success) { answered += success; });
+        QList<QPair<QString, QString>> photos;
+        for (const QString &path : {ofModel, own, left})
+            photos.append({path, d.getImageHashByPath(path)});
+        QVERIFY(controller.beginSendRun({}));
+        controller.driveSendPhotoListForTest(photos);
+        QTRY_COMPARE(answered, 3);
+        controller.endSendRun();
+        QCOMPARE(unsent(), before - 3);
+
+        // What each photo's boxes were sent with
+        QHash<QString, QByteArray> said;
+        if (where == QLatin1String("huggingface")) {
+            QCOMPARE(hub.requestsTo("/commit/main").size(), 1);
+            for (const QByteArray &line : hub.requestsTo("/commit/main").first().body.split('\n')) {
+                const QJsonObject file = QJsonDocument::fromJson(line).object().value("value").toObject();
+                if (!file.value("path").toString().endsWith(QLatin1String("metadata.jsonl")))
+                    continue;
+                const QByteArray row = QByteArray::fromBase64(file.value("content").toString().toLatin1());
+                for (const QString &path : {ofModel, own, left}) {
+                    if (file.value("path").toString().contains(d.getImageHashByPath(path)))
+                        said[path] += row;
+                }
+            }
+        } else {
+            QCOMPARE(server.requests, where == QLatin1String("http") ? 6 : 3);
+            for (const QByteArray &request : server.received.split('\n').join('\n').replace("POST ", "\x01").split('\x01')) {
+                const bool boxes = request.contains("rivet") || request.contains("bolt");
+                const std::pair<QString, QByteArray> names[] = {{ofModel, "h0001x"}, {own, "h0002x"}, {left, "h0003x"}};
+                for (const auto &[path, name] : names) {
+                    if (boxes && (request.contains(name)
+                                  || request.contains(d.getImageHashByPath(path).toUtf8())))
+                        said[path] += request;
+                }
+            }
+        }
+        const std::pair<QString, bool> wanted[] = {{ofModel, true}, {own, false}, {left, true}};
+        for (const auto &[path, isBolt] : wanted) {
+            const QByteArray sent = said.value(path);
+            QVERIFY2(sent.contains(isBolt ? "bolt" : "rivet") && !sent.contains(isBolt ? "rivet" : "bolt"),
+                     qPrintable(path + QLatin1String(": ") + QString::fromUtf8(sent.right(700))));
+        }
     }
 
     // What is ticked decides the model in use after a restart too, whatever the settings remember
