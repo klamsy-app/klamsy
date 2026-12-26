@@ -26,6 +26,16 @@ cmake -S "$ROOT" -B "$build" -DCMAKE_PREFIX_PATH="$QT_DESKTOP" -DKLAMSY_APP_CHEC
 cmake --build "$build" --parallel "${CMAKE_BUILD_PARALLEL_LEVEL:-6}"
 
 exe=$(find "$build/bin" -maxdepth 1 -type f -perm -u+x ! -name '*.dylib' | head -1)
+# The checks need a model in the build. The weights are not in git, so without a brand pack
+# they get the demo pack's description with an empty model: nothing is recognised here
+pack=$(dirname "$exe")/pack
+if [[ ! -f $pack/manifest.json ]]; then
+    mkdir -p "$pack"
+    cp "$ROOT/packs/coco-demo/manifest.json" "$ROOT/packs/coco-demo/labels.json" "$pack/"
+    : >"$pack/model.onnx"
+    echo "no model pack in the brand: checking with a stand-in"
+fi
+
 runs=$(mktemp -d)
 trap 'rm -rf "$runs"' EXIT
 for language in en uk; do
