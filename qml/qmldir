@@ -20,6 +20,7 @@ AnnotateToolbar 1.0 photo/AnnotateToolbar.qml
 PackPickerSheet 1.0 sheets/PackPickerSheet.qml
 AllPhotosPage 1.0 sheets/AllPhotosPage.qml
 PhotoInfoSheet 1.0 sheets/PhotoInfoSheet.qml
+PhotoMenuSheet 1.0 sheets/PhotoMenuSheet.qml
 PhotoPreview 1.0 photo/PhotoPreview.qml
 PhotoPreviewControls 1.0 photo/PhotoPreviewControls.qml
 StripSelection 1.0 photo/StripSelection.qml

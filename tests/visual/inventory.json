@@ -449,20 +449,34 @@
       ]
     },
     {
-      "id": "clear-annotations",
+      "id": "photo-menu-sheet",
       "scene": "VisualSheetScene",
-      "startVariant": "clear-annotations",
+      "startVariant": "photo-menu",
       "target": "kSheetRotatedPanel",
       "controls": [
         {
-          "objectName": "clearAnnotationsCancel",
+          "objectName": "photoMenuCopy",
           "opens": null,
           "closes": [],
           "visibleWhen": "always",
           "tapOnly": true
         },
         {
-          "objectName": "clearAnnotationsConfirm",
+          "objectName": "photoMenuClear",
+          "opens": null,
+          "closes": [],
+          "visibleWhen": "always",
+          "tapOnly": true
+        },
+        {
+          "objectName": "photoMenuRemove",
+          "opens": null,
+          "closes": [],
+          "visibleWhen": "always",
+          "tapOnly": true
+        },
+        {
+          "objectName": "photoMenuDevice",
           "opens": null,
           "closes": [],
           "visibleWhen": "always",
@@ -1303,8 +1317,8 @@
     {
       "id": "chain-rotate-while-sheet",
       "scene": "VisualInteractionScene",
-      "startVariant": "clear-open",
-      "target": "clearAnnotationsCancel",
+      "startVariant": "sheet-open",
+      "target": "kSheetRotatedPanel",
       "group": "chains",
       "rotations": [
         0
@@ -1312,7 +1326,7 @@
       "steps": [
         {
           "golden": "sheet-r0",
-          "assertVisible": "clearAnnotationsCancel"
+          "assertVisible": "photoMenuRemove"
         },
         {
           "rotate": 90
@@ -1322,7 +1336,7 @@
         },
         {
           "golden": "sheet-r90",
-          "assertVisible": "clearAnnotationsCancel"
+          "assertVisible": "photoMenuRemove"
         },
         {
           "rotate": 180
@@ -1332,7 +1346,7 @@
         },
         {
           "golden": "sheet-r180",
-          "assertVisible": "clearAnnotationsCancel"
+          "assertVisible": "photoMenuRemove"
         },
         {
           "rotate": 270
@@ -1342,7 +1356,7 @@
         },
         {
           "golden": "sheet-r270",
-          "assertVisible": "clearAnnotationsCancel"
+          "assertVisible": "photoMenuRemove"
         }
       ]
     }
@@ -1470,9 +1484,9 @@
       "target": "annotationEditorVisualBox"
     },
     {
-      "id": "clear-annotations",
+      "id": "photo-menu-sheet",
       "scene": "VisualSheetScene",
-      "variant": "clear-annotations",
+      "variant": "photo-menu",
       "group": "sheets",
       "target": "kSheetRotatedPanel",
       "maxDiffShare": 0.015

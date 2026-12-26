@@ -3,7 +3,7 @@ import QtQuick.Controls
 import QtQuick.Layouts
 import "../../../qml"
 
-// Pack picker, Photo info, Remove photo, Send sheet, What is it?, Clear annotations.
+// Pack picker, Photo info, Remove photo, Send sheet, What is it?, Photo menu.
 Item {
     id: frame
     width: 390
@@ -17,7 +17,7 @@ Item {
     readonly property string targetObjectName: {
         if (variant.indexOf("pack-picker") === 0)
             return "packPickerPanel"
-        if (variant === "photo-info" || variant === "remove-photo" || variant === "clear-annotations"
+        if (variant === "photo-info" || variant === "remove-photo" || variant === "photo-menu"
                 || variant === "projects" || variant === "new-project")
             return "kSheetRotatedPanel"
         if (variant === "send-sheet")
@@ -105,8 +105,6 @@ Item {
     PackPickerSheet {
         id: packPicker
         parent: frame
-        onEditClassesRequested: packEditDialog.openFor(packManager.activeId || "robo")
-        onAddPackRequested: settingsDialog.open()
     }
 
     ProjectsSheet {
@@ -155,39 +153,12 @@ Item {
         }
     }
 
-    KSheet {
-        id: clearAnnotationsSheet
-        objectName: "clearAnnotationsSheet"
+    PhotoMenuSheet {
+        id: photoMenu
         parent: frame
-        title: qsTr("Clear current annotations?")
-        anchorMode: "corner"
-        Text {
-            Layout.fillWidth: true
-            text: qsTr("Removes every box on this photo. The photo stays.")
-            color: Theme.ink
-            font.pixelSize: Theme.fontBody
-            font.family: Theme.fontFamily
-            wrapMode: Text.WordWrap
-        }
-        footer: RowLayout {
-            Layout.fillWidth: true
-            spacing: Theme.space3
-            KButton {
-                objectName: "clearAnnotationsCancel"
-                Layout.fillWidth: true
-                variant: "outline"
-                text: qsTr("Cancel")
-                onClicked: clearAnnotationsSheet.close()
-            }
-            KButton {
-                objectName: "clearAnnotationsConfirm"
-                Layout.fillWidth: true
-                variant: "primary"
-                danger: true
-                text: qsTr("Clear")
-                onClicked: clearAnnotationsSheet.close()
-            }
-        }
+        paths: ["fixture-photo.png"]
+        boxes: 2
+        otherProjects: true
     }
 
     SendSheet {
@@ -297,8 +268,8 @@ Item {
             finishSoon()
             return
         }
-        if (variant === "clear-annotations") {
-            clearAnnotationsSheet.openFrom(moreButton)
+        if (variant === "photo-menu") {
+            photoMenu.openFrom(moreButton)
             finishSoon()
             return
         }

@@ -58,49 +58,11 @@ Item {
         popupDialogText: qsTr("No connection. Check Wi‑Fi or mobile data, then try again.")
     }
 
-    KSheet {
-        id: clearAnnotationsSheet
-        objectName: "clearAnnotationsSheet"
-        parent: frame
-        title: qsTr("Clear current annotations?")
-        anchorMode: "corner"
-        Text {
-            Layout.fillWidth: true
-            text: qsTr("Removes every box on this photo. The photo stays.")
-            color: Theme.ink
-            font.pixelSize: Theme.fontBody
-            font.family: Theme.fontFamily
-            wrapMode: Text.WordWrap
-        }
-        footer: RowLayout {
-            Layout.fillWidth: true
-            spacing: Theme.space3
-            KButton {
-                objectName: "clearAnnotationsCancel"
-                Layout.fillWidth: true
-                variant: "outline"
-                text: qsTr("Cancel")
-                onClicked: clearAnnotationsSheet.close()
-            }
-            KButton {
-                objectName: "clearAnnotationsConfirm"
-                Layout.fillWidth: true
-                variant: "primary"
-                danger: true
-                text: qsTr("Clear")
-                onClicked: clearAnnotationsSheet.close()
-            }
-        }
-    }
-
     ActionsMenu {
         id: actionsMenu
         parent: frame
         context: "photo"
         openSettingsUi: false
-        function confirmClearAnnotations() {
-            clearAnnotationsSheet.openFrom(moreButton)
-        }
         function openSendSheet() { sendSheet.openSheet() }
         function openSettings() { settingsDialog.open() }
         onClassesRequested: packEditDialog.openFor("robo")

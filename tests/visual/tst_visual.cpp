@@ -113,7 +113,7 @@ const QStringList chromeAllowlist = {
     QStringLiteral("cameraRightRail"),
     QStringLiteral("cameraFlashButton"),
     QStringLiteral("cameraTopFlashButton"),
-    QStringLiteral("clearAnnotationsSheet"),
+    QStringLiteral("photoMenuSheet"),
     QStringLiteral("removePhotoSheet"),
     QStringLiteral("sendSheet"),
     QStringLiteral("sendSheetSurface"),

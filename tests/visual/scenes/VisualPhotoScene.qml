@@ -269,7 +269,15 @@ Item {
         iconRotation: frame.iconRotation
         iconRotateMs: 0
         onInfo: function(anchor) { photoInfoSheet.openFrom(anchor || toolbar) }
-        onRemove: function(anchor) { removePhotoSheet.openFrom(anchor || toolbar) }
+        onActionsRequested: function(anchor) { photoMenu.openFrom(anchor || toolbar) }
+    }
+
+    PhotoMenuSheet {
+        id: photoMenu
+        parent: frame
+        paths: ["fixture-photo.png"]
+        boxes: 2
+        otherProjects: true
     }
 
     PhotoInfoSheet {

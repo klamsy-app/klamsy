@@ -262,11 +262,11 @@
       "height": 844,
       "rotation": 0,
       "theme": "dark",
-      "variant": "clear-open",
+      "variant": "sheet-open",
       "steps": [
         {
           "golden": "sheet-r0",
-          "assertVisible": "clearAnnotationsCancel"
+          "assertVisible": "photoMenuRemove"
         },
         {
           "rotate": 90
@@ -276,7 +276,7 @@
         },
         {
           "golden": "sheet-r90",
-          "assertVisible": "clearAnnotationsCancel"
+          "assertVisible": "photoMenuRemove"
         },
         {
           "rotate": 180
@@ -286,7 +286,7 @@
         },
         {
           "golden": "sheet-r180",
-          "assertVisible": "clearAnnotationsCancel"
+          "assertVisible": "photoMenuRemove"
         },
         {
           "rotate": 270
@@ -296,10 +296,10 @@
         },
         {
           "golden": "sheet-r270",
-          "assertVisible": "clearAnnotationsCancel"
+          "assertVisible": "photoMenuRemove"
         }
       ],
-      "target": "clearAnnotationsCancel",
+      "target": "kSheetRotatedPanel",
       "coverageScreen": "chain-rotate-while-sheet",
       "maxDiffShare": 0.012
     },
@@ -311,11 +311,11 @@
       "height": 844,
       "rotation": 0,
       "theme": "light",
-      "variant": "clear-open",
+      "variant": "sheet-open",
       "steps": [
         {
           "golden": "sheet-r0",
-          "assertVisible": "clearAnnotationsCancel"
+          "assertVisible": "photoMenuRemove"
         },
         {
           "rotate": 90
@@ -325,7 +325,7 @@
         },
         {
           "golden": "sheet-r90",
-          "assertVisible": "clearAnnotationsCancel"
+          "assertVisible": "photoMenuRemove"
         },
         {
           "rotate": 180
@@ -335,7 +335,7 @@
         },
         {
           "golden": "sheet-r180",
-          "assertVisible": "clearAnnotationsCancel"
+          "assertVisible": "photoMenuRemove"
         },
         {
           "rotate": 270
@@ -345,10 +345,10 @@
         },
         {
           "golden": "sheet-r270",
-          "assertVisible": "clearAnnotationsCancel"
+          "assertVisible": "photoMenuRemove"
         }
       ],
-      "target": "clearAnnotationsCancel",
+      "target": "kSheetRotatedPanel",
       "coverageScreen": "chain-rotate-while-sheet",
       "maxDiffShare": 0.012
     },
@@ -939,118 +939,6 @@
         "classPropsSave"
       ],
       "coverageScreen": "class-props"
-    },
-    {
-      "id": "clear-annotations-r0-dark",
-      "group": "sheets",
-      "scene": "VisualSheetScene",
-      "width": 390,
-      "height": 844,
-      "rotation": 0,
-      "theme": "dark",
-      "variant": "clear-annotations",
-      "steps": [],
-      "target": "kSheetRotatedPanel",
-      "maxDiffShare": 0.015,
-      "coverageScreen": "clear-annotations"
-    },
-    {
-      "id": "clear-annotations-r0-light",
-      "group": "sheets",
-      "scene": "VisualSheetScene",
-      "width": 390,
-      "height": 844,
-      "rotation": 0,
-      "theme": "light",
-      "variant": "clear-annotations",
-      "steps": [],
-      "target": "kSheetRotatedPanel",
-      "maxDiffShare": 0.015,
-      "coverageScreen": "clear-annotations"
-    },
-    {
-      "id": "clear-annotations-r180-dark",
-      "group": "sheets",
-      "scene": "VisualSheetScene",
-      "width": 390,
-      "height": 844,
-      "rotation": 180,
-      "theme": "dark",
-      "variant": "clear-annotations",
-      "steps": [],
-      "target": "kSheetRotatedPanel",
-      "maxDiffShare": 0.015,
-      "coverageScreen": "clear-annotations"
-    },
-    {
-      "id": "clear-annotations-r180-light",
-      "group": "sheets",
-      "scene": "VisualSheetScene",
-      "width": 390,
-      "height": 844,
-      "rotation": 180,
-      "theme": "light",
-      "variant": "clear-annotations",
-      "steps": [],
-      "target": "kSheetRotatedPanel",
-      "maxDiffShare": 0.015,
-      "coverageScreen": "clear-annotations"
-    },
-    {
-      "id": "clear-annotations-r270-dark",
-      "group": "sheets",
-      "scene": "VisualSheetScene",
-      "width": 390,
-      "height": 844,
-      "rotation": 270,
-      "theme": "dark",
-      "variant": "clear-annotations",
-      "steps": [],
-      "target": "kSheetRotatedPanel",
-      "maxDiffShare": 0.015,
-      "coverageScreen": "clear-annotations"
-    },
-    {
-      "id": "clear-annotations-r270-light",
-      "group": "sheets",
-      "scene": "VisualSheetScene",
-      "width": 390,
-      "height": 844,
-      "rotation": 270,
-      "theme": "light",
-      "variant": "clear-annotations",
-      "steps": [],
-      "target": "kSheetRotatedPanel",
-      "maxDiffShare": 0.015,
-      "coverageScreen": "clear-annotations"
-    },
-    {
-      "id": "clear-annotations-r90-dark",
-      "group": "sheets",
-      "scene": "VisualSheetScene",
-      "width": 390,
-      "height": 844,
-      "rotation": 90,
-      "theme": "dark",
-      "variant": "clear-annotations",
-      "steps": [],
-      "target": "kSheetRotatedPanel",
-      "maxDiffShare": 0.015,
-      "coverageScreen": "clear-annotations"
-    },
-    {
-      "id": "clear-annotations-r90-light",
-      "group": "sheets",
-      "scene": "VisualSheetScene",
-      "width": 390,
-      "height": 844,
-      "rotation": 90,
-      "theme": "light",
-      "variant": "clear-annotations",
-      "steps": [],
-      "target": "kSheetRotatedPanel",
-      "maxDiffShare": 0.015,
-      "coverageScreen": "clear-annotations"
     },
     {
       "id": "mascot-tour-r0-dark",
@@ -2069,6 +1957,118 @@
       "steps": [],
       "target": "kSheetRotatedPanel",
       "coverageScreen": "photo-info"
+    },
+    {
+      "id": "photo-menu-sheet-r0-dark",
+      "group": "sheets",
+      "scene": "VisualSheetScene",
+      "width": 390,
+      "height": 844,
+      "rotation": 0,
+      "theme": "dark",
+      "variant": "photo-menu",
+      "steps": [],
+      "target": "kSheetRotatedPanel",
+      "maxDiffShare": 0.015,
+      "coverageScreen": "photo-menu-sheet"
+    },
+    {
+      "id": "photo-menu-sheet-r0-light",
+      "group": "sheets",
+      "scene": "VisualSheetScene",
+      "width": 390,
+      "height": 844,
+      "rotation": 0,
+      "theme": "light",
+      "variant": "photo-menu",
+      "steps": [],
+      "target": "kSheetRotatedPanel",
+      "maxDiffShare": 0.015,
+      "coverageScreen": "photo-menu-sheet"
+    },
+    {
+      "id": "photo-menu-sheet-r180-dark",
+      "group": "sheets",
+      "scene": "VisualSheetScene",
+      "width": 390,
+      "height": 844,
+      "rotation": 180,
+      "theme": "dark",
+      "variant": "photo-menu",
+      "steps": [],
+      "target": "kSheetRotatedPanel",
+      "maxDiffShare": 0.015,
+      "coverageScreen": "photo-menu-sheet"
+    },
+    {
+      "id": "photo-menu-sheet-r180-light",
+      "group": "sheets",
+      "scene": "VisualSheetScene",
+      "width": 390,
+      "height": 844,
+      "rotation": 180,
+      "theme": "light",
+      "variant": "photo-menu",
+      "steps": [],
+      "target": "kSheetRotatedPanel",
+      "maxDiffShare": 0.015,
+      "coverageScreen": "photo-menu-sheet"
+    },
+    {
+      "id": "photo-menu-sheet-r270-dark",
+      "group": "sheets",
+      "scene": "VisualSheetScene",
+      "width": 390,
+      "height": 844,
+      "rotation": 270,
+      "theme": "dark",
+      "variant": "photo-menu",
+      "steps": [],
+      "target": "kSheetRotatedPanel",
+      "maxDiffShare": 0.015,
+      "coverageScreen": "photo-menu-sheet"
+    },
+    {
+      "id": "photo-menu-sheet-r270-light",
+      "group": "sheets",
+      "scene": "VisualSheetScene",
+      "width": 390,
+      "height": 844,
+      "rotation": 270,
+      "theme": "light",
+      "variant": "photo-menu",
+      "steps": [],
+      "target": "kSheetRotatedPanel",
+      "maxDiffShare": 0.015,
+      "coverageScreen": "photo-menu-sheet"
+    },
+    {
+      "id": "photo-menu-sheet-r90-dark",
+      "group": "sheets",
+      "scene": "VisualSheetScene",
+      "width": 390,
+      "height": 844,
+      "rotation": 90,
+      "theme": "dark",
+      "variant": "photo-menu",
+      "steps": [],
+      "target": "kSheetRotatedPanel",
+      "maxDiffShare": 0.015,
+      "coverageScreen": "photo-menu-sheet"
+    },
+    {
+      "id": "photo-menu-sheet-r90-light",
+      "group": "sheets",
+      "scene": "VisualSheetScene",
+      "width": 390,
+      "height": 844,
+      "rotation": 90,
+      "theme": "light",
+      "variant": "photo-menu",
+      "steps": [],
+      "target": "kSheetRotatedPanel",
+      "maxDiffShare": 0.015,
+      "coverageScreen": "photo-menu-sheet"
     },
     {
       "id": "popup-check-internet-land-dark",
@@ -11209,454 +11209,6 @@
       "maxDiffShare": 0.008
     },
     {
-      "id": "tap-clear-annotations-clearAnnotationsCancel-tap-r0-dark",
-      "group": "tap",
-      "scene": "VisualSheetScene",
-      "width": 390,
-      "height": 844,
-      "rotation": 0,
-      "theme": "dark",
-      "variant": "clear-annotations",
-      "steps": [
-        {
-          "golden": "start",
-          "assertVisible": "clearAnnotationsCancel"
-        },
-        {
-          "tap": "clearAnnotationsCancel"
-        },
-        {
-          "waitMs": 160
-        },
-        {
-          "golden": "after-tap"
-        }
-      ],
-      "target": "kSheetRotatedPanel",
-      "coverageControl": "clearAnnotationsCancel",
-      "maxDiffShare": 0.012
-    },
-    {
-      "id": "tap-clear-annotations-clearAnnotationsCancel-tap-r0-light",
-      "group": "tap",
-      "scene": "VisualSheetScene",
-      "width": 390,
-      "height": 844,
-      "rotation": 0,
-      "theme": "light",
-      "variant": "clear-annotations",
-      "steps": [
-        {
-          "golden": "start",
-          "assertVisible": "clearAnnotationsCancel"
-        },
-        {
-          "tap": "clearAnnotationsCancel"
-        },
-        {
-          "waitMs": 160
-        },
-        {
-          "golden": "after-tap"
-        }
-      ],
-      "target": "kSheetRotatedPanel",
-      "coverageControl": "clearAnnotationsCancel",
-      "maxDiffShare": 0.012
-    },
-    {
-      "id": "tap-clear-annotations-clearAnnotationsCancel-tap-r180-dark",
-      "group": "tap",
-      "scene": "VisualSheetScene",
-      "width": 390,
-      "height": 844,
-      "rotation": 180,
-      "theme": "dark",
-      "variant": "clear-annotations",
-      "steps": [
-        {
-          "golden": "start",
-          "assertVisible": "clearAnnotationsCancel"
-        },
-        {
-          "tap": "clearAnnotationsCancel"
-        },
-        {
-          "waitMs": 160
-        },
-        {
-          "golden": "after-tap"
-        }
-      ],
-      "target": "kSheetRotatedPanel",
-      "coverageControl": "clearAnnotationsCancel",
-      "maxDiffShare": 0.012
-    },
-    {
-      "id": "tap-clear-annotations-clearAnnotationsCancel-tap-r180-light",
-      "group": "tap",
-      "scene": "VisualSheetScene",
-      "width": 390,
-      "height": 844,
-      "rotation": 180,
-      "theme": "light",
-      "variant": "clear-annotations",
-      "steps": [
-        {
-          "golden": "start",
-          "assertVisible": "clearAnnotationsCancel"
-        },
-        {
-          "tap": "clearAnnotationsCancel"
-        },
-        {
-          "waitMs": 160
-        },
-        {
-          "golden": "after-tap"
-        }
-      ],
-      "target": "kSheetRotatedPanel",
-      "coverageControl": "clearAnnotationsCancel",
-      "maxDiffShare": 0.012
-    },
-    {
-      "id": "tap-clear-annotations-clearAnnotationsCancel-tap-r270-dark",
-      "group": "tap",
-      "scene": "VisualSheetScene",
-      "width": 390,
-      "height": 844,
-      "rotation": 270,
-      "theme": "dark",
-      "variant": "clear-annotations",
-      "steps": [
-        {
-          "golden": "start",
-          "assertVisible": "clearAnnotationsCancel"
-        },
-        {
-          "tap": "clearAnnotationsCancel"
-        },
-        {
-          "waitMs": 160
-        },
-        {
-          "golden": "after-tap"
-        }
-      ],
-      "target": "kSheetRotatedPanel",
-      "coverageControl": "clearAnnotationsCancel",
-      "maxDiffShare": 0.012
-    },
-    {
-      "id": "tap-clear-annotations-clearAnnotationsCancel-tap-r270-light",
-      "group": "tap",
-      "scene": "VisualSheetScene",
-      "width": 390,
-      "height": 844,
-      "rotation": 270,
-      "theme": "light",
-      "variant": "clear-annotations",
-      "steps": [
-        {
-          "golden": "start",
-          "assertVisible": "clearAnnotationsCancel"
-        },
-        {
-          "tap": "clearAnnotationsCancel"
-        },
-        {
-          "waitMs": 160
-        },
-        {
-          "golden": "after-tap"
-        }
-      ],
-      "target": "kSheetRotatedPanel",
-      "coverageControl": "clearAnnotationsCancel",
-      "maxDiffShare": 0.012
-    },
-    {
-      "id": "tap-clear-annotations-clearAnnotationsCancel-tap-r90-dark",
-      "group": "tap",
-      "scene": "VisualSheetScene",
-      "width": 390,
-      "height": 844,
-      "rotation": 90,
-      "theme": "dark",
-      "variant": "clear-annotations",
-      "steps": [
-        {
-          "golden": "start",
-          "assertVisible": "clearAnnotationsCancel"
-        },
-        {
-          "tap": "clearAnnotationsCancel"
-        },
-        {
-          "waitMs": 160
-        },
-        {
-          "golden": "after-tap"
-        }
-      ],
-      "target": "kSheetRotatedPanel",
-      "coverageControl": "clearAnnotationsCancel",
-      "maxDiffShare": 0.012
-    },
-    {
-      "id": "tap-clear-annotations-clearAnnotationsCancel-tap-r90-light",
-      "group": "tap",
-      "scene": "VisualSheetScene",
-      "width": 390,
-      "height": 844,
-      "rotation": 90,
-      "theme": "light",
-      "variant": "clear-annotations",
-      "steps": [
-        {
-          "golden": "start",
-          "assertVisible": "clearAnnotationsCancel"
-        },
-        {
-          "tap": "clearAnnotationsCancel"
-        },
-        {
-          "waitMs": 160
-        },
-        {
-          "golden": "after-tap"
-        }
-      ],
-      "target": "kSheetRotatedPanel",
-      "coverageControl": "clearAnnotationsCancel",
-      "maxDiffShare": 0.012
-    },
-    {
-      "id": "tap-clear-annotations-clearAnnotationsConfirm-tap-r0-dark",
-      "group": "tap",
-      "scene": "VisualSheetScene",
-      "width": 390,
-      "height": 844,
-      "rotation": 0,
-      "theme": "dark",
-      "variant": "clear-annotations",
-      "steps": [
-        {
-          "golden": "start",
-          "assertVisible": "clearAnnotationsConfirm"
-        },
-        {
-          "tap": "clearAnnotationsConfirm"
-        },
-        {
-          "waitMs": 160
-        },
-        {
-          "golden": "after-tap"
-        }
-      ],
-      "target": "kSheetRotatedPanel",
-      "coverageControl": "clearAnnotationsConfirm",
-      "maxDiffShare": 0.012
-    },
-    {
-      "id": "tap-clear-annotations-clearAnnotationsConfirm-tap-r0-light",
-      "group": "tap",
-      "scene": "VisualSheetScene",
-      "width": 390,
-      "height": 844,
-      "rotation": 0,
-      "theme": "light",
-      "variant": "clear-annotations",
-      "steps": [
-        {
-          "golden": "start",
-          "assertVisible": "clearAnnotationsConfirm"
-        },
-        {
-          "tap": "clearAnnotationsConfirm"
-        },
-        {
-          "waitMs": 160
-        },
-        {
-          "golden": "after-tap"
-        }
-      ],
-      "target": "kSheetRotatedPanel",
-      "coverageControl": "clearAnnotationsConfirm",
-      "maxDiffShare": 0.012
-    },
-    {
-      "id": "tap-clear-annotations-clearAnnotationsConfirm-tap-r180-dark",
-      "group": "tap",
-      "scene": "VisualSheetScene",
-      "width": 390,
-      "height": 844,
-      "rotation": 180,
-      "theme": "dark",
-      "variant": "clear-annotations",
-      "steps": [
-        {
-          "golden": "start",
-          "assertVisible": "clearAnnotationsConfirm"
-        },
-        {
-          "tap": "clearAnnotationsConfirm"
-        },
-        {
-          "waitMs": 160
-        },
-        {
-          "golden": "after-tap"
-        }
-      ],
-      "target": "kSheetRotatedPanel",
-      "coverageControl": "clearAnnotationsConfirm",
-      "maxDiffShare": 0.012
-    },
-    {
-      "id": "tap-clear-annotations-clearAnnotationsConfirm-tap-r180-light",
-      "group": "tap",
-      "scene": "VisualSheetScene",
-      "width": 390,
-      "height": 844,
-      "rotation": 180,
-      "theme": "light",
-      "variant": "clear-annotations",
-      "steps": [
-        {
-          "golden": "start",
-          "assertVisible": "clearAnnotationsConfirm"
-        },
-        {
-          "tap": "clearAnnotationsConfirm"
-        },
-        {
-          "waitMs": 160
-        },
-        {
-          "golden": "after-tap"
-        }
-      ],
-      "target": "kSheetRotatedPanel",
-      "coverageControl": "clearAnnotationsConfirm",
-      "maxDiffShare": 0.012
-    },
-    {
-      "id": "tap-clear-annotations-clearAnnotationsConfirm-tap-r270-dark",
-      "group": "tap",
-      "scene": "VisualSheetScene",
-      "width": 390,
-      "height": 844,
-      "rotation": 270,
-      "theme": "dark",
-      "variant": "clear-annotations",
-      "steps": [
-        {
-          "golden": "start",
-          "assertVisible": "clearAnnotationsConfirm"
-        },
-        {
-          "tap": "clearAnnotationsConfirm"
-        },
-        {
-          "waitMs": 160
-        },
-        {
-          "golden": "after-tap"
-        }
-      ],
-      "target": "kSheetRotatedPanel",
-      "coverageControl": "clearAnnotationsConfirm",
-      "maxDiffShare": 0.012
-    },
-    {
-      "id": "tap-clear-annotations-clearAnnotationsConfirm-tap-r270-light",
-      "group": "tap",
-      "scene": "VisualSheetScene",
-      "width": 390,
-      "height": 844,
-      "rotation": 270,
-      "theme": "light",
-      "variant": "clear-annotations",
-      "steps": [
-        {
-          "golden": "start",
-          "assertVisible": "clearAnnotationsConfirm"
-        },
-        {
-          "tap": "clearAnnotationsConfirm"
-        },
-        {
-          "waitMs": 160
-        },
-        {
-          "golden": "after-tap"
-        }
-      ],
-      "target": "kSheetRotatedPanel",
-      "coverageControl": "clearAnnotationsConfirm",
-      "maxDiffShare": 0.012
-    },
-    {
-      "id": "tap-clear-annotations-clearAnnotationsConfirm-tap-r90-dark",
-      "group": "tap",
-      "scene": "VisualSheetScene",
-      "width": 390,
-      "height": 844,
-      "rotation": 90,
-      "theme": "dark",
-      "variant": "clear-annotations",
-      "steps": [
-        {
-          "golden": "start",
-          "assertVisible": "clearAnnotationsConfirm"
-        },
-        {
-          "tap": "clearAnnotationsConfirm"
-        },
-        {
-          "waitMs": 160
-        },
-        {
-          "golden": "after-tap"
-        }
-      ],
-      "target": "kSheetRotatedPanel",
-      "coverageControl": "clearAnnotationsConfirm",
-      "maxDiffShare": 0.012
-    },
-    {
-      "id": "tap-clear-annotations-clearAnnotationsConfirm-tap-r90-light",
-      "group": "tap",
-      "scene": "VisualSheetScene",
-      "width": 390,
-      "height": 844,
-      "rotation": 90,
-      "theme": "light",
-      "variant": "clear-annotations",
-      "steps": [
-        {
-          "golden": "start",
-          "assertVisible": "clearAnnotationsConfirm"
-        },
-        {
-          "tap": "clearAnnotationsConfirm"
-        },
-        {
-          "waitMs": 160
-        },
-        {
-          "golden": "after-tap"
-        }
-      ],
-      "target": "kSheetRotatedPanel",
-      "coverageControl": "clearAnnotationsConfirm",
-      "maxDiffShare": 0.012
-    },
-    {
       "id": "tap-mascot-tour-mascotTourNext-tap-r0-dark",
       "group": "tap",
       "scene": "VisualMascotTourScene",
@@ -20753,6 +20305,902 @@
       ],
       "target": "kSheetRotatedPanel",
       "coverageControl": "kSheetScrim"
+    },
+    {
+      "id": "tap-photo-menu-sheet-photoMenuClear-tap-r0-dark",
+      "group": "tap",
+      "scene": "VisualSheetScene",
+      "width": 390,
+      "height": 844,
+      "rotation": 0,
+      "theme": "dark",
+      "variant": "photo-menu",
+      "steps": [
+        {
+          "golden": "start",
+          "assertVisible": "photoMenuClear"
+        },
+        {
+          "tap": "photoMenuClear"
+        },
+        {
+          "waitMs": 160
+        },
+        {
+          "golden": "after-tap"
+        }
+      ],
+      "target": "kSheetRotatedPanel",
+      "coverageControl": "photoMenuClear",
+      "maxDiffShare": 0.012
+    },
+    {
+      "id": "tap-photo-menu-sheet-photoMenuClear-tap-r0-light",
+      "group": "tap",
+      "scene": "VisualSheetScene",
+      "width": 390,
+      "height": 844,
+      "rotation": 0,
+      "theme": "light",
+      "variant": "photo-menu",
+      "steps": [
+        {
+          "golden": "start",
+          "assertVisible": "photoMenuClear"
+        },
+        {
+          "tap": "photoMenuClear"
+        },
+        {
+          "waitMs": 160
+        },
+        {
+          "golden": "after-tap"
+        }
+      ],
+      "target": "kSheetRotatedPanel",
+      "coverageControl": "photoMenuClear",
+      "maxDiffShare": 0.012
+    },
+    {
+      "id": "tap-photo-menu-sheet-photoMenuClear-tap-r180-dark",
+      "group": "tap",
+      "scene": "VisualSheetScene",
+      "width": 390,
+      "height": 844,
+      "rotation": 180,
+      "theme": "dark",
+      "variant": "photo-menu",
+      "steps": [
+        {
+          "golden": "start",
+          "assertVisible": "photoMenuClear"
+        },
+        {
+          "tap": "photoMenuClear"
+        },
+        {
+          "waitMs": 160
+        },
+        {
+          "golden": "after-tap"
+        }
+      ],
+      "target": "kSheetRotatedPanel",
+      "coverageControl": "photoMenuClear",
+      "maxDiffShare": 0.012
+    },
+    {
+      "id": "tap-photo-menu-sheet-photoMenuClear-tap-r180-light",
+      "group": "tap",
+      "scene": "VisualSheetScene",
+      "width": 390,
+      "height": 844,
+      "rotation": 180,
+      "theme": "light",
+      "variant": "photo-menu",
+      "steps": [
+        {
+          "golden": "start",
+          "assertVisible": "photoMenuClear"
+        },
+        {
+          "tap": "photoMenuClear"
+        },
+        {
+          "waitMs": 160
+        },
+        {
+          "golden": "after-tap"
+        }
+      ],
+      "target": "kSheetRotatedPanel",
+      "coverageControl": "photoMenuClear",
+      "maxDiffShare": 0.012
+    },
+    {
+      "id": "tap-photo-menu-sheet-photoMenuClear-tap-r270-dark",
+      "group": "tap",
+      "scene": "VisualSheetScene",
+      "width": 390,
+      "height": 844,
+      "rotation": 270,
+      "theme": "dark",
+      "variant": "photo-menu",
+      "steps": [
+        {
+          "golden": "start",
+          "assertVisible": "photoMenuClear"
+        },
+        {
+          "tap": "photoMenuClear"
+        },
+        {
+          "waitMs": 160
+        },
+        {
+          "golden": "after-tap"
+        }
+      ],
+      "target": "kSheetRotatedPanel",
+      "coverageControl": "photoMenuClear",
+      "maxDiffShare": 0.012
+    },
+    {
+      "id": "tap-photo-menu-sheet-photoMenuClear-tap-r270-light",
+      "group": "tap",
+      "scene": "VisualSheetScene",
+      "width": 390,
+      "height": 844,
+      "rotation": 270,
+      "theme": "light",
+      "variant": "photo-menu",
+      "steps": [
+        {
+          "golden": "start",
+          "assertVisible": "photoMenuClear"
+        },
+        {
+          "tap": "photoMenuClear"
+        },
+        {
+          "waitMs": 160
+        },
+        {
+          "golden": "after-tap"
+        }
+      ],
+      "target": "kSheetRotatedPanel",
+      "coverageControl": "photoMenuClear",
+      "maxDiffShare": 0.012
+    },
+    {
+      "id": "tap-photo-menu-sheet-photoMenuClear-tap-r90-dark",
+      "group": "tap",
+      "scene": "VisualSheetScene",
+      "width": 390,
+      "height": 844,
+      "rotation": 90,
+      "theme": "dark",
+      "variant": "photo-menu",
+      "steps": [
+        {
+          "golden": "start",
+          "assertVisible": "photoMenuClear"
+        },
+        {
+          "tap": "photoMenuClear"
+        },
+        {
+          "waitMs": 160
+        },
+        {
+          "golden": "after-tap"
+        }
+      ],
+      "target": "kSheetRotatedPanel",
+      "coverageControl": "photoMenuClear",
+      "maxDiffShare": 0.012
+    },
+    {
+      "id": "tap-photo-menu-sheet-photoMenuClear-tap-r90-light",
+      "group": "tap",
+      "scene": "VisualSheetScene",
+      "width": 390,
+      "height": 844,
+      "rotation": 90,
+      "theme": "light",
+      "variant": "photo-menu",
+      "steps": [
+        {
+          "golden": "start",
+          "assertVisible": "photoMenuClear"
+        },
+        {
+          "tap": "photoMenuClear"
+        },
+        {
+          "waitMs": 160
+        },
+        {
+          "golden": "after-tap"
+        }
+      ],
+      "target": "kSheetRotatedPanel",
+      "coverageControl": "photoMenuClear",
+      "maxDiffShare": 0.012
+    },
+    {
+      "id": "tap-photo-menu-sheet-photoMenuCopy-tap-r0-dark",
+      "group": "tap",
+      "scene": "VisualSheetScene",
+      "width": 390,
+      "height": 844,
+      "rotation": 0,
+      "theme": "dark",
+      "variant": "photo-menu",
+      "steps": [
+        {
+          "golden": "start",
+          "assertVisible": "photoMenuCopy"
+        },
+        {
+          "tap": "photoMenuCopy"
+        },
+        {
+          "waitMs": 160
+        },
+        {
+          "golden": "after-tap"
+        }
+      ],
+      "target": "kSheetRotatedPanel",
+      "coverageControl": "photoMenuCopy",
+      "maxDiffShare": 0.012
+    },
+    {
+      "id": "tap-photo-menu-sheet-photoMenuCopy-tap-r0-light",
+      "group": "tap",
+      "scene": "VisualSheetScene",
+      "width": 390,
+      "height": 844,
+      "rotation": 0,
+      "theme": "light",
+      "variant": "photo-menu",
+      "steps": [
+        {
+          "golden": "start",
+          "assertVisible": "photoMenuCopy"
+        },
+        {
+          "tap": "photoMenuCopy"
+        },
+        {
+          "waitMs": 160
+        },
+        {
+          "golden": "after-tap"
+        }
+      ],
+      "target": "kSheetRotatedPanel",
+      "coverageControl": "photoMenuCopy",
+      "maxDiffShare": 0.012
+    },
+    {
+      "id": "tap-photo-menu-sheet-photoMenuCopy-tap-r180-dark",
+      "group": "tap",
+      "scene": "VisualSheetScene",
+      "width": 390,
+      "height": 844,
+      "rotation": 180,
+      "theme": "dark",
+      "variant": "photo-menu",
+      "steps": [
+        {
+          "golden": "start",
+          "assertVisible": "photoMenuCopy"
+        },
+        {
+          "tap": "photoMenuCopy"
+        },
+        {
+          "waitMs": 160
+        },
+        {
+          "golden": "after-tap"
+        }
+      ],
+      "target": "kSheetRotatedPanel",
+      "coverageControl": "photoMenuCopy",
+      "maxDiffShare": 0.012
+    },
+    {
+      "id": "tap-photo-menu-sheet-photoMenuCopy-tap-r180-light",
+      "group": "tap",
+      "scene": "VisualSheetScene",
+      "width": 390,
+      "height": 844,
+      "rotation": 180,
+      "theme": "light",
+      "variant": "photo-menu",
+      "steps": [
+        {
+          "golden": "start",
+          "assertVisible": "photoMenuCopy"
+        },
+        {
+          "tap": "photoMenuCopy"
+        },
+        {
+          "waitMs": 160
+        },
+        {
+          "golden": "after-tap"
+        }
+      ],
+      "target": "kSheetRotatedPanel",
+      "coverageControl": "photoMenuCopy",
+      "maxDiffShare": 0.012
+    },
+    {
+      "id": "tap-photo-menu-sheet-photoMenuCopy-tap-r270-dark",
+      "group": "tap",
+      "scene": "VisualSheetScene",
+      "width": 390,
+      "height": 844,
+      "rotation": 270,
+      "theme": "dark",
+      "variant": "photo-menu",
+      "steps": [
+        {
+          "golden": "start",
+          "assertVisible": "photoMenuCopy"
+        },
+        {
+          "tap": "photoMenuCopy"
+        },
+        {
+          "waitMs": 160
+        },
+        {
+          "golden": "after-tap"
+        }
+      ],
+      "target": "kSheetRotatedPanel",
+      "coverageControl": "photoMenuCopy",
+      "maxDiffShare": 0.012
+    },
+    {
+      "id": "tap-photo-menu-sheet-photoMenuCopy-tap-r270-light",
+      "group": "tap",
+      "scene": "VisualSheetScene",
+      "width": 390,
+      "height": 844,
+      "rotation": 270,
+      "theme": "light",
+      "variant": "photo-menu",
+      "steps": [
+        {
+          "golden": "start",
+          "assertVisible": "photoMenuCopy"
+        },
+        {
+          "tap": "photoMenuCopy"
+        },
+        {
+          "waitMs": 160
+        },
+        {
+          "golden": "after-tap"
+        }
+      ],
+      "target": "kSheetRotatedPanel",
+      "coverageControl": "photoMenuCopy",
+      "maxDiffShare": 0.012
+    },
+    {
+      "id": "tap-photo-menu-sheet-photoMenuCopy-tap-r90-dark",
+      "group": "tap",
+      "scene": "VisualSheetScene",
+      "width": 390,
+      "height": 844,
+      "rotation": 90,
+      "theme": "dark",
+      "variant": "photo-menu",
+      "steps": [
+        {
+          "golden": "start",
+          "assertVisible": "photoMenuCopy"
+        },
+        {
+          "tap": "photoMenuCopy"
+        },
+        {
+          "waitMs": 160
+        },
+        {
+          "golden": "after-tap"
+        }
+      ],
+      "target": "kSheetRotatedPanel",
+      "coverageControl": "photoMenuCopy",
+      "maxDiffShare": 0.012
+    },
+    {
+      "id": "tap-photo-menu-sheet-photoMenuCopy-tap-r90-light",
+      "group": "tap",
+      "scene": "VisualSheetScene",
+      "width": 390,
+      "height": 844,
+      "rotation": 90,
+      "theme": "light",
+      "variant": "photo-menu",
+      "steps": [
+        {
+          "golden": "start",
+          "assertVisible": "photoMenuCopy"
+        },
+        {
+          "tap": "photoMenuCopy"
+        },
+        {
+          "waitMs": 160
+        },
+        {
+          "golden": "after-tap"
+        }
+      ],
+      "target": "kSheetRotatedPanel",
+      "coverageControl": "photoMenuCopy",
+      "maxDiffShare": 0.012
+    },
+    {
+      "id": "tap-photo-menu-sheet-photoMenuDevice-tap-r0-dark",
+      "group": "tap",
+      "scene": "VisualSheetScene",
+      "width": 390,
+      "height": 844,
+      "rotation": 0,
+      "theme": "dark",
+      "variant": "photo-menu",
+      "steps": [
+        {
+          "golden": "start",
+          "assertVisible": "photoMenuDevice"
+        },
+        {
+          "tap": "photoMenuDevice"
+        },
+        {
+          "waitMs": 160
+        },
+        {
+          "golden": "after-tap"
+        }
+      ],
+      "target": "kSheetRotatedPanel",
+      "coverageControl": "photoMenuDevice",
+      "maxDiffShare": 0.012
+    },
+    {
+      "id": "tap-photo-menu-sheet-photoMenuDevice-tap-r0-light",
+      "group": "tap",
+      "scene": "VisualSheetScene",
+      "width": 390,
+      "height": 844,
+      "rotation": 0,
+      "theme": "light",
+      "variant": "photo-menu",
+      "steps": [
+        {
+          "golden": "start",
+          "assertVisible": "photoMenuDevice"
+        },
+        {
+          "tap": "photoMenuDevice"
+        },
+        {
+          "waitMs": 160
+        },
+        {
+          "golden": "after-tap"
+        }
+      ],
+      "target": "kSheetRotatedPanel",
+      "coverageControl": "photoMenuDevice",
+      "maxDiffShare": 0.012
+    },
+    {
+      "id": "tap-photo-menu-sheet-photoMenuDevice-tap-r180-dark",
+      "group": "tap",
+      "scene": "VisualSheetScene",
+      "width": 390,
+      "height": 844,
+      "rotation": 180,
+      "theme": "dark",
+      "variant": "photo-menu",
+      "steps": [
+        {
+          "golden": "start",
+          "assertVisible": "photoMenuDevice"
+        },
+        {
+          "tap": "photoMenuDevice"
+        },
+        {
+          "waitMs": 160
+        },
+        {
+          "golden": "after-tap"
+        }
+      ],
+      "target": "kSheetRotatedPanel",
+      "coverageControl": "photoMenuDevice",
+      "maxDiffShare": 0.012
+    },
+    {
+      "id": "tap-photo-menu-sheet-photoMenuDevice-tap-r180-light",
+      "group": "tap",
+      "scene": "VisualSheetScene",
+      "width": 390,
+      "height": 844,
+      "rotation": 180,
+      "theme": "light",
+      "variant": "photo-menu",
+      "steps": [
+        {
+          "golden": "start",
+          "assertVisible": "photoMenuDevice"
+        },
+        {
+          "tap": "photoMenuDevice"
+        },
+        {
+          "waitMs": 160
+        },
+        {
+          "golden": "after-tap"
+        }
+      ],
+      "target": "kSheetRotatedPanel",
+      "coverageControl": "photoMenuDevice",
+      "maxDiffShare": 0.012
+    },
+    {
+      "id": "tap-photo-menu-sheet-photoMenuDevice-tap-r270-dark",
+      "group": "tap",
+      "scene": "VisualSheetScene",
+      "width": 390,
+      "height": 844,
+      "rotation": 270,
+      "theme": "dark",
+      "variant": "photo-menu",
+      "steps": [
+        {
+          "golden": "start",
+          "assertVisible": "photoMenuDevice"
+        },
+        {
+          "tap": "photoMenuDevice"
+        },
+        {
+          "waitMs": 160
+        },
+        {
+          "golden": "after-tap"
+        }
+      ],
+      "target": "kSheetRotatedPanel",
+      "coverageControl": "photoMenuDevice",
+      "maxDiffShare": 0.012
+    },
+    {
+      "id": "tap-photo-menu-sheet-photoMenuDevice-tap-r270-light",
+      "group": "tap",
+      "scene": "VisualSheetScene",
+      "width": 390,
+      "height": 844,
+      "rotation": 270,
+      "theme": "light",
+      "variant": "photo-menu",
+      "steps": [
+        {
+          "golden": "start",
+          "assertVisible": "photoMenuDevice"
+        },
+        {
+          "tap": "photoMenuDevice"
+        },
+        {
+          "waitMs": 160
+        },
+        {
+          "golden": "after-tap"
+        }
+      ],
+      "target": "kSheetRotatedPanel",
+      "coverageControl": "photoMenuDevice",
+      "maxDiffShare": 0.012
+    },
+    {
+      "id": "tap-photo-menu-sheet-photoMenuDevice-tap-r90-dark",
+      "group": "tap",
+      "scene": "VisualSheetScene",
+      "width": 390,
+      "height": 844,
+      "rotation": 90,
+      "theme": "dark",
+      "variant": "photo-menu",
+      "steps": [
+        {
+          "golden": "start",
+          "assertVisible": "photoMenuDevice"
+        },
+        {
+          "tap": "photoMenuDevice"
+        },
+        {
+          "waitMs": 160
+        },
+        {
+          "golden": "after-tap"
+        }
+      ],
+      "target": "kSheetRotatedPanel",
+      "coverageControl": "photoMenuDevice",
+      "maxDiffShare": 0.012
+    },
+    {
+      "id": "tap-photo-menu-sheet-photoMenuDevice-tap-r90-light",
+      "group": "tap",
+      "scene": "VisualSheetScene",
+      "width": 390,
+      "height": 844,
+      "rotation": 90,
+      "theme": "light",
+      "variant": "photo-menu",
+      "steps": [
+        {
+          "golden": "start",
+          "assertVisible": "photoMenuDevice"
+        },
+        {
+          "tap": "photoMenuDevice"
+        },
+        {
+          "waitMs": 160
+        },
+        {
+          "golden": "after-tap"
+        }
+      ],
+      "target": "kSheetRotatedPanel",
+      "coverageControl": "photoMenuDevice",
+      "maxDiffShare": 0.012
+    },
+    {
+      "id": "tap-photo-menu-sheet-photoMenuRemove-tap-r0-dark",
+      "group": "tap",
+      "scene": "VisualSheetScene",
+      "width": 390,
+      "height": 844,
+      "rotation": 0,
+      "theme": "dark",
+      "variant": "photo-menu",
+      "steps": [
+        {
+          "golden": "start",
+          "assertVisible": "photoMenuRemove"
+        },
+        {
+          "tap": "photoMenuRemove"
+        },
+        {
+          "waitMs": 160
+        },
+        {
+          "golden": "after-tap"
+        }
+      ],
+      "target": "kSheetRotatedPanel",
+      "coverageControl": "photoMenuRemove",
+      "maxDiffShare": 0.012
+    },
+    {
+      "id": "tap-photo-menu-sheet-photoMenuRemove-tap-r0-light",
+      "group": "tap",
+      "scene": "VisualSheetScene",
+      "width": 390,
+      "height": 844,
+      "rotation": 0,
+      "theme": "light",
+      "variant": "photo-menu",
+      "steps": [
+        {
+          "golden": "start",
+          "assertVisible": "photoMenuRemove"
+        },
+        {
+          "tap": "photoMenuRemove"
+        },
+        {
+          "waitMs": 160
+        },
+        {
+          "golden": "after-tap"
+        }
+      ],
+      "target": "kSheetRotatedPanel",
+      "coverageControl": "photoMenuRemove",
+      "maxDiffShare": 0.012
+    },
+    {
+      "id": "tap-photo-menu-sheet-photoMenuRemove-tap-r180-dark",
+      "group": "tap",
+      "scene": "VisualSheetScene",
+      "width": 390,
+      "height": 844,
+      "rotation": 180,
+      "theme": "dark",
+      "variant": "photo-menu",
+      "steps": [
+        {
+          "golden": "start",
+          "assertVisible": "photoMenuRemove"
+        },
+        {
+          "tap": "photoMenuRemove"
+        },
+        {
+          "waitMs": 160
+        },
+        {
+          "golden": "after-tap"
+        }
+      ],
+      "target": "kSheetRotatedPanel",
+      "coverageControl": "photoMenuRemove",
+      "maxDiffShare": 0.012
+    },
+    {
+      "id": "tap-photo-menu-sheet-photoMenuRemove-tap-r180-light",
+      "group": "tap",
+      "scene": "VisualSheetScene",
+      "width": 390,
+      "height": 844,
+      "rotation": 180,
+      "theme": "light",
+      "variant": "photo-menu",
+      "steps": [
+        {
+          "golden": "start",
+          "assertVisible": "photoMenuRemove"
+        },
+        {
+          "tap": "photoMenuRemove"
+        },
+        {
+          "waitMs": 160
+        },
+        {
+          "golden": "after-tap"
+        }
+      ],
+      "target": "kSheetRotatedPanel",
+      "coverageControl": "photoMenuRemove",
+      "maxDiffShare": 0.012
+    },
+    {
+      "id": "tap-photo-menu-sheet-photoMenuRemove-tap-r270-dark",
+      "group": "tap",
+      "scene": "VisualSheetScene",
+      "width": 390,
+      "height": 844,
+      "rotation": 270,
+      "theme": "dark",
+      "variant": "photo-menu",
+      "steps": [
+        {
+          "golden": "start",
+          "assertVisible": "photoMenuRemove"
+        },
+        {
+          "tap": "photoMenuRemove"
+        },
+        {
+          "waitMs": 160
+        },
+        {
+          "golden": "after-tap"
+        }
+      ],
+      "target": "kSheetRotatedPanel",
+      "coverageControl": "photoMenuRemove",
+      "maxDiffShare": 0.012
+    },
+    {
+      "id": "tap-photo-menu-sheet-photoMenuRemove-tap-r270-light",
+      "group": "tap",
+      "scene": "VisualSheetScene",
+      "width": 390,
+      "height": 844,
+      "rotation": 270,
+      "theme": "light",
+      "variant": "photo-menu",
+      "steps": [
+        {
+          "golden": "start",
+          "assertVisible": "photoMenuRemove"
+        },
+        {
+          "tap": "photoMenuRemove"
+        },
+        {
+          "waitMs": 160
+        },
+        {
+          "golden": "after-tap"
+        }
+      ],
+      "target": "kSheetRotatedPanel",
+      "coverageControl": "photoMenuRemove",
+      "maxDiffShare": 0.012
+    },
+    {
+      "id": "tap-photo-menu-sheet-photoMenuRemove-tap-r90-dark",
+      "group": "tap",
+      "scene": "VisualSheetScene",
+      "width": 390,
+      "height": 844,
+      "rotation": 90,
+      "theme": "dark",
+      "variant": "photo-menu",
+      "steps": [
+        {
+          "golden": "start",
+          "assertVisible": "photoMenuRemove"
+        },
+        {
+          "tap": "photoMenuRemove"
+        },
+        {
+          "waitMs": 160
+        },
+        {
+          "golden": "after-tap"
+        }
+      ],
+      "target": "kSheetRotatedPanel",
+      "coverageControl": "photoMenuRemove",
+      "maxDiffShare": 0.012
+    },
+    {
+      "id": "tap-photo-menu-sheet-photoMenuRemove-tap-r90-light",
+      "group": "tap",
+      "scene": "VisualSheetScene",
+      "width": 390,
+      "height": 844,
+      "rotation": 90,
+      "theme": "light",
+      "variant": "photo-menu",
+      "steps": [
+        {
+          "golden": "start",
+          "assertVisible": "photoMenuRemove"
+        },
+        {
+          "tap": "photoMenuRemove"
+        },
+        {
+          "waitMs": 160
+        },
+        {
+          "golden": "after-tap"
+        }
+      ],
+      "target": "kSheetRotatedPanel",
+      "coverageControl": "photoMenuRemove",
+      "maxDiffShare": 0.012
     },
     {
       "id": "tap-photo-strip-select-stripRemoveSelected-tap-r0-dark",
