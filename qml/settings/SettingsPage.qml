@@ -190,7 +190,6 @@ Dialog {
     }
 
     onOpened: {
-        settingsHost.forceActiveFocus()
         if (useTurnedLayout)
             layoutTurned()
     }
@@ -205,10 +204,11 @@ Dialog {
         laidPanelRotation = 0
     }
 
-    // Back leaves a section before it leaves Settings
+    // Back leaves a section before it leaves Settings, and is taken here at the list too. The one
+    // place that takes the key: a second one would make two steps of one press
     Shortcut {
         sequences: ["Back", "Esc"]
-        enabled: settingsDialog.opened && settingsDialog.currentSection !== "list"
+        enabled: settingsDialog.opened
         onActivated: settingsDialog.goUp()
     }
 
@@ -244,12 +244,6 @@ Dialog {
     // The Back key is one step back here too, not the whole page
     contentItem: Item {
         id: settingsHost
-        Keys.onPressed: (event) => {
-            if (event.key === Qt.Key_Back || event.key === Qt.Key_Escape) {
-                event.accepted = true
-                settingsDialog.goUp()
-            }
-        }
         implicitHeight: settingsColumn.implicitHeight
 
         Item {

@@ -456,6 +456,33 @@ void pressBack(QObject *window)
     }
 }
 
+// One press is one step: a section of Settings goes to the list, and the list leaves
+void theBackKeyGoesOneStepInSettings(QObject *window)
+{
+    for (const char *section : {"models", "send", "photos"}) {
+        inWindow(window, QStringLiteral("actionsMenu.openSettings()"));
+        wait(openMs);
+        inWindow(window, QStringLiteral("actionsMenu.settingsPage.currentSection = \"%1\"").arg(QLatin1String(section)));
+        wait(openMs);
+        pressBack(window);
+        wait(openMs);
+        check(inWindow(window, QStringLiteral("actionsMenu.settingsPage.opened"
+                                              " && actionsMenu.settingsPage.currentSection === \"list\"")).toBool(),
+              "one Back in a section of Settings returns to its list");
+        pressBack(window);
+        check(waitFor(window, QStringLiteral("!actionsMenu.settingsPage.opened")), "Back at the list leaves Settings");
+        wait(openMs);
+    }
+    inWindow(window, QStringLiteral("actionsMenu.openSettings(); aboutSheet.open()"));
+    wait(openMs);
+    pressBack(window);
+    wait(openMs);
+    check(inWindow(window, QStringLiteral("!aboutSheet.opened && actionsMenu.settingsPage.opened")).toBool(),
+          "Back closes About over Settings and no more");
+    pressBack(window);
+    wait(openMs);
+}
+
 // The Back key closes each panel by itself, without the window being asked to close
 void theBackKeyClosesEveryPanel(QObject *window)
 {
@@ -469,7 +496,7 @@ void theBackKeyClosesEveryPanel(QObject *window)
         {"allPhotosPage.show(0)", "allPhotosPage.opened", "the Back key closes all photos"},
         {"noDestinationSheet.ask(\"NotSetUp\")", "noDestinationSheet.opened",
          "the Back key closes the word on a missing destination"},
-        {"actionsMenu.openSettings(\"\")", "actionsMenu.settingsPage.opened", "the Back key leaves Settings"},
+        {"actionsMenu.openSettings()", "actionsMenu.settingsPage.opened", "the Back key leaves Settings"},
     };
     for (const auto &panel : panels) {
         inWindow(window, QLatin1String(panel.open));
@@ -641,6 +668,7 @@ void editingAPhoto(QObject *window)
     theScreensOfAPhoneArePages(window);
     backReturnsToTheMenu(window);
     theBackKeyClosesEveryPanel(window);
+    theBackKeyGoesOneStepInSettings(window);
     classesSayWhereTheyComeFrom(window);
     theTitlePanelShowsTheProject(window);
     theSendWindowLeavesEmptyPhotos(window);
