@@ -35,7 +35,7 @@ Everything else, including signing and troubleshooting: [BUILDING.md](../BUILDIN
 | `src/data` | photos, annotations, SQLite, settings, export |
 | `src/detection` | the ONNX detector and the pack manifest parser |
 | `src/packs` | installing and switching packs |
-| `src/cloud` | cloud packs and the "Add a cloud pack" wizard |
+| `src/cloud` | cloud packs and the "Add a cloud model" wizard |
 | `src/upload` | sending annotated photos to a server or Roboflow |
 | `src/platform` | Android-only code (JNI, permissions) behind `Q_OS_ANDROID` |
 | `qml/` | the screens: `Main.qml` at the root, the rest by area |

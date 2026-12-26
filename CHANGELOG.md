@@ -20,17 +20,22 @@ supported once you use projects.
   (with Undo), remove it from the project, or from the device.
 - One press of Send sends everything that is waiting, not only the first hundred photos.
 - A send can be stopped, and ends by itself when the server does not answer.
-- Each model of a project can be ticked or unticked in the panel under the title; the ticked ones recognise together.
+- The title over the photo opens two lists, the project and its models. The ticked models recognise
+  together.
+- A class that a model brought shows its description and opens its link.
 - All photos of a project on one screen, by day, with filters for photos with boxes, without them and not sent.
 - A project with many photos opens at once: a photo is read when it is shown.
 - A filter chosen in All photos holds in the strip too, until its cross is tapped.
 - A project opens on the photo it was left on.
 - Several photos can be selected in All photos to copy, send or remove them.
 - Deleting a photo from the device puts it in the device’s trash where there is one (Android 11 and
-  later), and its boxes go only once the file has. The photo then leaves every project; brought back
-  from the trash, it comes without its boxes.
+  later, and on a computer), and its boxes go only once the file has. The photo then leaves every
+  project; brought back from the trash, it comes without its boxes. On a computer disk without a
+  trash, Klamsy asks before deleting for good.
 
 ### Changed
+
+- The app says "model" where it said "pack".
 
 - Settings fill the screen, as a list of sections; what you change is saved on the way out. The
   service actions and About are there.

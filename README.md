@@ -62,7 +62,8 @@ official one (uninstalling that erases its data). Windows has its own script; se
 - **Works offline.** Nothing leaves your phone unless you export it, send it or choose a cloud model. No
   account.
 - **Recognises with models.** The model in the app download knows 80 everyday things; a model for birds,
-  plants or factory defects is one zip away.
+  plants or factory defects is one zip away. A project can use several at once.
+- **Sends to your own places:** a Hugging Face dataset, a Roboflow project or your own server.
 - **Or in the cloud.** A cloud model sends a smaller copy of the photo, without its metadata, to
   Roboflow or to your own server, and only after you allow that server.
 - **Exports YOLO and COCO** in one zip. The photos lose their GPS position, camera and time, so

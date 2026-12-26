@@ -6,6 +6,8 @@
 projects: editing or deleting a box there changes the boxes that every project has on that photo.
 The app's database keeps copies of what was replaced, but 0.2.0 has no screen to restore them.
 
+Install 0.2.0 over 0.1.x. Do not uninstall the app first: that deletes its data.
+
 ## New
 
 - **Projects.** A project keeps its own boxes and its own list of classes. Start one empty, with
@@ -14,7 +16,15 @@ The app's database keeps copies of what was replaced, but 0.2.0 has no screen to
   the object, and suggests what it sees there, for example "Looks like: tv, 86%": the number is
   how sure the model is. The class is yours to choose.
 - **Your own classes.** Add, rename, hide and delete the classes of a project.
-- **Several models in one project.** Their findings on one photo are merged.
+- **Several models in one project.** Tick them in the list under the title; what they find on one
+  photo is merged. A cloud model works alone.
+- **The title over the photo** opens two lists: the project and its models.
+- **All photos** of a project on one screen, by day, with filters; select several to copy, send or
+  remove them.
+- **The ⋮ menu of a photo:** copy, clear its boxes, remove from the project or from the device.
+- **Send** takes everything that is waiting, shows where it goes, can be stopped, and ends by itself
+  when the server does not answer.
+- **Classes from a model** show their description and open their link.
 - **Hugging Face.** Send annotated photos to a dataset of yours.
 - **Upload targets of your own** also work in a build without the cloud.
 - **Language.** Choose English or Ukrainian in Settings, or follow the phone. The change shows
@@ -23,8 +33,11 @@ The app's database keeps copies of what was replaced, but 0.2.0 has no screen to
   Cancel: what you change is saved when you leave. The service actions and About moved there from
   the menu.
 - **Copy a photo and its boxes** to another project.
+- **Removing from the device** uses the trash on Android 11 and later and on a computer. Where there
+  is no trash, the file is deleted for good.
 - Your photos and boxes from 0.1.x are in a project called "My project" after the update.
-- A cross on a box deletes it, with Undo.
+- A cross on a box deletes it, with Undo. Clearing and removing have Undo too; deleting from the
+  device does not.
 
 ## Fixed
 

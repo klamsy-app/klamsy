@@ -191,7 +191,7 @@ not name is shown by its number.
 
 ## Zip file
 
-**Settings → Models and classes → Add a pack (.zip)** installs a pack from a zip.
+**Settings → Models → Add a model (.zip)** installs a pack from a zip.
 
 - The zip holds `manifest.json` and the files it names, at its root or inside one folder.
 - `id` is 1 to 64 letters, digits, `.`, `_` or `-`, not starting with `.`. A pack with the id of

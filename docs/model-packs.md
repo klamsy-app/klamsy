@@ -4,14 +4,14 @@ A model pack teaches Klamsy one subject. It is a small folder with a model and t
 the model finds. Klamsy comes with a [COCO demo pack](../packs/coco-demo/README.md) that knows
 80 everyday things; you add any other subject as a pack.
 
-![Settings → Models and classes](images/settings-packs.png)
+![Settings, the models](images/settings-packs.png)
 
 ## Add a pack on the phone
 
-**Settings → Models and classes**, then:
+**Settings → Models**, then:
 
-- **Add a pack (.zip)** for a pack someone gave you, or one you made below.
-- **Add a cloud pack** for a model that runs on [Roboflow](https://roboflow.com) or on your own
+- **Add a model (.zip)** for a pack someone gave you, or one you made below.
+- **Add a cloud model** for a model that runs on [Roboflow](https://roboflow.com) or on your own
   server. A short wizard asks for the model, the API key and your permission to send photos
   there. Details: [cloud packs](reference/cloud-packs.md).
 
@@ -28,7 +28,7 @@ Export your model to ONNX, then:
 python tools/pack/make_pack.py best.onnx --format yolo11 --name "Garden birds"
 ```
 
-You get `garden-birds.zip`, ready for **Add a pack (.zip)**. `--names names.txt` gives the class
+You get `garden-birds.zip`, ready for **Add a model (.zip)**. `--names names.txt` gives the class
 names, one per line, when the model does not carry them.
 
 | Your model | `--format` |
