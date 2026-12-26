@@ -157,6 +157,8 @@ QString DataController::photoPackIdByHash(const QString &hash) const
     // The photo with a class of a person is one of the built-in pack, not of another
     if (hash.contains(QStringLiteral("ownclass")))
         return QString();
+    if (hash.contains(QStringLiteral("other")))
+        return QStringLiteral("other-pack");
     return QStringLiteral("test-pack");
 }
 void DataController::setUploadEncodingForHash(const QString &hash, const PhotoUploadEncoding &encoding)

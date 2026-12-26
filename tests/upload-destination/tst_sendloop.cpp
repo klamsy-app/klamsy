@@ -632,6 +632,82 @@ private slots:
         }
     }
 
+    // K-57: photos of a model the project's destination does not take are "Not sent: N"; the rest is
+    // the button's number, and the server gets exactly that
+    void notSentPlusTheButtonIsEveryPhotoOfTheChoice_data()
+    {
+        QTest::addColumn<QString>("mode");
+        QTest::newRow("newChanged") << QStringLiteral("newChanged");
+        QTest::newRow("newChangedBoxed") << QStringLiteral("newChangedBoxed");
+    }
+    void notSentPlusTheButtonIsEveryPhotoOfTheChoice()
+    {
+        QFETCH(QString, mode);
+        QTemporaryDir folder;
+        SqlDataManager sql(QStringLiteral(":memory:"));
+        QVERIFY(sql.initialize());
+        queue(sql, folder.path(), 6);                           // photos of test-pack: own server, takes them
+        queue(sql, folder.path(), 4, QStringLiteral("other"));  // photos of other-pack: cloud destination, refuses them
+        const QDateTime when(QDate(2026, 12, 1), QTime(10, 0));
+        for (int fileId = 1; fileId <= 10; ++fileId) {
+            AnnotationRecord record;
+            record.userID = 1;
+            record.fileID = fileId;
+            record.annotationXML = QStringLiteral("<annotation><object><name>0</name></object></annotation>");
+            record.updateDate = when;
+            QVERIFY(sql.addAnnotation(record));
+        }
+        DataController data(&sql);
+        LoopController controller(data, &sql);
+        UploadManager mgr;
+        StandIn server;
+        QVERIFY(server.start());
+        configure(mgr, controller, server.url());
+        mgr.migrateInstalledPacks({QStringLiteral("test-pack"), QStringLiteral("other-pack")});
+        mgr.setEditingPackId(QStringLiteral("other-pack"));
+        {
+            const QString base = QStringLiteral("http://127.0.0.1:%1").arg(server.serverPort());
+            CloudConfig::setEndpointsForTests({{QStringLiteral("file"), QUrl(base + QStringLiteral("/file"))},
+                                               {QStringLiteral("annotation"), QUrl(base + QStringLiteral("/annotation"))}});
+            mgr.setDestinationId(QString::fromLatin1(UploadDestination::gcpId));
+            Settings settings;
+            settings.userName = QStringLiteral("tester");
+            controller.updateSettings(settings);
+        }
+
+        const int everyPhoto = controller.sendSheetPhotoCount(mode);
+        const QVariantList rows = controller.sendSheetPackRows(mode);
+        QStringList checked;
+        QVariantMap owners;
+        int button = 0, refused = 0;
+        for (const QVariant &item : rows) {
+            const QVariantMap row = item.toMap();
+            const QString owner = row.value(QStringLiteral("defaultOwnerPackId")).toString();
+            if (!owner.isEmpty()) {
+                checked << row.value(QStringLiteral("packId")).toString();
+                button += row.value(QStringLiteral("photoCount")).toInt();
+            } else if (row.value(QStringLiteral("setUp")).toBool()) {
+                refused += row.value(QStringLiteral("photoCount")).toInt();
+            }
+            owners.insert(row.value(QStringLiteral("packId")).toString(),
+                          QVariantMap{{QStringLiteral("ownerPackId"), owner},
+                                      {QStringLiteral("photoSize"), QStringLiteral("original")},
+                                      {QStringLiteral("imageQuality"), 100}});
+        }
+        qInfo().noquote() << "K57" << mode << "every photo" << everyPhoto << "button" << button
+                          << "not sent" << refused << "rows" << rows.size();
+        const QVariantList kept = mgr.filterPhotosForCheckedPacks(controller.sendSheetPhotos(mode), checked, owners);
+        QList<QPair<QString, QString>> images;
+        for (const QVariant &photo : kept)
+            images.append(qMakePair(photo.toMap().value(QStringLiteral("fileName")).toString(),
+                                    photo.toMap().value(QStringLiteral("fileHash")).toString()));
+        press(controller, images);
+        qInfo().noquote() << "K57" << mode << "server asked" << server.requests;
+        QCOMPARE(button + refused, everyPhoto);
+        QCOMPARE(server.requests, button);
+        QVERIFY(button > 0 && refused > 0);
+    }
+
     void aFileIsGone()
     {
         QTemporaryDir folder;
