@@ -2602,20 +2602,18 @@ bool DataController::undoClearAnnotations()
 bool DataController::undoRemoveFromProject()
 {
     bool done = !m_removed.isEmpty();
-    int restored = 0;
     for (const RemovedPhoto &removed : std::as_const(m_removed)) {
-        // The photo was added again and boxed since: its old boxes are not put beside the new ones
+        // The photo was added again and boxed since: it is here already, and its old boxes are not
+        // put beside the new ones
         if (!removed.annotations.isEmpty()
             && sqlManager->hasBoxes(removed.annotations.first().value(QStringLiteral("FileID")).toInt())) {
             continue;
         }
-        if (sqlManager->putPhotoBack(removed))
-            ++restored;
-        else
+        if (!sqlManager->putPhotoBack(removed))
             done = false;
     }
     m_removed.clear();
-    return done && restored > 0;
+    return done;
 }
 
 QStringList DataController::otherProjectsUsing(const QString &imagePath)

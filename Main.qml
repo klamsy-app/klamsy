@@ -1186,7 +1186,7 @@ ApplicationWindow {
             return
         }
         if (stripProject === 0)
-            sessionSettings.setValue(stripKey(0), JSON.stringify(stripPaths().concat(paths)))
+            sessionSettings.setValue(stripKey(0), JSON.stringify(stripPaths().filter(path => !paths.includes(path)).concat(paths)))
         clearCurrentOpenedImages()
         cameraScreen.visible = false
         restoreSession()

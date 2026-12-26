@@ -987,7 +987,8 @@ private slots:
         edit(100);
         QVERIFY(d.removeFromProject({m_photo}));
         edit(300);
-        QVERIFY(!d.undoRemoveFromProject());
+        // The photo is in the project, so nothing failed to come back
+        QVERIFY(d.undoRemoveFromProject());
         QSqlQuery rows(m_app->sql.database());
         QVERIFY(rows.exec(QStringLiteral("SELECT COUNT(*) FROM Annotations WHERE ProjectID = %1").arg(project)));
         QVERIFY(rows.next());
