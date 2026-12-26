@@ -3163,6 +3163,30 @@ to return click Back button</source>
         <source>Classes: %1 yours + %2 from models</source>
         <translation>Класи: %1 ваших + %2 з моделей</translation>
     </message>
+    <message>
+        <source>Your classes: %1</source>
+        <translation>Ваших класів: %1</translation>
+    </message>
+    <message>
+        <source>Classes from %1: %2</source>
+        <translation>Класів із %1: %2</translation>
+    </message>
+    <message>
+        <source>Classes from models: %1</source>
+        <translation>Класів із моделей: %1</translation>
+    </message>
+    <message>
+        <source>Boxes: %1</source>
+        <translation>Рамок: %1</translation>
+    </message>
+    <message>
+        <source>Photos: %1</source>
+        <translation>Фото: %1</translation>
+    </message>
+    <message>
+        <source>About this project</source>
+        <translation>Про цей проєкт</translation>
+    </message>
 </context>
 <context>
     <name>ProjectModelSheet</name>

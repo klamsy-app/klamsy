@@ -35,6 +35,16 @@ KSheet {
            : step === "models" ? qsTr("Models of this project")
                                : qsTr("Classes")
 
+    // A step of the sheet goes back to the list of classes, the list leaves
+    function goBack() {
+        if (step !== "list") {
+            showList()
+        } else {
+            close()
+            backedOut()
+        }
+    }
+
     function show(pack) {
         packId = pack
         showList()

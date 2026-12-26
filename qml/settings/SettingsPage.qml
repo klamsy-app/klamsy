@@ -97,9 +97,9 @@ Dialog {
             currentSection = "models"
         } else if (currentSection === "project") {
             if (projectPage.leave())
-                close()
+                reject()
         } else if (currentSection === "list")
-            close()
+            reject()
         else
             currentSection = "list"
     }

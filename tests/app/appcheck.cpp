@@ -350,8 +350,15 @@ void theScreensOfAPhoneArePages(QObject *window)
           "the list of projects takes the window from the top");
     check(inWindow(window, QStringLiteral(
               "projectsSheet.projects.every(p => p.yours + p.fromModels === p.classes"
-              " && (projectsSheet.classCounts(p).indexOf(\" + \") > 0) === (p.fromModels > 0))")).toBool(),
-          "the list tells a project's own classes from those of its models");
+              " && projectsSheet.facts(p).split(\"\\n\").length === (p.fromModels > 0 ? 4 : 3))")).toBool(),
+          "a project's facts tell its own classes from those of its models");
+    // The name has the row to itself: a long line of classes used to push it out
+    check(inWindow(window, QStringLiteral(
+              "(function() { const list = projectsSheet.contentItem; let rows = [];"
+              " (function walk(item) { if (item.objectName === \"projectsRow\") rows.push(item);"
+              " for (const child of item.children) walk(child) })(projectsSheet.contentItem);"
+              " return rows.length > 0 && rows.every(row => row.note === \"\" && row.width > 100) })()")).toBool(),
+          "a project's row in the list is its name");
     inWindow(window, QStringLiteral("projectsSheet.startNew(); projectsSheet.goBack()"));
     check(inWindow(window, QStringLiteral("projectsSheet.opened && projectsSheet.step === \"list\"")).toBool(),
           "Back from a new project returns to the list");
@@ -362,7 +369,47 @@ void theScreensOfAPhoneArePages(QObject *window)
     inWindow(window, QStringLiteral("actionsMenu.settingsPage.goUp()"));
     check(waitFor(window, QStringLiteral("projectsSheet.opened")), "Back from a project returns to the list");
     wait(openMs);
+    inWindow(window, QStringLiteral("projectsSheet.choose(dataController.currentProject)"));
+    wait(openMs);
+    check(inWindow(window, QStringLiteral("projectsSheet.opened")).toBool(),
+          "tapping a project opens it and leaves the list on screen");
     inWindow(window, QStringLiteral("projectsSheet.close(); projectsSheet.phoneLook = false"));
+    wait(openMs);
+}
+
+// Back from a page opened from the three dots returns to that menu
+void backReturnsToTheMenu(QObject *window)
+{
+    const struct { const char *entry; const char *opened; const char *back; const char *says; } pages[] = {
+        {"projects", "projectsSheet.opened", "projectsSheet.goBack()", "Back from Projects returns to the menu"},
+        {"classes", "projectClassesSheet.opened", "projectClassesSheet.goBack()",
+         "Back from Classes returns to the menu"},
+        {"settings", "actionsMenu.settingsPage.opened", "actionsMenu.settingsPage.goUp()",
+         "Back from Settings returns to the menu"},
+        {"about", "aboutSheet.opened", "aboutSheet.goBack()", "Back from About returns to the menu"},
+    };
+    for (const auto &page : pages) {
+        inWindow(window, QStringLiteral("actionsMenu.openFrom(null)"));
+        wait(openMs);
+        inWindow(window, QStringLiteral("actionsMenu.activateEntry(\"%1\")").arg(QLatin1String(page.entry)));
+        wait(openMs);
+        const bool opened = inWindow(window, QLatin1String(page.opened)).toBool();
+        inWindow(window, QLatin1String(page.back));
+        check(opened && waitFor(window, QStringLiteral("actionsMenu.menuOpen && !(%1)")
+                                            .arg(QLatin1String(page.opened))),
+              page.says);
+        inWindow(window, QStringLiteral("actionsMenu.dismiss()"));
+        wait(openMs);
+    }
+    // A step inside a page goes to the step before it, not out
+    inWindow(window, QStringLiteral(
+        "projectsSheet.show(); projectClassesSheet.show(\"\");"
+        " projectClassesSheet.startRename({classId: \"0\", name: \"gift\"})"));
+    wait(openMs);
+    inWindow(window, QStringLiteral("projectClassesSheet.goBack()"));
+    check(inWindow(window, QStringLiteral("projectClassesSheet.opened && projectClassesSheet.step === \"list\"")).toBool(),
+          "Back from renaming a class returns to the classes");
+    inWindow(window, QStringLiteral("projectClassesSheet.close(); projectsSheet.close()"));
     wait(openMs);
 }
 
@@ -466,6 +513,7 @@ void editingAPhoto(QObject *window)
     editedBoxIsSaved(window);
     theClassSheetStandsOnTheKeyboard(window);
     theScreensOfAPhoneArePages(window);
+    backReturnsToTheMenu(window);
     theTitlePanelShowsTheProject(window);
     theSendWindowLeavesEmptyPhotos(window);
     undoIsDroppedWithTheClasses(window);

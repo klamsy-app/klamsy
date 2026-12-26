@@ -117,9 +117,13 @@ Popup {
         }
     }
 
+    // Left by the back arrow or system Back, not by choosing something in it
+    signal backedOut()
+
     // What Back and Escape do; a sheet with more than one step goes to the step before
     function goBack() {
         close()
+        backedOut()
     }
 
     function popupHost() {

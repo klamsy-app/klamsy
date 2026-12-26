@@ -3000,6 +3000,7 @@ ApplicationWindow {
 
                 ProjectsSheet {
                     id: projectsSheet
+                    onBackedOut: actionsMenu.pageLeft("projects")
                     parent: Overlay.overlay
                     onTakePhotoRequested: mainWindow.openCamera()
                     onPickPhotosRequested: mainWindow.openGallery()
@@ -3008,6 +3009,7 @@ ApplicationWindow {
 
                 ProjectClassesSheet {
                     id: projectClassesSheet
+                    onBackedOut: actionsMenu.pageLeft("classes")
                     parent: Overlay.overlay
                     onClassesEdited: mainWindow.refreshClasses()
                     onPackDetailsRequested: annotatePackEdit.openFor(packId)
@@ -5073,6 +5075,7 @@ ApplicationWindow {
 
     AboutSheet {
         id: aboutSheet
+        onBackedOut: actionsMenu.pageLeft("about")
         parent: Overlay.overlay
         onLicensesRequested: {
             aboutSheet.close()
@@ -5082,6 +5085,7 @@ ApplicationWindow {
 
     LicensesSheet {
         id: licensesSheet
+        onBackedOut: actionsMenu.pageLeft("about")
         parent: Overlay.overlay
     }
 
@@ -5356,17 +5360,23 @@ ApplicationWindow {
         }
         if (aboutSheet.opened) {
             close.accepted = false
-            aboutSheet.close()
+            aboutSheet.goBack()
             return
         }
         if (licensesSheet.opened) {
             close.accepted = false
-            licensesSheet.close()
+            licensesSheet.goBack()
             return
         }
         if (allPhotosPage.opened) {
             close.accepted = false
             allPhotosPage.goBack()
+            return
+        }
+        // Over the list of projects when opened from a project's page, so asked first
+        if (projectClassesSheet.opened) {
+            close.accepted = false
+            projectClassesSheet.goBack()
             return
         }
         if (projectsSheet.opened) {
@@ -5380,11 +5390,6 @@ ApplicationWindow {
                 sheet.close()
                 return
             }
-        }
-        if (projectClassesSheet.opened) {
-            close.accepted = false
-            projectClassesSheet.close()
-            return
         }
         if (removePhotoSheet.opened) {
             close.accepted = false

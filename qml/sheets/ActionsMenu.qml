@@ -369,7 +369,27 @@ Controls.Menu {
         return true
     }
 
+    // The page opened from this menu, and where the menu was: leaving the page by Back
+    // brings the menu back
+    property string openedPage: ""
+    property var pageButton: null
+    readonly property var pageKinds: ["projects", "classes", "settings", "about"]
+
+    function pageLeft(kind) {
+        if (openedPage !== kind)
+            return
+        openedPage = ""
+        openFrom(pageButton)
+    }
+
     function activateEntry(kind) {
+        const fromMenu = menuOpen && pageKinds.indexOf(kind) >= 0
+        if (fromMenu) {
+            openedPage = kind
+            pageButton = anchorButton
+        } else if (kind === "about" && openedPage === "settings") {
+            openedPage = kind
+        }
         switch (kind) {
         case "photoPack": {
             let anchor = null
@@ -415,6 +435,8 @@ Controls.Menu {
         case "settings":
             dismiss()
             openSettings()
+            if (fromMenu && settingsPage)
+                settingsPage.rejected.connect(() => pageLeft("settings"))
             break
         case "clearCache":
             dismiss()

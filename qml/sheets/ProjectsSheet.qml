@@ -30,15 +30,6 @@ KSheet {
 
     title: step === "new" ? qsTr("New project") : qsTr("Projects")
 
-    function classCounts(project) {
-        if (!project.fromModels)
-            return qsTr("Classes: %1").arg(project.classes)
-        return project.modelName
-                ? qsTr("Classes: %1 yours + %2 from %3").arg(project.yours).arg(project.fromModels)
-                  .arg(project.modelName)
-                : qsTr("Classes: %1 yours + %2 from models").arg(project.yours).arg(project.fromModels)
-    }
-
     function show() {
         showList()
         open()
@@ -47,14 +38,17 @@ KSheet {
     function showList() {
         step = "list"
         message = ""
+        infoOf = 0
         projects = dataController.ownProjects()
     }
 
     function goBack() {
-        if (step === "new")
+        if (step === "new") {
             showList()
-        else
+        } else {
             close()
+            backedOut()
+        }
     }
 
     function startNew() {
@@ -65,12 +59,23 @@ KSheet {
         step = "new"
     }
 
+    // Opens it and stays: Back leaves the list
     function choose(projectId) {
-        if (!dataController.openProject(projectId)) {
-            message = qsTr("The project was not opened")
-            return
-        }
-        close()
+        message = dataController.openProject(projectId) ? "" : qsTr("The project was not opened")
+    }
+
+    // The project whose facts are unfolded, none at 0
+    property int infoOf: 0
+
+    function facts(project) {
+        const lines = [qsTr("Your classes: %1").arg(project.yours || 0)]
+        if (project.fromModels)
+            lines.push(project.modelName
+                       ? qsTr("Classes from %1: %2").arg(project.modelName).arg(project.fromModels)
+                       : qsTr("Classes from models: %1").arg(project.fromModels))
+        lines.push(qsTr("Boxes: %1").arg(project.boxes || 0))
+        lines.push(qsTr("Photos: %1").arg(project.photos || 0))
+        return lines.join("\n")
     }
 
     // A name as it is compared: two that differ only in case or spaces look the same
@@ -124,26 +129,49 @@ KSheet {
         clip: true
         boundsBehavior: Flickable.StopAtBounds
         model: root.projects
-        delegate: RowLayout {
+        delegate: ColumnLayout {
             id: projectRow
             required property var modelData
+            readonly property bool unfolded: root.infoOf === modelData.projectId
             width: ListView.view.width
-            spacing: Theme.space2
-            KListRow {
-                objectName: "projectsRow"
+            spacing: 0
+            RowLayout {
                 Layout.fillWidth: true
-                Layout.minimumWidth: 0
-                text: projectRow.modelData.name
-                note: root.classCounts(projectRow.modelData)
-                marked: dataController.currentProject === projectRow.modelData.projectId
-                onClicked: root.choose(projectRow.modelData.projectId)
+                spacing: Theme.space2
+                KListRow {
+                    objectName: "projectsRow"
+                    Layout.fillWidth: true
+                    Layout.minimumWidth: 0
+                    text: projectRow.modelData.name
+                    marked: dataController.currentProject === projectRow.modelData.projectId
+                    onClicked: root.choose(projectRow.modelData.projectId)
+                }
+                KButton {
+                    objectName: "projectsInfo"
+                    variant: "icon"
+                    iconSource: "qrc:/icons/material/info.svg"
+                    Accessible.name: qsTr("About this project")
+                    onClicked: root.infoOf = projectRow.unfolded ? 0 : projectRow.modelData.projectId
+                }
+                KButton {
+                    objectName: "projectsEdit"
+                    variant: "outline"
+                    iconSource: "qrc:/icons/material/pen.svg"
+                    Accessible.name: qsTr("Edit")
+                    onClicked: root.edit(projectRow.modelData.projectId)
+                }
             }
-            KButton {
-                objectName: "projectsEdit"
-                variant: "outline"
-                iconSource: "qrc:/icons/material/pen.svg"
-                Accessible.name: qsTr("Edit")
-                onClicked: root.edit(projectRow.modelData.projectId)
+            Text {
+                objectName: "projectsFacts"
+                Layout.fillWidth: true
+                Layout.leftMargin: Theme.space3
+                Layout.bottomMargin: Theme.space2
+                visible: projectRow.unfolded
+                text: visible ? root.facts(projectRow.modelData) : ""
+                textFormat: Text.PlainText
+                wrapMode: Text.WordWrap
+                color: Theme.ink2
+                font.pixelSize: Theme.fontBody
             }
         }
     }

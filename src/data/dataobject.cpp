@@ -2058,6 +2058,14 @@ QVariantList DataController::ownProjects() const
         qWarning() << "Photos of the projects not counted:" << query.lastError().text();
     while (query.next())
         photosIn.insert(query.value(0).toInt(), query.value(1).toInt());
+    // Counted in the stored XML: reading every photo's boxes would take long with many photos
+    QHash<int, int> boxesIn;
+    if (!query.exec(QStringLiteral("SELECT ProjectID, SUM((LENGTH(AnnotationXML) - LENGTH("
+                                   "REPLACE(AnnotationXML, '<object>', ''))) / LENGTH('<object>')) "
+                                   "FROM Annotations GROUP BY ProjectID")))
+        qWarning() << "Boxes of the projects not counted:" << query.lastError().text();
+    while (query.next())
+        boxesIn.insert(query.value(0).toInt(), query.value(1).toInt());
     for (const ProjectStore::Project &project : known) {
         // A person's class that a model joined stays theirs
         int yours = 0;
@@ -2078,6 +2086,7 @@ QVariantList DataController::ownProjects() const
                                {"yours", yours},
                                {"fromModels", fromModels},
                                {"photos", photosIn.value(project.id)},
+                               {"boxes", boxesIn.value(project.id)},
                                {"modelName", modelName}});
     }
     return out;
