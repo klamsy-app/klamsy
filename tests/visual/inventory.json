@@ -504,13 +504,6 @@
       "target": "kSheetRotatedPanel",
       "controls": [
         {
-          "objectName": "projectsModelRow",
-          "opens": null,
-          "closes": [],
-          "visibleWhen": "always",
-          "tapOnly": true
-        },
-        {
           "objectName": "projectsRow",
           "opens": null,
           "closes": [],
