@@ -260,6 +260,11 @@ public:
 
     // The boxes the open project has on these photos
     Q_INVOKABLE int boxesInProject(const QStringList &imagePaths);
+    // The boxes these photos have in all projects together
+    Q_INVOKABLE int boxesInAllProjects(const QStringList &imagePaths);
+    // Of the last clearAnnotations: the photos whose boxes were taken, and how many kept theirs
+    Q_INVOKABLE QStringList clearedPaths() const { return m_clearedPaths; }
+    Q_INVOKABLE int photosNotCleared() const { return m_notCleared; }
     // Takes photos out of the open project, with their boxes in it; "staying" are the photos
     // left in the strip, one of which may be a copy of the same picture. False when a photo
     // could not be taken out. undoRemoveFromProject() brings back the last such removal
@@ -1211,6 +1216,8 @@ private:
     QString hashOfPhoto(const QString &imagePath);
     QList<RemovedPhoto> m_removed;
     QList<RemovedPhoto> m_cleared;
+    QStringList m_clearedPaths;
+    int m_notCleared = 0;
     // Adds a model to a project or takes it out, with its classes
     bool useModel(int projectId, const QString &packId, bool used);
     static inline const QString currentProjectKey = QStringLiteral("Projects/current");

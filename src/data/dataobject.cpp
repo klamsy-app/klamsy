@@ -2168,6 +2168,25 @@ int DataController::boxesInProject(const QStringList &imagePaths)
     return boxes;
 }
 
+int DataController::boxesInAllProjects(const QStringList &imagePaths)
+{
+    int boxes = 0;
+    QStringList counted;
+    for (const QString &imagePath : imagePaths) {
+        const QString hash = hashOfPhoto(imagePath);
+        const auto [exists, fileId] = sqlManager->isFilesContainsFile(hash);
+        if (!exists || counted.contains(hash))
+            continue;
+        counted.append(hash);
+        for (const QByteArray &annotation : sqlManager->annotationsInAllProjects(fileId)) {
+            QDomDocument document;
+            if (document.setContent(annotation))
+                boxes += document.elementsByTagName(QStringLiteral("object")).count();
+        }
+    }
+    return boxes;
+}
+
 bool DataController::removeFromProject(const QStringList &imagePaths, const QStringList &staying)
 {
     QStringList kept;
@@ -2251,6 +2270,8 @@ void DataController::forgetPhotos(const QStringList &imagePaths, const QStringLi
 bool DataController::clearAnnotations(const QStringList &imagePaths)
 {
     m_cleared.clear();
+    m_clearedPaths.clear();
+    m_notCleared = 0;
     bool done = true;
     for (const QString &imagePath : imagePaths) {
         const QString hash = hashOfPhoto(imagePath);
@@ -2260,9 +2281,12 @@ bool DataController::clearAnnotations(const QStringList &imagePaths)
         const auto taken = sqlManager->takeBoxesOfPhoto(fileId);
         if (!taken) {
             done = false;
+            ++m_notCleared;
             continue;
         }
         m_cleared.append(*taken);
+        if (!taken->annotations.isEmpty())
+            m_clearedPaths.append(imagePath);
         imagesPredictions.remove(hash);
         editPackOfPhoto.remove(hash);
         emit photoPackChanged(imagePath);

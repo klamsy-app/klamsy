@@ -1114,6 +1114,22 @@ a photo</source>
         <source>The model could not be added. It can be added on the project page.</source>
         <translation>Модель не вдалося додати. Її можна додати на сторінці проєкту.</translation>
     </message>
+    <message numerus="yes">
+        <source>The boxes of %n photo(s) could not be removed</source>
+        <translation><numerusform>Не вдалося прибрати рамки з %n фото</numerusform><numerusform>Не вдалося прибрати рамки з %n фото</numerusform><numerusform>Не вдалося прибрати рамки з %n фото</numerusform></translation>
+    </message>
+    <message numerus="yes">
+        <source>Removed with %n box(es)</source>
+        <translation><numerusform>Прибрано разом з %n рамкою</numerusform><numerusform>Прибрано разом з %n рамками</numerusform><numerusform>Прибрано разом з %n рамками</numerusform></translation>
+    </message>
+    <message numerus="yes">
+        <source>Removed %n photo(s) from this project</source>
+        <translation><numerusform>Прибрано %n фото з цього проєкту</numerusform><numerusform>Прибрано %n фото з цього проєкту</numerusform><numerusform>Прибрано %n фото з цього проєкту</numerusform></translation>
+    </message>
+    <message>
+        <source>Boxes deleted with it, in all projects: %1</source>
+        <translation>Разом із фото видаляться рамки з усіх проєктів: %1</translation>
+    </message>
 </context>
 <context>
     <name>OpenFileButton</name>

@@ -322,8 +322,8 @@ void editingAPhoto(QObject *window)
           "removing a photo names the other projects that use it");
     inWindow(window, QStringLiteral("removePhotoSheet.close()"));
     check(waitFor(window, QStringLiteral("!removePhotoSheet.visible")), "the removal sheet is put away");
-    check(inWindow(window, QStringLiteral("removePhotoSheet.boxes === 1")).toBool(),
-          "removing a photo says how many boxes go with it");
+    check(inWindow(window, QStringLiteral("removePhotoSheet.boxes === 2")).toBool(),
+          "deleting a photo from the device counts its boxes in every project");
     inWindow(window, QStringLiteral("removeCurrentPhoto(false)"));
     check(waitFor(window, QStringLiteral(
               "imageListView.model.count === 0 && removedPhotos !== null"

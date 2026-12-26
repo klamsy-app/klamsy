@@ -118,6 +118,7 @@ QStringList DataController::classesUnknownToServer(const QString &hash)
 }
 QHash<int, int> DataController::cloudClassNumbers(const QString &) { return {}; }
 int DataController::boxesInProject(const QStringList &) { return 0; }
+int DataController::boxesInAllProjects(const QStringList &) { return 0; }
 bool DataController::removeFromProject(const QStringList &, const QStringList &) { return true; }
 bool DataController::undoRemoveFromProject() { return false; }
 QMap<int, QString> DataController::exportNames(const QString &) const { return {}; }

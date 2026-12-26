@@ -553,6 +553,19 @@ std::optional<RemovedPhoto> SqlDataManager::takeBoxesOfPhoto(int fileId)
     return std::nullopt;
 }
 
+QList<QByteArray> SqlDataManager::annotationsInAllProjects(int fileId) const
+{
+    QList<QByteArray> annotations;
+    QSqlQuery query(db);
+    query.prepare(QStringLiteral("SELECT AnnotationXML FROM Annotations WHERE FileID = ?"));
+    query.addBindValue(fileId);
+    if (query.exec()) {
+        while (query.next())
+            annotations.append(query.value(0).toByteArray());
+    }
+    return annotations;
+}
+
 bool SqlDataManager::forgetPhoto(int fileId)
 {
     if (!db.transaction())

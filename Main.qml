@@ -501,7 +501,7 @@ ApplicationWindow {
         const moved = annotations.slice()
         moved[index] = Object.assign({}, moved[index], to)
         annotations = moved
-        dismissUndo()
+        dismissUndo(imageUrl)
         dataController.insertOrUpdatePrediction(imageUrl, annotations)
         setPredictionsChanged(true)
         drawRectangles(annotations)
@@ -982,7 +982,7 @@ ApplicationWindow {
         annotations = result.annotations
         if (result.persist
                 && (!previous || !AnnotationEdit.predictionUnchanged(previous, prediction))) {
-            dismissUndo()
+            dismissUndo(imageUrl)
             dataController.insertOrUpdatePrediction(imageUrl, annotations)
             setPredictionsChanged(true)
         }
@@ -1009,7 +1009,7 @@ ApplicationWindow {
         const previous = index >= 0 ? annotations[index] : null
         annotations = AnnotationEdit.commitInto(annotations, prediction, index)
         if (!previous || !AnnotationEdit.predictionUnchanged(previous, prediction)) {
-            dismissUndo()
+            dismissUndo(imageUrl)
             dataController.insertOrUpdatePrediction(imageUrl, annotations)
             setPredictionsChanged(true)
         }
@@ -1149,10 +1149,12 @@ ApplicationWindow {
     function takeOutOfProject(paths, canBeUndone) {
         removedPhotos = null
         clearedPhotos = null
+        const boxesBefore = dataController.boxesInProject(paths)
         if (!dataController.removeFromProject(paths, stripPaths()))
             showMessageWithTimer(qsTr("Not every photo could be removed from the project"))
         else if (canBeUndone)
-            removedPhotos = { "paths": paths }
+            removedPhotos = { "paths": paths,
+                              "boxes": boxesBefore - dataController.boxesInProject(paths) }
     }
 
     function undoRemovePhotos() {
@@ -1430,7 +1432,7 @@ ApplicationWindow {
         // A box that was never saved leaves nothing to give back
         removedBox = annotations.length < before.length
                 ? { image: String(imageUrl), pack: pack, before: before, after: annotations } : null
-        dismissUndo()
+        dismissUndo(imageUrl)
         if (annotations.length > 0)
             dataController.insertOrUpdatePrediction(imageUrl, annotations)
         else
@@ -1459,7 +1461,7 @@ ApplicationWindow {
             dataController.keepPackOfNextSave(imageUrl, removedBox.pack)
         annotations = removedBox.before
         removedBox = null
-        dismissUndo()
+        dismissUndo(imageUrl)
         dataController.insertOrUpdatePrediction(imageUrl, annotations)
         setPredictionsChanged(true)
         drawRectangles(annotations)
@@ -1475,9 +1477,13 @@ ApplicationWindow {
     }
 
     // The offer to undo a removal or a clearing stays until something else is done in the project
-    function dismissUndo() {
+    // Editing one of the cleared photos ends it for that photo only
+    function dismissUndo(editedPhoto) {
         removedPhotos = null
-        clearedPhotos = null
+        if (clearedPhotos === null)
+            return
+        const rest = clearedPhotos.filter(path => path !== String(editedPhoto))
+        clearedPhotos = rest.length < clearedPhotos.length && rest.length > 0 ? rest : null
     }
 
     // The photos whose boxes were cleared last, while that can be undone
@@ -1487,10 +1493,14 @@ ApplicationWindow {
         // An edit under way is written first: afterwards it would give the photo its boxes back
         endSelectionEdit()
         clearedPhotos = null
-        if (!dataController.clearAnnotations(paths))
-            showMessageWithTimer(qsTr("Not every box could be removed"))
+        dataController.clearAnnotations(paths)
+        const failed = dataController.photosNotCleared()
+        if (failed > 0)
+            showMessageWithTimer(qsTr("The boxes of %n photo(s) could not be removed", "", failed))
         // Also after a partial failure: what was cleared can be given back
-        clearedPhotos = paths
+        const cleared = dataController.clearedPaths()
+        removedPhotos = null
+        clearedPhotos = cleared.length > 0 ? cleared : null
         if (paths.indexOf(String(imageUrl)) >= 0) {
             annotations = []
             mainImage.removeRectangles()
@@ -1593,7 +1603,7 @@ ApplicationWindow {
         const previous = index >= 0 ? annotations[index] : null
         annotations = AnnotationEdit.commitInto(annotations, currentPrediction, index)
         if (!previous || !AnnotationEdit.predictionUnchanged(previous, currentPrediction)) {
-            dismissUndo()
+            dismissUndo(imageUrl)
             dataController.insertOrUpdatePrediction(imageUrl, annotations)
             setPredictionsChanged(true)
         }
@@ -1686,6 +1696,8 @@ ApplicationWindow {
     Connections {
         target: deviceFileDeleter
         function onFinished(deleted, notDeletedCount) {
+            // An edit under way is written first: afterwards it would bring a deleted photo back
+            mainWindow.endSelectionEdit()
             const staying = mainWindow.stripPaths().filter(path => deleted.indexOf(path) < 0)
             dataController.forgetPhotos(deleted, staying)
             mainWindow.removedPhotos = null
@@ -5008,7 +5020,7 @@ ApplicationWindow {
         property bool toTrash: false
         onAboutToShow: {
             toTrash = deviceFileDeleter.goesToTrash(Object.keys(mainWindow.stripSelected))
-            boxes = dataController.boxesInProject(Object.keys(mainWindow.stripSelected))
+            boxes = dataController.boxesInAllProjects(Object.keys(mainWindow.stripSelected))
             others = mainWindow.otherProjectsOf(Object.keys(mainWindow.stripSelected))
         }
 
@@ -5027,6 +5039,16 @@ ApplicationWindow {
             Layout.fillWidth: true
             visible: removePhotosSheet.others !== ""
             text: qsTr("These projects lose photos and their boxes too: %1").arg(removePhotosSheet.others)
+            color: Theme.danger
+            font.pixelSize: Theme.fontBody
+            wrapMode: Text.WordWrap
+        }
+
+        Text {
+            objectName: "removePhotosBoxes"
+            Layout.fillWidth: true
+            visible: removePhotosSheet.boxes > 0
+            text: qsTr("Boxes deleted with it, in all projects: %1").arg(removePhotosSheet.boxes)
             color: Theme.danger
             font.pixelSize: Theme.fontBody
             wrapMode: Text.WordWrap
@@ -5070,7 +5092,7 @@ ApplicationWindow {
             toTrash = index >= 0 && index < imageListView.model.count
                     && deviceFileDeleter.goesToTrash([String(imageListView.model.get(index).originalImage)])
             boxes = index >= 0 && index < imageListView.model.count
-                    ? dataController.boxesInProject([String(imageListView.model.get(index).originalImage)])
+                    ? dataController.boxesInAllProjects([String(imageListView.model.get(index).originalImage)])
                     : 0
             others = index >= 0 && index < imageListView.model.count
                     ? mainWindow.otherProjectsOf([String(imageListView.model.get(index).originalImage)])
@@ -5092,6 +5114,16 @@ ApplicationWindow {
             Layout.fillWidth: true
             visible: removePhotoSheet.others !== ""
             text: qsTr("These projects lose the photo and its boxes too: %1").arg(removePhotoSheet.others)
+            color: Theme.danger
+            font.pixelSize: Theme.fontBody
+            wrapMode: Text.WordWrap
+        }
+
+        Text {
+            objectName: "removePhotoBoxes"
+            Layout.fillWidth: true
+            visible: removePhotoSheet.boxes > 0
+            text: qsTr("Boxes deleted with it, in all projects: %1").arg(removePhotoSheet.boxes)
             color: Theme.danger
             font.pixelSize: Theme.fontBody
             wrapMode: Text.WordWrap
@@ -5142,7 +5174,9 @@ ApplicationWindow {
             Text {
                 anchors.verticalCenter: parent.verticalCenter
                 text: mainWindow.removedPhotos
-                      ? qsTr("Removed %n photo(s) and their boxes here", "", mainWindow.removedPhotos.paths.length)
+                      ? (mainWindow.removedPhotos.boxes > 0
+                         ? qsTr("Removed with %n box(es)", "", mainWindow.removedPhotos.boxes)
+                         : qsTr("Removed %n photo(s) from this project", "", mainWindow.removedPhotos.paths.length))
                       : qsTr("Cleared the boxes of %n photo(s)", "",
                              mainWindow.clearedPhotos ? mainWindow.clearedPhotos.length : 0)
                 color: Theme.photoInk

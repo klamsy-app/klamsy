@@ -550,6 +550,10 @@ private slots:
         };
         QVERIFY(count(QStringLiteral("SELECT COUNT(*) FROM Annotations")) >= 2);
 
+        // Asked before deleting from the device: the boxes of every project, not the open one
+        QCOMPARE(d.boxesInProject({m_photo}), 1);
+        QCOMPARE(d.boxesInAllProjects({m_photo}), 2);
+
         // Another copy of the file is still shown: the photo stays
         d.forgetPhotos({m_photo}, {m_photo});
         QCOMPARE(stored().size(), 2);
