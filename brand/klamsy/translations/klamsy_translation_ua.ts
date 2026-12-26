@@ -2609,12 +2609,8 @@ to return click Back button</source>
         <translation>+ Новий клас</translation>
     </message>
     <message>
-        <source>There are no classes yet. Type a name to create one.</source>
-        <translation>Класів ще немає. Введіть назву, щоб створити клас.</translation>
-    </message>
-    <message>
-        <source>There are no classes to choose because no model is installed. Add one in Settings › Models and classes.</source>
-        <translation>Немає класів для вибору, бо не встановлено жодної моделі. Додайте її в Налаштування › Моделі та класи.</translation>
+        <source>This model has no list of classes to choose from.</source>
+        <translation>Ця модель не має списку класів для вибору.</translation>
     </message>
     <message>
         <source>Delete</source>
@@ -2748,6 +2744,10 @@ to return click Back button</source>
 </context>
 <context>
     <name>PhotoInfoSheet</name>
+    <message>
+        <source>Boxes</source>
+        <translation>Рамок</translation>
+    </message>
     <message>
         <source>Photo info</source>
         <translation>Про фото</translation>
@@ -3545,16 +3545,16 @@ to return click Back button</source>
 <context>
     <name>StorageProblem</name>
     <message>
-        <source>Klamsy could not update its data. Your photos and boxes are untouched.</source>
-        <translation>Klamsy не зміг оновити свої дані. Ваші фото й рамки не змінені.</translation>
+        <source>%1 could not update its data. Your photos and boxes are untouched.</source>
+        <translation>%1 не зміг оновити свої дані. Ваші фото й рамки не змінені.</translation>
     </message>
     <message>
-        <source>Free some space on this device and open Klamsy again.</source>
-        <translation>Звільніть трохи місця на пристрої та відкрийте Klamsy ще раз.</translation>
+        <source>Free some space on this device and open %1 again.</source>
+        <translation>Звільніть трохи місця на пристрої та відкрийте %1 ще раз.</translation>
     </message>
     <message>
-        <source>Open Klamsy again. If this repeats, please report it.</source>
-        <translation>Відкрийте Klamsy ще раз. Якщо це повториться, повідомте нам, будь ласка.</translation>
+        <source>Open %1 again. If this repeats, please report it.</source>
+        <translation>Відкрийте %1 ще раз. Якщо це повториться, повідомте нам, будь ласка.</translation>
     </message>
     <message>
         <source>A copy of the data is kept here: %1</source>

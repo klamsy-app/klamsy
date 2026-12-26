@@ -2939,7 +2939,8 @@ ApplicationWindow {
                     }
                     onInfo: function(anchor) {
                         firstBoxesCelebration.dismissOnInteraction()
-                        const pack = packManager.active.name || packManager.activeId || ""
+                        const pack = dataController.projectHasModel
+                                     ? (mainWindow.photoPack.name || packManager.activeId || "") : ""
                         photoInfoSheet.openFor(imageUrl, pack, mainWindow.photoBoxCount, anchor)
                     }
                     onActionsRequested: function(anchor) {

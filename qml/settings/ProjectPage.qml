@@ -63,6 +63,19 @@ ColumnLayout {
         deleteDialog.open()
     }
 
+    // Models are also changed from the Classes panel over this page. Later, so that the check box
+    // that changed them is not replaced while it still runs
+    function refreshModels() {
+        const found = projectId > 0 ? dataController.projectDetails(projectId) : ({})
+        if (found.projectId)
+            details = Object.assign({}, details, { models: found.models })
+    }
+
+    Connections {
+        target: dataController
+        function onProjectModelChanged() { Qt.callLater(root.refreshModels) }
+    }
+
     spacing: Theme.space2
     onProjectIdChanged: {
         message = ""

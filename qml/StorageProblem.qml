@@ -19,9 +19,10 @@ ApplicationWindow {
             Layout.fillWidth: true
             wrapMode: Text.WordWrap
             horizontalAlignment: Text.AlignHCenter
-            text: qsTr("Klamsy could not update its data. Your photos and boxes are untouched.") + "\n\n"
-                  + (storageDiskFull ? qsTr("Free some space on this device and open Klamsy again.")
-                                     : qsTr("Open Klamsy again. If this repeats, please report it."))
+            text: qsTr("%1 could not update its data. Your photos and boxes are untouched.").arg(brandAppName)
+                  + "\n\n"
+                  + (storageDiskFull ? qsTr("Free some space on this device and open %1 again.").arg(brandAppName)
+                                     : qsTr("Open %1 again. If this repeats, please report it.").arg(brandAppName))
         }
         Label {
             objectName: "storageCopyText"

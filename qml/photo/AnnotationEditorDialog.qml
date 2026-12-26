@@ -444,17 +444,15 @@ Popup {
                         }
                     }
 
-                    // No classes to choose: no model pack is installed (for example a build
-                    // from source without one). Stays while the sheet is open.
+                    // No classes to choose and none can be added: a cloud model without a list of
+                    // them. Stays while the sheet is open.
                     Label {
                         objectName: "annotationEditorNoPack"
-                        visible: root.classCount === 0
+                        visible: root.classCount === 0 && !root.allowNewClass
                         Layout.fillWidth: true
                         Layout.leftMargin: Theme.space3
                         Layout.rightMargin: Theme.space3
-                        text: root.allowNewClass
-                              ? qsTr("There are no classes yet. Type a name to create one.")
-                              : qsTr("There are no classes to choose because no model is installed. Add one in Settings › Models and classes.")
+                        text: qsTr("This model has no list of classes to choose from.")
                         wrapMode: Text.WordWrap
                         color: Theme.ink2
                         font.pixelSize: Theme.fontBody
@@ -470,7 +468,7 @@ Popup {
 
                         Label {
                             objectName: "annotationEditorNoClasses"
-                            visible: root.classCount === 0
+                            visible: root.classCount === 0 && root.allowNewClass
                             Layout.fillWidth: true
                             Layout.alignment: Qt.AlignTop
                             wrapMode: Text.WordWrap
