@@ -1105,6 +1105,9 @@ public:
     // The content hash of a photo, opened since the start or not
     QString hashOfPhoto(const QString &imagePath);
 
+    // Says once that a model did not run, until the ticks of the models change
+    void reportModelFailed(const QString &model);
+
 signals:
     void currentProjectChanged();
     void projectModelChanged();
@@ -1135,7 +1138,7 @@ signals:
     // The class of the object the box is around, only when the model is sure of it
     void boxClassSeen(int request, int classId, qreal confidence);
     // Another model of the project did not run; the boxes of the rest are shown
-    void otherModelFailed(const QString &reason);
+    void otherModelFailed(const QString &model);
     void settingsSynced(bool success, QString message, int requestId);
     void fetchSettingsFromMainFinished(bool success, QString message, int requestId);
     void settingsFetched(const QJsonObject& newSettingsJson, bool overrideAll); // To SettingsManager
@@ -1234,6 +1237,7 @@ public:
     QList<int> getObjectClassesFromPredictions(const QString &fileHash);
 
 private:
+    QSet<QString> m_reportedFailedModels;
     QList<RemovedPhoto> m_removed;
     QList<RemovedPhoto> m_cleared;
     QStringList m_clearedPaths;

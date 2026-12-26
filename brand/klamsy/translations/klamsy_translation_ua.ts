@@ -653,8 +653,8 @@
         <translation>%1 · без моделі</translation>
     </message>
     <message>
-        <source>A model did not run: %1</source>
-        <translation>Модель не запустилась: %1</translation>
+        <source>%1 did not work on this photo. The boxes of the other models stay.</source>
+        <translation>Модель «%1» не спрацювала на цьому фото. Рамки інших моделей залишаються.</translation>
     </message>
     <message>
         <source>Looks like: %1, %2%</source>

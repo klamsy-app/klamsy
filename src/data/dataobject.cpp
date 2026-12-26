@@ -1078,6 +1078,7 @@ void DataController::recognizeInBackground(const QString &imagePath, const QStri
         bool dropped = false;           // cloud packs: withdrawn before it was sent
         QList<std::pair<QString, QList<QVariantMap>>> others {}; // pack id and boxes of the other models
         QStringList failed {};          // why other models did not run
+        QStringList failedModels {};    // and which
     };
     // A photo given without pixels is decoded upright on the worker, so the screen never waits
     const QString localPath = QQmlFile::urlToLocalFileOrQrc(imagePath);
@@ -1119,17 +1120,24 @@ void DataController::recognizeInBackground(const QString &imagePath, const QStri
         const QList<QVariantMap> drawn = personsBoxes(fileHash);
         if (!result.others.isEmpty() || !drawn.isEmpty())
             predictions = DetectionMerge::merged(predictions + drawn);
-        for (const QString &reason : result.failed)
-            emit otherModelFailed(reason);
+        const bool othersFound = std::any_of(result.others.cbegin(), result.others.cend(),
+                                             [](const auto &other) { return !other.second.isEmpty(); });
+        // With nothing to keep, the failure is the usual error of the photo
+        const bool allFailed = !result.info.error.isEmpty() && !othersFound;
+        if (!result.failed.isEmpty())
+            qWarning() << "Models that did not run:" << result.failed;
+        if (!allFailed) {
+            for (const QString &model : result.failedModels)
+                reportModelFailed(model);
+        }
         if (result.predictions.empty()) {
             if (cloud && result.info.error.isEmpty())
                 cloudFoundNothing.insert(cloudKey);
             qDebug() << "Inference didn't return any result" << result.info.error;
-            const bool othersFound = std::any_of(result.others.cbegin(), result.others.cend(),
-                                                 [](const auto &other) { return !other.second.isEmpty(); });
             // The boxes of the other models stay when the one in use fails
             if (!result.info.error.isEmpty() && othersFound) {
-                emit otherModelFailed(QStringLiteral("%1: %2").arg(activeName, result.info.error));
+                qWarning() << "Model did not run:" << activeName << result.info.error;
+                reportModelFailed(activeName);
             } else if (!result.info.error.isEmpty()) {
                 // No Annotations row on a failed run, so the next open of this photo detects again.
                 setImagesPredictionsByFileNameHash(fileHash, drawn);
@@ -1203,8 +1211,10 @@ void DataController::recognizeInBackground(const QString &imagePath, const QStri
                 const QList<QVariantMap> boxes = OnnxDetector::recognizeWith(dir, photo, &error);
                 if (error.isEmpty())
                     result.others.append({id, boxes});
-                else
+                else {
                     result.failed.append(QStringLiteral("%1: %2").arg(name, error));
+                    result.failedModels.append(name);
+                }
             }
             // Nothing ran at all: the photo is to be recognised again, not saved as empty
             if (!runActive && result.others.isEmpty())
@@ -2052,12 +2062,21 @@ QStringList DataController::recognisingModels() const
     return ticked;
 }
 
+void DataController::reportModelFailed(const QString &model)
+{
+    if (m_reportedFailedModels.contains(model))
+        return;
+    m_reportedFailedModels.insert(model);
+    emit otherModelFailed(model);
+}
+
 bool DataController::setModelTicked(int projectId, const QString &packId, bool ticked)
 {
     const auto db = sqlManager->database();
     const QStringList models = ProjectStore::modelsOfProject(db, projectId);
     if (m_projectLocked || !models.contains(packId))
         return false;
+    m_reportedFailedModels.clear();
     QString error;
     bool done = ProjectStore::setModelTicked(db, projectId, packId, ticked, &error);
     // A cloud model recognises alone
@@ -2079,6 +2098,7 @@ bool DataController::setAllModelsTicked(int projectId, bool ticked)
     const QStringList models = ProjectStore::modelsOfProject(db, projectId);
     if (m_projectLocked || models.isEmpty())
         return false;
+    m_reportedFailedModels.clear();
     // All that can work together: the local ones, or else one cloud model
     const bool anyLocal = std::any_of(models.cbegin(), models.cend(),
                                       [this](const QString &id) { return !isCloudModel(id); });

@@ -2293,8 +2293,9 @@ ApplicationWindow {
             applyTightBox(request, x, y, width, height)
         }
 
-        function onOtherModelFailed(reason) {
-            showMessageWithTimer(qsTr("A model did not run: %1").arg(reason), 8)
+        function onOtherModelFailed(model) {
+            showMessageWithTimer(qsTr("%1 did not work on this photo. The boxes of the other models stay.")
+                                 .arg(model), 16)
         }
 
         function onRecognitionUnavailable(message) {

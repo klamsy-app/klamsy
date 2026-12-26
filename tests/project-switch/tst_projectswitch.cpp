@@ -706,6 +706,22 @@ private slots:
         QCOMPARE(m_app->data.photosOfDay(3, today, 0, 10).size(), 1);
     }
 
+    // A model that does not run is named once, and again after the ticks change
+    void aFailedModelIsNamedOnceUntilTheTicksChange()
+    {
+        startClearProject();
+        QSignalSpy told(&m_app->data, &DataController::otherModelFailed);
+        m_app->data.reportModelFailed(QStringLiteral("stand-in"));
+        m_app->data.reportModelFailed(QStringLiteral("stand-in"));
+        m_app->data.reportModelFailed(QStringLiteral("another"));
+        QCOMPARE(told.size(), 2);
+        const int project = m_app->data.currentProject();
+        QVERIFY(m_app->data.setModelOfProject(project, m_secondPack, true));
+        QVERIFY(m_app->data.setModelTicked(project, m_secondPack, false));
+        m_app->data.reportModelFailed(QStringLiteral("stand-in"));
+        QCOMPARE(told.size(), 3);
+    }
+
     void aRemovalCanBeUndoneOnlyInsideTheProjectItWasMadeIn()
     {
         QSettings().clear();
