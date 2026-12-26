@@ -275,13 +275,26 @@ Popup {
                                 color: page.ticked[tile.modelData.path] ? Theme.primary : Theme.surface
                                 border.width: 2
                                 border.color: Theme.primary
-                                Rectangle {
+                                // A tick drawn from two bars: the font has no such sign
+                                Item {
+                                    objectName: "tileTick"
                                     anchors.centerIn: parent
+                                    anchors.verticalCenterOffset: -1
                                     visible: !!page.ticked[tile.modelData.path]
-                                    width: 10
-                                    height: 10
-                                    radius: 2
-                                    color: Theme.inkOnPrimary
+                                    width: 13
+                                    height: 7
+                                    rotation: -45
+                                    Rectangle {
+                                        width: 2
+                                        height: parent.height
+                                        color: Theme.inkOnPrimary
+                                    }
+                                    Rectangle {
+                                        anchors.bottom: parent.bottom
+                                        width: parent.width
+                                        height: 2
+                                        color: Theme.inkOnPrimary
+                                    }
                                 }
                             }
                             Rectangle {
