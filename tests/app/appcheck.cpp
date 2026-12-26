@@ -517,6 +517,20 @@ void theBackKeyGoesOneStepFromATextField(QObject *window)
     }
 }
 
+// The licences are opened from About
+void backFromTheLicencesReturnsToAbout(QObject *window)
+{
+    inWindow(window, QStringLiteral("aboutSheet.open()"));
+    wait(openMs);
+    inWindow(window, QStringLiteral("aboutSheet.licensesRequested()"));
+    wait(openMs);
+    pressBack(window);
+    check(waitFor(window, QStringLiteral("!licensesSheet.opened && aboutSheet.opened")),
+          "Back from the licences returns to About");
+    inWindow(window, QStringLiteral("aboutSheet.close()"));
+    wait(openMs);
+}
+
 // The Back key closes each panel by itself, without the window being asked to close
 void theBackKeyClosesEveryPanel(QObject *window)
 {
@@ -538,6 +552,9 @@ void theBackKeyClosesEveryPanel(QObject *window)
         const bool opened = inWindow(window, QLatin1String(panel.opened)).toBool();
         pressBack(window);
         check(opened && waitFor(window, QStringLiteral("!(%1)").arg(QLatin1String(panel.opened))), panel.says);
+        wait(openMs);
+        // Back from the licences opens About, which they belong to
+        inWindow(window, QStringLiteral("aboutSheet.close()"));
         wait(openMs);
     }
 }
@@ -704,6 +721,7 @@ void editingAPhoto(QObject *window)
     theBackKeyClosesEveryPanel(window);
     theBackKeyGoesOneStepInSettings(window);
     theBackKeyGoesOneStepFromATextField(window);
+    backFromTheLicencesReturnsToAbout(window);
     classesSayWhereTheyComeFrom(window);
     theTitlePanelShowsTheProject(window);
     theSendWindowLeavesEmptyPhotos(window);

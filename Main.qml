@@ -5092,7 +5092,8 @@ ApplicationWindow {
 
     LicensesSheet {
         id: licensesSheet
-        onBackedOut: actionsMenu.pageLeft("about")
+        // Opened from About, so Back returns there
+        onBackedOut: aboutSheet.open()
         parent: Overlay.overlay
     }
 
