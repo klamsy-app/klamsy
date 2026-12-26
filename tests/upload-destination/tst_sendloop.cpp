@@ -83,6 +83,7 @@ public:
     QString appendTo; // a file where each asked photo is written, for a process that may die
     Flavour flavour = Flavour::Http;
     int otherRequests = 0; // the annotation steps of Roboflow and Google Cloud
+    QByteArray received;   // everything sent to it
 
     bool start(quint16 port = 0)
     {
@@ -123,6 +124,7 @@ private:
             return;
         const QByteArray whole = buffer;
         buffer.clear();
+        received += whole;
         const QString firstLine = QString::fromLatin1(whole.left(whole.indexOf("\r\n")));
         const bool aPhoto = flavour == Flavour::Http || firstLine.contains(QStringLiteral("/upload"))
                             || firstLine.contains(QStringLiteral("/file"));
@@ -706,6 +708,26 @@ private slots:
         QCOMPARE(button + refused, everyPhoto);
         QCOMPARE(server.requests, button);
         QVERIFY(button > 0 && refused > 0);
+    }
+
+    // A deleted class keeps its name in what is sent, as it does in an export
+    void aDeletedClassKeepsItsNameInAnUpload()
+    {
+        QTemporaryDir folder;
+        SqlDataManager sql(QStringLiteral(":memory:"));
+        QVERIFY(sql.initialize());
+        queue(sql, folder.path(), 1);
+        DataController data(&sql);
+        // The stubbed annotation of a photo with boxes is of class 1
+        data.setImagesPredictionsByFileNameHash(photoName(0), {QVariantMap{{QStringLiteral("classId"), 1}}});
+        LoopController controller(data, &sql);
+        UploadManager mgr;
+        StandIn server;
+        QVERIFY(server.start());
+        configure(mgr, controller, server.url());
+        mgr.setHttpAnnotationUrl(server.url());
+        press(controller, waiting(sql));
+        QVERIFY2(server.received.contains("kept-name"), server.received.right(600).constData());
     }
 
     void aFileIsGone()

@@ -585,14 +585,7 @@ void AiModelController::sendPhotoToHuggingFace(const QByteArray &jpeg, const QSt
     const QString stored = HuggingFace::photoKey(hash, dataController.currentProject());
     QDomDocument xml;
     dataController.populateXmlDoc(xml, hash, HuggingFace::photoFileName(stored), plan.resized);
-    QMap<int, QString> labelmap;
-    const QVariantMap names = dataController.classNamesOfPack(plan.annotationPackId);
-    for (auto it = names.begin(); it != names.end(); ++it) {
-        bool ok = false;
-        const int id = it.key().toInt(&ok);
-        if (ok)
-            labelmap.insert(id, it.value().toString());
-    }
+    const QMap<int, QString> labelmap = dataController.exportNames(plan.annotationPackId);
     QString error;
     const auto metadata = HuggingFace::metadataLineFromVoc(
         xml.toByteArray(), labelmap, HuggingFace::photoFileName(stored), &error);
@@ -761,14 +754,7 @@ void AiModelController::sendAnnotationToSaveGoogle(const QString &hash, const Ph
 
     // Labels always come from the photo's own pack, even when the destination is overridden.
     if (destId == QLatin1String(UploadDestination::roboflowDatasetId)) {
-        QMap<int, QString> labelmap;
-        const QVariantMap names = dataController.classNamesOfPack(plan.annotationPackId);
-        for (auto it = names.begin(); it != names.end(); ++it) {
-            bool ok = false;
-            const int id = it.key().toInt(&ok);
-            if (ok)
-                labelmap.insert(id, it.value().toString());
-        }
+        const QMap<int, QString> labelmap = dataController.exportNames(plan.annotationPackId);
         QString yoloError;
         const auto yolo = UploadDestination::roboflowAnnotationBodyFromVoc(annotation, labelmap, &yoloError);
         if (!yolo) {
@@ -794,15 +780,8 @@ void AiModelController::sendAnnotationToSaveGoogle(const QString &hash, const Ph
         }
     } else if (destId == QLatin1String(UploadDestination::httpId)) {
         // Own server: class labels + photo pack id, no device path.
-        QMap<int, QString> labelmap;
         const QString annoPackId = plan.annotationPackId;
-        const QVariantMap names = dataController.classNamesOfPack(annoPackId);
-        for (auto it = names.begin(); it != names.end(); ++it) {
-            bool ok = false;
-            const int id = it.key().toInt(&ok);
-            if (ok)
-                labelmap.insert(id, it.value().toString());
-        }
+        const QMap<int, QString> labelmap = dataController.exportNames(annoPackId);
         QString httpError;
         const auto httpBody =
             UploadDestination::httpAnnotationBodyFromVoc(annotation, labelmap, annoPackId, &httpError);

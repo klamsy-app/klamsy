@@ -125,7 +125,11 @@ int DataController::boxesInProject(const QStringList &) { return 0; }
 int DataController::boxesInAllProjects(const QStringList &) { return 0; }
 bool DataController::removeFromProject(const QStringList &, const QStringList &) { return true; }
 bool DataController::undoRemoveFromProject() { return false; }
-QMap<int, QString> DataController::exportNames(const QString &) const { return {}; }
+// A class deleted on the device: the shown names no longer have it, an export still does
+QMap<int, QString> DataController::exportNames(const QString &) const
+{
+    return {{1, QStringLiteral("kept-name")}};
+}
 int DataController::boxesOfProject(int) const { return 0; }
 QStringList DataController::photosOfProject() const { return {}; }
 void DataController::adoptSavedStrips() {}
