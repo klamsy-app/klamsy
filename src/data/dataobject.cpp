@@ -1793,10 +1793,16 @@ void DataController::findTightBox(const QString &imagePath, qreal x, qreal y, qr
                                   int request)
 {
     // A cloud model would get the photo again: only a model on the device looks
-    const std::optional<ModelPack> pack = packManager ? packManager->pack(activePackId()) : std::nullopt;
-    // Nor does one the open project has switched off
-    if (!pack || pack->cloud || width <= 0 || height <= 0 || !recognisingModels().contains(activePackId()))
+    // Nor does one the open project has switched off: the one in use if it recognises, else
+    // the first that does
+    const QStringList recognising = recognisingModels();
+    const QString active = activePackId();
+    const QString modelId = recognising.contains(active) ? active : recognising.value(0);
+    const std::optional<ModelPack> pack = packManager && !modelId.isEmpty() ? packManager->pack(modelId)
+                                                                            : std::nullopt;
+    if (!pack || pack->cloud || width <= 0 || height <= 0)
         return;
+    const QString beside = modelId == active ? QString() : pack->dir; // empty: the one in use
     const QRectF drawn(x - width / 2, y - height / 2, width, height);
     const QString localPath = QQmlFile::urlToLocalFileOrQrc(imagePath);
     struct Seen {
@@ -1808,14 +1814,14 @@ void DataController::findTightBox(const QString &imagePath, qreal x, qreal y, qr
     QElapsedTimer started;
     started.start();
     connect(watcher, &QFutureWatcher<Seen>::finished, this,
-            [this, watcher, request, started]() {
+            [this, watcher, request, started, modelId]() {
         watcher->deleteLater();
         qInfo() << "Tight box:" << (watcher->result().tight ? "found" : "kept as drawn") << "after"
                 << started.elapsed() << "ms";
         const Seen seen = watcher->result();
         if (seen.classId >= 0) {
             // The model's number, which the project may know under another
-            const auto classId = ProjectStore::projectClassOfModel(sqlManager->database(), activePackId(),
+            const auto classId = ProjectStore::projectClassOfModel(sqlManager->database(), modelId,
                                                                    seen.classId, sqlManager->project());
             if (classId)
                 emit boxClassSeen(request, *classId, seen.confidence);
@@ -1826,7 +1832,7 @@ void DataController::findTightBox(const QString &imagePath, qreal x, qreal y, qr
         }
     });
     const float sure = pack->detector.postprocess.confidence;
-    watcher->setFuture(QtConcurrent::run([localPath, drawn, sure]() -> Seen {
+    watcher->setFuture(QtConcurrent::run([localPath, drawn, sure, beside]() -> Seen {
         const QImage photo = UploadDestination::readImageUpright(localPath);
         const double dx = drawn.width() * TightBox::cropMargin;
         const double dy = drawn.height() * TightBox::cropMargin;
@@ -1838,7 +1844,9 @@ void DataController::findTightBox(const QString &imagePath, qreal x, qreal y, qr
         QList<int> classes;        // of found, in its order
         QList<double> confidences; // the same
         const QList<QVariantMap> objects =
-            OnnxDetector::recognizeDownTo(photo.copy(crop), TightBox::unsureConfidence);
+            beside.isEmpty() ? OnnxDetector::recognizeDownTo(photo.copy(crop), TightBox::unsureConfidence)
+                             : OnnxDetector::recognizeWith(beside, photo.copy(crop), nullptr,
+                                                           TightBox::unsureConfidence);
         for (const QVariantMap &object : objects) {
             const double w = object.value(QStringLiteral("width")).toDouble();
             const double h = object.value(QStringLiteral("height")).toDouble();

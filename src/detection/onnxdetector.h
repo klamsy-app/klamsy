@@ -1,6 +1,8 @@
 #ifndef ONNXDETECTOR_H
 #define ONNXDETECTOR_H
 
+#include <optional>
+
 #include <QImage>
 #include <QList>
 #include <QStringList>
@@ -50,8 +52,9 @@ QList<QVariantMap> recognizeDownTo(const QImage &image, float lowest);
 
 // Runs the pack in `dir` beside the active one, for a project with several models. The model
 // is kept loaded until setPackDir() or release(). Thread-safe. *error, if given, says why the
-// pack could not be run.
-QList<QVariantMap> recognizeWith(const QString &dir, const QImage &image, QString *error = nullptr);
+// pack could not be run. `lowest`, if given, is as in recognizeDownTo().
+QList<QVariantMap> recognizeWith(const QString &dir, const QImage &image, QString *error = nullptr,
+                                 std::optional<float> lowest = std::nullopt);
 
 // Frees the models recognizeWith() loaded from folders not in `dirs`. Thread-safe.
 void keepOnly(const QStringList &dirs);

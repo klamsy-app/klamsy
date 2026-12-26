@@ -818,7 +818,8 @@ QList<QVariantMap> recognizeDownTo(const QImage &image, float lowest)
     return detect(*loaded.model, image, iouOverride, 0);
 }
 
-QList<QVariantMap> recognizeWith(const QString &dir, const QImage &image, QString *error)
+QList<QVariantMap> recognizeWith(const QString &dir, const QImage &image, QString *error,
+                                 std::optional<float> lowest)
 {
     QMutexLocker lock(&loaded.mutex);
     dropStaleModels();
@@ -841,8 +842,15 @@ QList<QVariantMap> recognizeWith(const QString &dir, const QImage &image, QStrin
         iouOverride = nmsSettings.iouOverride;
     }
     QList<QVariantMap> predictions;
-    if (model)
+    if (model) {
+        // The mutex is held: no other run sees the lowered limit
+        float &limit = model->config.postprocess.confidence;
+        const float ofPack = limit;
+        if (lowest)
+            limit = qMin(ofPack, *lowest);
+        const auto restore = qScopeGuard([&limit, ofPack]() { limit = ofPack; });
         predictions = detect(*model, image, iouOverride, timer.restart());
+    }
     if (error)
         *error = loaded.lastError;
     loaded.lastError = activeError;
