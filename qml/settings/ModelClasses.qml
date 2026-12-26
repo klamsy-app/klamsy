@@ -13,6 +13,10 @@ ColumnLayout {
 
     property string modelId
     property var classes: []
+    readonly property var pack: (packManager && packManager.packs.find(p => p.id === modelId)) || ({})
+    // A tap edits the class of a model that can be edited, and unfolds what a built-in one says
+    readonly property bool editable: AppFeatures.packEditing && !pack.bundled
+    property int unfolded: -1
     readonly property int manyClasses: 8
     readonly property var matching: {
         const typed = search.text.trim().toLowerCase()
@@ -26,7 +30,19 @@ ColumnLayout {
     spacing: 0
     onModelIdChanged: {
         search.text = ""
+        unfolded = -1
         refresh()
+    }
+
+    Connections {
+        target: packManager
+        ignoreUnknownSignals: true
+        function onClassNamesChanged() { root.refresh() }
+    }
+
+    ClassPropertiesDialog {
+        id: classPage
+        parent: Overlay.overlay
     }
 
     KTextField {
@@ -45,11 +61,43 @@ ColumnLayout {
     }
     Repeater {
         model: root.visible ? root.matching : []
-        KListRow {
+        ColumnLayout {
+            id: classItem
             required property var modelData
-            objectName: "modelClassRow"
+            readonly property string link: modelData.infoUrl
+                                           || (root.modelId && packManager
+                                               ? packManager.packInfo(root.modelId).infoUrl || "" : "")
+            readonly property bool open: root.unfolded === modelData.classId
             Layout.fillWidth: true
-            text: modelData.display
+            spacing: Theme.space2
+            KListRow {
+                objectName: "modelClassRow"
+                Layout.fillWidth: true
+                text: classItem.modelData.display
+                onClicked: {
+                    if (root.editable)
+                        classPage.openFor(root.modelId, classItem.modelData)
+                    else
+                        root.unfolded = classItem.open ? -1 : classItem.modelData.classId
+                }
+            }
+            Label {
+                objectName: "modelClassAbout"
+                Layout.fillWidth: true
+                visible: classItem.open
+                text: classItem.modelData.description || (classItem.link ? "" : qsTr("No description or link"))
+                textFormat: Text.PlainText
+                wrapMode: Text.WordWrap
+                color: Theme.ink2
+            }
+            KButton {
+                objectName: "modelClassLink"
+                Layout.fillWidth: true
+                visible: classItem.open && classItem.link !== ""
+                variant: "outline"
+                text: qsTr("Open the link")
+                onClicked: Qt.openUrlExternally(classItem.link)
+            }
         }
     }
 }

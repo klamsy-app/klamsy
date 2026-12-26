@@ -21,19 +21,7 @@ ColumnLayout {
     signal editRequested()
     signal deleteRequested()
 
-    // Counts the changes of the project's models, for the page to ask again
-    property int projectModels: 0
-    readonly property bool inProject: projectModels >= 0 && !!dataController && modelId !== ""
-                                      && dataController.isModelOfProject(modelId)
-
     spacing: Theme.space3
-
-    Connections {
-        target: dataController
-        ignoreUnknownSignals: true
-        function onProjectModelChanged() { root.projectModels += 1 }
-        function onCurrentProjectChanged() { root.projectModels += 1 }
-    }
 
     Label {
         Layout.fillWidth: true
@@ -41,16 +29,6 @@ ColumnLayout {
         text: qsTr("A model only finds things. Classes, sending and photos are set in the project.")
         font.weight: Font.Bold
         color: Theme.ink2
-    }
-    KCardRow {
-        objectName: "modelAdd"
-        Layout.fillWidth: true
-        visible: !root.inProject && !!dataController && dataController.currentProject > 0
-        enabled: !!packManager && !packManager.importing
-        arrow: false
-        text: qsTr("Add to the project")
-        note: dataController ? dataController.currentProjectName : ""
-        onClicked: dataController.addModelToProject(root.modelId)
     }
     KCardRow {
         objectName: "modelClassesRow"

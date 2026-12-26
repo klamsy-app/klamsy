@@ -779,6 +779,20 @@ private slots:
         QCOMPARE(sent.elementsByTagName(QStringLiteral("id")).size(), 0);
     }
 
+    // A renamed class keeps its number, so a box recognised afterwards shows the new name
+    void aRenamedClassNamesBoxesMadeLater()
+    {
+        startClearProject();
+        const QString pack = m_app->packs.activeId();
+        const QString earlier = addPhoto(QStringLiteral("earlier"), 10);
+        const QString number = m_app->data.getImagesPredictionsByFileName(earlier).value(0)
+                                       .value(QStringLiteral("class")).toString();
+        QCOMPARE(m_app->data.renameProjectClass(pack, number.toInt(), QStringLiteral("my thing")), QString());
+        const QString later = addPhoto(QStringLiteral("later"), 30);
+        QCOMPARE(m_app->data.classNamesForPhoto(later, pack).value(number).toString(),
+                 QStringLiteral("my thing"));
+    }
+
     // A model that does not run is named once, and again after the ticks change
     void aFailedModelIsNamedOnceUntilTheTicksChange()
     {

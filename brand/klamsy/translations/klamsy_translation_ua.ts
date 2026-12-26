@@ -3026,6 +3026,34 @@ to return click Back button</source>
         <source>Find or add a class</source>
         <translation>Знайти або додати клас</translation>
     </message>
+    <message>
+        <source>yours: %1</source>
+        <translation>ваших: %1</translation>
+    </message>
+    <message>
+        <source>from %1: %2</source>
+        <translation>із %1: %2</translation>
+    </message>
+    <message>
+        <source>from models: %1</source>
+        <translation>із моделей: %1</translation>
+    </message>
+    <message>
+        <source>kept because they have boxes: %1</source>
+        <translation>залишені, бо мають рамки: %1</translation>
+    </message>
+    <message>
+        <source>Classes: %1</source>
+        <translation>Класів: %1</translation>
+    </message>
+    <message>
+        <source>Changes the name in this project only</source>
+        <translation>Змінює назву лише в цьому проєкті</translation>
+    </message>
+    <message>
+        <source>Open the link</source>
+        <translation>Відкрити посилання</translation>
+    </message>
 </context>
 <context>
     <name>HuggingFace::Uploader</name>
@@ -3186,6 +3214,10 @@ to return click Back button</source>
     <message>
         <source>About this project</source>
         <translation>Про цей проєкт</translation>
+    </message>
+    <message>
+        <source>Kept because they have boxes: %1</source>
+        <translation>Залишені, бо мають рамки: %1</translation>
     </message>
 </context>
 <context>
@@ -3386,6 +3418,14 @@ to return click Back button</source>
     <message>
         <source>No classes yet</source>
         <translation>Класів ще немає</translation>
+    </message>
+    <message>
+        <source>No description or link</source>
+        <translation>Немає опису й посилання</translation>
+    </message>
+    <message>
+        <source>Open the link</source>
+        <translation>Відкрити посилання</translation>
     </message>
 </context>
 <context>

@@ -73,6 +73,8 @@ KSheet {
             lines.push(project.modelName
                        ? qsTr("Classes from %1: %2").arg(project.modelName).arg(project.fromModels)
                        : qsTr("Classes from models: %1").arg(project.fromModels))
+        if (project.kept)
+            lines.push(qsTr("Kept because they have boxes: %1").arg(project.kept))
         lines.push(qsTr("Boxes: %1").arg(project.boxes || 0))
         lines.push(qsTr("Photos: %1").arg(project.photos || 0))
         return lines.join("\n")

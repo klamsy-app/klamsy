@@ -2071,20 +2071,25 @@ QVariantList DataController::ownProjects() const
         int yours = 0;
         int fromModels = 0;
         const auto classes = ProjectStore::classes(db, project.id);
-        for (const ProjectStore::Class &item : classes) {
-            if (!item.deleted)
-                ++(item.verified ? fromModels : yours);
-        }
         const QStringList models = ProjectStore::modelsOfProject(db, project.id);
+        int kept = 0; // of a model that was taken out, because boxes use them
+        for (const ProjectStore::Class &item : classes) {
+            if (item.deleted)
+                continue;
+            const bool gone = models.isEmpty()
+                              || (!item.addedByPack.isEmpty() && !models.contains(item.addedByPack));
+            ++(!item.verified ? yours : gone ? kept : fromModels);
+        }
         const QString modelName = models.size() == 1 && packManager
                 ? packManager->packInfo(models.first()).value(QStringLiteral("name")).toString()
                 : QString();
         out.append(QVariantMap{{"projectId", project.id},
                                {"name", project.name},
                                {"description", project.description},
-                               {"classes", yours + fromModels},
+                               {"classes", yours + fromModels + kept},
                                {"yours", yours},
                                {"fromModels", fromModels},
+                               {"kept", kept},
                                {"photos", photosIn.value(project.id)},
                                {"boxes", boxesIn.value(project.id)},
                                {"modelName", modelName}});

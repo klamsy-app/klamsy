@@ -26,6 +26,41 @@ KSheet {
     property var models: []
     readonly property int modelsUsed: models.filter(m => m.used).length
 
+    // The totals of the open project, counted as under its info button
+    property string totals: ""
+    // What the model says of the class being renamed
+    property var about: ({ description: "", infoUrl: "" })
+
+    function totalsOfProject() {
+        const found = dataController.ownProjects().find(p => p.projectId === dataController.currentProject)
+        if (!found || !found.classes)
+            return ""
+        const parts = [qsTr("yours: %1").arg(found.yours)]
+        if (found.fromModels)
+            parts.push(found.modelName ? qsTr("from %1: %2").arg(found.modelName).arg(found.fromModels)
+                                       : qsTr("from models: %1").arg(found.fromModels))
+        if (found.kept)
+            parts.push(qsTr("kept because they have boxes: %1").arg(found.kept))
+        return qsTr("Classes: %1").arg(found.classes) + " (" + parts.join(", ") + ")"
+    }
+
+    // The description and link the models of the project give for a class
+    function aboutClass(cls) {
+        const none = { description: "", infoUrl: "" }
+        if (typeof packManager === "undefined" || !packManager)
+            return none
+        const used = models.filter(m => m.used).map(m => m.packId)
+        for (const id of [packId].concat(used)) {
+            const found = packManager.classList(id).find(
+                            entry => id === packId ? entry.classId === cls.classId
+                                                   : entry.display.toLowerCase() === cls.name.toLowerCase())
+            const pack = packManager.packInfo(id)
+            if (found && (found.description || found.infoUrl || pack.infoUrl))
+                return { description: found.description, infoUrl: found.infoUrl || pack.infoUrl || "" }
+        }
+        return none
+    }
+
     signal classesEdited()
     signal packDetailsRequested()
 
@@ -59,6 +94,7 @@ KSheet {
         classes = dataController.projectClasses(packId)
         unused = dataController.unusedModelClasses(packId)
         models = dataController.projectModels(packId)
+        totals = totalsOfProject()
     }
 
     function useModel(modelPackId, used) {
@@ -82,6 +118,7 @@ KSheet {
         chosen = cls
         message = ""
         renamed.text = cls.name
+        about = aboutClass(cls)
         step = "rename"
     }
 
@@ -160,6 +197,17 @@ KSheet {
         font.pixelSize: Theme.fontBody
     }
 
+    Text {
+        objectName: "projectClassesTotals"
+        visible: root.step === "list" && root.totals !== ""
+        Layout.fillWidth: true
+        text: root.totals
+        textFormat: Text.PlainText
+        wrapMode: Text.WordWrap
+        color: Theme.ink2
+        font.pixelSize: Theme.fontCaption
+    }
+
     ListView {
         objectName: "projectClassesList"
         visible: root.step === "list"
@@ -190,15 +238,29 @@ KSheet {
                     color: Theme.ink
                     font.pixelSize: Theme.fontBody
                 }
-                Text {
+                // One line: the origin gives way, the number of boxes stays whole
+                RowLayout {
                     Layout.fillWidth: true
-                    text: (classRow.modelData.own ? qsTr("Added by you") + " · " : "")
-                          + (classRow.modelData.fromModel
-                             ? qsTr("Added by %1").arg(classRow.modelData.fromModel) + " · " : "")
-                          + qsTr("Boxes: %1").arg(classRow.modelData.boxes)
-                    wrapMode: Text.WordWrap
-                    color: Theme.ink2
-                    font.pixelSize: Theme.fontCaption
+                    spacing: Theme.space2
+                    Text {
+                        Layout.fillWidth: true
+                        Layout.maximumWidth: implicitWidth
+                        visible: text !== ""
+                        text: classRow.modelData.own ? qsTr("Added by you")
+                              : classRow.modelData.fromModel
+                                ? qsTr("Added by %1").arg(classRow.modelData.fromModel) : ""
+                        elide: Text.ElideRight
+                        color: Theme.ink2
+                        font.pixelSize: Theme.fontCaption
+                    }
+                    Text {
+                        objectName: "projectClassesBoxes"
+                        visible: classRow.modelData.boxes > 0
+                        text: qsTr("Boxes: %1").arg(classRow.modelData.boxes)
+                        color: Theme.ink2
+                        font.pixelSize: Theme.fontCaption
+                    }
+                    Item { Layout.fillWidth: true }
                 }
             }
             KButton {
@@ -295,6 +357,34 @@ KSheet {
             checked: modelData.used
             onToggled: checked => root.useModel(modelData.packId, checked)
         }
+    }
+
+    Text {
+        objectName: "projectClassesRenameScope"
+        visible: root.step === "rename"
+        Layout.fillWidth: true
+        text: qsTr("Changes the name in this project only")
+        wrapMode: Text.WordWrap
+        color: Theme.ink2
+        font.pixelSize: Theme.fontCaption
+    }
+    Text {
+        objectName: "projectClassesAbout"
+        visible: root.step === "rename" && root.about.description !== ""
+        Layout.fillWidth: true
+        text: root.about.description
+        textFormat: Text.PlainText
+        wrapMode: Text.WordWrap
+        color: Theme.ink
+        font.pixelSize: Theme.fontBody
+    }
+    KButton {
+        objectName: "projectClassesLink"
+        visible: root.step === "rename" && root.about.infoUrl !== ""
+        Layout.fillWidth: true
+        variant: "outline"
+        text: qsTr("Open the link")
+        onClicked: Qt.openUrlExternally(root.about.infoUrl)
     }
 
     KTextField {

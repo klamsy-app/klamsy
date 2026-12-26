@@ -377,6 +377,38 @@ void theScreensOfAPhoneArePages(QObject *window)
     wait(openMs);
 }
 
+// What a project says of its classes, and a model of each of its own
+void classesSayWhereTheyComeFrom(QObject *window)
+{
+    inWindow(window, QStringLiteral("projectClassesSheet.show(\"\")"));
+    wait(openMs);
+    check(inWindow(window, QStringLiteral(
+              "projectClassesSheet.totals === \"\" ? projectClassesSheet.classes.length === 0"
+              " : /\\d+.*\\(.*\\d+/.test(projectClassesSheet.totals)")).toBool(),
+          "the classes are totalled above their list");
+    inWindow(window, QStringLiteral("projectClassesSheet.startRename({classId: 0, name: \"gift\"})"));
+    wait(openMs);
+    check(inWindow(window, QStringLiteral(
+              "(function() { let found = false; (function walk(item) {"
+              " if (item.objectName === \"projectClassesRenameScope\") found = item.visible;"
+              " for (const child of item.children) walk(child) })(projectClassesSheet.contentItem);"
+              " return found })()")).toBool(),
+          "renaming says it changes this project only");
+    inWindow(window, QStringLiteral("projectClassesSheet.close()"));
+    wait(openMs);
+    inWindow(window, QStringLiteral("actionsMenu.openSettings(\"models\");"
+                                    " actionsMenu.settingsPage.openModel(packManager.activeId)"));
+    wait(openMs);
+    check(inWindow(window, QStringLiteral(
+              "(function() { let add = false; (function walk(item) {"
+              " if (item.objectName === \"modelAdd\") add = true;"
+              " for (const child of item.children) walk(child) })(actionsMenu.settingsPage.contentItem);"
+              " return !add })()")).toBool(),
+          "a model's page adds nothing to a project");
+    inWindow(window, QStringLiteral("actionsMenu.settingsPage.close()"));
+    wait(openMs);
+}
+
 // Back from a page opened from the three dots returns to that menu
 void backReturnsToTheMenu(QObject *window)
 {
@@ -514,6 +546,7 @@ void editingAPhoto(QObject *window)
     theClassSheetStandsOnTheKeyboard(window);
     theScreensOfAPhoneArePages(window);
     backReturnsToTheMenu(window);
+    classesSayWhereTheyComeFrom(window);
     theTitlePanelShowsTheProject(window);
     theSendWindowLeavesEmptyPhotos(window);
     undoIsDroppedWithTheClasses(window);
