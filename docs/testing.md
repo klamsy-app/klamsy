@@ -24,7 +24,7 @@ dependencies.
 ## The suites of `test-all.sh`
 
 Before the suites it checks two things: no QML property is named like a signal handler
-(`check-qml-names.sh`), and every `qsTr()` string has a translation (`check-translations.py`).
+(`check-qml-names.sh`), and every `qsTr()` string has a translation, and every "(s)" an English plural (`check-translations.py`).
 
 | Suite in `tests/` | What it proves |
 |---|---|

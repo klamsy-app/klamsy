@@ -4,6 +4,8 @@
 lupdate needs Qt; this check does not. It reads every qsTr("…") in the app QML (file name
 is the translation context) and looks for a finished translation of that source text in
 the same context of each brand/<name>/translations/*.ts. Pass .ts paths to check only those.
+A *_en.ts file only gives the source text its plural forms: it needs the texts that hold
+"(s)" or "(es)", no translation of it may hold either, and a counted one has two forms.
 Calls inside comments are skipped, as lupdate skips them. A source text listed twice in one
 context also fails, because lrelease keeps only one of the two.
 """
@@ -150,6 +152,31 @@ def unwanted(ts_path: Path) -> list[str]:
     return found
 
 
+# "1 photo(s)" is not English. "http(s)" is not a plural
+PLURAL = re.compile(r"(?<!http)\((?:s|es)\)")
+
+
+def english_wanted(en_path: Path, need: set[tuple[str, str]]) -> set[tuple[str, str]]:
+    """The texts with a plural, from the QML and from the other languages' files (C++ too)."""
+    for other in en_path.parent.glob("*.ts"):
+        if not other.stem.endswith("_en"):
+            need = need | translated(other)
+    return {(ctx, src) for ctx, src in need if PLURAL.search(src)}
+
+
+def english_faults(ts_path: Path) -> list[str]:
+    text = ts_path.read_text(encoding="utf-8")
+    found = []
+    for msg in re.finditer(r"<message(?P<attr>[^>]*)>(?P<body>.*?)</message>", text, re.S):
+        tr = re.search(r"<translation[^>]*>(.*?)</translation>", msg.group("body"), re.S)
+        value = html.unescape(tr.group(1)) if tr else ""
+        if PLURAL.search(value):
+            found.append(f"a plural left unsaid: {value!r}")
+        if 'numerus="yes"' in msg.group("attr") and value.count("<numerusform>") != 2:
+            found.append(f"English has two plural forms: {value!r}")
+    return found
+
+
 def main() -> int:
     ts_files = [Path(a).resolve() for a in sys.argv[1:]] \
         or sorted(ROOT.glob("brand/*/translations/*.ts"))
@@ -159,6 +186,11 @@ def main() -> int:
         # brand/<brand>/translations/<file>.ts: the brand adds its own QML
         brand = ts.parent.parent.name
         need = wanted(brand)
+        if ts.stem.endswith("_en"):
+            need = english_wanted(ts, need)
+            for fault in english_faults(ts):
+                print(f"{ts}: {fault}")
+                bad += 1
         checked += len(need)
         missing = sorted(need - translated(ts))
         for ctx, src in missing:

@@ -802,7 +802,9 @@ option(KLAMSY_APP_CHECK "Build the app to run the checks of tests/app and quit" 
 if(KLAMSY_APP_CHECK)
     target_sources(${BRAND_TARGET_NAME} PRIVATE tests/app/appcheck.cpp tests/app/appcheck.h)
     target_include_directories(${BRAND_TARGET_NAME} PRIVATE tests/app)
-    target_compile_definitions(${BRAND_TARGET_NAME} PRIVATE KLAMSY_APP_CHECK)
+    string(REGEX REPLACE "_[^_]*$" "_en" _klamsy_english "${BRAND_TRANSLATIONS_BASENAME}")
+    target_compile_definitions(${BRAND_TARGET_NAME} PRIVATE KLAMSY_APP_CHECK
+        KLAMSY_APP_CHECK_PLURALS="${BRAND_DIR}/translations/${_klamsy_english}.ts")
 endif()
 
 

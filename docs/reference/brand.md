@@ -27,7 +27,7 @@ Pass `-DBRAND_DIR=brand/example-cats` for the sample brand. Loading and validati
 | `res/mipmap-*/ic_launcher.png` | Required for Android. Launcher icons (mdpi…xxxhdpi); missing icons fail configure. |
 | `packs/` | Optional. Built-in model pack (`manifest.json` + ONNX + labels). Copied to `assets/pack/` in the Android package and next to the desktop binary. A brand without `packs/manifest.json` ships no pack. |
 | `cloud-config.json` | Optional. Bundled as `:/config/cloud-config.json`. Without it the app builds offline (no cloud endpoints); uploads to the person's own server, Roboflow and Hugging Face still work. Settings → Diagnostics lists only the sync actions that have an address: `database` (Send backup), `objectsList` (Sync Data), `userSettings` (Sync Settings), `uploadLog` (Send Log). |
-| `translations/*.ts` | Optional. Every `.ts` under this folder is picked up at configure. |
+| `translations/*.ts` | Optional. Every `.ts` under this folder is picked up at configure. A `_en` file only holds the plural forms of the English source text. |
 | `qml/*.qml` | Optional. Extra QML files merged into the app module (e.g. `ResultsPanel.qml` for a brand results panel). |
 
 Shared templates stay in [brand/](../../brand/): `brand.h.in` and `AndroidManifest.xml.in`. The

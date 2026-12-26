@@ -114,7 +114,8 @@ int main(int argc, char *argv[])
     }
 */
     // The language chosen in Settings, else that of the device. Any Ukrainian locale (uk_UA,
-    // uk_CA, …) gets the Ukrainian translation; English is the source text. On Android the system
+    // uk_CA, …) gets the Ukrainian translation; everyone else reads the source text, which is
+    // English, with a translation that only gives it its plural forms. On Android the system
     // locale is the phone language that the APK has resources for (android/res/values-uk), or the
     // per-app language from system settings.
     AppLanguage appLanguage(QString::fromUtf8(Brand::organizationName()),
@@ -126,6 +127,12 @@ int main(int argc, char *argv[])
             app.installTranslator(&appTranslator);
         else
             qWarning() << "Failed to load the Ukrainian translation";
+    } else {
+        // A brand's files are named <name>_<language>
+        const QString base = QString::fromUtf8(Brand::translationsBaseName());
+        if (appTranslator.load(QStringLiteral(":/translations/") + base.left(base.lastIndexOf(u'_'))
+                               + QStringLiteral("_en")))
+            app.installTranslator(&appTranslator);
     }
 
 

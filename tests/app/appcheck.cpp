@@ -3,6 +3,7 @@
 
 #include <QDir>
 #include <QElapsedTimer>
+#include <QFile>
 #include <QGuiApplication>
 #include <QImage>
 #include <QKeyEvent>
@@ -12,6 +13,7 @@
 #include <QQmlExpression>
 #include <QQuickWindow>
 #include <QUrl>
+#include <QXmlStreamReader>
 #include <QSettings>
 #include <QStandardPaths>
 
@@ -832,6 +834,39 @@ QString madeUpPhoto(int number)
     return QUrl::fromLocalFile(file).toString();
 }
 
+// Every text with a plural, as this start of the app shows it, with one and with two of the
+// thing. The English file lists them all, which check-translations.py sees to
+void checkPlurals()
+{
+    QFile file(QStringLiteral(KLAMSY_APP_CHECK_PLURALS));
+    check(file.open(QIODevice::ReadOnly), "the list of texts with plurals is read");
+    QXmlStreamReader xml(&file);
+    QByteArray context;
+    int texts = 0;
+    bool counted = false;
+    while (!xml.atEnd()) {
+        if (xml.readNext() != QXmlStreamReader::StartElement)
+            continue;
+        if (xml.name() == QLatin1String("message")) {
+            counted = xml.attributes().value(QLatin1String("numerus")) == QLatin1String("yes");
+        } else if (xml.name() == QLatin1String("name")) {
+            context = xml.readElementText().toUtf8();
+        } else if (xml.name() == QLatin1String("source")) {
+            const QByteArray source = xml.readElementText().toUtf8();
+            ++texts;
+            // A text without a number is asked for once, without one
+            for (int count = counted ? 1 : -1; count <= (counted ? 2 : -1); ++count) {
+                const QString shown = QCoreApplication::translate(context.constData(),
+                                                                  source.constData(), nullptr, count);
+                const bool said = !shown.contains(QLatin1String("(s)"))
+                                  && !shown.contains(QLatin1String("(es)"));
+                check(said, qPrintable(QStringLiteral("no \"(s)\" is shown: %1").arg(shown)));
+            }
+        }
+    }
+    check(texts > 0 && !xml.hasError(), "the list of texts with plurals holds texts");
+}
+
 // The screens of a phone, one picture each, from the app's own Main.qml
 int takePictures(QQuickWindow *window, const QString &folder)
 {
@@ -965,6 +1000,7 @@ int run(QObject *window)
         return 1;
     }
     wait(splashMs);
+    checkPlurals();
 
     const QString pictures = qEnvironmentVariable("KLAMSY_APP_CHECK_PICTURES");
     if (!pictures.isEmpty())
