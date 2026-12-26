@@ -271,8 +271,8 @@
     </message>
     <message>
         <location filename="../cloudrecognizer.cpp" line="190"/>
-        <source>%1 refused access to this model; check the key and the model address</source>
-        <translation>%1 не дав доступу до цієї моделі; перевірте ключ і адресу моделі</translation>
+        <source>%1 refused access to this model; check the key and the model name</source>
+        <translation>%1 не дав доступу до цієї моделі; перевірте ключ і назву моделі</translation>
     </message>
     <message>
         <location filename="../cloudrecognizer.cpp" line="196"/>

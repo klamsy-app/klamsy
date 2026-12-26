@@ -194,7 +194,7 @@ Result recognize(const QImage &image, const ModelPack &pack, const QString &apiK
         return result;
     }
     if (status == forbidden) { // the key may be fine, and only this model out of its reach
-        result.error = tr("%1 refused access to this model; check the key and the model address").arg(host);
+        result.error = tr("%1 refused access to this model; check the key and the model name").arg(host);
         return result;
     }
     if (status == tooManyRequests) {

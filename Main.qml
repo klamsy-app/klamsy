@@ -1526,11 +1526,11 @@ ApplicationWindow {
     }
 
     function openProjectFromTitle(projectId) {
-        dismissUndo()
         if (dataController.projectLocked) {
             showMessageWithTimer(qsTr("Wait until the photos are sent"))
             return
         }
+        dismissUndo()
         endSelectionEdit()
         if (!dataController.openProject(projectId))
             showMessageWithTimer(qsTr("The project was not opened"))
