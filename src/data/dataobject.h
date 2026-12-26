@@ -917,6 +917,13 @@ public:
     Q_PROPERTY(bool projectHasModel READ projectHasModel NOTIFY projectModelChanged)
     bool projectHasModel() const;
     Q_INVOKABLE bool isModelOfProject(const QString &packId) const;
+    // The models that recognise in the open project now: the ticked ones, or a ticked cloud
+    // model in use alone
+    Q_PROPERTY(QStringList recognisingModels READ recognisingModels NOTIFY projectModelChanged)
+    QStringList recognisingModels() const;
+    Q_INVOKABLE bool isCloudModel(const QString &packId) const;
+    Q_INVOKABLE bool setModelTicked(int projectId, const QString &packId, bool ticked);
+    Q_INVOKABLE bool setAllModelsTicked(int projectId, bool ticked);
     // Adds a model to the open project and starts using it
     Q_INVOKABLE bool addModelToProject(const QString &packId);
     // Goes back to a model of the open project when the one in use is not among them

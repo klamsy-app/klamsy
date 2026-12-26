@@ -281,6 +281,10 @@ Item {
         function projectsToKeepBoxes(id) { return ownProjects().filter(p => p.projectId !== id) }
         function saveProject(id, name, description) { return "" }
         function isModelOfProject(packId) { return currentProject > 0 && packId === "builtin" }
+        readonly property var recognisingModels: currentProject > 0 ? ["builtin"] : []
+        function isCloudModel(packId) { return false }
+        function setModelTicked(projectId, packId, ticked) { return true }
+        function setAllModelsTicked(projectId, ticked) { return true }
         function addModelToProject(packId) { return true }
         function isProjectOfPack(projectId, packId) { return false }
         function createProject(name, classLines, modelPackId) { return name.trim() === "" ? 0 : 3 }

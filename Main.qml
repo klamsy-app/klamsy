@@ -1194,9 +1194,13 @@ ApplicationWindow {
 
     // The pack of the photo on screen: the one its annotation was made with, else the active one
     property string photoPackId: ""
-    // What the model of the open photo says about itself; a project without a model says nothing
+    // The models whose notice may show: the ticked ones of an open project
+    function modelIsOn(packId) {
+        return !dataController.currentProject || (dataController.recognisingModels || []).indexOf(packId) >= 0
+    }
+    // What the model of the open photo says about itself; a model that is not on says nothing
     readonly property string photoPackNotice:
-        dataController.projectHasModel ? (photoPack.notice || "") : ""
+        dataController.projectHasModel && modelIsOn(photoPack.id) ? (photoPack.notice || "") : ""
     readonly property bool photoOfOtherPack: photoPackId !== "" && photoPackId !== packManager.activeId
     // (packManager.packs is read so that these follow a pack being added or deleted)
     readonly property var photoPack: withProjectLabels(photoOfOtherPack ? (packManager.packs, packManager.packInfo(photoPackId)) : packManager.active)
@@ -2932,8 +2936,10 @@ ApplicationWindow {
                         if (!item)
                             return
                         item.notice = Qt.binding(function() {
-                            return dataController.projectHasModel
-                                   ? (packManager.active.notice || photoPack.notice || "") : ""
+                            if (!dataController.projectHasModel)
+                                return ""
+                            return (mainWindow.modelIsOn(packManager.activeId) ? packManager.active.notice : "")
+                                   || mainWindow.photoPackNotice
                         })
                         item.predictions = Qt.binding(function() {
                             const out = []
@@ -3160,6 +3166,7 @@ ApplicationWindow {
                         if (mainWindow.photoPackNotice && !mainWindow.packNoticeDismissed(photoPack.id))
                             return photoPack.id || ""
                         if (dataController.projectHasModel && packManager.active.notice
+                                && mainWindow.modelIsOn(packManager.activeId)
                                 && packManager.active.notice !== photoPack.notice
                                 && !mainWindow.packNoticeDismissed(packManager.activeId))
                             return packManager.activeId || ""
@@ -3216,6 +3223,7 @@ ApplicationWindow {
                                         && !mainWindow.packNoticeDismissed(photoPack.id))
                                     lines.push(mainWindow.photoPackNotice);
                                 if (dataController.projectHasModel && packManager.active.notice
+                                        && mainWindow.modelIsOn(packManager.activeId)
                                         && packManager.active.notice !== photoPack.notice
                                         && !mainWindow.packNoticeDismissed(packManager.activeId))
                                     lines.push(packManager.active.notice);

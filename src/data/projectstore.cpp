@@ -159,6 +159,18 @@ bool createTables(const QSqlDatabase &db, QString *error)
     if (!hasDescription
         && !run(db, QStringLiteral("ALTER TABLE Projects ADD COLUMN Description TEXT NOT NULL DEFAULT ''"), {}, error))
         return false;
+    QSqlQuery modelColumns(db);
+    modelColumns.prepare(QStringLiteral("PRAGMA table_info(ProjectModels)"));
+    if (!run(modelColumns, error))
+        return false;
+    bool hasTicked = false;
+    while (modelColumns.next())
+        hasTicked |= modelColumns.value(QStringLiteral("name")).toString() == QLatin1String("Ticked");
+    modelColumns.finish();
+    // Whether a model of the project recognises; one that does not stays with its classes
+    if (!hasTicked
+        && !run(db, QStringLiteral("ALTER TABLE ProjectModels ADD COLUMN Ticked INTEGER NOT NULL DEFAULT 1"), {}, error))
+        return false;
     return keepReplacedBoxes(db, error);
 }
 
@@ -660,6 +672,8 @@ bool isOutOfSpace(const QString &error, qint64 freeBytes, qint64 databaseBytes)
            || (freeBytes >= 0 && freeBytes < databaseBytes + spareBytes);
 }
 
+constexpr int sweptReturnedVersion = 5;
+
 // Schema 4 marked as deleted by the person (1) every class "Delete unused" swept away, so that
 // its model could not bring it back. Those of a model with no box become the model's to return (2)
 static bool returnSweptModelClasses(const QSqlDatabase &db, QString *error)
@@ -713,7 +727,7 @@ bool migrate(QSqlDatabase db, const Packs &given, const QString &backupDir, QStr
                       && assignAnnotations(db, packs, error) && sendHistoryPerProject(db, error)
                       && ensureFirstProject(db, packs, arriving, error)
                       && rowsForPhotosInProjects(db, error) && refreshClasses(db, packs, error)
-                      && (version->toInt() >= schemaVersion || returnSweptModelClasses(db, error))
+                      && (version->toInt() >= sweptReturnedVersion || returnSweptModelClasses(db, error))
                       && run(db, QStringLiteral("PRAGMA user_version = %1").arg(schemaVersion), {}, error);
     if (done && db.commit())
         return true;
@@ -927,7 +941,7 @@ QStringList extraModelsOfPack(QSqlDatabase db, const QString &packId, std::optio
     QSqlQuery query(db);
     const QString sql = QStringLiteral(
         "SELECT m.PackID FROM ProjectModels m JOIN Projects p ON p.ProjectID = m.ProjectID "
-        "WHERE %1 AND m.PackID <> :pack AND m.Enabled = 1 ORDER BY m.Position, m.PackID")
+        "WHERE %1 AND m.PackID <> :pack AND m.Enabled = 1 AND m.Ticked = 1 ORDER BY m.Position, m.PackID")
                             .arg(projectOfPackCondition(chosen));
     // Fails only where the projects could not be made: then there is no other model
     if (!execForPack(query, sql, packId))
@@ -973,6 +987,29 @@ QStringList modelsOfProject(QSqlDatabase db, int projectId)
     return packs;
 }
 
+QStringList tickedModelsOfProject(QSqlDatabase db, int projectId)
+{
+    QStringList packs;
+    QSqlQuery query(db);
+    query.prepare(QStringLiteral("SELECT PackID FROM ProjectModels WHERE ProjectID = ? AND Enabled = 1 "
+                                 "AND Ticked = 1 ORDER BY Position, PackID"));
+    query.addBindValue(projectId);
+    if (!query.exec())
+        return packs;
+    while (query.next())
+        packs.append(query.value(0).toString());
+    return packs;
+}
+
+bool setModelTicked(QSqlDatabase db, int projectId, const QString &packId, bool ticked, QString *error)
+{
+    QString ignored;
+    if (!error)
+        error = &ignored;
+    return run(db, QStringLiteral("UPDATE ProjectModels SET Ticked = ? WHERE ProjectID = ? AND PackID = ?"),
+               {ticked ? 1 : 0, projectId, packId}, error);
+}
+
 bool setExtraModel(QSqlDatabase db, int projectId, const QString &packId, bool used, QString *error)
 {
     QString ignored;
@@ -981,7 +1018,8 @@ bool setExtraModel(QSqlDatabase db, int projectId, const QString &packId, bool u
     return run(db, QStringLiteral("INSERT OR IGNORE INTO ProjectModels (ProjectID, PackID, Position) VALUES (?, ?, "
                                   "(SELECT IFNULL(MAX(Position) + 1, 0) FROM ProjectModels WHERE ProjectID = ?))"),
                {projectId, packId, projectId}, error)
-           && run(db, QStringLiteral("UPDATE ProjectModels SET Enabled = ? WHERE ProjectID = ? AND PackID = ?"),
+           && run(db, QStringLiteral("UPDATE ProjectModels SET Ticked = CASE WHEN Enabled = 0 THEN 1 ELSE Ticked END, "
+                                 "Enabled = ? WHERE ProjectID = ? AND PackID = ?"),
                   {used ? 1 : 0, projectId, packId}, error);
 }
 

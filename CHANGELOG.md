@@ -19,6 +19,8 @@ supported once you use projects.
 - A menu of the photo’s own actions, in place of the bin: copy to another project, clear its boxes
   (with Undo), remove it from the project, or from the device.
 - One press of Send sends everything that is waiting, not only the first hundred photos.
+- A send can be stopped, and ends by itself when the server does not answer.
+- Each model of a project can be ticked or unticked in the panel under the title; the ticked ones recognise together.
 - Deleting a photo from the device puts it in the device’s trash where there is one (Android 11 and
   later), and its boxes go only once the file has. The photo then leaves every project; brought back
   from the trash, it comes without its boxes.

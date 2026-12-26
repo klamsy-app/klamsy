@@ -295,6 +295,40 @@ private slots:
         QCOMPARE(value("SELECT COUNT(*) FROM SendHistory").toInt(), 3);
     }
 
+    // A model that is not ticked stays in the project with its classes and does not recognise
+    void aModelThatIsNotTickedStaysAndDoesNotRecognise()
+    {
+        QVERIFY2(migrate(), qPrintable(error));
+        const auto project = ProjectStore::openProjectOfPack(db, packs(), bundled, &error);
+        QVERIFY2(project, qPrintable(error));
+        QVERIFY2(ProjectStore::setExtraModel(db, *project, "other", true, &error), qPrintable(error));
+        const QStringList both{bundled, "other"};
+        QCOMPARE(ProjectStore::tickedModelsOfProject(db, *project), both);
+
+        QVERIFY2(ProjectStore::setModelTicked(db, *project, "other", false, &error), qPrintable(error));
+        QCOMPARE(ProjectStore::modelsOfProject(db, *project), both);
+        QCOMPARE(ProjectStore::tickedModelsOfProject(db, *project), QStringList{bundled});
+        QCOMPARE(ProjectStore::extraModelsOfPack(db, bundled), QStringList());
+        // Said again, it stays as it was; added after it was taken out, it recognises
+        QVERIFY2(ProjectStore::setExtraModel(db, *project, "other", true, &error), qPrintable(error));
+        QCOMPARE(ProjectStore::tickedModelsOfProject(db, *project), QStringList{bundled});
+        QVERIFY2(ProjectStore::setExtraModel(db, *project, "other", false, &error), qPrintable(error));
+        QVERIFY2(ProjectStore::setExtraModel(db, *project, "other", true, &error), qPrintable(error));
+        QCOMPARE(ProjectStore::tickedModelsOfProject(db, *project), both);
+    }
+
+    // The tick arrives with an update of the database: every model there was goes on recognising
+    void everyModelOfAnEarlierDatabaseIsTicked()
+    {
+        QVERIFY2(migrate(), qPrintable(error));
+        const auto project = ProjectStore::openProjectOfPack(db, packs(), bundled, &error);
+        QVERIFY2(project, qPrintable(error));
+        exec(QStringLiteral("ALTER TABLE ProjectModels DROP COLUMN Ticked"));
+        exec(QStringLiteral("PRAGMA user_version = 5"));
+        QVERIFY2(migrate(), qPrintable(error));
+        QCOMPARE(ProjectStore::tickedModelsOfProject(db, *project), QStringList{bundled});
+    }
+
     void anOpenProjectTakesThePlaceOfThePacksOwn()
     {
         add(1, {17}, bundled);

@@ -2693,6 +2693,26 @@ to return click Back button</source>
         <source>No model: photos are not recognised</source>
         <translation>Моделі немає: фото не розпізнаються</translation>
     </message>
+    <message>
+        <source>No model ticked</source>
+        <translation>Жодної моделі не позначено</translation>
+    </message>
+    <message>
+        <source>All models (%1)</source>
+        <translation>Усі моделі (%1)</translation>
+    </message>
+    <message>
+        <source>%1 of %2 models</source>
+        <translation>Моделей: %1 з %2</translation>
+    </message>
+    <message>
+        <source>All models</source>
+        <translation>Усі моделі</translation>
+    </message>
+    <message>
+        <source>A cloud model works alone</source>
+        <translation>Хмарна модель працює сама</translation>
+    </message>
 </context>
 <context>
     <name>PhotoInfoSheet</name>

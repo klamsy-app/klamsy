@@ -15,7 +15,7 @@
 // number means the same whichever models the project uses.
 namespace ProjectStore {
 
-inline constexpr int schemaVersion = 5;
+inline constexpr int schemaVersion = 6;
 // From this version on there are only projects: the bundled model's is a person's first one
 inline constexpr int firstOnlyProjectsVersion = 4;
 
@@ -94,6 +94,9 @@ std::optional<int> projectClassOfModel(QSqlDatabase db, const QString &packId, i
 
 // The packs a project recognises with, in the order they were added
 QStringList modelsOfProject(QSqlDatabase db, int projectId);
+// Those of them that are ticked to recognise
+QStringList tickedModelsOfProject(QSqlDatabase db, int projectId);
+bool setModelTicked(QSqlDatabase db, int projectId, const QString &packId, bool ticked, QString *error);
 
 // Adds a pack to a project's models or takes it out. Its links stay, so that adding it again
 // brings the same classes back.

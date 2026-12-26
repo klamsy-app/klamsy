@@ -62,6 +62,33 @@ Item {
     signal refusedWhileSending()
     // A model was tapped that the open project does not use
     signal modelTappedInProject(string packId, string name)
+    // What recognises in the open project
+    readonly property var ticked: openProject > 0 && overlayOpen ? dataController.recognisingModels : []
+    readonly property bool hasCloudRow: openProject > 0 && rows.length > 1
+                                        && rows.some(pack => dataController.isCloudModel(pack.id))
+    readonly property string tickedLabel: {
+        const on = rows.filter(pack => ticked.indexOf(pack.id) >= 0)
+        if (on.length === 0)
+            return qsTr("No model ticked")
+        if (on.length === 1)
+            return on[0].name
+        return on.length === rows.length ? qsTr("All models (%1)").arg(on.length)
+                                         : qsTr("%1 of %2 models").arg(on.length).arg(rows.length)
+    }
+    onTickedChanged: {
+        if (overlayOpen)
+            layoutPanel()
+    }
+
+    function toggle(packId) {
+        if (dataController.projectLocked) {
+            close()
+            refusedWhileSending()
+            return
+        }
+        dataController.setModelTicked(openProject, packId, ticked.indexOf(packId) < 0)
+    }
+
     // While a project of one's own is open no pack row is the current work
     readonly property int openProject: (typeof dataController !== "undefined" && dataController)
                                        ? (dataController.currentProject || 0) : 0
@@ -140,8 +167,10 @@ Item {
 
     function measuredContentHeight() {
         // A project adds the row of its page, and one that says so when it has no model
+        // With several models: what is ticked, a row for all, and the word on a cloud one
         const count = otherChoices.length
                       + rows.length + (openProject > 0 ? (rows.length === 0 ? 2 : 1) : 0)
+                      + (openProject > 0 && rows.length > 1 ? 2 : 0) + (hasCloudRow ? 1 : 0)
         return panelTopPad + titleLineHeight + count * rowHeight + panelBottomPad
     }
 
@@ -408,6 +437,39 @@ Item {
                                 }
                             }
 
+                            Text {
+                                objectName: "packPickerTicked"
+                                width: listColumn.width
+                                height: sheet.rowHeight
+                                visible: sheet.openProject > 0 && sheet.rows.length > 1
+                                text: sheet.tickedLabel
+                                textFormat: Text.PlainText
+                                color: Theme.ink2
+                                font.pixelSize: Theme.fontBody
+                                elide: Text.ElideRight
+                                verticalAlignment: Text.AlignVCenter
+                            }
+
+                            KListRow {
+                                objectName: "packPickerAll"
+                                width: listColumn.width
+                                visible: sheet.openProject > 0 && sheet.rows.length > 1
+                                text: qsTr("All models")
+                                // All that can work together: a cloud model is left out
+                                marked: sheet.rows.length > 1 && sheet.rows.every(
+                                            pack => sheet.ticked.indexOf(pack.id) >= 0
+                                                    || dataController.isCloudModel(pack.id))
+                                        && sheet.ticked.length > 0
+                                onClicked: {
+                                    if (dataController.projectLocked) {
+                                        sheet.close()
+                                        sheet.refusedWhileSending()
+                                    } else {
+                                        dataController.setAllModelsTicked(sheet.openProject, !marked)
+                                    }
+                                }
+                            }
+
                             Repeater {
                                 model: sheet.rows
                                 KListRow {
@@ -423,10 +485,27 @@ Item {
                                         return n === 1 ? qsTr("1 class")
                                                        : qsTr("%1 classes").arg(n)
                                     }
-                                    marked: !!packManager && modelData.id === packManager.activeId
-                                            && (sheet.openProject === 0 || dataController.projectHasModel)
-                                    onClicked: sheet.choose(modelData.id, modelData.name)
+                                    marked: sheet.openProject > 0
+                                            ? sheet.ticked.indexOf(modelData.id) >= 0
+                                            : !!packManager && modelData.id === packManager.activeId
+                                    onClicked: {
+                                        if (sheet.openProject > 0)
+                                            sheet.toggle(modelData.id)
+                                        else
+                                            sheet.choose(modelData.id, modelData.name)
+                                    }
                                 }
+                            }
+
+                            Text {
+                                width: listColumn.width
+                                height: sheet.rowHeight
+                                visible: sheet.hasCloudRow
+                                text: qsTr("A cloud model works alone")
+                                color: Theme.ink2
+                                font.pixelSize: Theme.fontBody
+                                wrapMode: Text.WordWrap
+                                verticalAlignment: Text.AlignVCenter
                             }
 
                             Text {

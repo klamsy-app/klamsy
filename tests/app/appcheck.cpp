@@ -205,6 +205,20 @@ void aModelsClassesComeAndGoWithIt(QObject *window)
     check(inWindow(window, classes).toInt() == 0 && inWindow(window, use.arg(QStringLiteral("true"))).toBool()
           && inWindow(window, classes).toInt() > 0,
           "a model brings its classes at once");
+    // Unticked, the model stays with its classes and nothing is recognised or said of it
+    const auto tick = QStringLiteral(
+        "dataController.setAllModelsTicked(dataController.currentProject, %1)");
+    inWindow(window, QStringLiteral("dataController.openProject(dataController.ownProjects()"
+                                    ".find(p => p.name === \"with model\").projectId)"));
+    wait(openMs);
+    check(inWindow(window, tick.arg(QStringLiteral("false"))).toBool()
+          && inWindow(window, QStringLiteral("!dataController.projectHasModel && photoPackNotice === \"\""
+                                             " && dataController.isModelOfProject(packManager.packs[0].id)")).toBool()
+          && inWindow(window, classes).toInt() > 0,
+          "a model that is not ticked stays and does not recognise");
+    check(inWindow(window, tick.arg(QStringLiteral("true"))).toBool()
+          && inWindow(window, QStringLiteral("dataController.projectHasModel")).toBool(),
+          "ticked again it recognises");
     check(inWindow(window, use.arg(QStringLiteral("false"))).toBool() && inWindow(window, classes).toInt() == 0,
           "a model taken out takes its unused classes");
 }

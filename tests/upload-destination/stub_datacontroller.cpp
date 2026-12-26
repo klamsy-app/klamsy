@@ -328,6 +328,26 @@ bool DataController::projectHasModel() const
     return true;
 }
 
+QStringList DataController::recognisingModels() const
+{
+    return {};
+}
+
+bool DataController::isCloudModel(const QString &) const
+{
+    return false;
+}
+
+bool DataController::setModelTicked(int, const QString &, bool)
+{
+    return false;
+}
+
+bool DataController::setAllModelsTicked(int, bool)
+{
+    return false;
+}
+
 bool DataController::isModelOfProject(const QString &) const
 {
     return false;

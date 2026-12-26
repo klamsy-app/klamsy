@@ -1026,8 +1026,15 @@ void DataController::recognizeInBackground(const QString &imagePath, const QStri
         finishRecognition(imagePath);
         return;
     }
+    const QStringList ticked = recognisingModels();
+    if (ticked.isEmpty()) {
+        finishRecognition(imagePath);
+        return;
+    }
+    const bool runActive = ticked.contains(packId);
     const std::optional<ModelPack> pack = packManager ? packManager->pack(packId) : std::nullopt;
-    const bool cloud = pack && pack->cloud;
+    const bool cloud = runActive && pack && pack->cloud;
+    const QString activeName = pack && !pack->name.isEmpty() ? pack->name : packId;
     if (cloud && !packManager->cloudAllowed(packId)) {
         failRecognition(imagePath, tr("\"%1\" recognises on %2. Allow sending photos there in Settings → Models and classes.")
                                        .arg(pack->name.isEmpty() ? packId : pack->name, pack->cloud->host()));
@@ -1061,7 +1068,7 @@ void DataController::recognizeInBackground(const QString &imagePath, const QStri
     const QString unreadable = tr("Could not read this photo");
     recognitionsInFlight.insert(fileHash);
     auto *watcher = new QFutureWatcher<Result>(this);
-    connect(watcher, &QFutureWatcher<Result>::finished, this, [this, watcher, imagePath, fileHash, image, packId, project, cloud, cloudKey]() {
+    connect(watcher, &QFutureWatcher<Result>::finished, this, [this, watcher, imagePath, fileHash, image, packId, project, cloud, cloudKey, activeName]() {
         watcher->deleteLater();
         recognitionsInFlight.remove(fileHash);
         const Result result = watcher->result();
@@ -1099,7 +1106,12 @@ void DataController::recognizeInBackground(const QString &imagePath, const QStri
             if (cloud && result.info.error.isEmpty())
                 cloudFoundNothing.insert(cloudKey);
             qDebug() << "Inference didn't return any result" << result.info.error;
-            if (!result.info.error.isEmpty()) {
+            const bool othersFound = std::any_of(result.others.cbegin(), result.others.cend(),
+                                                 [](const auto &other) { return !other.second.isEmpty(); });
+            // The boxes of the other models stay when the one in use fails
+            if (!result.info.error.isEmpty() && othersFound) {
+                emit otherModelFailed(QStringLiteral("%1: %2").arg(activeName, result.info.error));
+            } else if (!result.info.error.isEmpty()) {
                 // No Annotations row on a failed run, so the next open of this photo detects again.
                 setImagesPredictionsByFileNameHash(fileHash, drawn);
                 failRecognition(imagePath, result.info.error);
@@ -1152,7 +1164,7 @@ void DataController::recognizeInBackground(const QString &imagePath, const QStri
             if (other && !other->cloud)
                 others.append({id, other->dir, other->name.isEmpty() ? id : other->name});
         }
-        watcher->setFuture(QtConcurrent::run([uprightImage, unreadable, generation, others]() {
+        watcher->setFuture(QtConcurrent::run([uprightImage, unreadable, generation, others, runActive]() {
             QStringList otherDirs;
             for (const auto &other : others)
                 otherDirs.append(other[1]);
@@ -1163,7 +1175,10 @@ void DataController::recognizeInBackground(const QString &imagePath, const QStri
                 result.info = OnnxDetector::RunInfo{generation, unreadable};
                 return result;
             }
-            result.predictions = OnnxDetector::recognizeImage(photo, &result.info);
+            if (runActive)
+                result.predictions = OnnxDetector::recognizeImage(photo, &result.info);
+            else
+                result.info.generation = generation;
             for (const auto &[id, dir, name] : others) {
                 QString error;
                 const QList<QVariantMap> boxes = OnnxDetector::recognizeWith(dir, photo, &error);
@@ -1172,6 +1187,9 @@ void DataController::recognizeInBackground(const QString &imagePath, const QStri
                 else
                     result.failed.append(QStringLiteral("%1: %2").arg(name, error));
             }
+            // Nothing ran at all: the photo is to be recognised again, not saved as empty
+            if (!runActive && result.others.isEmpty())
+                result.info.error = result.failed.join(QLatin1Char('\n'));
             return result;
         }));
     }
@@ -1990,7 +2008,65 @@ int DataController::createProject(const QString &name, const QString &classLines
 
 bool DataController::projectHasModel() const
 {
-    return !sqlManager->project() || isModelOfProject(activePackId());
+    return !sqlManager->project() || (isModelOfProject(activePackId()) && !recognisingModels().isEmpty());
+}
+
+bool DataController::isCloudModel(const QString &packId) const
+{
+    const std::optional<ModelPack> pack = packManager ? packManager->pack(packId) : std::nullopt;
+    return pack && pack->cloud;
+}
+
+QStringList DataController::recognisingModels() const
+{
+    const std::optional<int> project = sqlManager->project();
+    const QString active = activePackId();
+    if (!project)
+        return {active};
+    QStringList ticked = ProjectStore::tickedModelsOfProject(sqlManager->database(), *project);
+    if (ticked.contains(active) && isCloudModel(active))
+        return {active};
+    ticked.removeIf([this](const QString &id) { return isCloudModel(id); });
+    return ticked;
+}
+
+bool DataController::setModelTicked(int projectId, const QString &packId, bool ticked)
+{
+    const auto db = sqlManager->database();
+    const QStringList models = ProjectStore::modelsOfProject(db, projectId);
+    if (m_projectLocked || !models.contains(packId))
+        return false;
+    QString error;
+    bool done = ProjectStore::setModelTicked(db, projectId, packId, ticked, &error);
+    // A cloud model recognises alone
+    for (const QString &other : models) {
+        if (done && ticked && other != packId && (isCloudModel(packId) || isCloudModel(other)))
+            done = ProjectStore::setModelTicked(db, projectId, other, false, &error);
+    }
+    if (!done)
+        qWarning() << "Model not ticked:" << error;
+    if (done && ticked && isCloudModel(packId) && projectId == currentProject())
+        packManager->activate(packId);
+    emit projectModelChanged();
+    return done;
+}
+
+bool DataController::setAllModelsTicked(int projectId, bool ticked)
+{
+    const auto db = sqlManager->database();
+    const QStringList models = ProjectStore::modelsOfProject(db, projectId);
+    if (m_projectLocked || models.isEmpty())
+        return false;
+    // All that can work together: the local ones, or else one cloud model
+    const bool anyLocal = std::any_of(models.cbegin(), models.cend(),
+                                      [this](const QString &id) { return !isCloudModel(id); });
+    bool done = true;
+    for (const QString &id : models) {
+        const bool on = ticked && (anyLocal ? !isCloudModel(id) : id == models.first());
+        done = done && ProjectStore::setModelTicked(db, projectId, id, on, nullptr);
+    }
+    emit projectModelChanged();
+    return done;
 }
 
 bool DataController::isModelOfProject(const QString &packId) const
@@ -2014,6 +2090,14 @@ void DataController::useProjectModel()
     const QStringList models = ProjectStore::modelsOfProject(sqlManager->database(), currentProject());
     if (packManager && !models.isEmpty() && !models.contains(activePackId()))
         std::any_of(models.cbegin(), models.cend(), [this](const QString &id) { return packManager->activate(id); });
+    // A ticked cloud model works only while it is the one in use
+    const QStringList ticked = ProjectStore::tickedModelsOfProject(sqlManager->database(), currentProject());
+    for (const QString &id : ticked) {
+        if (isCloudModel(id) && id != activePackId()) {
+            packManager->activate(id);
+            break;
+        }
+    }
 }
 
 QString DataController::firstModelOfProject(int projectId) const
