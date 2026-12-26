@@ -659,22 +659,22 @@ QString UploadManager::labelForPackSettings(const PackSettings &settings) const
 {
     if (settings.destinationId.isEmpty()
         || settings.destinationId == QLatin1String(UploadDestination::noneId)) {
-        return QStringLiteral("not set up");
+        return tr("not set up");
     }
     if (settings.destinationId == QLatin1String(UploadDestination::roboflowDatasetId)) {
         if (settings.roboflow.dataset.isEmpty())
-            return QStringLiteral("not set up");
+            return tr("not set up");
         return QStringLiteral("Roboflow: %1").arg(settings.roboflow.dataset);
     }
     if (settings.destinationId == QLatin1String(UploadDestination::huggingFaceDatasetId)) {
         if (settings.huggingFace.repo.isEmpty())
-            return QStringLiteral("not set up");
+            return tr("not set up");
         return QStringLiteral("Hugging Face: %1").arg(settings.huggingFace.repo);
     }
     if (settings.destinationId == QLatin1String(UploadDestination::httpId)) {
         const QString host = QUrl(settings.http.fileUrl).host();
-        return host.isEmpty() ? QStringLiteral("not set up")
-                              : QStringLiteral("Own server: %1").arg(host);
+        return host.isEmpty() ? tr("not set up")
+                              : tr("Own server: %1").arg(host);
     }
     if (settings.destinationId == QLatin1String(UploadDestination::gcpId))
         return translatedName(settings.destinationId, QStringLiteral("GCP"));

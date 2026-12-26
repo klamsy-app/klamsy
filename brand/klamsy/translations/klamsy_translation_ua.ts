@@ -1349,6 +1349,14 @@ a photo</source>
         <source>Register with email and invite before sending.</source>
         <translation>Перед надсиланням зареєструйтеся з поштою та запрошенням.</translation>
     </message>
+    <message>
+        <source>not set up</source>
+        <translation>не налаштовано</translation>
+    </message>
+    <message>
+        <source>Own server: %1</source>
+        <translation>Власний сервер: %1</translation>
+    </message>
 </context>
 <context>
     <name>PhotoCaptureControls</name>

@@ -531,6 +531,10 @@ void theSendWindowLeavesEmptyPhotos(QObject *window)
               " && actionsMenu.activeSendSheet.destinationName.length > 0"
               " && actionsMenu.activeSendSheet.checkedIds.length === actionsMenu.activeSendSheet.packRows.length")).toBool(),
           "inside a project Send names one destination and takes all its photos");
+    check(qEnvironmentVariable("KLAMSY_APP_CHECK_LANGUAGE") != QLatin1String("uk")
+              || !inWindow(window, QStringLiteral("actionsMenu.activeSendSheet.destinationName")).toString()
+                      .contains(QLatin1String("Own server")),
+          "the destination is named in the chosen language");
     inWindow(window, QStringLiteral("actionsMenu.activeSendSheet.close()"));
     wait(openMs);
 }
