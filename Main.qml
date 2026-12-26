@@ -650,6 +650,15 @@ ApplicationWindow {
         showMessageWithTimer(problem !== "" ? problem : qsTr("Copied to “%1”").arg(name))
     }
 
+    function placeKey() {
+        return "lastPhoto_" + stripProject
+    }
+
+    function rememberPlace() {
+        if (imageListView.currentIndex >= 0 && imageListView.currentIndex < imageListView.model.count)
+            sessionSettings.setValue(placeKey(), String(imageListView.model.get(imageListView.currentIndex).originalImage))
+    }
+
     function saveSession() {
         var active = Math.max(0, imageListView.currentIndex);
         if (stripProject === 0)
@@ -675,6 +684,8 @@ ApplicationWindow {
         // The strip lists every photo at once. A photo's file is read when the photo is shown, and
         // its thumbnail when it scrolls into view, so that opening does not grow with the project.
         setStripFilter(0);
+        // Read before the strip is filled again, which moves through its first photo
+        const lastPlace = String(sessionSettings.value(placeKey(), ""));
         clearSelectionVisual();
         selectedImages = [];
         dataController.clearOpenedFilesAndPredictions();
@@ -682,13 +693,16 @@ ApplicationWindow {
         for (const path of list)
             imageListView.model.append({ "originalImage": path, "thumbnail": "" });
         const newest = list.length - 1;
-        activeImageIndex = newest;
-        imageListView.currentIndex = newest;
+        // Where the person stopped in this project, else the newest photo
+        const left = list.indexOf(lastPlace);
+        const place = left >= 0 ? left : newest;
+        activeImageIndex = place;
+        imageListView.currentIndex = place;
         cameraScreen.state = "PhotoAnnotate";
         mainImage.opacity = 1;
         // Restore shows what is stored (no boxes included) and never runs the detector
         restoreSkipDetect = true;
-        updateAndProcessImage(list[newest]);
+        updateAndProcessImage(list[place]);
         restoreSkipDetect = false;
         Qt.callLater(ensureThumbnailInView);
         logStartup("strip ready");
@@ -4043,7 +4057,10 @@ ApplicationWindow {
                             Qt.callLater(ensureThumbnailInView)
                         }
                         visible: mainWindow.stripFilter === 0
-                        onCurrentIndexChanged: Qt.callLater(ensureThumbnailInView)
+                        onCurrentIndexChanged: {
+                            mainWindow.rememberPlace()
+                            Qt.callLater(ensureThumbnailInView)
+                        }
 
                         model: ListModel { }
 

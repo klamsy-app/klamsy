@@ -148,9 +148,17 @@ void aStripReadsOnlyWhatIsShown(QObject *window)
     check(inWindow(window, QStringLiteral("dataController.getImagesPredictionsByFileName(\"%1\").length === 0")
                                .arg(paths.first())).toBool(),
           "a photo not shown has not been read");
-    inWindow(window, QStringLiteral("updateAndProcessImage(\"%1\")").arg(paths.first()));
+    inWindow(window, QStringLiteral("openListedPhoto(\"%1\")").arg(paths.first()));
     check(waitFor(window, QStringLiteral("annotations.length === 1")),
           "a photo shown later brings its boxes");
+    // A project opened again shows the photo it was left on, not the newest
+    inWindow(window, open.arg(QStringLiteral("check")));
+    wait(thumbnailMs);
+    inWindow(window, open.arg(back));
+    check(waitFor(window, QStringLiteral("imageListView.count === %1 && String(imageUrl) === \"%2\""
+                                         " && imageListView.currentIndex < imageListView.count - 1")
+                              .arg(count).arg(paths.first())),
+          "a project opens where it was left");
     // With a filter the strip and the arrows keep to its photos; the whole project stays listed
     inWindow(window, QStringLiteral("setStripFilter(2); openListedPhoto(filteredPaths[0])"));
     check(waitFor(window, QStringLiteral("stripFilter === 2 && filteredPaths.length === 2 && filteredStrip.visible"
