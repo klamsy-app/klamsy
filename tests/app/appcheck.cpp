@@ -364,6 +364,15 @@ void editingAPhoto(QObject *window)
                                          " && dataController.getImagesPredictionsByFileName("
                                          "imageListView.model.get(0).originalImage).length > 0")),
           "Undo brings the photo back with its boxes");
+    // All photos: the counts are those of the project's photos, and a tap opens one
+    inWindow(window, QStringLiteral("showAllPhotos()"));
+    check(waitFor(window, QStringLiteral("allPhotosPage.opened && allPhotosPage.counts[0] === 1"
+                                         " && allPhotosPage.counts[2] === 1 && allPhotosPage.rows.length === 2")),
+          "all photos lists the project's photo under its day");
+    inWindow(window, QStringLiteral("allPhotosPage.photoChosen(dataController.photosOfProject()[0])"));
+    check(waitFor(window, QStringLiteral("!allPhotosPage.visible && imageListView.currentIndex === 0"
+                                         " && String(imageUrl) === dataController.photosOfProject()[0]")),
+          "a photo chosen there opens");
     wait(thumbnailMs);
     aNameThatIsTakenIsNotDroppedSilently(window);
 }

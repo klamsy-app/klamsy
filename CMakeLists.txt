@@ -619,6 +619,7 @@ endif()
         "qml/sheets/SendingProgressPopup.qml"
         "qml/sheets/SendingPopup.qml"
         "qml/sheets/SendSheet.qml"
+        "qml/sheets/AllPhotosPage.qml"
         "qml/camera/FlashControl.qml"
         "qml/camera/CameraListPopup.qml"
         "qml/sheets/FadePopup.qml"

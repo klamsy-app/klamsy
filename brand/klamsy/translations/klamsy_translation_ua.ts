@@ -617,6 +617,10 @@
 <context>
     <name>Main</name>
     <message>
+        <source>All photos</source>
+        <translation>Усі фото</translation>
+    </message>
+    <message>
         <source>Copied to “%1”</source>
         <translation>Скопійовано в «%1»</translation>
     </message>
@@ -3501,6 +3505,41 @@ to return click Back button</source>
     <message>
         <source>Remove from device</source>
         <translation>Прибрати з пристрою</translation>
+    </message>
+</context>
+<context>
+    <name>AllPhotosPage</name>
+    <message>
+        <source>Today</source>
+        <translation>Сьогодні</translation>
+    </message>
+    <message>
+        <source>Yesterday</source>
+        <translation>Вчора</translation>
+    </message>
+    <message>
+        <source>Back</source>
+        <translation>Назад</translation>
+    </message>
+    <message>
+        <source>All photos</source>
+        <translation>Усі фото</translation>
+    </message>
+    <message>
+        <source>All %1</source>
+        <translation>Усі %1</translation>
+    </message>
+    <message>
+        <source>No boxes %1</source>
+        <translation>Без рамок %1</translation>
+    </message>
+    <message>
+        <source>With boxes %1</source>
+        <translation>З рамками %1</translation>
+    </message>
+    <message>
+        <source>Not sent %1</source>
+        <translation>Не відправлені %1</translation>
     </message>
 </context>
 </TS>

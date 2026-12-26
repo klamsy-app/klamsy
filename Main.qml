@@ -541,6 +541,9 @@ ApplicationWindow {
         const n = imageListView.model.count
         if (n < 1)
             return pack
+        // Over a project's photos the handle above the strip says the place
+        if (dataController.currentProject > 0 && !photoLandscape)
+            return pack
         const position = qsTr("photo %1 of %2").arg(imageListView.currentIndex + 1).arg(n)
         return pack ? pack + " · " + position : position
     }
@@ -749,6 +752,25 @@ ApplicationWindow {
                 logStartup("all thumbnails ready");
             }
         });
+    }
+
+    function showAllPhotos() {
+        // A box left in edit mode is saved first, so that the list counts it
+        endSelectionEdit()
+        allPhotosPage.projectName = dataController.currentProjectName
+        allPhotosPage.currentPath = stripPaths()[imageListView.currentIndex] || ""
+        allPhotosPage.show()
+    }
+
+    function openListedPhoto(path) {
+        const index = stripPaths().indexOf(path)
+        if (index < 0)
+            return
+        endSelectionEdit()
+        imageListView.currentIndex = index
+        activeImageIndex = index
+        imageUrl = path
+        updateAndProcessImage(path)
     }
 
     function ensureThumbnailInView() {
@@ -3899,6 +3921,38 @@ ApplicationWindow {
                     spacing: 0
                     z: 1
 
+                // The handle of the screen of all photos
+                AbstractButton {
+                    id: allPhotosHandle
+                    objectName: "allPhotosHandle"
+                    visible: dataController.currentProject > 0 && imageListView.count > 0
+                             && !mainWindow.stripSelecting
+                    Layout.fillWidth: true
+                    Layout.preferredHeight: Theme.tapTarget
+                    Accessible.name: qsTr("All photos")
+                    onClicked: mainWindow.showAllPhotos()
+                    contentItem: Column {
+                        topPadding: Theme.space2
+                        spacing: Theme.space1
+                        Rectangle {
+                            anchors.horizontalCenter: parent.horizontalCenter
+                            width: 44
+                            height: 4
+                            radius: 2
+                            color: photoBottomStack.overPhoto ? Theme.photoInk2 : Theme.outline
+                        }
+                        Label {
+                            visible: !photoBottomStack.landscapeRail
+                            width: parent.width
+                            horizontalAlignment: Text.AlignHCenter
+                            text: qsTr("photo %1 of %2").arg(imageListView.currentIndex + 1).arg(imageListView.count)
+                            color: photoBottomStack.overPhoto ? Theme.photoInk : Theme.ink
+                            font.pixelSize: Theme.fontLabel
+                            font.weight: Font.Bold
+                        }
+                    }
+                }
+
                 // Strip selection actions: Cancel, Select all, Remove the ticked photos
                 GridLayout {
                     id: stripSelectionBar
@@ -4949,6 +5003,15 @@ ApplicationWindow {
         onProjectPageRequested: actionsMenu.openSettings("project", dataController.currentProject)
     }
 
+    AllPhotosPage {
+        id: allPhotosPage
+        parent: Overlay.overlay
+        onPhotoChosen: path => {
+            close()
+            mainWindow.openListedPhoto(path)
+        }
+    }
+
     PhotoInfoSheet {
         id: photoInfoSheet
         parent: Overlay.overlay
@@ -5253,7 +5316,7 @@ ApplicationWindow {
             projectsSheet.goBack()
             return
         }
-        for (const sheet of [photoMenuSheet, copyPhotoSheet, projectModelSheet, clearCacheSheet, sendAnnotationAgainDialog]) {
+        for (const sheet of [photoMenuSheet, copyPhotoSheet, projectModelSheet, clearCacheSheet, sendAnnotationAgainDialog, allPhotosPage]) {
             if (sheet.opened) {
                 close.accepted = false
                 sheet.close()

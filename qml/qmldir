@@ -18,6 +18,7 @@ PhotoCaptureControls 1.0 camera/PhotoCaptureControls.qml
 CameraQuickStrip 1.0 camera/CameraQuickStrip.qml
 AnnotateToolbar 1.0 photo/AnnotateToolbar.qml
 PackPickerSheet 1.0 sheets/PackPickerSheet.qml
+AllPhotosPage 1.0 sheets/AllPhotosPage.qml
 PhotoInfoSheet 1.0 sheets/PhotoInfoSheet.qml
 PhotoPreview 1.0 photo/PhotoPreview.qml
 PhotoPreviewControls 1.0 photo/PhotoPreviewControls.qml
