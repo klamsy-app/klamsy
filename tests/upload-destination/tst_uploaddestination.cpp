@@ -2854,6 +2854,59 @@ private slots:
         QCoreApplication::setApplicationName(app);
     }
 
+    // One commit holds the whole batch, so its failure is one answer of the server, not one a photo
+    void huggingFaceOneFailedCommitDoesNotStopTheRun()
+    {
+        const QString org = QCoreApplication::organizationName();
+        const QString app = QCoreApplication::applicationName();
+        QCoreApplication::setOrganizationName(QStringLiteral("KlamsyTestOrg"));
+        QCoreApplication::setApplicationName(QStringLiteral("UploadHuggingFaceCommit"));
+        QSettings().clear();
+
+        FakeHub hub;
+        hub.commitStatus = 503;
+        SqlDataManager sql(QStringLiteral(":memory:"));
+        QVERIFY(sql.initialize());
+        DataController data(&sql);
+        TestAiModelController controller(data, &sql);
+        controller.setHuggingFaceEndpoint(hub.endpoint());
+        UploadManager mgr;
+        mgr.migrateInstalledPacks({QStringLiteral("test-pack")});
+        mgr.setEditingPackId(QStringLiteral("test-pack"));
+        mgr.setDestinationId(QStringLiteral("huggingface-dataset"));
+        mgr.setHuggingFaceRepo(QStringLiteral("me/photos"));
+        mgr.setHuggingFaceToken(QStringLiteral("hf_secret"));
+        mgr.setPhotoSize(QStringLiteral("original"));
+        mgr.setHostAllowed(QStringLiteral("huggingface.co"), true);
+        controller.setUploadManager(&mgr);
+
+        QTemporaryDir dir;
+        QList<QPair<QString, QString>> photos;
+        for (int i = 0; i < 6; ++i) {
+            const QString name = QStringLiteral("h%1").arg(i);
+            const QString path = dir.filePath(name + QStringLiteral(".jpg"));
+            QImage image(100, 100, QImage::Format_RGB32);
+            image.fill(QColor(40 * i, 0, 0));
+            QVERIFY(image.save(path, "JPG"));
+            photos.append({QUrl::fromLocalFile(path).toString(), name});
+        }
+        int answered = 0;
+        QObject::connect(&controller, &AiModelController::sendImageToSaveAnswerReady, &controller,
+                         [&](const QVariantMap &, const QString &, bool) { ++answered; });
+        QSignalSpy stopped(&controller, &AiModelController::sendRunFatalStopped);
+
+        QVERIFY(controller.beginSendRun({}));
+        controller.driveSendPhotoListForTest(photos);
+        QTRY_COMPARE(answered, 6);
+        controller.endSendRun();
+        QCOMPARE(hub.requestsTo("/commit/main").size(), 1);
+        QCOMPARE(stopped.size(), 0);
+
+        QSettings().clear();
+        QCoreApplication::setOrganizationName(org);
+        QCoreApplication::setApplicationName(app);
+    }
+
     // NoConsent refusal must resolve the row (image + annotation answers) and delete the
     // resized temp copy scheduled for this photo.
     void canSendPackRefusalResolvesRowAndDeletesTemp()

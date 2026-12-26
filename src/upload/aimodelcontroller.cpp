@@ -619,11 +619,11 @@ void AiModelController::sendPhotoToHuggingFace(const QByteArray &jpeg, const QSt
 void AiModelController::onHuggingFacePhotoFinished(const HuggingFace::Result &result,
                                                    const QString &hash, const PhotoSendPlan &plan)
 {
-    if (!result.ok && result.stopRun) {
+    if (!result.ok && result.stopRun && !result.sameFailure) {
         noteUploadFailure(result.networkError, result.httpStatus, result.message,
                           UploadStopReason::Configuration, plan.host, plan.uploadPackId,
                           result.message, plan.destinationLabel);
-    } else if (!result.ok
+    } else if (!result.ok && !result.sameFailure
                && (result.httpStatus > 0 || result.networkError != QNetworkReply::NoError)) {
         noteUploadFailure(result.networkError, result.httpStatus, result.message,
                           stopReasonFromReply(result.networkError, result.httpStatus), plan.host,

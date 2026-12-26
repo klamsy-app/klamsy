@@ -524,8 +524,11 @@ void Uploader::finishBatch(const Result &result)
     m_files.clear();
     m_uploads.clear();
     m_running = false;
-    for (const Pending &pending : batch)
-        pending.done(result);
+    Result each = result;
+    for (const Pending &pending : batch) {
+        pending.done(each);
+        each.sameFailure = true;
+    }
     if (!m_queue.isEmpty() && !m_scheduled) {
         m_scheduled = true;
         QMetaObject::invokeMethod(this, [this]() { startBatch(); }, Qt::QueuedConnection);

@@ -54,6 +54,7 @@ struct Result {
     QNetworkReply::NetworkError networkError = QNetworkReply::NoError;
     QString message; // for the user; never holds the token
     bool stopRun = false; // the next photos would get the same answer
+    bool sameFailure = false; // one answer for the whole commit, told with its first photo already
 };
 
 class Uploader : public QObject
