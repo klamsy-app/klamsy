@@ -483,6 +483,40 @@ void theBackKeyGoesOneStepInSettings(QObject *window)
     wait(openMs);
 }
 
+// With the cursor in a field one Back is still one step: the keyboard itself is the system's to close
+void theBackKeyGoesOneStepFromATextField(QObject *window)
+{
+    const struct { const char *open; const char *root; const char *after; const char *says; } fields[] = {
+        {"projectsSheet.show(); projectsSheet.startNew()", "projectsSheet.contentItem",
+         "projectsSheet.opened && projectsSheet.step === \"list\"", "Back from a new project's name is one step"},
+        {"projectClassesSheet.show(\"\"); projectClassesSheet.startRename({classId: \"0\", name: \"gift\"})",
+         "projectClassesSheet.contentItem",
+         "projectClassesSheet.opened && projectClassesSheet.step === \"list\"", "Back from a class's name is one step"},
+        {"actionsMenu.openSettings(\"project\", dataController.currentProject)", "actionsMenu.settingsPage.contentItem",
+         "!actionsMenu.settingsPage.opened || actionsMenu.settingsPage.currentSection === \"list\"",
+         "Back from a project's name is one step"},
+        {"actionsMenu.openSettings(); actionsMenu.settingsPage.currentSection = \"send\";"
+         " uploadManager.destinationId = \"http\"", "actionsMenu.settingsPage.contentItem",
+         "actionsMenu.settingsPage.opened && actionsMenu.settingsPage.currentSection === \"list\"",
+         "Back from a field of Settings is one step"},
+    };
+    for (const auto &field : fields) {
+        inWindow(window, QLatin1String(field.open));
+        wait(openMs);
+        const bool focused = inWindow(window, QStringLiteral(
+            "(function find(item) { if (item.visible && item.cursorPosition !== undefined && item.enabled) {"
+            " item.forceActiveFocus(); return item.activeFocus }"
+            " for (const child of item.children) if (child.visible && find(child)) return true;"
+            " return false })(%1)").arg(QLatin1String(field.root))).toBool();
+        pressBack(window);
+        wait(openMs);
+        check(focused && inWindow(window, QLatin1String(field.after)).toBool(), field.says);
+        inWindow(window, QStringLiteral("projectClassesSheet.close(); projectsSheet.close();"
+                                        " if (actionsMenu.settingsPage) actionsMenu.settingsPage.close()"));
+        wait(openMs);
+    }
+}
+
 // The Back key closes each panel by itself, without the window being asked to close
 void theBackKeyClosesEveryPanel(QObject *window)
 {
@@ -669,6 +703,7 @@ void editingAPhoto(QObject *window)
     backReturnsToTheMenu(window);
     theBackKeyClosesEveryPanel(window);
     theBackKeyGoesOneStepInSettings(window);
+    theBackKeyGoesOneStepFromATextField(window);
     classesSayWhereTheyComeFrom(window);
     theTitlePanelShowsTheProject(window);
     theSendWindowLeavesEmptyPhotos(window);
