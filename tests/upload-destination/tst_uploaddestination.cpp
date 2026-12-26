@@ -2571,7 +2571,10 @@ private slots:
         QVERIFY2(line->contains("\"bbox\":[[10.00,5.00,90.00,20.00]]"), line->constData());
         const QJsonObject boxes = object.value("objects").toObject();
         // x, y, width, height in pixels, clamped to the photo
-        QCOMPARE(boxes.value("bbox").toArray(), (QJsonArray{QJsonArray{10, 5, 90, 20}}));
+        // Appended: a list in braces holding one list is that list to some compilers
+        QJsonArray expected;
+        expected.append(QJsonArray{10, 5, 90, 20});
+        QCOMPARE(boxes.value("bbox").toArray(), expected);
         QCOMPARE(boxes.value("categories").toArray(), QJsonArray{2});
         QCOMPARE(boxes.value("category_names").toArray(), QJsonArray{"cat"});
 
