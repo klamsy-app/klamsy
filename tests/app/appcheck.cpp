@@ -221,6 +221,9 @@ void aModelsClassesComeAndGoWithIt(QObject *window)
           "ticked again it recognises");
     check(inWindow(window, use.arg(QStringLiteral("false"))).toBool() && inWindow(window, classes).toInt() == 0,
           "a model taken out takes its unused classes");
+    check(inWindow(window, use.arg(QStringLiteral("true"))).toBool() && inWindow(window, tick.arg(QStringLiteral("false"))).toBool()
+          && inWindow(window, use.arg(QStringLiteral("false"))).toBool() && inWindow(window, classes).toInt() == 0,
+          "so does a model that was not ticked");
 }
 
 // On a phone the screens of projects take the whole window, and Back goes one level up
