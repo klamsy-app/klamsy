@@ -2364,6 +2364,26 @@ bool DataController::fileStillHasHash(const QString &imagePath, const QString &h
     return now.isEmpty() || now == hash;
 }
 
+void DataController::readHashesInBackground(const QStringList &imagePaths)
+{
+    QStringList unread;
+    for (const QString &imagePath : imagePaths) {
+        const QString localPath = QQmlFile::urlToLocalFileOrQrc(imagePath);
+        const QString path = localPath.isEmpty() ? imagePath : localPath;
+        if (cachedHashForLocalPath(path).isEmpty())
+            unread.append(path);
+    }
+    if (unread.isEmpty())
+        return;
+    QEventLoop loop;
+    QFutureWatcher<QString> watcher;
+    QObject::connect(&watcher, &QFutureWatcher<QString>::finished, &loop, &QEventLoop::quit);
+    watcher.setFuture(QtConcurrent::mapped(unread, hashOfLocalFile));
+    loop.exec();
+    for (int i = 0; i < unread.size(); ++i)
+        rememberHashForLocalPath(unread.at(i), watcher.future().resultAt(i));
+}
+
 int DataController::boxesInProject(const QStringList &imagePaths)
 {
     int boxes = 0;

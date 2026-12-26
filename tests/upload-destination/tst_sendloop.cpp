@@ -167,6 +167,8 @@ QString photoName(int i) { return QStringLiteral("h%1x").arg(i, 4, 10, QLatin1Ch
 
 } // namespace
 
+extern QSet<QString> changedFilesForTest; // of the stub
+
 class TestSendLoop : public QObject
 {
     Q_OBJECT
@@ -359,6 +361,37 @@ private slots:
         if (!qEnvironmentVariableIsSet("SENDLOOP_GCP"))
             QSKIP("needs a built-in pack in the stub (set SENDLOOP_GCP to see the refusal)");
         fourCases(Flavour::Gcp);
+    }
+
+    // A file replaced since its boxes were drawn stays on the phone, with the reason
+    void aReplacedFileIsNotSent()
+    {
+        QTemporaryDir folder;
+        SqlDataManager sql(QStringLiteral(":memory:"));
+        QVERIFY(sql.initialize());
+        constexpr int photos = 40;
+        queue(sql, folder.path(), photos);
+        DataController data(&sql);
+        LoopController controller(data, &sql);
+        UploadManager mgr;
+        StandIn server;
+        QVERIFY(server.start());
+        configure(mgr, controller, server.url());
+        changedFilesForTest.clear();
+        for (int i = 0; i < photos; i += 5)
+            changedFilesForTest.insert(photoName(i));
+        press(controller, waiting(sql));
+        QCOMPARE(server.requests, photos - photos / 5); // a replaced file never reaches the server
+        QCOMPARE(succeeded(sql, photos), photos - photos / 5);
+        int failedWithReason = 0;
+        for (int i = 0; i < photos; i += 5) {
+            const auto row = sql.selectSendHistoryRecordByFileHash(photoName(i));
+            if (row && row->sendFileStatus != sendStatus::succeeded
+                && row->sendFileComment.contains(QLatin1String("changed")))
+                ++failedWithReason;
+        }
+        QCOMPARE(failedWithReason, photos / 5);
+        changedFilesForTest.clear();
     }
 
     void allAccepted()

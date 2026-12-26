@@ -16,6 +16,7 @@
 #include <QStandardPaths>
 #include <QTemporaryDir>
 #include <QTest>
+#include <QTimer>
 #include <QUrl>
 #include <QSqlError>
 
@@ -705,7 +706,42 @@ private slots:
         QCOMPARE(page.first().toMap().value(QStringLiteral("path")).toString(), waiting);
         QCOMPARE(page.first().toMap().value(QStringLiteral("boxes")).toInt(), 1);
         QCOMPARE(m_app->data.photosOfDay(2, today, 1, 1).first().toMap().value(QStringLiteral("path")).toString(), sent);
-        QCOMPARE(m_app->data.photosOfDay(3, today, 0, 10).size(), 1);
+        QCOMPARE(m_app->data.photosOfDay(3, today, 0, 10).size(), 1 + blank);
+
+        // A photo without boxes counts as sent once its file went
+        QVERIFY2(run(QStringLiteral("DELETE FROM ProjectSendHistory WHERE FileID = (%1)").arg(filter), empty),
+                 qPrintable(query.lastError().text()));
+        QVERIFY2(run(QStringLiteral("INSERT INTO ProjectSendHistory (FileID, FileHash, SendFileStatus, ProjectID) "
+                                    "SELECT FileID, FileHash, %1, %2 FROM Files WHERE FileName = ?")
+                             .arg(int(sendStatus::succeeded)).arg(m_app->data.currentProject()), empty),
+                 qPrintable(query.lastError().text()));
+        QCOMPARE(m_app->data.photoFilterCounts().at(3).toInt(), 1 + blank);
+    }
+
+    // Before a send the files are read while the screen's thread goes on, once each
+    void hashesAreReadInTheBackground()
+    {
+        startClearProject();
+        QStringList photos;
+        for (int i = 0; i < 40; ++i) {
+            QImage image(photoWidth, photoHeight, QImage::Format_RGB32);
+            image.fill(QColor(i * 6, 90, 90));
+            const QString file = m_dir.filePath(QStringLiteral("background-%1.png").arg(i));
+            QVERIFY(image.save(file));
+            photos << QUrl::fromLocalFile(file).toString();
+        }
+        const int read = DataController::photoFilesReadForHash();
+        int turns = 0;
+        QTimer ticking;
+        QObject::connect(&ticking, &QTimer::timeout, [&turns] { ++turns; });
+        ticking.start(0);
+        m_app->data.readHashesInBackground(photos);
+        ticking.stop();
+        QVERIFY2(turns > 0, "nothing else ran while the files were read");
+        QCOMPARE(DataController::photoFilesReadForHash() - read, int(photos.size()));
+        for (const QString &photo : std::as_const(photos))
+            QVERIFY(!m_app->data.fileStillHasHash(photo, QStringLiteral("another picture")));
+        QCOMPARE(DataController::photoFilesReadForHash() - read, int(photos.size()));
     }
 
     // Hundreds are removed and ticked at once: a photo is known by its record, not by its file

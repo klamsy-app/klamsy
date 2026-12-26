@@ -1974,6 +1974,15 @@ void AiModelController::sendPhotoList(const QList<QPair<QString, QString>> &imag
 
         QSet<QString> startedHashes;
         QSet<QString> changedFiles;
+        QStringList toCheck;
+        for (const auto &image : batchImages) {
+            if (!isUploadStoppedForHash(image.second))
+                toCheck.append(image.first);
+        }
+        dataController.readHashesInBackground(toCheck);
+        // Stop may have been pressed meanwhile; nothing of this batch is started yet
+        if (m_stopRequested)
+            return;
         for (const auto &image : batchImages) {
             if (isUploadStoppedForHash(image.second))
                 continue;

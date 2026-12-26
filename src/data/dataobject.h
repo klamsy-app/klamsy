@@ -1111,6 +1111,9 @@ public:
     // False when the file has been replaced since its hash was recorded; reads it only when its
     // size or date are new
     bool fileStillHasHash(const QString &imagePath, const QString &hash);
+    // Reads the hashes not yet known off the screen's thread, which goes on meanwhile, so that
+    // fileStillHasHash then answers at once
+    void readHashesInBackground(const QStringList &imagePaths);
     // How many photo files have been read to know them, for tests
     static int photoFilesReadForHash();
 

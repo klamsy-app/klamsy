@@ -361,9 +361,14 @@ QString DataController::thumbnailIfMade(const QString &) const
     return {};
 }
 
-bool DataController::fileStillHasHash(const QString &, const QString &)
+QSet<QString> changedFilesForTest;
+bool DataController::fileStillHasHash(const QString &, const QString &hash)
 {
-    return true;
+    return !changedFilesForTest.contains(hash);
+}
+
+void DataController::readHashesInBackground(const QStringList &)
+{
 }
 
 QString DataController::hashOfPhoto(const QString &imagePath)
