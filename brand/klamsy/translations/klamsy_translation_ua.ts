@@ -48,7 +48,7 @@
     <message>
         <location filename="../qml/ActionsMenu.qml" line="66"/>
         <source>Send backup</source>
-        <translation>Відправити копію бази даних</translation>
+        <translation>Надіслати копію бази даних</translation>
     </message>
     <message>
         <location filename="../qml/ActionsMenu.qml" line="73"/>
@@ -63,27 +63,27 @@
     <message>
         <location filename="../qml/ActionsMenu.qml" line="81"/>
         <source>Send Log</source>
-        <translation>Відправити журнал</translation>
+        <translation>Надіслати журнал</translation>
     </message>
     <message>
         <location filename="../qml/ActionsMenu.qml" line="88"/>
         <source>Send images</source>
-        <translation>Відправити зображення</translation>
+        <translation>Надіслати зображення</translation>
     </message>
     <message>
         <location filename="../qml/ActionsMenu.qml" line="91"/>
         <source>Send resized images</source>
-        <translation>Відправити зменшені зображення</translation>
+        <translation>Надіслати зменшені зображення</translation>
     </message>
     <message>
         <location filename="../qml/ActionsMenu.qml" line="103"/>
         <source>Send full images</source>
-        <translation>Відправити оригінальні зображення</translation>
+        <translation>Надіслати оригінальні зображення</translation>
     </message>
     <message>
         <location filename="../qml/ActionsMenu.qml" line="116"/>
         <source>Send ALL full images</source>
-        <translation>Відправити ВСІ зображення</translation>
+        <translation>Надіслати ВСІ зображення</translation>
     </message>
     <message>
         <location filename="../qml/ActionsMenu.qml" line="135"/>
@@ -136,12 +136,12 @@
     <message>
         <location filename="../aimodelcontroller.cpp" line="735"/>
         <source>Start sending annotations...</source>
-        <translation>Початок відправки анотацій...</translation>
+        <translation>Початок надсилання анотацій...</translation>
     </message>
     <message>
         <location filename="../aimodelcontroller.cpp" line="765"/>
         <source>Start sending messages...</source>
-        <translation>Початок відправки повідомлень...</translation>
+        <translation>Початок надсилання повідомлень...</translation>
     </message>
     <message>
         <location filename="../aimodelcontroller.cpp" line="771"/>
@@ -372,7 +372,7 @@
     <message>
         <location filename="../dataobject.h" line="755"/>
         <source>Internal send of backup returned error</source>
-        <translation>Внутрішня відправка бекапу повернула помилку</translation>
+        <translation>Внутрішнє надсилання резервної копії повернуло помилку</translation>
     </message>
     <message>
         <source>Login successful</source>
@@ -495,7 +495,7 @@
     <message>
         <location filename="../googlecloud.cpp" line="238"/>
         <source>Failed to send pin with network error.</source>
-        <translation>Помилка відправки пін-коду</translation>
+        <translation>Помилка надсилання пін-коду</translation>
     </message>
     <message>
         <location filename="../googlecloud.cpp" line="111"/>
@@ -527,7 +527,7 @@
     <message>
         <location filename="../qml/LoginScreen.qml" line="170"/>
         <source>The pin has been sent to email</source>
-        <translation>Пін відправлено на email</translation>
+        <translation>Пін надіслано на email</translation>
     </message>
     <message>
         <location filename="../qml/LoginScreen.qml" line="181"/>
@@ -547,12 +547,12 @@
     <message>
         <location filename="../qml/LoginScreen.qml" line="246"/>
         <source>Send pin to your email</source>
-        <translation>Відправити пін на email</translation>
+        <translation>Надіслати пін на email</translation>
     </message>
     <message>
         <location filename="../qml/LoginScreen.qml" line="273"/>
         <source>Send Pin</source>
-        <translation>Відправити пін</translation>
+        <translation>Надіслати пін</translation>
     </message>
     <message>
         <location filename="../qml/LoginScreen.qml" line="286"/>
@@ -634,7 +634,7 @@
     </message>
     <message>
         <source>Not sent</source>
-        <translation>Не відправлені</translation>
+        <translation>Ненадіслані</translation>
     </message>
     <message>
         <source>%1: photo %2 of %3</source>
@@ -776,7 +776,7 @@
         <location filename="../Main.qml" line="917"/>
         <source>Click this menu for sending images,
 open settings, sync with data server</source>
-        <translation>Натисни, щоб відправити зображення,
+        <translation>Натисни, щоб надіслати зображення,
 налаштувати програму,
 синхронізуватися з сервером</translation>
     </message>
@@ -1420,7 +1420,7 @@ to return click Back button</source>
     <message>
         <location filename="../qml/SendingPopup.qml" line="81"/>
         <source>Sending Files</source>
-        <translation>Відправка файлів</translation>
+        <translation>Надсилання файлів</translation>
     </message>
     <message>
         <location filename="../qml/SendingPopup.qml" line="153"/>
@@ -2239,22 +2239,22 @@ to return click Back button</source>
         <location filename="../qml/SendSheet.qml" line="10"/>
         <location filename="../qml/SendSheet.qml" line="504"/>
         <source>Send</source>
-        <translation>Відправити</translation>
+        <translation>Надіслати</translation>
     </message>
     <message>
         <location filename="../qml/SendSheet.qml" line="154"/>
         <source>Register to send to %1 cloud</source>
-        <translation>Зареєструйтеся, щоб відправляти в хмару %1</translation>
+        <translation>Зареєструйтеся, щоб надсилати в хмару %1</translation>
     </message>
     <message>
         <location filename="../qml/SendSheet.qml" line="374"/>
         <source>Where to send it</source>
-        <translation>Куди відправити</translation>
+        <translation>Куди надіслати</translation>
     </message>
     <message>
         <location filename="../qml/SendSheet.qml" line="483"/>
         <source>Register to send</source>
-        <translation>Зареєструйтеся для відправки</translation>
+        <translation>Зареєструйтеся для надсилання</translation>
     </message>
     <message>
         <location filename="../qml/SendSheet.qml" line="487"/>
@@ -2276,12 +2276,12 @@ to return click Back button</source>
     <message>
         <location filename="../qml/SendSheet.qml"/>
         <source>Tick at least one model to send.</source>
-        <translation>Позначте хоча б одну модель для відправки.</translation>
+        <translation>Позначте хоча б одну модель для надсилання.</translation>
     </message>
     <message>
         <location filename="../qml/SendSheet.qml"/>
         <source>A send is already in progress.</source>
-        <translation>Відправка вже триває.</translation>
+        <translation>Надсилання вже триває.</translation>
     </message>
     <message>
         <location filename="../qml/SendSheet.qml"/>
@@ -3643,7 +3643,7 @@ to return click Back button</source>
     </message>
     <message>
         <source>Not sent %1</source>
-        <translation>Не відправлені %1</translation>
+        <translation>Ненадіслані %1</translation>
     </message>
 </context>
 <context>
