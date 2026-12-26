@@ -275,6 +275,27 @@ bool moveABoxInEditMode(QObject *window)
            && qAbs(storedX(window) - 100) < 1;
 }
 
+// The system finished deleting a photo's file while a box of it was still under edit: the photo
+// stays deleted, and the box is not written back to it
+void aDeletedPhotoIsNotBroughtBackByItsBoxUnderEdit(QObject *window)
+{
+    inWindow(window, QStringLiteral("updateAndProcessImage(imageListView.model.get(0).originalImage)"));
+    check(waitFor(window, QStringLiteral("mainImage.status === Image.Ready && scaledImageWidth > 0 && widthScaleFactor > 0")),
+          "the photo is open to be deleted");
+    wait(thumbnailMs);
+    check(moveABoxInEditMode(window), "a box is under edit on the photo");
+    const QString gonePath = inWindow(window, QStringLiteral(
+        "(function() { const path = String(imageListView.model.get(imageListView.currentIndex).originalImage);"
+        " deviceFileDeleter.finished([path], 0); return path })()")).toString();
+    check(!gonePath.isEmpty(), "the photo's file was reported deleted");
+    wait(openMs);
+    check(inWindow(window, QStringLiteral(
+              "selectedRectangle === null && dataController.boxesInAllProjects([\"%1\"]) === 0").arg(gonePath)).toBool(),
+          "no box is written back to a photo deleted from the device");
+    check(inWindow(window, QStringLiteral("stripPaths().map(String).indexOf(\"%1\") < 0").arg(gonePath)).toBool(),
+          "the deleted photo is not in the strip");
+}
+
 // Whatever leaves the photo's project or its classes saves the box under edit first
 void editedBoxIsSaved(QObject *window)
 {
@@ -777,6 +798,7 @@ void editingAPhoto(QObject *window)
     aStripReadsOnlyWhatIsShown(window);
     wait(thumbnailMs);
     aNameThatIsTakenIsNotDroppedSilently(window);
+    aDeletedPhotoIsNotBroughtBackByItsBoxUnderEdit(window);
 }
 
 } // namespace
