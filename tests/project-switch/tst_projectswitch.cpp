@@ -10,6 +10,8 @@
 #include <QCryptographicHash>
 #include <QBuffer>
 #include <QDir>
+#include <QElapsedTimer>
+#include <QImage>
 #include <QSettings>
 #include <QSignalSpy>
 #include <QSqlQuery>
@@ -1271,6 +1273,55 @@ private slots:
         QCOMPARE(shown(), 100);
         QCOMPARE(leftOf(b), 300);
         QCOMPARE(rowsOfOpenProject(), 2);
+    }
+
+    // Slow set: KLAMSY_SLOW_TESTS=1. 1 000 distinct photos in one project. The time to open them
+    // one by one is not asserted (it is the hash and thumbnail work and depends on the machine:
+    // about 19 ms each on a laptop); what is asserted is that the strip is the 1 000 and is read from
+    // the database in a few milliseconds (under 1 ms on a laptop), and that opening again is quicker.
+    void aThousandPhotosAreOneStripReadFromTheDatabase()
+    {
+        if (qEnvironmentVariableIsEmpty("KLAMSY_SLOW_TESTS"))
+            QSKIP("slow set: run with KLAMSY_SLOW_TESTS=1 before a release");
+        QSettings().clear();
+        m_app = std::make_unique<App>(m_dir.filePath(QStringLiteral("thousand.db")));
+        QVERIFY(m_app->packs.activate(m_firstPack));
+        QVERIFY(m_app->start(m_dir.path(), m_photo));
+        DataController &d = m_app->data;
+        const int project = d.createProject(QStringLiteral("thousand"), QString(), {});
+        QVERIFY(d.openProject(project));
+        QVERIFY(QDir().mkpath(m_dir.filePath(QStringLiteral("many"))));
+        QStringList paths;
+        for (int i = 0; i < 1000; ++i) {
+            // Every picture differs in its pixels, so no two share a hash
+            QImage image(1600, 1200, QImage::Format_RGB32);
+            image.fill(Qt::gray);
+            for (int bit = 0; bit < 10; ++bit) {
+                for (int y = 0; y < 100; ++y) {
+                    for (int x = 0; x < 100; ++x)
+                        image.setPixel(bit * 120 + x, y, (i >> bit) & 1 ? 0xFFFFFFFF : 0xFF000000);
+                }
+            }
+            const QString file = m_dir.filePath(QStringLiteral("many/p%1.jpg").arg(i));
+            QVERIFY(image.save(file, "JPG", 90));
+            paths << QUrl::fromLocalFile(file).toString();
+        }
+        QElapsedTimer timer;
+        timer.start();
+        for (const QString &path : std::as_const(paths))
+            QVERIFY(d.processImageByPath(path, false));
+        const qint64 firstOpen = timer.elapsed();
+        timer.restart();
+        const QStringList strip = d.photosOfProject();
+        QVERIFY2(timer.elapsed() < 50, qPrintable(QStringLiteral("reading the strip took %1 ms").arg(timer.elapsed())));
+        QCOMPARE(strip.size(), 1000);
+        QCOMPARE(QSet<QString>(strip.cbegin(), strip.cend()), QSet<QString>(paths.cbegin(), paths.cend()));
+        // Opened again with the hashes known, it is much quicker than the first time
+        timer.restart();
+        for (const QString &path : strip)
+            QVERIFY(d.processImageByPath(path, false));
+        QVERIFY2(timer.elapsed() * 4 < firstOpen, qPrintable(QStringLiteral("first %1 ms, again %2 ms").arg(firstOpen).arg(timer.elapsed())));
+        QCOMPARE(d.photosOfProject().size(), 1000);
     }
 
     void anExportKeepsTheNameOfEveryNumberItEverGave()
