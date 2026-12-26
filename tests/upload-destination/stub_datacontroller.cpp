@@ -110,7 +110,8 @@ void DataController::populateXmlDoc(QDomDocument &xmlDoc, const QString &hash, c
         "</bndbox></object></annotation>"));
 }
 QString DataController::generateFileNameWithAnnotations(const QString &originalFileNameHash,
-                                                        const QList<int> &, const QString)
+                                                        const QList<int> &, const QString,
+                                                        const QString &)
 {
     return originalFileNameHash;
 }

@@ -14,7 +14,6 @@
 #include <QUuid>
 
 #include "dataobject.h"
-#include "cloudconfig.h"
 #include "classname.h"
 #include "detectionmerge.h"
 #include "fileutils.h"
@@ -1628,7 +1627,8 @@ void DataController::batchInsertOrUpdateObjects(const QList<ObjectInfo>& objects
 }
 
 // If originalFilePath is empty, we take it from openedImages, this param is used when we just insert into opened images, therefore we cannote retrieve the data from it
-QString DataController::generateFileNameWithAnnotations(const QString& originalFileNameHash, const QList<int>& objectClasses, const QString originalFilePath) {
+QString DataController::generateFileNameWithAnnotations(const QString& originalFileNameHash, const QList<int>& objectClasses, const QString originalFilePath,
+                                                          const QString &account) {
     qDebug() << "generateFileNameWithAnnotations originalFilePath = " << originalFilePath;
     qDebug() << "generateFileNameWithAnnotations originalFileNameHash = " << originalFileNameHash;
     qDebug() << "generateFileNameWithAnnotations objectClasses = " << objectClasses;
@@ -1697,15 +1697,13 @@ QString DataController::generateFileNameWithAnnotations(const QString& originalF
     qDebug() << "hashPrefix:" << hashPrefix;
     qDebug() << "extension:" << extension;
 
-    // The account name is for our own server; a name saved earlier stays out of the files of an
-    // edition without one
-    QString account;
-    if (CloudConfig::isConfigured())
-        account = QLatin1Char('_') + settings.userName;
+    QString accountString;
+    if (!account.isEmpty())
+        accountString = QLatin1Char('_') + account;
     else if (dimensionString.isEmpty() && classesString.isEmpty())
-        account = QStringLiteral("_"); // keeps the hash apart from the name
+        accountString = QStringLiteral("_"); // keeps the hash apart from the name
     QString newFileName = QString("%1%2%3%4%5.%6")
-                              .arg(fileBaseName, account)
+                              .arg(fileBaseName, accountString)
                               .arg(dimensionString.isEmpty() ? "" : "_" + dimensionString + (classesString.isEmpty() ? "_" : ""))
                               .arg(classesString)
                               .arg(hashPrefix)

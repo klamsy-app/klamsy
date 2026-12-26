@@ -49,9 +49,14 @@ add_executable(tst_projectswitch
     "${APP_DIR}/src/cloud/cloudwizard.cpp"
     "${APP_DIR}/src/cloud/googlecloud.cpp"
     "${APP_DIR}/src/cloud/cloudconfig.cpp"
+    "${APP_DIR}/src/upload/aimodelcontroller.cpp"
+    "${APP_DIR}/src/upload/aimodelcontroller.h"
+    "${APP_DIR}/src/upload/uploadmanager.cpp"
+    ../upload-destination/test_aimodelcontroller.h
 )
 target_include_directories(tst_projectswitch PRIVATE
-    "${APP_DIR}" ${KLAMSY_SOURCE_DIRS} "${CMAKE_CURRENT_BINARY_DIR}/brand")
+    "${APP_DIR}" ${KLAMSY_SOURCE_DIRS} "${CMAKE_CURRENT_BINARY_DIR}/brand"
+    "${CMAKE_CURRENT_SOURCE_DIR}/../upload-destination")
 target_link_libraries(tst_projectswitch PRIVATE
     Qt6::Core Qt6::Gui Qt6::Network Qt6::Qml Qt6::Sql Qt6::Test Qt6::Xml Qt6::Concurrent
     Qt6::CorePrivate miniz)

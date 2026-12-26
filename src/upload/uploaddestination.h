@@ -215,10 +215,6 @@ inline constexpr char rowFail[] = "fail";
 // photoAnswer: true for the photo signal, false for the annotation signal.
 QString nextSendRowStatus(const QString &current, bool photoAnswer, bool success);
 
-// Drop the account name segment baked into generateFileNameWithAnnotations (…_user_…).
-// GCP may keep the name with the user; http and Roboflow must not receive the email.
-QString fileNameWithoutUser(const QString &fileName, const QString &userName);
-
 // Swap the dimension "_<smaller side>" segment generateFileNameWithAnnotations wrote (the last
 // "_<side>" followed by "_" or ".") for the smaller side after scaling into box. Unchanged when
 // either size is empty or the name has no such segment.

@@ -713,17 +713,6 @@ QString nextSendRowStatus(const QString &current, bool photoAnswer, bool success
     return QString::fromLatin1(photoAnswer ? rowPhotoOk : rowDone);
 }
 
-QString fileNameWithoutUser(const QString &fileName, const QString &userName)
-{
-    if (userName.isEmpty())
-        return fileName;
-    const QString token = QLatin1Char('_') + userName;
-    const int at = fileName.indexOf(token);
-    if (at <= 0)
-        return fileName;
-    return fileName.left(at) + fileName.mid(at + token.size());
-}
-
 QString fileNameWithResizedSide(const QString &fileName, const QSize &original, const QSize &box)
 {
     if (original.isEmpty() || box.isEmpty())

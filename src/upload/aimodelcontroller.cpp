@@ -51,13 +51,13 @@ namespace {
 constexpr int httpSuccessMin = 200;
 constexpr int httpSuccessMaxExclusive = 300;
 
-// GCP keeps the account name in the file name; http and Roboflow must not receive the email.
+// Only the brand's own server is told the account name
 QString fileNameForUpload(DataController &data, const QString &destId, const Settings &settings,
                           const QString &hash, bool resized)
 {
-    QString name = data.getNormalizedFileName(hash, resized);
-    if (!(destId.isEmpty() || destId == QLatin1String(UploadDestination::gcpId)))
-        name = UploadDestination::fileNameWithoutUser(name, settings.userName);
+    const QString account =
+        UploadDestination::restrictsUploadToBundledPack(destId) ? settings.userName : QString();
+    const QString name = data.getNormalizedFileName(hash, resized, account);
     return UploadDestination::sanitizeUploadFileName(name);
 }
 }

@@ -585,7 +585,9 @@ public:
         return path;
     }*/
 
-    QString getNormalizedFileName(const QString& originalFileNameHash, bool isResized) {
+    // The account is given only for the brand's own server: no other name ever holds it
+    QString getNormalizedFileName(const QString& originalFileNameHash, bool isResized,
+                                  const QString &account = {}) {
         auto dataPtr = openedImages.value(originalFileNameHash);
         if (!dataPtr) {
             qDebug() << "No data in openedImages by hash " << originalFileNameHash;
@@ -598,6 +600,12 @@ public:
         if (path.isEmpty()) {
             qDebug() << "No normalized name in openedImages by hash, creatin a new one " << originalFileNameHash;
             path = generateAndStoreNormalizedFileName(originalFileNameHash)->getNormalizedFileName();
+        }
+
+        if (!account.isEmpty()) {
+            path = generateFileNameWithAnnotations(originalFileNameHash,
+                                                   getObjectClassesFromPredictions(originalFileNameHash),
+                                                   {}, account);
         }
 
         if (isResized) {
@@ -1251,7 +1259,8 @@ public:
                         const bool withBoxIds = false);
     // Gives every box of the photo an id that stays with it through copies, moves and renames
     void keepBoxIds(const QString &hash);
-    QString generateFileNameWithAnnotations(const QString &originalFileNameHash, const QList<int> &objectClasses, const QString originalFilePath = QString(""));
+    QString generateFileNameWithAnnotations(const QString &originalFileNameHash, const QList<int> &objectClasses, const QString originalFilePath = QString(""),
+                                              const QString &account = {});
     QList<int> getObjectClassesFromPredictions(const QString &fileHash);
 
 private:

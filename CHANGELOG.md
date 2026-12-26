@@ -51,3 +51,6 @@ supported once you use projects.
 - Boxes are kept whole when a write or the database update fails; if the update fails, the app
   says so and leaves the data as it was.
 - A key goes only to the server (scheme, host and port) it was given for.
+- A user name with a character that a file name cannot hold, such as `/` or `:`, was sent in the
+  names of photos to your own server and to Roboflow (also in 0.1.0). The name is no longer sent
+  there.

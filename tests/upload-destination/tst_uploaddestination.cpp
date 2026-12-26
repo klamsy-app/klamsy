@@ -520,18 +520,6 @@ private slots:
                  QString::fromLatin1(rowDone));
     }
 
-    void fileNameWithoutUserStripsAccountSegment()
-    {
-        const QString withUser =
-            QStringLiteral("20261124_144044_user@example.com_2160_895f10.jpg");
-        const QString stripped =
-            UploadDestination::fileNameWithoutUser(withUser, QStringLiteral("user@example.com"));
-        QCOMPARE(stripped, QStringLiteral("20261124_144044_2160_895f10.jpg"));
-        // GCP path keeps the original when the caller does not strip
-        QCOMPARE(UploadDestination::fileNameWithoutUser(withUser, QString()), withUser);
-        QCOMPARE(UploadDestination::fileNameWithoutUser(withUser, QStringLiteral("other")), withUser);
-    }
-
     void fileNameWithResizedSideUsesScaledSmallerSide()
     {
         using UploadDestination::fileNameWithResizedSide;

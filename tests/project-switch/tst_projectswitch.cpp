@@ -16,6 +16,8 @@
 #include <QSettings>
 #include <QSignalSpy>
 #include "cloudconfig.h"
+#include "stand_in.h"
+#include "uploadmanager.h"
 #include <QSqlQuery>
 #include <QStandardPaths>
 #include <QTemporaryDir>
@@ -70,6 +72,30 @@ struct App
 };
 
 } // namespace
+
+// The photos of the built-in pack go to the address the person typed, or to Roboflow
+void useStandIn(UploadManager &mgr, LoopController &controller, StandIn &server, const QString &packId,
+                const QString &uploadKey, Flavour flavour)
+{
+    server.flavour = flavour;
+    mgr.migrateInstalledPacks({packId});
+    mgr.ensureProjectSettings(uploadKey, packId);
+    mgr.setProjectKey(uploadKey);
+    mgr.setEditingPackId(uploadKey);
+    controller.setUploadManager(&mgr);
+    if (flavour == Flavour::Roboflow) {
+        mgr.setDestinationId(QString::fromLatin1(UploadDestination::roboflowDatasetId));
+        mgr.setRoboflowDataset(QStringLiteral("klamsy-test"));
+        mgr.setRoboflowApiKey(QStringLiteral("k"));
+        QSettings().setValue(QStringLiteral("upload/allowed/api.roboflow.com"), true);
+        controller.rewriteToPort = server.serverPort(); // the address of Roboflow is fixed in the code
+    } else {
+        mgr.setDestinationId(QStringLiteral("http"));
+        mgr.setHttpFileUrl(server.url());
+        mgr.setHttpApiKey(QStringLiteral("k"));
+    }
+    QSettings().setValue(QStringLiteral("upload/allowed/127.0.0.1"), true);
+}
 
 class TestProjectSwitch : public QObject
 {
@@ -987,27 +1013,81 @@ private slots:
         QVERIFY(!tickedOnThePage());
     }
 
-    // The account is one on our own server: without a server its saved name is in no file name
-    void theAccountNameIsInPhotoNamesOnlyWithAServer()
+    // A photo's name holds the account only when it is asked for, for the brand's own server
+    void aPhotoNameHoldsTheAccountOnlyWhenAsked()
     {
         startClearProject();
         DataController &d = m_app->data;
         Settings settings;
         settings.userName = QStringLiteral("ivan");
         d.updateSettings(settings);
-        const QString path = addPhoto(QStringLiteral("named"), -1);
+        const QString path = addPhoto(QStringLiteral("named"), 3);
         QVERIFY(!path.isEmpty());
-        const QString hash(64, QLatin1Char('a'));
-        const auto name = [&]() { return d.generateNormalizedFileNameByFilePath(hash, path); };
+        const QString hash = d.getImageHashByPath(path);
+
+        const QString plain = d.getNormalizedFileName(hash, false);
+        QVERIFY2(plain.startsWith(QStringLiteral("named_%1_").arg(qMin(photoWidth, photoHeight))),
+                 qPrintable(plain));
+        const QString own = d.getNormalizedFileName(hash, false, settings.userName);
+        QCOMPARE(own, QString(plain).insert(plain.indexOf(QLatin1Char('_')), QStringLiteral("_ivan")));
+        QCOMPARE(d.getNormalizedFileName(hash, false), plain);
+    }
+
+    void theAccountNameIsSentOnlyToTheBrandsOwnServer_data()
+    {
+        QTest::addColumn<QString>("account");
+        QTest::addColumn<int>("flavour");
+        const QList<std::pair<const char *, QString>> accounts{
+            {"a space", QStringLiteral("ivan petrov")},
+            {"Cyrillic", QStringLiteral("Іван")},
+            {"an underscore", QStringLiteral("ivan_p")},
+            {"a slash", QStringLiteral("ivan/p")},
+            {"part of the photo's name", QStringLiteral("street")}};
+        for (const auto &[label, account] : accounts) {
+            QTest::addRow("own server, %s", label) << account << int(Flavour::Http);
+            QTest::addRow("Roboflow, %s", label) << account << int(Flavour::Roboflow);
+        }
+    }
+
+    // An edition with a server of its own still sends elsewhere: nothing of the account goes there
+    void theAccountNameIsSentOnlyToTheBrandsOwnServer()
+    {
+        QFETCH(QString, account);
+        QFETCH(int, flavour);
+        startClearProject();
         const auto restore = qScopeGuard([]() { CloudConfig::setEndpointsForTests({}); });
-
-        CloudConfig::setEndpointsForTests({});
-        QVERIFY2(!name().contains(QStringLiteral("ivan")), qPrintable(name()));
-        QVERIFY2(name().startsWith(QStringLiteral("_%1_").arg(qMin(photoWidth, photoHeight))),
-                 qPrintable(name()));
-
         CloudConfig::setEndpointsForTests({{QStringLiteral("file"), QUrl(QStringLiteral("http://localhost/file"))}});
-        QVERIFY2(name().startsWith(QStringLiteral("_ivan_")), qPrintable(name()));
+        DataController &d = m_app->data;
+        Settings settings;
+        settings.userName = account;
+        d.updateSettings(settings);
+        const QString path = addPhoto(QStringLiteral("my_street"), 3);
+        QVERIFY(!path.isEmpty());
+
+        LoopController controller(d, &m_app->sql);
+        controller.updateSettings(settings);
+        UploadManager mgr;
+        StandIn server;
+        QVERIFY(server.start());
+        useStandIn(mgr, controller, server, m_firstPack,
+                   QStringLiteral("project-%1").arg(d.currentProject()), Flavour(flavour));
+        QVERIFY(controller.beginSendRun({}));
+        controller.driveSendPhotoListForTest({{path, d.getImageHashByPath(path)}});
+        controller.endSendRun();
+        QVERIFY2(server.requests > 0, qPrintable(controller.sendRunStopMessageForTest()));
+
+        const QByteArray sent = server.received;
+        QString cleaned = account;
+        cleaned.replace(QLatin1Char('/'), QLatin1Char('-')).replace(QLatin1Char(' '), QLatin1Char('-'));
+        for (const QString &form : {account, cleaned}) {
+            const QByteArray raw = form.toUtf8();
+            // The photo's own name stays, so a name that is a part of it is looked for after "_"
+            const QByteArray marked = "street_" + raw;
+            QVERIFY2(!sent.contains(account == QLatin1String("street") ? marked : raw), sent.left(600));
+            QVERIFY2(account == QLatin1String("street") || !sent.contains(raw.toPercentEncoding()),
+                     sent.left(600));
+        }
+        QVERIFY2(sent.contains("my_street_"), sent.left(600));
     }
 
     // The model in use may be one the project switched off: then a ticked one looks at the box
