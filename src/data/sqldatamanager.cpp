@@ -296,6 +296,9 @@ bool SqlDataManager::initialize()
                "Size INTEGER NOT NULL, "
                "MtimeMs INTEGER NOT NULL, "
                "FileHash TEXT NOT NULL)");
+    // The queue asks of every photo whether it has boxes: without this each asks all of them.
+    // After the updates above, which may rebuild the table
+    query.exec("CREATE INDEX IF NOT EXISTS idx_annotations_file ON Annotations(FileID)");
     qDebug() << "[SqlDataManager::initialize]: OK";
     return true;
 }
