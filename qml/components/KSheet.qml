@@ -406,14 +406,15 @@ Popup {
                         Layout.leftMargin: Theme.space4
                         Layout.rightMargin: Theme.space4
                         visible: titleLabel.text !== "" || root.asPage
-                        ToolButton {
+                        spacing: Theme.space2
+                        // The way back sits where Settings has it
+                        Layout.topMargin: root.asPage ? Theme.space4 + Theme.space3 : 0
+                        KButton {
                             objectName: "kSheetBack"
                             visible: root.asPage
-                            implicitWidth: Theme.tapTarget
-                            implicitHeight: Theme.tapTarget
+                            variant: "icon"
+                            iconSource: "qrc:/icons/material/arrow_back.svg"
                             focusPolicy: Qt.NoFocus
-                            text: "‹"
-                            font.pixelSize: Theme.fontTitle * 1.5
                             Accessible.name: qsTr("Back")
                             onClicked: root.goBack()
                         }

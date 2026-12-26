@@ -123,15 +123,15 @@ Popup {
 
         RowLayout {
             Layout.fillWidth: true
-            Layout.topMargin: page.insetTop + Theme.space2
-            Layout.leftMargin: Theme.space2
+            Layout.topMargin: page.insetTop + Theme.space4 + Theme.space3
+            Layout.leftMargin: Theme.space4
             Layout.rightMargin: Theme.space4
             spacing: Theme.space2
 
             KButton {
                 objectName: "allPhotosBack"
                 variant: "icon"
-                iconSource: page.selecting ? "qrc:/icons/material/close.svg" : "qrc:/icons/material/left.svg"
+                iconSource: page.selecting ? "qrc:/icons/material/close.svg" : "qrc:/icons/material/arrow_back.svg"
                 Accessible.name: page.selecting ? qsTr("Stop selecting") : qsTr("Back")
                 onClicked: page.goBack()
             }
