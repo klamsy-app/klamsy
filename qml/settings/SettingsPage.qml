@@ -62,7 +62,8 @@ Dialog {
             { id: "look", title: qsTr("Look and language"), shown: true, note: lookNote },
             { id: "camera", title: qsTr("Camera"), shown: true,
               note: qsTr("Preview before saving, flash") },
-            { id: "account", title: qsTr("Account"), shown: true,
+            // An account is one on our own server, which an edition may not have
+            { id: "account", title: qsTr("Account"), shown: AppFeatures.cloudSync,
               note: SettingsManager && SettingsManager.userName
                     ? SettingsManager.userName : qsTr("Not signed in") },
             { id: "diagnostics", title: qsTr("Diagnostics"),

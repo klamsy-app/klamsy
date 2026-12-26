@@ -14,6 +14,7 @@
 #include <QUuid>
 
 #include "dataobject.h"
+#include "cloudconfig.h"
 #include "classname.h"
 #include "detectionmerge.h"
 #include "fileutils.h"
@@ -1696,9 +1697,15 @@ QString DataController::generateFileNameWithAnnotations(const QString& originalF
     qDebug() << "hashPrefix:" << hashPrefix;
     qDebug() << "extension:" << extension;
 
-    QString newFileName = QString("%1_%2%3%4%5.%6")
-                              .arg(fileBaseName)
-                              .arg(settings.userName)
+    // The account name is for our own server; a name saved earlier stays out of the files of an
+    // edition without one
+    QString account;
+    if (CloudConfig::isConfigured())
+        account = QLatin1Char('_') + settings.userName;
+    else if (dimensionString.isEmpty() && classesString.isEmpty())
+        account = QStringLiteral("_"); // keeps the hash apart from the name
+    QString newFileName = QString("%1%2%3%4%5.%6")
+                              .arg(fileBaseName, account)
                               .arg(dimensionString.isEmpty() ? "" : "_" + dimensionString + (classesString.isEmpty() ? "_" : ""))
                               .arg(classesString)
                               .arg(hashPrefix)

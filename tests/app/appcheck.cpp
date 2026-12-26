@@ -461,6 +461,19 @@ void aModelsClassesComeAndGoWithIt(QObject *window)
           "unticked, they do not name it");
 }
 
+// This build has no server of its own, so Settings has no Account
+void noAccountWithoutAServer(QObject *window)
+{
+    inWindow(window, QStringLiteral("actionsMenu.openSettings(\"\")"));
+    wait(openMs);
+    check(inWindow(window, QStringLiteral(
+              "AppFeatures.cloudSync"
+              " || !actionsMenu.settingsPage.sections.some(s => s.id === \"account\")")).toBool(),
+          "Settings offers no account without a server");
+    inWindow(window, QStringLiteral("actionsMenu.settingsPage.close()"));
+    wait(openMs);
+}
+
 // On a phone the screens of projects take the whole window, and Back goes one level up
 void theScreensOfAPhoneArePages(QObject *window)
 {
@@ -851,6 +864,7 @@ void editingAPhoto(QObject *window)
     undoIsDroppedWithTheClasses(window);
     aProjectWithoutAModel(window, url);
     aModelsClassesComeAndGoWithIt(window);
+    noAccountWithoutAServer(window);
     inWindow(window, QStringLiteral(
         "dataController.openProject(dataController.ownProjects().find(p => p.name === \"check\").projectId)"));
     check(waitFor(window, QStringLiteral("imageListView.model.count === 1")),

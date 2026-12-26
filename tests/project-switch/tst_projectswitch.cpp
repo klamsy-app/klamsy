@@ -15,6 +15,7 @@
 #include <QScopeGuard>
 #include <QSettings>
 #include <QSignalSpy>
+#include "cloudconfig.h"
 #include <QSqlQuery>
 #include <QStandardPaths>
 #include <QTemporaryDir>
@@ -984,6 +985,29 @@ private slots:
         QVERIFY(d.setModelOfProject(project, model, false));
         QVERIFY(d.isModelOfProject(model));
         QVERIFY(!tickedOnThePage());
+    }
+
+    // The account is one on our own server: without a server its saved name is in no file name
+    void theAccountNameIsInPhotoNamesOnlyWithAServer()
+    {
+        startClearProject();
+        DataController &d = m_app->data;
+        Settings settings;
+        settings.userName = QStringLiteral("ivan");
+        d.updateSettings(settings);
+        const QString path = addPhoto(QStringLiteral("named"), -1);
+        QVERIFY(!path.isEmpty());
+        const QString hash(64, QLatin1Char('a'));
+        const auto name = [&]() { return d.generateNormalizedFileNameByFilePath(hash, path); };
+        const auto restore = qScopeGuard([]() { CloudConfig::setEndpointsForTests({}); });
+
+        CloudConfig::setEndpointsForTests({});
+        QVERIFY2(!name().contains(QStringLiteral("ivan")), qPrintable(name()));
+        QVERIFY2(name().startsWith(QStringLiteral("_%1_").arg(qMin(photoWidth, photoHeight))),
+                 qPrintable(name()));
+
+        CloudConfig::setEndpointsForTests({{QStringLiteral("file"), QUrl(QStringLiteral("http://localhost/file"))}});
+        QVERIFY2(name().startsWith(QStringLiteral("_ivan_")), qPrintable(name()));
     }
 
     // The model in use may be one the project switched off: then a ticked one looks at the box
