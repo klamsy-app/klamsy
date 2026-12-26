@@ -18,6 +18,7 @@
 #include <QProcess>
 #include <QRegularExpression>
 #include <QSettings>
+#include <QStandardPaths>
 #include <QSqlQuery>
 #include <QTcpServer>
 #include <QTcpSocket>
@@ -52,6 +53,18 @@ class TestSendLoop : public QObject
 {
     Q_OBJECT
 
+public:
+    // Settings go to files in a folder of the run, never to those of the person who runs it
+    static void initMain()
+    {
+        QStandardPaths::setTestModeEnabled(true);
+        QSettings::setDefaultFormat(QSettings::IniFormat);
+        static QTemporaryDir root;
+        QSettings::setPath(QSettings::IniFormat, QSettings::UserScope, root.path());
+        QSettings::setPath(QSettings::IniFormat, QSettings::SystemScope, root.path());
+    }
+
+private:
     static void queue(SqlDataManager &sql, const QString &folder, int photos, const QString &suffix = QString())
     {
         for (int i = 0; i < photos; ++i) {
