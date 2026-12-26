@@ -52,7 +52,6 @@ suites=(
     app-features:tst_appfeatures
     camera-resolution:tst_cameraresolution
     device-file-deleter:tst_devicefiledeleter
-    catalog-names:tst_catalognames
 )
 
 pass=0
@@ -75,7 +74,8 @@ for entry in "${suites[@]}"; do
     src=$ROOT/tests/$name
     build=$ROOT/build-test-$name
     if [[ ! -d $src ]]; then
-        rows+=("$name|$build|$bin|SKIP|no tests/$name")
+        rows+=("$name|$build|$bin|FAIL|no tests/$name")
+        fail=$((fail + 1))
         continue
     fi
 

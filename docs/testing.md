@@ -56,9 +56,13 @@ to the list in the script. Set its time limit from a measured time, with room fo
 
 ## Screenshots
 
-The visual suite compares offscreen screenshots with the pictures in `tests/visual/golden/`, which
-are made on macOS. Do not update them to make a run pass: a changed picture is a finding until a
-person has looked at it. See [tests/visual/README.md](../tests/visual/README.md).
+The visual suites compare offscreen screenshots with the pictures in `tests/visual/golden/`, made
+on macOS: `golden/offscreen/` with Qt 6.7.3 (`scripts/visual-test.sh`), and `golden/qt612/`, the
+pages of Settings, with Qt 6.12 (`scripts/visual-settings-test.sh`). With a current Qt the older set
+differs in many cases for that reason alone: to see what a change did, run the same Qt on the
+previous release as well and compare the two. Do not update pictures to make a run pass: a changed
+picture is a finding until a person has looked at it. See
+[tests/visual/README.md](../tests/visual/README.md).
 
 ## Other checks
 
