@@ -15,6 +15,13 @@ Rectangle {
     color: Theme.surface
 
     property string fatalStopMessage: ""
+    // Why the latest photo that did not go was refused: a red row alone says nothing
+    property string failReason: ""
+
+    function noteAnswer(answer, success) {
+        if (!success && answer && answer.message)
+            failReason = answer.message
+    }
 
     // Where the system bars stand over the window
     property real topInset: 0
@@ -27,6 +34,7 @@ Rectangle {
             return
         controller.setCallbackCounterToZero() // Stop batch processing
         sendingPopup.fatalStopMessage = ""
+        sendingPopup.failReason = ""
         sendingPopup.state = "initial"
         sendingPopup.close()
     }
@@ -43,6 +51,12 @@ Rectangle {
         target: typeof controller !== "undefined" ? controller : null
         function onSendRunFatalStopped(message) {
             sendingPopup.fatalStopMessage = message
+        }
+        function onSendImageToSaveAnswerReady(answer, hash, success) {
+            sendingPopup.noteAnswer(answer, success)
+        }
+        function onSendAnnotationToSaveAnswerReady(answer, hash, success) {
+            sendingPopup.noteAnswer(answer, success)
         }
     }
 
@@ -158,6 +172,19 @@ Rectangle {
                 color: Theme.danger
                 radius: 4
             }
+        }
+
+        Label {
+            objectName: "failReasonLine"
+            Layout.fillWidth: true
+            Layout.leftMargin: 10
+            Layout.rightMargin: 10
+            // The stop banner already says why nothing more goes
+            visible: sendingPopup.failReason.length > 0 && sendingPopup.fatalStopMessage.length === 0
+            text: sendingPopup.failReason
+            textFormat: Text.PlainText // may quote a server or network error
+            wrapMode: Text.WrapAtWordBoundaryOrAnywhere
+            color: Theme.ink
         }
 
         ScrollView {
@@ -276,6 +303,7 @@ Rectangle {
     // Function to open the popup with a specific state
     function openWithState(state) {
         sendingPopup.fatalStopMessage = ""
+        sendingPopup.failReason = ""
         sendingPopup.open();
         sendingPopup.state = state;
     }

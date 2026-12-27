@@ -1089,6 +1089,9 @@ void theSendIsSeen(QQuickWindow *window)
         if (inWindow(window, QStringLiteral("controller.sendRunActive")).toBool())
             tap(window, stop); // Stop
         check(waitFor(window, QStringLiteral("!controller.sendRunActive")), "the send ends");
+        check(waitFor(window, QStringLiteral("sendingFilesPopup.failReason.length > 0"
+                                              " || sendingFilesPopup.fatalStopMessage.length > 0")),
+              "a photo that did not go says why on the progress list");
         wait(openMs);
         tap(window, stop); // OK
         check(waitFor(window, QStringLiteral("!sendingFilesPopup.visible")) && !progressIsPainted(window),

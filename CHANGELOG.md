@@ -51,6 +51,7 @@ supported once you use projects.
 
 ### Fixed
 
+- The progress of a send is shown over the photo, stays until OK and says why a photo did not go.
 - On Windows, class names of a model that keeps them in a separate file could not be changed
   (also in 0.1.0).
 - Boxes are kept whole when a write or the database update fails; if the update fails, the app
