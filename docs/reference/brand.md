@@ -72,7 +72,7 @@ Edit `brand.cmake` in your brand dir (or start from `brand/example-cats/brand.cm
 | `BRAND_SETTINGS_GROUP` | `config.ini` group (keep a stable value for upgrades of an existing install). |
 | `BRAND_DATABASE_FILE` | Optional SQLite file name (default `<settings-group-lower>.db`). |
 | `BRAND_TARGET_NAME` | CMake/`project()` name and desktop executable name; must match `android.app.lib_name`. |
-| `BRAND_TRANSLATIONS_BASENAME` | `.ts` / `.qm` basename of the Ukrainian file, such as `name_translation_ua`. The Polish and English files are `name_translation_pl` and `name_translation_en`. |
+| `BRAND_TRANSLATIONS_BASENAME` | Shared start of the `.ts` / `.qm` names; the app loads `<basename>_<language>`, such as `name_translation_uk`, `_pl` or `_en`. |
 | `BRAND_TRANSLATIONS_TS` | Optional path to a `.ts` file relative to the source tree (in addition to `translations/*.ts` under the brand). If set, the file must exist or configure fails. |
 | `BRAND_UPLOAD_TARGETS` | Optional list of the places annotated photos may be sent to: `gcp` (the brand's own cloud from `cloud-config.json`), `http` (the user's server), `roboflow-dataset`, `huggingface-dataset`. Not set: all of them. A target left out is not shown, and the app refuses to send to it even when an earlier version saved it. Recognition on a cloud pack (`BRAND_CLOUD_PACKS`) and the database backup to the brand's cloud (its address in `cloud-config.json`) are separate and not limited by this. |
 | `BRAND_CLOUD_PACKS` | Optional, `ON` (default) or `OFF`. `OFF`: the app recognises only on the device. "Add a cloud model" is not shown, a pack that needs a server is refused, and one installed earlier is not listed. |

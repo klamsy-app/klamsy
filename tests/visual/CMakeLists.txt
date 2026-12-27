@@ -118,8 +118,8 @@ qt_add_resources(tst_visual "visual_app_files"
     FILES ${VISUAL_APP_FILES})
 
 # The app's Ukrainian strings, for the cases that show a screen in Ukrainian
-set(VISUAL_UK_TS "${APP_DIR}/brand/klamsy/translations/klamsy_translation_ua.ts")
-set(VISUAL_UK_QM "${CMAKE_CURRENT_BINARY_DIR}/klamsy_translation_ua.qm")
+set(VISUAL_UK_TS "${APP_DIR}/brand/klamsy/translations/klamsy_translation_uk.ts")
+set(VISUAL_UK_QM "${CMAKE_CURRENT_BINARY_DIR}/klamsy_translation_uk.qm")
 add_custom_command(OUTPUT "${VISUAL_UK_QM}"
     COMMAND Qt6::lrelease -silent "${VISUAL_UK_TS}" -qm "${VISUAL_UK_QM}"
     DEPENDS "${VISUAL_UK_TS}"

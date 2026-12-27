@@ -12,22 +12,6 @@
         <translation>Please choose images</translation>
     </message>
     <message numerus="yes">
-        <source>%n box(es) of this project are deleted.</source>
-        <translation><numerusform>%n box of this project is deleted.</numerusform><numerusform>%n boxes of this project are deleted.</numerusform></translation>
-    </message>
-    <message numerus="yes">
-        <source>Remove %n photo(s)?</source>
-        <translation><numerusform>Remove %n photo?</numerusform><numerusform>Remove %n photos?</numerusform></translation>
-    </message>
-    <message numerus="yes">
-        <source>Removed %n photo(s) and their boxes here</source>
-        <translation><numerusform>Removed %n photo and its boxes here</numerusform><numerusform>Removed %n photos and their boxes here</numerusform></translation>
-    </message>
-    <message numerus="yes">
-        <source>%n photo(s) leave this project, and their files are deleted from this device. This cannot be undone.</source>
-        <translation><numerusform>%n photo leaves this project, and its file is deleted from this device. This cannot be undone.</numerusform><numerusform>%n photos leave this project, and their files are deleted from this device. This cannot be undone.</numerusform></translation>
-    </message>
-    <message numerus="yes">
         <source>Deleted %n photo(s) from this device</source>
         <translation><numerusform>Deleted %n photo from this device</numerusform><numerusform>Deleted %n photos from this device</numerusform></translation>
     </message>
@@ -38,10 +22,6 @@
     <message numerus="yes">
         <source>%n box(es) were in both projects; one of each was kept.</source>
         <translation><numerusform>%n box was in both projects; one copy was kept.</numerusform><numerusform>%n boxes were in both projects; one of each was kept.</numerusform></translation>
-    </message>
-    <message numerus="yes">
-        <source>%n photo(s) go to the trash of the device and leave this project.</source>
-        <translation><numerusform>%n photo goes to the trash of the device and leaves this project.</numerusform><numerusform>%n photos go to the trash of the device and leave this project.</numerusform></translation>
     </message>
     <message numerus="yes">
         <source>Cleared the boxes of %n photo(s)</source>

@@ -31,6 +31,7 @@ constexpr int splashMs = 17000;     // past the splash, which waits 15 s for a c
 constexpr int openMs = 500;         // a page or sheet opening or closing
 constexpr int thumbnailMs = 2000;   // a photo's thumbnail and record are made on another thread
 constexpr int editStepMs = 200;
+constexpr int mostClassesOfAModel = 1000;
 
 QtMessageHandler defaultHandler = nullptr;
 QStringList qmlErrors;
@@ -87,7 +88,7 @@ int failures = 0;
 bool startsTranslated()
 {
     const QString language = qEnvironmentVariable("KLAMSY_APP_CHECK_LANGUAGE");
-    return language == QLatin1String("uk") || language == QLatin1String("pl");
+    return !language.isEmpty() && language != QLatin1String("en");
 }
 
 void check(bool passed, const char *what)
@@ -411,10 +412,14 @@ void takingAModelOutAndAddingIt(QObject *window)
           "a model of the project can be taken out, and one added");
     tap(window, shown("projectModelRemove"));
     wait(openMs);
-    check(inWindow(window, QStringLiteral("%1.text.indexOf(\"without boxes\") > 0 || %1.text.indexOf(\"без рамок\") > 0"
-                                          " || %1.text.indexOf(\"bez ramek\") > 0")
-                               .arg(shown("projectModelRemoveText"))).toBool(),
-          "the question says that the classes without boxes go");
+    const QString question =
+        inWindow(window, shown("projectModelRemoveText") + QStringLiteral(".text")).toString();
+    bool classesGo = false;
+    for (int count = 1; count <= mostClassesOfAModel && !classesGo; ++count) {
+        classesGo = question.contains(QCoreApplication::translate(
+            "ProjectPage", "%n of its classes without boxes go with it.", nullptr, count));
+    }
+    check(classesGo, "the question says that the classes without boxes go");
     tap(window, shown("projectModelRemoveCancel"));
     wait(openMs);
     check(inWindow(window, ofProject).toBool(), "Cancel keeps the model");

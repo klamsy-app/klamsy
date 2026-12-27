@@ -47,7 +47,7 @@ Before the suites it checks two things: no QML property is named like a signal h
 | `app-features` | What a brand may switch on or off; secrets are left out of what is synced |
 | `camera-resolution` | The camera resolution chosen for each quality setting |
 | `device-file-deleter` | A photo is reported deleted only when its file is gone |
-| app start (`tests/app`) | The app starts in English, Ukrainian and Polish with its real `Main.qml`, and the main flows work in it |
+| app start (`tests/app`) | The app starts in every language it has a translation file for, with its real `Main.qml`, and the main flows work in it |
 
 The app start check is the only one that loads `Main.qml`. It also checks that Back closes every
 sheet (`check-back-closes-sheets.py`). Without a model pack in the brand it uses a stand-in model,

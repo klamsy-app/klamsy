@@ -8,7 +8,7 @@ set(BRAND_DATABASE_TAG "Klamsy")
 set(BRAND_DATABASE_FILE "klamsy.db")
 set(BRAND_SETTINGS_GROUP "Klamsy")
 set(BRAND_TARGET_NAME "klamsy")
-set(BRAND_TRANSLATIONS_BASENAME "klamsy_translation_ua")
+set(BRAND_TRANSLATIONS_BASENAME "klamsy_translation")
 # Empty: every .ts under translations/ in this brand dir is picked up at configure.
 set(BRAND_TRANSLATIONS_TS "")
 set(BRAND_ORGANIZATION_NAME "Klamsy")

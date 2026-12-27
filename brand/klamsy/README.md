@@ -25,7 +25,17 @@ stays off until the user adds a pack in Settings.
 
 ## Translations
 
-Ukrainian UI strings live in `translations/klamsy_translation_ua.ts` and Polish ones in
-`translations/klamsy_translation_pl.ts` (every file there is picked up at configure).
+UI strings live in `translations/klamsy_translation_<language>.ts`: `uk`, `pl`, and `en` for the
+English plural forms (every file there is picked up at configure).
+
+To add a language, add one file, named with its two-letter code. No code changes: the build puts it
+in the app, in the list under Settings and among the Android languages.
+
+```sh
+lupdate -recursive . -target-language de_DE -ts brand/klamsy/translations/klamsy_translation_de.ts
+```
+
+Translate it (Qt Linguist opens it), then build. `python3 scripts/check-translations.py` says which
+texts are still missing.
 
 See [docs/own-build.md](../../docs/own-build.md).

@@ -1,7 +1,8 @@
 <?xml version="1.0" encoding="utf-8"?>
 <!-- Android picks the app's language from the phone's language list, but only among
-     languages the app has resources for. This string gives Ukrainian and Polish a resource,
-     so a phone set to one of them starts the app in it and Qt loads that translation. -->
+     languages the app has resources for. The build gives every language with a
+     translation file such a string (cmake/AssembleAndroidPackage.cmake), so a phone set to one of
+     them starts the app in it and Qt loads that translation. -->
 <resources>
     <string name="klamsy_language">en</string>
 </resources>

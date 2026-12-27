@@ -930,10 +930,6 @@ a photo</source>
         <source>Remove this photo?</source>
         <translation>Прибрати це фото?</translation>
     </message>
-    <message numerus="yes">
-        <source>%n box(es) of this project are deleted.</source>
-        <translation><numerusform>%n рамка цього проєкту видаляється.</numerusform><numerusform>%n рамки цього проєкту видаляються.</numerusform><numerusform>%n рамок цього проєкту видаляються.</numerusform></translation>
-    </message>
     <message>
         <source>Not every photo could be removed from the project</source>
         <translation>Не всі фото вдалося прибрати з проєкту</translation>
@@ -977,18 +973,6 @@ a photo</source>
     <message>
         <source>Some files were not deleted</source>
         <translation>Деякі файли не видалено</translation>
-    </message>
-    <message numerus="yes">
-        <source>Remove %n photo(s)?</source>
-        <translation><numerusform>Прибрати %n фото?</numerusform><numerusform>Прибрати %n фото?</numerusform><numerusform>Прибрати %n фото?</numerusform></translation>
-    </message>
-    <message numerus="yes">
-        <source>Removed %n photo(s) and their boxes here</source>
-        <translation><numerusform>Прибрано %n фото разом із рамками тут</numerusform><numerusform>Прибрано %n фото разом із рамками тут</numerusform><numerusform>Прибрано %n фото разом із рамками тут</numerusform></translation>
-    </message>
-    <message numerus="yes">
-        <source>%n photo(s) leave this project, and their files are deleted from this device. This cannot be undone.</source>
-        <translation><numerusform>%n фото прибирається з цього проєкту, а його файл видаляється з цього пристрою. Це не можна скасувати.</numerusform><numerusform>%n фото прибираються з цього проєкту, а їхні файли видаляються з цього пристрою. Це не можна скасувати.</numerusform><numerusform>%n фото прибираються з цього проєкту, а їхні файли видаляються з цього пристрою. Це не можна скасувати.</numerusform></translation>
     </message>
     <message numerus="yes">
         <source>Deleted %n photo(s) from this device</source>
@@ -1113,10 +1097,6 @@ a photo</source>
     <message>
         <source>The photo goes to the trash of the device and leaves this project.</source>
         <translation>Фото піде в кошик пристрою й зникне з цього проєкту.</translation>
-    </message>
-    <message numerus="yes">
-        <source>%n photo(s) go to the trash of the device and leave this project.</source>
-        <translation><numerusform>%n фото піде в кошик пристрою й зникне з цього проєкту.</numerusform><numerusform>%n фото підуть у кошик пристрою й зникнуть з цього проєкту.</numerusform><numerusform>%n фото підуть у кошик пристрою й зникнуть з цього проєкту.</numerusform></translation>
     </message>
     <message>
         <source>Not every box could be removed</source>

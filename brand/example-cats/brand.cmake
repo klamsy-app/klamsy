@@ -10,7 +10,7 @@ set(BRAND_DATABASE_TAG "ExampleCats")
 set(BRAND_DATABASE_FILE "examplecats.db")
 set(BRAND_SETTINGS_GROUP "ExampleCats")
 set(BRAND_TARGET_NAME "examplecats")
-set(BRAND_TRANSLATIONS_BASENAME "examplecats_translation_ua")
+set(BRAND_TRANSLATIONS_BASENAME "examplecats_translation")
 # Empty: no in-tree .ts. Drop .ts files under translations/ in this brand dir to bundle them.
 set(BRAND_TRANSLATIONS_TS "")
 set(BRAND_ORGANIZATION_NAME "Example Org")

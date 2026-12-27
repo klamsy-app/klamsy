@@ -7,6 +7,9 @@
 #   MANIFEST_FILE       – generated AndroidManifest.xml (configure_file output)
 #   BRAND_DIR           – brand layer directory
 #
+# Optional -D KLAMSY_LANGUAGES: the languages with a translation file besides English, separated
+# by commas. Each gets an Android resource and a place in res/xml/locale_config.xml.
+#
 # Pack decision is made here at build time from BRAND_DIR/packs/manifest.json.
 # Exclusions match paths relative to android/, anchored and case-insensitive for
 # the manifest name: ^assets/pack/ and ^AndroidManifest\.xml$ (so assets/packaged-extra
@@ -109,6 +112,26 @@ if(EXISTS "${BRAND_DIR}/res")
         list(APPEND _klamsy_expected_files "${_dst}")
     endforeach()
 endif()
+
+# Android picks the app's language from the phone's list only among the languages the APK has a
+# resource for, and offers those of locale_config.xml in its per-app language setting
+string(REPLACE "," ";" _klamsy_languages "${KLAMSY_LANGUAGES}")
+set(_klamsy_xml_head "<?xml version=\"1.0\" encoding=\"utf-8\"?>\n")
+set(_klamsy_locales "    <locale android:name=\"en\"/>\n")
+foreach(_language IN LISTS _klamsy_languages)
+    string(APPEND _klamsy_locales "    <locale android:name=\"${_language}\"/>\n")
+    set(_dst "${DEST_DIR}/res/values-${_language}/klamsy_language.xml")
+    # file(CONFIGURE) leaves an unchanged file alone, so nothing is rebuilt for it
+    file(CONFIGURE OUTPUT "${_dst}" CONTENT
+        "${_klamsy_xml_head}<resources>\n    <string name=\"klamsy_language\">${_language}</string>\n</resources>\n"
+        @ONLY)
+    list(APPEND _klamsy_expected_files "${_dst}")
+endforeach()
+set(_dst "${DEST_DIR}/res/xml/locale_config.xml")
+file(CONFIGURE OUTPUT "${_dst}" CONTENT
+    "${_klamsy_xml_head}<!-- Languages offered under Settings > Apps > Language (Android 13 and later). -->\n<locale-config xmlns:android=\"http://schemas.android.com/apk/res/android\">\n${_klamsy_locales}</locale-config>\n"
+    @ONLY)
+list(APPEND _klamsy_expected_files "${_dst}")
 
 # Built-in pack: only when KLAMSY_BUILTIN_PACK is ON and the brand ships
 # packs/manifest.json (same rule as desktop).

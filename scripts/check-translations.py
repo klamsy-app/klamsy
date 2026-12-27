@@ -135,7 +135,7 @@ def duplicates(ts_path: Path) -> list[tuple[str, str]]:
 
 
 # Words of a language not to use, so that one thing keeps one name: Ukrainian says "надіслати"
-UNWANTED = {"ua": re.compile("[Вв]ідправ")}
+UNWANTED = {"uk": re.compile("[Вв]ідправ")}
 
 
 def unwanted(ts_path: Path) -> list[str]:

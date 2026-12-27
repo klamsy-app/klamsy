@@ -56,7 +56,7 @@ Item {
         // The language choice shows, and says that a new one needs a restart
         if (tab === 1) {
             const found = []
-            findNamed(dlg, "languageSegments", found)
+            findNamed(dlg, "languageChoice", found)
             const notes = []
             findNamed(dlg, "languageRestartNote", notes)
             if (found.length === 0 || !found[0].visible)

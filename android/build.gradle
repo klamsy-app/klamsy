@@ -91,7 +91,10 @@ android {
     }
 
     defaultConfig {
-        resConfigs "en", "uk", "pl"
+        // English and every language the build gave a klamsy_language.xml (one per translation file)
+        resConfigs(["en"] + file('res').list().findAll {
+            it.startsWith('values-') && file("res/$it/klamsy_language.xml").exists()
+        }.collect { it.substring('values-'.length()) })
         minSdk qtMinSdkVersion.toInteger()
         targetSdk qtTargetSdkVersion.toInteger()
         ndk.abiFilters = qtTargetAbiList.split(",")

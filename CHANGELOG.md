@@ -5,6 +5,12 @@
 ### Added
 
 - Polish, chosen in **Settings → Look and language** or taken from the phone.
+- A new language is one translation file, with no code changes.
+
+### Changed
+
+- For brands: `BRAND_TRANSLATIONS_BASENAME` no longer ends in a language. Files are
+  `<basename>_<language>.ts`, and the Ukrainian one is `_uk`, not `_ua`.
 
 ## 0.2.0 (2026-12-27)
 
