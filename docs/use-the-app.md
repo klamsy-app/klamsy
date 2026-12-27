@@ -119,6 +119,8 @@ Add a model (.zip)**, and tick the model in your project. More in [Model packs](
 
 ## Good to know
 
+- Boxes you change in Klamsy after a photo was sent to Roboflow do not replace the boxes already
+  there. Correct them in Roboflow; replacing from the app comes in 0.2.1.
 - Recognition can be wrong. Always look at the photo yourself.
 - Nothing leaves your phone until you export or send it.
 - You can replay the welcome tour in **Settings**, and choose the language there: English or

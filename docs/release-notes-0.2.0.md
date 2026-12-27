@@ -50,6 +50,8 @@ Install 0.2.0 over 0.1.x. Do not uninstall the app first: that deletes its data.
 
 ## Good to know
 
+- Boxes you change in Klamsy after a photo was sent to Roboflow do not replace the boxes already
+  there. Correct them in Roboflow; replacing from the app comes in 0.2.1.
 - Photos without boxes are not sent to a Hugging Face dataset whose README does not describe the
   columns; [the guide](use-the-app.md#send-straight-to-hugging-face) has the text to add.
 - While photos are being sent, the app stays in its project.
