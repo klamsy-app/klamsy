@@ -125,7 +125,7 @@ was trained on. Get a pack (a `.zip`) from someone you trust, then **Settings â†
 ## Good to know
 
 - Boxes you change in Klamsy after a photo was sent to Roboflow do not replace the boxes already
-  there. Correct them in Roboflow; replacing from the app comes in 0.2.1.
+  there. Correct them in Roboflow; replacing from the app comes in a later version.
 - Recognition can be wrong. Always look at the photo yourself.
 - Nothing leaves your phone until you export or send it.
 - **Settings â†’ Look and language** has the language (English, Ukrainian, or the phone's) and replays

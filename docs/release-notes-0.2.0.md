@@ -61,9 +61,9 @@ its photos. **Remove from project** now takes them out for good.
 ## Good to know
 
 - Boxes you change in Klamsy after a photo was sent to Roboflow do not replace the boxes already
-  there. Correct them in Roboflow; replacing from the app comes in 0.2.1.
+  there. Correct them in Roboflow; replacing from the app comes in a later version.
 - A cloud model belongs to the project it was added in. The **Models** list of another project does
-  not show it yet; this comes in 0.2.1.
+  not show it yet; this comes in a later version.
 - Photos without boxes are not sent to a Hugging Face dataset whose README does not describe the
   columns; [the guide](use-the-app.md#send-straight-to-hugging-face) has the text to add.
 - Keep Klamsy open while photos are being sent: Android may pause the sending when you leave the
