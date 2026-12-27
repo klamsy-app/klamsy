@@ -21,7 +21,7 @@ Install 0.2.0 over 0.1.x. Do not uninstall the app first: that deletes its data.
 - **The title over the photo** opens two lists: the project and its models.
 - **All photos** of a project on one screen, by day, with filters; select several to copy, send or
   remove them.
-- **The ⋮ menu of a photo:** copy, clear its boxes, remove from the project or from the device.
+- **The ⋯ menu of a photo:** copy, clear its boxes, remove from the project or from the device.
 - **Send** takes everything that is waiting, shows where it goes, can be stopped, and ends by itself
   when the server does not answer.
 - **Classes from a model** show their description and open their link.
@@ -29,9 +29,9 @@ Install 0.2.0 over 0.1.x. Do not uninstall the app first: that deletes its data.
 - **Upload targets of your own** also work in a build without the cloud.
 - **Language.** Choose English or Ukrainian in Settings, or follow the phone. The change shows
   after you close the app and open it again.
-- **Settings** fill the screen: a list of sections, each a page of its own. There is no OK or
-  Cancel: what you change is saved when you leave. The service actions and About moved there from
-  the menu.
+- **Settings** open at once from the ⋮ and take the place of the menu there: what to do with the
+  open project, then projects, models and the options of the app, each a page of its own. There is
+  no OK or Cancel: what you change is saved when you leave.
 - **Copy a photo and its boxes** to another project.
 - **Removing from the device** uses the trash on Android 11 and later and on a computer. Where there
   is no trash, the file is deleted for good.

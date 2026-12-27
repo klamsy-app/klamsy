@@ -10,7 +10,6 @@ Dark theme is fine. Save as PNG; about 1080 px wide is plenty.
 | `camera.png` | The camera screen, an everyday thing in view | README, use-the-app |
 | `photo-boxes.png` | A photo after recognition: one box from the model, and a box drawn by hand | README, use-the-app |
 | `box-edit.png` | One box being edited: corner handles visible, the tick inside | README, use-the-app |
-| `export.png` | Menu, with Export annotations visible | use-the-app |
 | `settings-packs.png` | Settings → Models with the pack list | use-the-app, model-packs |
 | `cloud-wizard.png` | Add a cloud model: the first page, with the list of services open | model-packs |
 | `export-zip.png` | The export success message: how many photos and boxes were written | for-researchers |

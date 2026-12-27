@@ -7,7 +7,9 @@ supported once you use projects.
 
 ### Added
 
-- Models of a project: its page and the menu list them, a model can be taken out or added, and a
+- The ⋮ opens one page, Settings, in place of a menu: sending, export, classes, projects, models and
+  options.
+- Models of a project: its page lists them, a model can be taken out or added, and a
   cloud model gives the local ones their ticks back when it is unticked.
 - Projects, each with its own boxes, classes, models, upload target and photo settings. A project
   also works with no model.

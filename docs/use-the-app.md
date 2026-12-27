@@ -27,7 +27,10 @@ Klamsy is a bit clumsy, so check its work:
 
 ![One box being edited](images/box-edit.png)
 
-The **⋮** button of a photo has its own actions: copy it to another project, clear its boxes (with
+The **⋮** button at the top of the screen opens **Settings**: what to do with the open project
+(**Send images**, **Export**, **Classes**), then **Projects**, **Models** and the options of the app.
+
+The **⋯** button of a photo has its own actions: copy it to another project, clear its boxes (with
 Undo), remove it from the project, or remove it from the device. Removing from the device asks
 first: the photo leaves every project and its boxes are deleted. On Android 11 and later, and on a
 computer, the file goes to the trash; where there is no trash, it is deleted for good.
@@ -39,7 +42,7 @@ with an earlier version are in the project **My project**.
 
 The title over the photo opens two lists: the **project** and its **models**.
 
-- Choose another project there, or make one in **Menu → Projects**: with your own class names, with
+- Choose another project there, or make one in **Settings → Projects**: with your own class names, with
   a model, or empty.
 - Tick the models that recognise in this project. What several models find on a photo is merged. A
   cloud model works alone. With no model you draw and name the boxes yourself.
@@ -56,19 +59,17 @@ boxes, without boxes, not sent. **Select** several to copy, send or remove them.
 
 ## 6. Export
 
-**Menu → Export (YOLO + COCO)** makes one zip with your photos and boxes,
+**Settings → Export (YOLO + COCO)** makes one zip with your photos and boxes,
 ready for Roboflow, Hugging Face or your own training. The photos in it carry no GPS position,
 camera or time, so the zip is safe to share.
 
-![The menu, with Export annotations](images/export.png)
-
 ## 7. Send
 
-**Menu → Send images** asks which photos to send and shows where each model's photos go. One press
+**Settings → Send images** asks which photos to send and shows where each model's photos go. One press
 sends everything that is waiting. A send can be stopped, and it ends by itself when the server does
 not answer. The app stays in its project while it sends.
 
-Where a project sends is set in the project: **Menu → Projects**, edit the project, **Where to
+Where a project sends is set in the project: **Settings → Projects**, edit the project, **Where to
 send**.
 
 ### Send straight to Hugging Face

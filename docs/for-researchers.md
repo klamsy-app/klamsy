@@ -12,7 +12,7 @@ own: [Using Klamsy](use-the-app.md).
 
 ## 2. Export the dataset
 
-**Menu → Export (YOLO + COCO)**, then send the zip to your computer. The
+**Settings → Export (YOLO + COCO)**, then send the zip to your computer. The
 photos are upright and carry no GPS, camera or time.
 
 ```sh

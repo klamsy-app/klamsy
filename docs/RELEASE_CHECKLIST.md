@@ -30,17 +30,15 @@ Use a real phone for these checks (emulator is not sufficient).
 - [ ] Saved photo orientation matches preview
 - [ ] Flash button works (on supported devices)
 
-### Menu
+### Settings
 
-- [ ] ⋮ menu opens in portrait (phone upright)
-- [ ] ⋮ menu opens in landscape (phone turned)
-- [ ] Export annotations is in the menu
+- [ ] ⋮ opens Settings, from the photo and from the camera, upright and turned
+- [ ] Turned, the first row of Settings names the project and model and opens their panel
+- [ ] Send images, Export, Classes, Projects and About open over Settings; Back returns there
+- [ ] Export saves a zip
 - [ ] Settings → Diagnostics: clear cache, check internet and backup close Settings and run
 - [ ] Settings → Diagnostics lists the sync actions (brands with a cloud)
-- [ ] Android Back in a settings screen returns to the list, then closes Settings
-- [ ] Quick reopen of menu works (tap ⋮ again while menu is open)
-- [ ] Turning phone with menu open keeps the menu at its button
-- [ ] Turning back shows upright menu again
+- [ ] Android Back in a page of Settings returns to its rows, then to the photo
 
 ### Tap-through
 
@@ -60,7 +58,7 @@ Use a real phone for these checks (emulator is not sufficient).
 - [ ] Drawing boxes works
 - [ ] Recognition works (if pack is installed)
 - [ ] Clearing cache works (Settings → Diagnostics)
-- [ ] Settings menu opens
+- [ ] Settings open
 - [ ] About screen opens (Settings → About)
 
 ## Desktop Testing
