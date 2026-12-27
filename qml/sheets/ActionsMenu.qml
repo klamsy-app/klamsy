@@ -2,6 +2,7 @@ import "../.."
 import ".."
 import QtCore
 import QtQuick
+import QtQuick.Controls
 import QtQuick.Dialogs
 
 // What the app does beyond the photo: the ⋮ opens Settings at once, and the rows there ask for
@@ -154,7 +155,10 @@ Item {
             return
         const component = Qt.createComponent("../settings/SettingsPage.qml")
         if (component.status === Component.Ready) {
+            // Over the whole window: the frame may already stand clear of the status bar, and the
+            // page does that itself
             const page = component.createObject(frame, {
+                parent: Overlay.overlay,
                 diagnostics: diagnosticsActions(),
                 aboutTitle: entryTitle("about"),
                 headingOpensProject: showPhotoHeader,
