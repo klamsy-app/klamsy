@@ -12,10 +12,8 @@ Item {
 
     // Which screen Settings was opened from: "photo" | "camera", set before openFrom
     property string context: "photo"
-    // While the phone is turned the title over the photo is hidden, and Settings offers it
+    // While the phone is turned the title over the photo is hidden, and Settings leads where it did
     property bool showPhotoHeader: false
-    property string photoHeaderTitle: ""
-    property string photoHeaderSubtitle: ""
 
     property var anchorButton: null
     property int settingsOpenCount: 0
@@ -159,7 +157,7 @@ Item {
             const page = component.createObject(frame, {
                 diagnostics: diagnosticsActions(),
                 aboutTitle: entryTitle("about"),
-                photoHeader: showPhotoHeader ? photoHeaderSubtitle : "",
+                headingOpensProject: showPhotoHeader,
                 projectId: projectId || 0
             })
             const previous = settingsPage

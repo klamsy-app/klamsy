@@ -3,8 +3,8 @@ import QtQuick.Controls
 import QtQuick.Layouts
 import "../../../qml"
 
-// The camera's ⋮ opens Settings at any turn of the phone; turned, its first row is the model
-// under the title, which opens the picker
+// The camera's ⋮ opens Settings at any turn of the phone; turned, the heading of the open
+// project opens the picker, as the title over the photo does
 Item {
     id: frame
     width: 390
@@ -14,7 +14,6 @@ Item {
 
     readonly property int insetTop: 24
     readonly property var rotations: [0, 90, 270]
-    readonly property string packName: "Everyday objects (COCO)"
 
     Rectangle {
         anchors.fill: parent
@@ -41,8 +40,6 @@ Item {
         parent: frame
         context: "camera"
         showPhotoHeader: deviceOrientation && deviceOrientation.rotation !== 0
-        photoHeaderTitle: qsTr("Camera")
-        photoHeaderSubtitle: frame.packName
         onPhotoHeaderPackTapped: function(anchor) {
             packPicker.openFrom(anchor || moreButton)
         }
@@ -94,8 +91,8 @@ Item {
                     phase = 4
                     return
                 }
-                if (hasRow("photo") !== (rot !== 0))
-                    out.push("@" + rot + ": the model's row is " + (rot ? "missing" : "there"))
+                if (actionsMenu.settingsPage.headingOpensProject !== (rot !== 0))
+                    out.push("@" + rot + ": the project's heading " + (rot ? "leads nowhere" : "is a link"))
                 if (!hasRow("projects"))
                     out.push("@" + rot + ": Projects missing")
                 if (rot !== 0) {
@@ -107,7 +104,7 @@ Item {
                 phase = 4
             } else if (phase === 3) {
                 if (!packPicker.opened && !packPicker.overlayOpen)
-                    out.push("@" + rot + ": the model's row did not open the picker")
+                    out.push("@" + rot + ": the project's heading did not open the picker")
                 packPicker.close()
                 phase = 4
             } else {

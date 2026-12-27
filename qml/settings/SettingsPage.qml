@@ -24,8 +24,9 @@ Dialog {
     property string aboutTitle: ""
     signal actionRequested(string kind)
 
-    // The project and model over the photo, while the phone is turned and their title is hidden
-    property string photoHeader: ""
+    // While the phone is turned the title over the photo is hidden: the heading of the open
+    // project then opens the panel the title would
+    property bool headingOpensProject: false
     property int photoCount: 0
     property string openProjectName: ""
     function refreshOpenProject() {
@@ -77,8 +78,6 @@ Dialog {
     readonly property var sections: {
         const material = "qrc:/icons/material/"
         const all = [
-            { id: "photo", group: "photo", action: true, title: photoHeader, icon: "folder",
-              shown: photoHeader !== "", note: "" },
             { id: "send", group: "project", action: true, title: qsTr("Send images"), icon: "send",
               shown: AppFeatures.sending, enabled: photoCount > 0,
               note: photoCount > 0 ? "" : qsTr("No photos yet") },
@@ -397,20 +396,40 @@ Dialog {
                         Layout.fillWidth: true
                         spacing: Theme.space2
 
-                        Label {
+                        AbstractButton {
+                            id: heading
                             objectName: "settingsProjectHeading"
+                            readonly property bool leads: settingsDialog.headingOpensProject
                             Layout.fillWidth: true
                             Layout.leftMargin: Theme.space4
+                            Layout.rightMargin: Theme.space4
                             visible: group.modelData === "project"
                                      && settingsDialog.openProjectName !== ""
                             text: settingsDialog.openProjectName
-                            textFormat: Text.PlainText
-                            wrapMode: Text.Wrap
-                            maximumLineCount: 2
-                            elide: Text.ElideRight
-                            font.pixelSize: Theme.fontCaption
-                            font.weight: Font.ExtraBold
-                            color: Theme.ink2
+                            enabled: leads
+                            implicitHeight: leads ? Math.max(Theme.tapTarget, headingLine.implicitHeight)
+                                                  : headingLine.implicitHeight
+                            onClicked: settingsDialog.actionRequested("photo")
+                            contentItem: RowLayout {
+                                id: headingLine
+                                Label {
+                                    Layout.fillWidth: true
+                                    text: heading.text
+                                    textFormat: Text.PlainText
+                                    wrapMode: Text.Wrap
+                                    maximumLineCount: 2
+                                    elide: Text.ElideRight
+                                    font.pixelSize: Theme.fontCaption
+                                    font.weight: Font.ExtraBold
+                                    color: Theme.ink2
+                                }
+                                Label {
+                                    visible: heading.leads
+                                    text: "›"
+                                    font.pixelSize: Theme.fontTitle
+                                    color: Theme.ink2
+                                }
+                            }
                         }
 
                         Rectangle {
@@ -457,6 +476,12 @@ Dialog {
                             }
                         }
                     }
+                }
+
+                // Under the last card the same space as between cards
+                Item {
+                    Layout.fillWidth: true
+                    implicitHeight: 0
                 }
             }
 

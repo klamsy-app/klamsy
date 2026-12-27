@@ -921,14 +921,29 @@ void theThreeDotsOpenOnePage(QObject *window)
     qobject_cast<QQuickWindow *>(window)->requestActivate();
     wait(openMs);
     // While the phone is turned the title over the photo is hidden, and Settings offers it
-    inWindow(window, QStringLiteral("actionsMenu.showPhotoHeader = true; actionsMenu.photoHeaderSubtitle = \"here\";"
-                                    " actionsMenu.openSettings()"));
+    inWindow(window, QStringLiteral("actionsMenu.showPhotoHeader = true; actionsMenu.openSettings()"));
     wait(openMs);
-    inWindow(window, QStringLiteral("%1.clicked()").arg(shown("settingsSection-photo")));
+    check(inWindow(window, QStringLiteral(
+              "actionsMenu.settingsPage.sections.map(s => s.id).filter(id => id !== \"account\" && id !== \"diagnostics\").join()"
+              " === \"send,export,classes,projects,models,boxes,look,camera,about\""
+              " && %1.enabled && %1.height >= 48").arg(shown("settingsProjectHeading"))).toBool(),
+          "turned, the rows stand as upright and the heading is a link a finger can hit");
+    inWindow(window, QStringLiteral("%1.clicked()").arg(shown("settingsProjectHeading")));
     check(waitFor(window, QStringLiteral("packPicker.opened || packPicker.overlayOpen")),
-          "the title's row opens the panel under the title");
+          "the project's heading opens the panel under the title");
     inWindow(window, QStringLiteral("packPicker.close(); actionsMenu.showPhotoHeader = Qt.binding("
                                     "() => mainWindow.photoChromeRotated)"));
+    wait(openMs);
+    // Scrolled to its end, the page leaves under the last card the space there is between cards
+    const int tall = inWindow(window, QStringLiteral("mainWindow.height")).toInt();
+    inWindow(window, QStringLiteral("mainWindow.height = 568; actionsMenu.openSettings()"));
+    wait(openMs);
+    inWindow(window, QStringLiteral(
+        "(function(f) { f.contentY = f.contentHeight - f.height })(%1)").arg(shown("settingsPagesFlick")));
+    check(inWindow(window, QStringLiteral("%1.contentY > 0 && %1.height - %2.mapToItem(%1, 0, %2.height).y >= Theme.space3 - 0.5")
+                               .arg(shown("settingsPagesFlick"), shown("settingsSection-about"))).toBool(),
+          "the last card stands clear of the screen's edge");
+    inWindow(window, QStringLiteral("actionsMenu.settingsPage.close(); mainWindow.height = %1").arg(tall));
     wait(openMs);
     // With nothing to send or export the rows say so
     const int project = inWindow(window, QStringLiteral("dataController.currentProject")).toInt();

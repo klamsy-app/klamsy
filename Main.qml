@@ -2577,12 +2577,6 @@ ApplicationWindow {
                             return mainWindow.deviceRotation !== 0 && !mainWindow.photoLandscape
                         return mainWindow.photoChromeRotated
                     }
-                    photoHeaderTitle: mainWindow.photoFoundTitleText
-                    photoHeaderSubtitle: {
-                        if (context === "camera")
-                            return mainWindow.workTitle
-                        return mainWindow.photoPackSubtitleText
-                    }
                     onProjectsRequested: mainWindow.showProjects()
                     onDestinationMissing: code => noDestinationSheet.ask(code)
                     onSettingsClosed: {

@@ -199,8 +199,6 @@ Item {
     ActionsMenu {
         id: actionsMenu
         showPhotoHeader: frame.chromeRotated
-        photoHeaderTitle: qsTr("Found 3 things")
-        photoHeaderSubtitle: qsTr("Everyday objects (COCO) · photo 5 of 5")
     }
 
     function snap() {
@@ -348,8 +346,8 @@ Item {
                 return
             }
             if (phase === 4) {
-                if (!actionsMenu.settingsPage.sections.some(section => section.id === "photo"))
-                    out.push("Settings misses the row of the title when rotated")
+                if (!actionsMenu.settingsPage.headingOpensProject)
+                    out.push("Settings has no way to the title's panel when rotated")
                 actionsMenu.closeSettings()
                 deviceOrientation.rotation = 0
                 phase = 5
