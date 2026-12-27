@@ -870,7 +870,7 @@ void theThreeDotsOpenOnePage(QObject *window)
     check(inWindow(window, onList).toBool(), "the three dots of the screen open Settings at once");
     check(inWindow(window, QStringLiteral(
               "actionsMenu.settingsPage.sections.map(s => s.id).filter(id => id !== \"account\"&& id !== \"diagnostics\").join()"
-              " === \"send,export,classes,projects,models,boxes,look,camera,about\"")).toBool(),
+              " === \"send,export,projects,models,boxes,look,camera,about\"")).toBool(),
           "the rows of Settings stand in their order");
     check(inWindow(window, QStringLiteral("%1.visible && %1.text === dataController.currentProjectName")
                                .arg(shown("settingsProjectHeading"))).toBool(),
@@ -880,7 +880,7 @@ void theThreeDotsOpenOnePage(QObject *window)
           "a project with photos can send and export them");
     const struct { const char *row; const char *opened; const char *says; } sheets[] = {
         {"settingsSection-projects", "projectsSheet.opened", "Projects opens over Settings, and Back returns there"},
-        {"settingsSection-classes", "projectClassesSheet.opened", "Classes opens over Settings, and Back returns there"},
+        {"settingsAboutButton", "aboutSheet.opened", "the i beside the title opens About, and Back returns"},
         {"settingsSection-about", "aboutSheet.opened", "About opens over Settings, and Back returns there"},
     };
     for (const auto &sheet : sheets) {
@@ -925,7 +925,7 @@ void theThreeDotsOpenOnePage(QObject *window)
     wait(openMs);
     check(inWindow(window, QStringLiteral(
               "actionsMenu.settingsPage.sections.map(s => s.id).filter(id => id !== \"account\" && id !== \"diagnostics\").join()"
-              " === \"send,export,classes,projects,models,boxes,look,camera,about\""
+              " === \"send,export,projects,models,boxes,look,camera,about\""
               " && %1.enabled && %1.height >= 48").arg(shown("settingsProjectHeading"))).toBool(),
           "turned, the rows stand as upright and the heading is a link a finger can hit");
     inWindow(window, QStringLiteral("%1.clicked()").arg(shown("settingsProjectHeading")));
@@ -944,6 +944,41 @@ void theThreeDotsOpenOnePage(QObject *window)
                                .arg(shown("settingsPagesFlick"), shown("settingsSection-about"))).toBool(),
           "the last card stands clear of the screen's edge");
     inWindow(window, QStringLiteral("actionsMenu.settingsPage.close(); mainWindow.height = %1").arg(tall));
+    wait(openMs);
+    // Classes are on the page of the project, and Back returns there
+    inWindow(window, QStringLiteral("actionsMenu.openSettings(\"project\", dataController.currentProject)"));
+    wait(openMs);
+    inWindow(window, QStringLiteral("%1.clicked()").arg(shown("projectClassesRow")));
+    wait(openMs);
+    const bool classes = inWindow(window, QStringLiteral("projectClassesSheet.opened")).toBool();
+    pressBack(window);
+    check(classes && waitFor(window, QStringLiteral("!projectClassesSheet.opened && actionsMenu.settingsPage.opened"
+                                                     " && actionsMenu.settingsPage.currentSection === \"project\"")),
+          "Classes open from the page of the project, and Back returns to it");
+    inWindow(window, QStringLiteral("actionsMenu.settingsPage.close()"));
+    wait(openMs);
+    // About from the i and from the last row leaves the page where it was scrolled to
+    const int height = inWindow(window, QStringLiteral("mainWindow.height")).toInt();
+    inWindow(window, QStringLiteral("mainWindow.height = 568; actionsMenu.openSettings()"));
+    wait(openMs);
+    check(inWindow(window, QStringLiteral("%1.width >= 48 && %1.height >= 48 && %1.Accessible.name === %2.text")
+                               .arg(shown("settingsAboutButton"), shown("settingsSection-about"))).toBool(),
+          "the i is a button a finger can hit, named as the row it doubles");
+    check(inWindow(window, QStringLiteral("%1.mapToItem(%2, 0, 0).y < 0.5")
+                               .arg(shown("settingsProjectHeading"), shown("settingsPagesFlick"))).toBool(),
+          "nothing empty stands between the title and the first group");
+    for (const char *way : {"settingsAboutButton", "settingsSection-about"}) {
+        inWindow(window, QStringLiteral("%1.contentY = 40").arg(shown("settingsPagesFlick")));
+        inWindow(window, shown(way) + QStringLiteral(".clicked()"));
+        wait(openMs);
+        const bool about = inWindow(window, QStringLiteral("aboutSheet.opened")).toBool();
+        pressBack(window);
+        wait(openMs);
+        check(about && inWindow(window, QStringLiteral("!aboutSheet.opened && %1.contentY === 40")
+                                            .arg(shown("settingsPagesFlick"))).toBool(),
+              "Back from About returns to the same place of Settings");
+    }
+    inWindow(window, QStringLiteral("actionsMenu.settingsPage.close(); mainWindow.height = %1").arg(height));
     wait(openMs);
     // With nothing to send or export the rows say so
     const int project = inWindow(window, QStringLiteral("dataController.currentProject")).toInt();

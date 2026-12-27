@@ -34,7 +34,8 @@ Use a real phone for these checks (emulator is not sufficient).
 
 - [ ] ⋮ opens Settings, from the photo and from the camera, upright and turned
 - [ ] Turned, the first row of Settings names the project and model and opens their panel
-- [ ] Send images, Export, Classes, Projects and About open over Settings; Back returns there
+- [ ] Send images, Export, Projects and About (the last row and the i) open over Settings; Back returns there
+- [ ] Classes open from the page of a project; Back returns to that page
 - [ ] Export saves a zip
 - [ ] Settings → Diagnostics: clear cache, check internet and backup close Settings and run
 - [ ] Settings → Diagnostics lists the sync actions (brands with a cloud)

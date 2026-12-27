@@ -28,7 +28,8 @@ Klamsy is a bit clumsy, so check its work:
 ![One box being edited](images/box-edit.png)
 
 The **⋮** button at the top of the screen opens **Settings**: what to do with the open project
-(**Send images**, **Export**, **Classes**), then **Projects**, **Models** and the options of the app.
+(**Send images**, **Export**), then **Projects**, **Models** and the options of the app. The **i**
+beside the title and the last row both open **About**.
 
 The **⋯** button of a photo has its own actions: copy it to another project, clear its boxes (with
 Undo), remove it from the project, or remove it from the device. Removing from the device asks
@@ -47,8 +48,8 @@ The title over the photo opens two lists: the **project** and its **models**.
 - Tick the models that recognise in this project. What several models find on a photo is merged. A
   cloud model works alone. With no model you draw and name the boxes yourself.
 
-In the project's **Classes** you add, rename and delete classes. A class that a model brought shows
-its description and can open its link.
+On the page of a project (**Settings → Projects**, then the pencil), **Classes** is where you add,
+rename and delete classes. A class that a model brought shows its description and can open its link.
 
 A photo and its boxes can be copied to another project; the two are changed separately afterwards.
 

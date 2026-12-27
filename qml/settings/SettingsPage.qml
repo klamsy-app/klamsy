@@ -84,8 +84,6 @@ Dialog {
             { id: "export", group: "project", action: true, title: qsTr("Export (YOLO + COCO)"),
               icon: "file_export", shown: AppFeatures.serviceMenu || AppFeatures.localExport,
               enabled: photoCount > 0, note: photoCount > 0 ? "" : qsTr("No photos yet") },
-            { id: "classes", group: "project", action: true, title: qsTr("Classes"), icon: "label",
-              shown: true, note: "" },
             { id: "projects", group: "library", action: true, title: qsTr("Projects"),
               icon: "folder", shown: true, note: "" },
             { id: "models", group: "library", title: qsTr("Models"), icon: "list", shown: true,
@@ -110,7 +108,7 @@ Dialog {
         return all.filter(section => section.shown)
                   .map(section => Object.assign(section, { icon: material + section.icon + ".svg" }))
     }
-    readonly property var groups: ["photo", "project", "library", "options", "app"]
+    readonly property var groups: ["project", "library", "options", "app"]
         .filter(group => sections.some(section => section.group === group))
     readonly property string sectionTitle: {
         // "send" is also the page of where to send, which is not the row "Send images"
@@ -234,7 +232,10 @@ Dialog {
         layoutTurned()
     }
 
+    property double shownAt: 0
+
     onAboutToShow: {
+        shownAt = Date.now()
         openRotation = liveDeviceRotation
         layoutTurned()
     }
@@ -346,6 +347,17 @@ Dialog {
                 font.weight: Font.ExtraBold
                 color: Theme.ink
             }
+            // The same page as the last row, without scrolling to it
+            KButton {
+                objectName: "settingsAboutButton"
+                visible: settingsDialog.currentSection === "list" && settingsDialog.aboutTitle !== ""
+                variant: "icon"
+                iconSource: "qrc:/icons/material/info.svg"
+                Accessible.name: settingsDialog.aboutTitle
+                // It stands where the ⋮ did: the second tap of a double one is not for it
+                onClicked: if (Date.now() - settingsDialog.shownAt >= Qt.styleHints.mouseDoubleClickInterval)
+                               settingsDialog.actionRequested("about")
+            }
         }
 
         Flickable {
@@ -393,6 +405,8 @@ Dialog {
                         required property string modelData
                         readonly property var rows: settingsDialog.sections.filter(
                                                         section => section.group === modelData)
+                        // An edition that neither sends nor exports keeps the open project's name
+                        visible: rows.length > 0 || modelData === "project"
                         Layout.fillWidth: true
                         spacing: Theme.space2
 
@@ -433,6 +447,7 @@ Dialog {
                         }
 
                         Rectangle {
+                            visible: group.rows.length > 0
                             Layout.fillWidth: true
                             implicitHeight: rowColumn.implicitHeight
                             radius: Theme.radiusCard
