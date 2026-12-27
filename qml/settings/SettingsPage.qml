@@ -15,6 +15,9 @@ Dialog {
     margins: 0
     title: ""
     padding: 0
+    // A style may set these by itself, and the named side wins over padding
+    topPadding: 0
+    bottomPadding: 0
     modal: true
     dim: true
 

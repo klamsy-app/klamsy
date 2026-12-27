@@ -1009,6 +1009,10 @@ void theKeyboardCoversNoField(QObject *window)
         inWindow(window, QStringLiteral("actionsMenu.openSettings()"));
         wait(openMs);
         at[i] = inWindow(window, arrow).toReal();
+        check(inWindow(window, QStringLiteral(
+                  "actionsMenu.settingsPage.contentItem.mapToItem(null, 0, 0).y === 0"
+                  " && actionsMenu.settingsPage.contentItem.height === actionsMenu.settingsPage.height")).toBool(),
+              "the page of Settings takes the window from edge to edge, in every style");
         inWindow(window, QStringLiteral("actionsMenu.settingsPage.close()"));
         wait(openMs);
     }
