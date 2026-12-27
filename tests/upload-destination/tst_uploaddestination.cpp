@@ -2694,7 +2694,7 @@ private slots:
             QVERIFY(!commit.contains("README.md"));
             QCOMPARE(results.at(0).ok, typed);
             if (!typed)
-                QVERIFY(results.at(0).message.contains(QStringLiteral("without boxes")));
+                QVERIFY(results.at(0).message.contains(QStringLiteral("have no boxes")));
         }
     }
 
