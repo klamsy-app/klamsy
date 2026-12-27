@@ -15,6 +15,15 @@ to sign a separate contributor agreement: contributions are under this project's
 
 ## Pull requests
 
+Anyone can contribute. You do not need to be added to this repository:
+
+1. [Fork it](https://github.com/klamsy-app/klamsy/fork) on GitHub and clone your fork.
+2. Make a branch and commit your change with a sign-off: `git commit -s` (see
+   [Licence](#licence)).
+3. Push the branch to your fork and open a pull request to `main` of this repository.
+
+A maintainer reviews the pull request and decides on the merge.
+
 - One topic per pull request, on its own branch.
 - Describe what changed and how you checked it: which build you ran, on which device, which
   photos.
