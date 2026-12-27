@@ -22,6 +22,7 @@
 #include <QXmlStreamReader>
 #include <QSettings>
 #include <QStandardPaths>
+#include <QTcpServer>
 
 namespace AppCheck {
 namespace {
@@ -1020,10 +1021,80 @@ void theKeyboardCoversNoField(QObject *window)
     inWindow(window, QStringLiteral(
         "frame.anchors.topMargin = Qt.binding(() => mainWindow.photoChromeShown ? 0 : systemBarsInsets.top)"));
 
+    inWindow(window, QStringLiteral("projectModelSheet.close()")); // asked about the model made above
     inWindow(window, QStringLiteral("packManager.removePack(\"%1\"); uploadManager.destinationId = \"%2\";"
                                     " mainWindow.width = %3; mainWindow.height = %4")
                          .arg(cloud, destination).arg(width).arg(height));
     wait(openMs);
+}
+
+// What is painted, not what says it is visible: the progress of a send must be on the screen
+bool progressIsPainted(QQuickWindow *window)
+{
+    const QImage shot = window->grabWindow();
+    const QColor surface = inWindow(window, QStringLiteral("Theme.surface")).value<QColor>();
+    for (const qreal x : {0.1, 0.5, 0.9}) {
+        for (const qreal y : {0.45, 0.65}) {
+            if (shot.pixelColor(int(x * shot.width()), int(y * shot.height())).rgb() != surface.rgb())
+                return false;
+        }
+    }
+    return true;
+}
+
+void theSendIsSeen(QQuickWindow *window)
+{
+    QTcpServer silent; // takes the photo and never answers
+    check(silent.listen(QHostAddress::LocalHost), "a server that does not answer is there");
+    inWindow(window, QStringLiteral(
+        "uploadManager.editingPackId = \"project-\" + dataController.currentProject;"
+        " uploadManager.destinationId = \"http\"; uploadManager.httpFileUrl = \"http://127.0.0.1:%1/photo\";"
+        " uploadManager.allowed = true").arg(silent.serverPort()));
+    const auto ofSheet = QStringLiteral(
+        "(function find(item) { if (item.objectName === \"sendButton\") return item;"
+        " for (const child of item.children) { const found = find(child); if (found) return found } })"
+        "(mainWindow.Overlay.overlay)");
+    const auto stop = QStringLiteral(
+        "(function find(item) { if (item.objectName === \"sendingOkButton\") return item;"
+        " for (const child of item.children) { const found = find(child); if (found) return found } })"
+        "(sendingFilesPopup)");
+    for (const bool fromSettings : {true, false}) {
+        if (fromSettings) {
+            inWindow(window, QStringLiteral("actionsMenu.openSettings()"));
+            wait(openMs);
+            inWindow(window, QStringLiteral(
+                "(function find(item) { if (item.objectName === \"settingsSection-send\") { item.clicked(); return true }"
+                " for (const child of item.children) if (find(child)) return true; return false })"
+                "(actionsMenu.settingsPage.contentItem)"));
+        } else {
+            inWindow(window, QStringLiteral("actionsMenu.openSendSheet()")); // as the results panel does
+        }
+        check(waitFor(window, QStringLiteral("actionsMenu.activeSendSheet !== null && actionsMenu.activeSendSheet.opened")),
+              "the send window opens");
+        check(!progressIsPainted(window), "nothing of the progress is on the screen before Send");
+        tap(window, ofSheet);
+        wait(openMs);
+        check(waitFor(window, QStringLiteral("sendingFilesPopup.listViewModel.count > 0")), "Send starts a send");
+        const auto line = QStringLiteral(
+            "(function find(item) { if (item.objectName === \"keepOpenLine\") return item;"
+            " for (const child of item.children) { const found = find(child); if (found) return found } })"
+            "(sendingFilesPopup)");
+        if (inWindow(window, QStringLiteral("controller.sendRunActive")).toBool())
+            check(inWindow(window, line + QStringLiteral(".visible")).toBool(), "while photos go, the list says to keep the app open");
+        check(progressIsPainted(window), fromSettings ? "after Send from Settings the progress is on the screen"
+                                                      : "after Send from the results the progress is on the screen");
+        pressBack(window);
+        wait(openMs);
+        check(progressIsPainted(window), "Back does not hide a send that is going on");
+        if (inWindow(window, QStringLiteral("controller.sendRunActive")).toBool())
+            tap(window, stop); // Stop
+        check(waitFor(window, QStringLiteral("!controller.sendRunActive")), "the send ends");
+        wait(openMs);
+        tap(window, stop); // OK
+        check(waitFor(window, QStringLiteral("!sendingFilesPopup.visible")) && !progressIsPainted(window),
+              "OK takes the progress off the screen");
+    }
+    inWindow(window, QStringLiteral("uploadManager.destinationId = \"\""));
 }
 
 void theThreeDotsOpenOnePage(QObject *window)
@@ -1321,6 +1392,7 @@ void editingAPhoto(QObject *window)
     theBackKeyGoesOneStepInSettings(window);
     theBackKeyGoesOneStepFromATextField(window);
     theKeyboardCoversNoField(window);
+    theSendIsSeen(qobject_cast<QQuickWindow *>(window));
     backFromTheLicencesReturnsToAbout(window);
     classesSayWhereTheyComeFrom(window);
     theTitlePanelShowsTheProject(window);

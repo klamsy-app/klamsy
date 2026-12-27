@@ -4481,6 +4481,14 @@ ApplicationWindow {
         SendingPopup {
             id: sendingFilesPopup
             visible: false
+            // Over the whole window: the photo's screen moves up to the frame while it is shown,
+            // and would cover a list that stayed here
+            parent: frame
+            z: 100
+            topInset: mainWindow.photoChromeShown ? systemBarsInsets.top : 0
+            bottomInset: mainWindow.photoChromeShown ? systemBarsInsets.bottom : 0
+            leftInset: mainWindow.photoChromeShown ? systemBarsInsets.left : 0
+            rightInset: mainWindow.photoChromeShown ? systemBarsInsets.right : 0
         }
 
         FileDialog {
@@ -5426,6 +5434,12 @@ ApplicationWindow {
         if (registrationDialog.visible) {
             close.accepted = false
             registrationDialog.abandon()
+            return
+        }
+        // The list of a send covers the screen: Back does what OK does, and nothing while photos go
+        if (sendingFilesPopup.visible) {
+            close.accepted = false
+            sendingFilesPopup.dismiss()
             return
         }
         if (photoInfoSheet.opened) {

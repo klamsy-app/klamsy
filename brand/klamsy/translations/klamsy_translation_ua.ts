@@ -1450,6 +1450,10 @@ to return click Back button</source>
 <context>
     <name>SendingPopup</name>
     <message>
+        <source>Keep Klamsy open until all photos are sent.</source>
+        <translation>Не закривайте Klamsy, доки не надішлються всі фото.</translation>
+    </message>
+    <message>
         <location filename="../qml/SendingPopup.qml" line="81"/>
         <source>Sending Files</source>
         <translation>Надсилання файлів</translation>

@@ -16,6 +16,27 @@ Rectangle {
 
     property string fatalStopMessage: ""
 
+    // Where the system bars stand over the window
+    property real topInset: 0
+    property real bottomInset: 0
+    property real leftInset: 0
+    property real rightInset: 0
+
+    function dismiss() {
+        if (typeof controller !== "undefined" && controller && controller.sendRunActive)
+            return
+        controller.setCallbackCounterToZero() // Stop batch processing
+        sendingPopup.fatalStopMessage = ""
+        sendingPopup.state = "initial"
+        sendingPopup.close()
+    }
+
+    // What is under the list takes no touches through it
+    MouseArea {
+        anchors.fill: parent
+        onWheel: (wheel) => wheel.accepted = true
+    }
+
     signal repeatSend(var notFinishedFilesList);
 
     Connections {
@@ -94,6 +115,10 @@ Rectangle {
 
     ColumnLayout{
         anchors.fill: parent
+        anchors.topMargin: sendingPopup.topInset
+        anchors.bottomMargin: sendingPopup.bottomInset
+        anchors.leftMargin: sendingPopup.leftInset
+        anchors.rightMargin: sendingPopup.rightInset
         spacing: 10 // Add some spacing between elements
 
         Text {
@@ -102,6 +127,19 @@ Rectangle {
             font.pointSize: 20
             color: Theme.ink
             Layout.alignment: Qt.AlignHCenter
+        }
+
+        // Android stops an app that is left, and the send waits until it is back
+        Label {
+            objectName: "keepOpenLine"
+            Layout.fillWidth: true
+            Layout.leftMargin: 10
+            Layout.rightMargin: 10
+            visible: okButton.sending
+            text: qsTr("Keep Klamsy open until all photos are sent.")
+            horizontalAlignment: Text.AlignHCenter
+            wrapMode: Text.WordWrap
+            color: Theme.ink
         }
 
         Label {
@@ -134,7 +172,7 @@ Rectangle {
             Component {
                 id: fileListDelegete
                 Item{
-                    width: parent.width
+                    width: fileList.width
                     height: 40
                     Layout.alignment: Qt.AlignRight | Qt.AlignHCenter
                     Rectangle {
@@ -204,10 +242,7 @@ Rectangle {
                         controller.stopSendRun()
                         return
                     }
-                    controller.setCallbackCounterToZero() // Stop batch processing
-                    sendingPopup.fatalStopMessage = ""
-                    sendingPopup.state = "initial"
-                    sendingPopup.close()
+                    sendingPopup.dismiss()
                 }
                 Layout.leftMargin: 10
             }
