@@ -50,6 +50,11 @@ Item {
                         font.weight: seg.checked ? Font.ExtraBold : Font.Bold
                         horizontalAlignment: Text.AlignHCenter
                         verticalAlignment: Text.AlignVCenter
+                        // A label wider than its segment takes a second line, a word wider than
+                        // it gets smaller
+                        wrapMode: Text.WordWrap
+                        fontSizeMode: Text.Fit
+                        minimumPixelSize: 10
                     }
 
                     background: Rectangle {
