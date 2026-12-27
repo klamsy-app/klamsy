@@ -204,7 +204,7 @@ adb install -r build-android/android-build/build/outputs/apk/debug/android-build
 | `ANDROID_OPENSSL_DIR is not set` | Pass `-DANDROID_OPENSSL_DIR=...` to cmake. |
 | `Could not find a configuration file for package "Qt6"` | `CMAKE_PREFIX_PATH` must be the *Android* Qt, with `-DCMAKE_FIND_ROOT_PATH_MODE_PACKAGE=BOTH`. |
 | `Could not locate Android SDK build tools` | Pass `-DANDROID_SDK_ROOT=<Android SDK>` to cmake. |
-| `INSTALL_FAILED_INSUFFICIENT_STORAGE` | The phone needs room for two copies of the APK (about 83 MB). `adb uninstall org.klamsy.app` also works, but deletes the app's data. |
+| `INSTALL_FAILED_INSUFFICIENT_STORAGE` | The phone needs room for two copies of the APK (about 140 MB each). `adb uninstall org.klamsy.app` also works, but deletes the app's data. |
 | `class ImageSaver is public, should be declared in a file named ImageSaver.java` | `git mv -f android/src/org/klamsy/app/Imagesaver.java android/src/org/klamsy/app/ImageSaver.java` |
 | A change under `android/` is not in the APK | Build again; if still stale, delete `build-android/android-build/`. |
 | No app log in `adb logcat` | Logging is off by default: set `loggingEnabled=true` under `[Klamsy]` in the app's `files/settings/config.ini`. The log goes to `files/log.txt`. |
@@ -227,8 +227,9 @@ an MSVC x64 Qt 6.8 or newer (`msvc2022_64`; the scripts also look in `C:\Qt`). U
 build-desktop\bin\klamsy.exe
 ```
 
-`onnxruntime.dll` is copied next to the app. Run the tests from Git Bash or WSL. Releases get
-their zip from the "Windows zip" job in [build.yml](.github/workflows/build.yml).
+`onnxruntime.dll` is copied next to the app. Run the tests from Git Bash or WSL. The
+"Windows zip" job in [build.yml](.github/workflows/build.yml) packs a zip; releases do not carry it
+yet.
 
 ## macOS
 
@@ -292,8 +293,8 @@ scripts/build.sh desktop
 build-desktop/bin/klamsy
 ```
 
-Releases get their AppImage from the "Linux AppImage" job in
-[build.yml](.github/workflows/build.yml).
+The "Linux AppImage" job in [build.yml](.github/workflows/build.yml) packs an AppImage for pull
+requests; releases do not carry it yet.
 
 ## iPhone and iPad
 
@@ -347,7 +348,8 @@ CMake presets: `desktop`, `desktop-release`, `android`, `android-release` in
 
 ## Cloud backend (optional)
 
-Accounts, sync and uploads need a backend that is not in this repository. Copy
+Accounts and sync need a backend that is not in this repository; sending to Roboflow, Hugging Face
+or your own server does not. Copy
 `config/cloud-config.example.json` to `cloud-config.json` in the brand folder, fill in the URLs and
 run CMake configure again. Without it the app works offline; recognition is not affected.
 

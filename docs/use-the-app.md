@@ -20,10 +20,12 @@ people, cats, dogs, cups, chairs, cars and more.
 
 Klamsy is a bit clumsy, so check its work:
 
-- **Move or resize a box:** drag it or its corners. The tick inside the box finishes the edit.
+- **Move or resize a box:** tap it, then drag it or its corners. The tick inside the box finishes
+  the edit.
 - **Change the name:** tap the name on the box; **What is it?** lists the classes.
 - **Add a box:** circle the thing with your finger, then say what it is.
-- **Remove a box:** tap the cross on it. **Undo** brings it back.
+- **Remove a box:** tap it, then the cross inside it. **Undo** brings it back. A small box has no
+  cross: tap its name, then **Delete**.
 
 ![One box being edited](images/box-edit.png)
 
@@ -45,8 +47,9 @@ The title over the photo opens two lists: the **project** and its **models**.
 
 - Choose another project there, or make one in **Settings → Projects**: with your own class names, with
   a model, or empty.
-- Tick the models that recognise in this project. What several models find on a photo is merged. A
-  cloud model works alone. With no model you draw and name the boxes yourself.
+- Tick the models that recognise in this project. The list has only the project's own models; add
+  another on the page of the project, with **Add a model**. What several models find on a photo is
+  merged. A cloud model works alone. With no model you draw and name the boxes yourself.
 
 On the page of a project (**Settings → Projects**, then the pencil), **Classes** is where you add,
 rename and delete classes. A class that a model brought shows its description and can open its link.
@@ -69,11 +72,12 @@ camera or time, so the zip is safe to share.
 
 ## 7. Send
 
-**Settings → Send images** asks which photos to send and shows where each model's photos go. One press
-sends everything that is waiting. A send can be stopped, and it ends by itself when the server does
-not answer. The app stays in its project while it sends.
+**Settings → Send images** asks which photos to send and shows where the project's photos go. One
+press sends everything that is waiting. A tick says whether photos without boxes go too. A send can
+be stopped, and it ends by itself when the server does not answer. The app stays in its project
+while it sends.
 
-Where a project sends is set in the project: **Settings → Projects**, edit the project, **Where to
+Where a project sends is set in the project: **Settings → Projects**, the pencil, **Where to
 send**.
 
 ### Send straight to Hugging Face
@@ -111,9 +115,10 @@ configs:
 
 ## 8. Teach it new things
 
-A *model pack* teaches Klamsy a new subject: birds, plants, defects in a factory, anything a
-model was trained on. Get a pack (a `.zip`) from someone you trust, then **Settings → Models →
-Add a model (.zip)**, and tick the model in your project. More in [Model packs](model-packs.md).
+A *model pack* teaches Klamsy a new subject: birds, plants, defects in a factory, anything a model
+was trained on. Get a pack (a `.zip`) from someone you trust, then **Settings → Models → Add a model
+(.zip)**. Klamsy asks whether to add it to the open project: press **Add to the project**. More in
+[Model packs](model-packs.md).
 
 ![Settings, the models](images/settings-packs.png)
 
@@ -123,5 +128,5 @@ Add a model (.zip)**, and tick the model in your project. More in [Model packs](
   there. Correct them in Roboflow; replacing from the app comes in 0.2.1.
 - Recognition can be wrong. Always look at the photo yourself.
 - Nothing leaves your phone until you export or send it.
-- You can replay the welcome tour in **Settings**, and choose the language there: English or
-  Ukrainian.
+- **Settings → Look and language** has the language (English, Ukrainian, or the phone's) and replays
+  the welcome tour. A new language shows after you close the app and open it again.

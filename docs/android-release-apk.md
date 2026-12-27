@@ -1,13 +1,12 @@
 # Release APK from CI (unsigned artifact → signed install)
 
 The `build` workflow's `android-apk` job uploads an **unsigned** release APK on every run
-(tag `v*`, pull request to `main`, or `workflow_dispatch`). CI has no signing key — signing
+(push to `main`, tag `v*`, pull request to `main`, or `workflow_dispatch`). CI has no signing key — signing
 is a maintainer step on a local machine. This page covers that flow end to end.
 
-The built-in pack: since the fix on `chore/qt-6.12` (PR #15), the job builds the COCO pack
-(`packs/coco-demo/make_pack.py`) into `brand/klamsy/packs`, and CMake bundles it as
-`assets/pack/` in the APK. APKs built before that have `libonnxruntime.so` but **no**
-`assets/pack/` — recognition does not work offline in them. Check any APK with:
+The job builds the COCO pack (`packs/coco-demo/make_pack.py`) into `brand/klamsy/packs`, and CMake
+bundles it as `assets/pack/` in the APK. Without it recognition is off until a model is added.
+Check any APK with:
 
 ```sh
 unzip -l klamsy-release-unsigned.apk | grep "assets/pack"
@@ -77,7 +76,7 @@ adb install -r klamsy-X.Y.apk
 adb shell dumpsys package org.klamsy.app | grep -E "versionName|versionCode|lastUpdateTime"
 ```
 
-In the app, the built-in pack ("Everyday objects (COCO)") should be present and active;
+In the app, **Settings → Models** should list the built-in model, "Everyday objects (COCO)";
 recognition on photos works offline.
 
 ## Shell pitfalls (zsh is the macOS default)

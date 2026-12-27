@@ -5,7 +5,7 @@
 
 Class names come from the model when it carries them (an Ultralytics export does, read with the
 optional `onnx` package), else from --names: a text file with one name per line, in the
-model's class order. The zip installs in the app with Settings -> Model packs -> Add a pack (.zip).
+model's class order. The zip installs in the app with Settings -> Models -> Add a model (.zip).
 Every manifest key is described in docs/reference/pack-manifest.md.
 """
 

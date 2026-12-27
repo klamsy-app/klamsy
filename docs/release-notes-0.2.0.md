@@ -15,7 +15,7 @@ Install 0.2.0 over 0.1.x. Do not uninstall the app first: that deletes its data.
 - **Tighter boxes** (off until you turn it on). Draw a box roughly and Klamsy pulls its edges to
   the object, and suggests what it sees there, for example "Looks like: tv, 86%": the number is
   how sure the model is. The class is yours to choose.
-- **Your own classes.** Add, rename, hide and delete the classes of a project.
+- **Your own classes.** Add, rename and delete the classes of a project.
 - **Several models in one project.** Tick them in the list under the title; what they find on one
   photo is merged. A cloud model works alone.
 - **The title over the photo** opens two lists: the project and its models.

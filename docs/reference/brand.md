@@ -40,7 +40,7 @@ JNI paths from `BRAND_JAVA_PACKAGE_PATH` in generated `brand.h`.
 
 ```sh
 cmake -B build-klamsy -S . \
-    -DCMAKE_PREFIX_PATH=$HOME/Qt/6.7.3/macos
+    -DCMAKE_PREFIX_PATH=$HOME/Qt/6.12.1/macos
 cmake --build build-klamsy --parallel
 # Desktop binary: build-klamsy/bin/klamsy
 ```
@@ -49,7 +49,7 @@ cmake --build build-klamsy --parallel
 
 ```sh
 cmake -B build-cats -S . \
-    -DCMAKE_PREFIX_PATH=$HOME/Qt/6.7.3/macos \
+    -DCMAKE_PREFIX_PATH=$HOME/Qt/6.12.1/macos \
     -DBRAND_DIR=brand/example-cats
 cmake --build build-cats --parallel
 # Desktop binary: build-cats/bin/examplecats

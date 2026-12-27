@@ -121,8 +121,9 @@ is refused when the pack loads.
 | `maxDetections` | 0 or more | 0 | at most this many boxes; 0 is no limit, or the number of queries for `topk` |
 | `containment` | [0, 1] | 0.8 | `nms`: a lower-scoring box with at least this share of its own area inside a kept box of its own class is dropped (never across classes, even with `classAgnostic`); 0 turns this off |
 
-These are set in the manifest only. **Settings → Photos and boxes → Duplicate boxes** changes `iou`
-for one installed on-device pack (not a cloud pack); the app has no setting for `confidence`.
+These are set in the manifest only. **Duplicate boxes** changes `iou` for one installed on-device
+pack (not a cloud pack): **Settings → Projects**, the pencil, **Photos and boxes**; the app has no
+setting for `confidence`.
 
 `thresholds.confidence` and `thresholds.iou`, and a `backgroundClass` at the top of the manifest,
 are older spellings that still work; `postprocess` and `output` win when both are given. A key that

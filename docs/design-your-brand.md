@@ -14,7 +14,7 @@ For application id, icons, packs, and CMake, see [the lab](own-build.md) and the
    (the **Ready-to-paste prompt** block).
 3. Attach or paste the Klamsy reference mockups under [`design/reference/`](../design/reference/)
    (`Main`, and the screens you care about: `Camera`, `Preview`, `Edit`, `Send`, `Settings`,
-   plus `Mascot` / `Tour` if you want a mascot).
+   plus `Bear` / `Tour` if you want a mascot).
 4. Ask for a canvas with the system sheet (tokens + components) and those screens, then a
    complete `theme.json` (and SVG poses if the mascot is on).
 

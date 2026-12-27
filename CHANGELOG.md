@@ -11,7 +11,7 @@ supported once you use projects.
   cloud model gives the local ones their ticks back when it is unticked.
 - Projects, each with its own boxes, classes, models, upload target and photo settings. A project
   also works with no model.
-- Your own classes: add, rename, hide and delete.
+- Your own classes: add, rename and delete.
 - Several models in one project.
 - Copying a photo and its boxes to another project.
 - Tighter boxes and class suggestions, off until turned on.

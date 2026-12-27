@@ -17,8 +17,8 @@ scripts/build.sh desktop
 build-desktop/bin/klamsy
 ```
 
-On Windows: `.\scripts\bootstrap.ps1` and `.\scripts\build.ps1 desktop`. If this step fails, see
-[BUILDING.md](../BUILDING.md#troubleshooting) before going on.
+On Windows: `.\scripts\bootstrap.ps1 -Install` and `.\scripts\build.ps1 desktop`. If this step
+fails, see [BUILDING.md](../BUILDING.md#troubleshooting) before going on.
 
 ## Step 2. Make your brand
 
@@ -30,6 +30,10 @@ build-birdspot-desktop/bin/birdspot
 
 The first command copies the sample brand to `brand/birdspot/` and fills in the name and the
 application id. The app now opens as Bird Spot.
+
+On Windows run the first command in Git Bash. Wherever this page has `BRAND_DIR=… scripts/build.sh`,
+use PowerShell instead: `$env:BRAND_DIR = "brand/birdspot"`, then `.\scripts\build.ps1 desktop` (or
+`android`).
 
 ## Step 3. Your colours
 
@@ -47,8 +51,9 @@ mkdir -p brand/birdspot/packs && cp /tmp/garden-birds/* brand/birdspot/packs/
 BRAND_DIR=brand/birdspot scripts/build.sh desktop
 ```
 
-No model yet? Use the COCO demo pack: it needs Python 3.10 or newer and downloads about
-350 MB, see [its README](../packs/coco-demo/README.md).
+No model yet? On macOS and Linux add `--with-pack` to the last command to use the
+[COCO demo pack](../packs/coco-demo/README.md): it needs Python 3.10 to 3.13 and downloads about
+350 MB.
 
 ## Step 5. Your icon and the phone (Android)
 

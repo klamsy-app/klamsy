@@ -31,7 +31,7 @@ to sign a separate contributor agreement: contributions are under this project's
 
 ## Checking your change
 
-Klamsy targets macOS, Linux, Windows, Android and iOS. A pull request to `main` is built by CI
+Klamsy targets macOS, Linux, Windows and Android; iOS is planned. A pull request to `main` is built by CI
 (`.github/workflows/build.yml`: Linux AppImage, Windows zip, macOS dmg, unsigned Android APK) and
 `scripts/test-all.sh` runs on Linux. CI runs no device, no screenshots and no tests on the other
 systems, so check on your own machine, and say in the pull request which platforms you built and

@@ -45,7 +45,7 @@ python tools/pack/make_pack.py runs/detect/train/weights/best.onnx --format yolo
 ```
 
 This writes `garden-birds.zip`. Send it to the phone and add it with **Settings → Models →
-Add a model (.zip)**. Class names are read from an Ultralytics model when the `onnx`
+Add a model (.zip)**, then **Add to the project**. Class names are read from an Ultralytics model when the `onnx`
 package is installed; otherwise pass `--names names.txt`, one name per line.
 
 Supported models and every manifest setting: [Model packs](model-packs.md) and the

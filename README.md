@@ -18,7 +18,7 @@ Draw a box roughly and Klamsy pulls its edges to the object, and says what it mi
 "Looks like: …" with how sure it is. You choose the class; it is never chosen for you. It works for
 objects the model knows. Anything else, and a box much larger than its object, stays as you drew
 it. It is off until you turn it on: Klamsy offers it at your first box, and the switch is in
-Settings → Photos and boxes.
+Settings → Boxes.
 
 <!-- GIF to film: docs/images/tight-box.gif (a rough box pulls tight, "Looks like: …") -->
 

@@ -6,7 +6,7 @@ the model finds. Klamsy comes with a [COCO demo pack](../packs/coco-demo/README.
 
 ![Settings, the models](images/settings-packs.png)
 
-## Add a pack on the phone
+## Add a model on the phone
 
 **Settings → Models**, then:
 
@@ -16,6 +16,11 @@ the model finds. Klamsy comes with a [COCO demo pack](../packs/coco-demo/README.
   there. Details: [cloud packs](reference/cloud-packs.md).
 
 ![Add a cloud model, with the list of services open](images/cloud-wizard.png)
+
+Klamsy then asks whether to add the model to the open project: press **Add to the project**. To use
+a model from a `.zip` in another project too, open **Settings → Projects**, tap the pencil, then
+**Add a model**. A cloud model joins only the project that is open when you add it, so open that
+project first.
 
 Add packs only from people you trust. A pack decides what the app calls each object, and its
 model is run on your device.
