@@ -1294,10 +1294,8 @@ ApplicationWindow {
                                    }
     }
 
-    // Centred result / status card (Theme scrim + ink). Dismisses ⋮ first so it can reopen.
+    // Centred result / status card (Theme scrim + ink)
     function showPopupMessage(title, text) {
-        if (typeof actionsMenu !== "undefined" && actionsMenu)
-            actionsMenu.dismiss()
         const component = Qt.createComponent("qml/sheets/PopupMessage.qml")
         if (component.status !== Component.Ready) {
             console.log("PopupMessage not ready:", component.errorString())
@@ -1316,8 +1314,6 @@ ApplicationWindow {
     }
 
     function openAboutSheet() {
-        if (typeof actionsMenu !== "undefined" && actionsMenu)
-            actionsMenu.dismiss()
         aboutSheet.open()
     }
 
@@ -2785,7 +2781,7 @@ ApplicationWindow {
                         onClicked: {
                             firstBoxesCelebration.dismissOnInteraction()
                             actionsMenu.context = "photo"
-                            actionsMenu.forceOpenFrom(photoMoreButton)
+                            actionsMenu.openFrom(photoMoreButton)
                         }
                     }
                 }
@@ -2862,7 +2858,7 @@ ApplicationWindow {
                         onClicked: {
                             firstBoxesCelebration.dismissOnInteraction()
                             actionsMenu.context = "photo"
-                            actionsMenu.forceOpenFrom(photoMoreButtonLandscape)
+                            actionsMenu.openFrom(photoMoreButtonLandscape)
                         }
                     }
                     Item { Layout.fillHeight: true }
@@ -3024,10 +3020,15 @@ ApplicationWindow {
 
                 ProjectsSheet {
                     id: projectsSheet
-                    onBackedOut: actionsMenu.pageLeft("projects")
                     parent: Overlay.overlay
-                    onTakePhotoRequested: mainWindow.openCamera()
-                    onPickPhotosRequested: mainWindow.openGallery()
+                    onTakePhotoRequested: {
+                        actionsMenu.closeSettings()
+                        mainWindow.openCamera()
+                    }
+                    onPickPhotosRequested: {
+                        actionsMenu.closeSettings()
+                        mainWindow.openGallery()
+                    }
                     onEditRequested: projectId => actionsMenu.openSettings("project", projectId)
                 }
 
@@ -3039,7 +3040,6 @@ ApplicationWindow {
 
                 ProjectClassesSheet {
                     id: projectClassesSheet
-                    onBackedOut: actionsMenu.pageLeft("classes")
                     parent: Overlay.overlay
                     onClassesEdited: mainWindow.refreshClasses()
                     onPackDetailsRequested: annotatePackEdit.openFor(packId)
@@ -5110,7 +5110,6 @@ ApplicationWindow {
 
     AboutSheet {
         id: aboutSheet
-        onBackedOut: actionsMenu.pageLeft("about")
         parent: Overlay.overlay
         onLicensesRequested: {
             aboutSheet.close()
@@ -5497,11 +5496,6 @@ ApplicationWindow {
         if (packPicker.opened || packPicker.overlayOpen) {
             close.accepted = false
             packPicker.close()
-            return
-        }
-        if (actionsMenu.visible || actionsMenu.opened || actionsMenu.overlayOpen) {
-            close.accepted = false
-            actionsMenu.handleBack()
             return
         }
         // Selected annotation box (handles shown): first back keeps the box and leaves edit mode.

@@ -243,15 +243,6 @@ Item {
         return r
     }
 
-    function findMenu(name) {
-        for (let i = 0; i < actionsMenu.count; ++i) {
-            const it = actionsMenu.itemAt(i)
-            if (it && it.objectName === name)
-                return it
-        }
-        return null
-    }
-
     function problems() {
         if (!ready)
             return ["PhotoRotateLayout checks not finished"]
@@ -351,17 +342,15 @@ Item {
                     out.push("photo centre y " + Math.round(cy) + " outside free band")
                 if (!actionsMenu.showPhotoHeader)
                     out.push("ActionsMenu header must be on at rotation 90")
-                actionsMenu.open()
+                actionsMenu.openSettings()
                 phase = 4
                 interval = 100
                 return
             }
             if (phase === 4) {
-                if (!findMenu("actionsMenuPhotoTitle"))
-                    out.push("actionsMenuPhotoTitle missing when rotated")
-                if (!findMenu("actionsMenuPhotoPack"))
-                    out.push("actionsMenuPhotoPack missing when rotated")
-                actionsMenu.dismiss()
+                if (!actionsMenu.settingsPage.sections.some(section => section.id === "photo"))
+                    out.push("Settings misses the row of the title when rotated")
+                actionsMenu.closeSettings()
                 deviceOrientation.rotation = 0
                 phase = 5
                 interval = frame.iconRotateMs + 100

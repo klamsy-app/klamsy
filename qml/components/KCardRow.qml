@@ -2,6 +2,7 @@ import "../.."
 import ".."
 import QtQuick
 import QtQuick.Controls
+import QtQuick.Controls.impl
 import QtQuick.Layouts
 
 // A row of a full-screen settings page: a card with a title, what is behind it, and an arrow
@@ -10,6 +11,9 @@ AbstractButton {
 
     property string note: ""
     property bool arrow: true
+    property url iconSource
+    // A row inside a card of several: the card draws the background
+    property bool grouped: false
 
     focusPolicy: Qt.StrongFocus
     opacity: enabled ? 1 : 0.5
@@ -24,6 +28,12 @@ AbstractButton {
     contentItem: RowLayout {
         spacing: Theme.space3
 
+        IconImage {
+            visible: control.iconSource.toString() !== ""
+            source: control.iconSource
+            sourceSize: Qt.size(24, 24)
+            color: Theme.ink
+        }
         ColumnLayout {
             Layout.fillWidth: true
             spacing: 2
@@ -58,7 +68,7 @@ AbstractButton {
 
     background: Rectangle {
         radius: Theme.radiusCard
-        color: control.pressed ? Theme.surface2 : Theme.surface
+        color: control.pressed ? Theme.surface2 : control.grouped ? "transparent" : Theme.surface
         border.width: control.visualFocus ? 2 : 0
         border.color: Theme.primary
     }

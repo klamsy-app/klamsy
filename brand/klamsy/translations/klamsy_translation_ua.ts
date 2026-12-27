@@ -1480,6 +1480,22 @@ to return click Back button</source>
 <context>
     <name>SettingsPage</name>
     <message>
+        <source>Export (YOLO + COCO)</source>
+        <translation>Експорт YOLO + COCO</translation>
+    </message>
+    <message>
+        <source>Projects</source>
+        <translation>Проєкти</translation>
+    </message>
+    <message>
+        <source>Send images</source>
+        <translation>Надіслати зображення</translation>
+    </message>
+    <message>
+        <source>No photos yet</source>
+        <translation>Фото ще немає</translation>
+    </message>
+    <message>
         <source>Recognises in this project</source>
         <translation>Розпізнає в цьому проєкті</translation>
     </message>
@@ -3446,6 +3462,10 @@ to return click Back button</source>
 </context>
 <context>
     <name>ProjectPage</name>
+    <message>
+        <source>Export (YOLO + COCO)</source>
+        <translation>Експорт YOLO + COCO</translation>
+    </message>
     <message>
         <source>Take out</source>
         <translation>Забрати</translation>

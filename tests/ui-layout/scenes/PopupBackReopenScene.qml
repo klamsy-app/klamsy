@@ -2,8 +2,8 @@ import QtQuick
 import QtQuick.Controls
 import "../../../qml"
 
-// Open → close (Back / outside / item / again / rotation) → open again must
-// show the popup. Catches Qt Menu stuck visible-after-close and pack picker / sheet reopen.
+// Open → close → open again must show the popup, at any turn of the phone: Settings from the ⋮,
+// the picker and the photo's facts
 Item {
     id: frame
     width: 390
@@ -67,11 +67,11 @@ Item {
     ActionsMenu {
         id: actionsMenu
         parent: frame
-        openSettingsUi: false
     }
 
+    // Shown, its way in still running or not
     function menuIsOpen() {
-        return actionsMenu.opened || actionsMenu.overlayOpen || actionsMenu.visible
+        return !!actionsMenu.settingsPage && actionsMenu.settingsPage.visible
     }
 
     function problems() {
@@ -110,8 +110,7 @@ Item {
         repeat: true
         property var out: []
         property int rotIndex: 0
-        // 0 set rot, 1 open, 2 back, 3 reopen, 4 dismiss+outside, 5 item, 6 again,
-        // 7 rotation-while-open, 8 pack picker, 9 photo info
+        // 0 set rot, 1 open, 2 back, 3 reopen, 17 picker, 18 photo info
         property int phase: 0
 
         onTriggered: {
@@ -120,145 +119,36 @@ Item {
             const rot = frame.rotations[rotIndex]
 
             if (phase === 0) {
-                actionsMenu.dismiss()
                 deviceOrientation.rotation = rot
                 phase = 1
                 return
             }
             if (phase === 1) {
-                actionsMenu.forceOpenFrom(moreButton)
+                actionsMenu.openFrom(moreButton)
                 phase = 2
-                stepTimer.interval = 280
+                stepTimer.interval = 400
                 return
             }
             if (phase === 2) {
                 if (!menuIsOpen())
-                    out.push("menu @" + rot + ": did not open (opened="
-                             + actionsMenu.opened + " overlay="
-                             + actionsMenu.overlayOpen + " visible="
-                             + actionsMenu.visible + ")")
-                if (menuIsOpen())
-                    actionsMenu.handleBack()
+                    out.push("Settings @" + rot + ": did not open")
+                else
+                    actionsMenu.settingsPage.goUp()
                 phase = 3
-                stepTimer.interval = 120
                 return
             }
             if (phase === 3) {
-                if (actionsMenu.opened || actionsMenu.overlayOpen)
-                    out.push("menu @" + rot + ": still open after Back")
-                actionsMenu.forceOpenFrom(moreButton)
+                if (menuIsOpen())
+                    out.push("Settings @" + rot + ": still open after Back")
+                actionsMenu.openFrom(moreButton)
                 phase = 4
-                stepTimer.interval = 280
                 return
             }
             if (phase === 4) {
                 if (!menuIsOpen())
-                    out.push("menu @" + rot + ": did not reopen after Back")
-                // Outside / dismiss close, then reopen.
-                actionsMenu.dismiss()
-                phase = 5
-                stepTimer.interval = 100
-                return
-            }
-            if (phase === 5) {
-                // visible can linger through an exit transition; opened/overlay are the stuck state.
-                if (actionsMenu.opened || actionsMenu.overlayOpen)
-                    out.push("menu @" + rot + ": still open after dismiss/outside")
-                actionsMenu.forceOpenFrom(moreButton)
-                phase = 6
-                stepTimer.interval = 280
-                return
-            }
-            if (phase === 6) {
-                if (!menuIsOpen())
-                    out.push("menu @" + rot + ": did not reopen after outside close")
-                // Choose an item (settings counts without UI).
-                actionsMenu.activateEntry("settings")
-                phase = 7
-                stepTimer.interval = 120
-                return
-            }
-            if (phase === 7) {
-                if (actionsMenu.opened || actionsMenu.overlayOpen)
-                    out.push("menu @" + rot + ": still open after choosing an item")
-                actionsMenu.forceOpenFrom(moreButton)
-                phase = 8
-                stepTimer.interval = 280
-                return
-            }
-            if (phase === 8) {
-                if (!menuIsOpen())
-                    out.push("menu @" + rot + ": did not reopen after choosing an item")
-                phase = 9
-                stepTimer.interval = 200
-                return
-            }
-            if (phase === 9) {
-                if (!menuIsOpen())
-                    out.push("menu @" + rot + ": did not stay open")
-                actionsMenu.dismiss()
-                phase = 10
-                stepTimer.interval = 100
-                return
-            }
-            if (phase === 10) {
-                if (actionsMenu.opened || actionsMenu.overlayOpen)
-                    out.push("menu @" + rot + ": still open after closing")
-                actionsMenu.forceOpenFrom(moreButton)
-                phase = 11
-                stepTimer.interval = 280
-                return
-            }
-            if (phase === 11) {
-                if (!menuIsOpen())
-                    out.push("menu @" + rot + ": did not reopen after closing")
-                // Turn while open (0→90, 90→0, 90→270 covered across rotIndex passes).
-                const nextRot = rot === 0 ? 90 : (rot === 90 ? 0 : 90)
-                deviceOrientation.rotation = nextRot
-                phase = 12
-                stepTimer.interval = 220
-                return
-            }
-            if (phase === 12) {
-                // Menu may close or re-lay out on turn; ⋮ must still open unconditionally.
-                actionsMenu.forceOpenFrom(moreButton)
-                phase = 13
-                stepTimer.interval = 280
-                return
-            }
-            if (phase === 13) {
-                if (!menuIsOpen())
-                    out.push("menu @" + rot + ": dead after rotation-while-open (forceOpen failed)")
-                actionsMenu.dismiss()
-                // Settings path: open → settings item → close → ⋮ again.
-                actionsMenu.forceOpenFrom(moreButton)
-                phase = 14
-                stepTimer.interval = 280
-                return
-            }
-            if (phase === 14) {
-                if (!menuIsOpen())
-                    out.push("menu @" + rot + ": did not reopen before settings path")
-                actionsMenu.activateEntry("settings")
-                phase = 15
-                stepTimer.interval = 120
-                return
-            }
-            if (phase === 15) {
-                if (actionsMenu.opened || actionsMenu.overlayOpen)
-                    out.push("menu @" + rot + ": still open after settings")
-                actionsMenu.forceOpenFrom(moreButton)
-                phase = 16
-                stepTimer.interval = 280
-                return
-            }
-            if (phase === 16) {
-                if (!menuIsOpen())
-                    out.push("menu @" + rot + ": dead after Settings close")
-                deviceOrientation.rotation = rot
-                actionsMenu.dismiss()
+                    out.push("Settings @" + rot + ": did not reopen after Back")
+                actionsMenu.closeSettings()
                 phase = 17
-                stepTimer.interval = 80
                 return
             }
             if (phase === 17) {
@@ -275,11 +165,11 @@ Item {
                             out.push("packPicker @" + rot + ": did not reopen")
                         picker.close()
                         // After pack picker, ⋮ must still open.
-                        actionsMenu.forceOpenFrom(moreButton)
+                        actionsMenu.openFrom(moreButton)
                         Qt.callLater(function() {
                             if (!menuIsOpen())
                                 out.push("menu @" + rot + ": dead after pack picker")
-                            actionsMenu.dismiss()
+                            actionsMenu.closeSettings()
                             phase = 18
                             stepTimer.repeat = true
                             stepTimer.interval = 80
@@ -310,11 +200,11 @@ Item {
                         if (!(sheet.opened || sheet.visible))
                             out.push("photoInfo @" + rot + ": did not reopen after close")
                         sheet.close()
-                        actionsMenu.forceOpenFrom(moreButton)
+                        actionsMenu.openFrom(moreButton)
                         Qt.callLater(function() {
                             if (!menuIsOpen())
                                 out.push("menu @" + rot + ": dead after photo info sheet")
-                            actionsMenu.dismiss()
+                            actionsMenu.closeSettings()
                             rotIndex += 1
                             phase = 0
                             stepTimer.interval = 60

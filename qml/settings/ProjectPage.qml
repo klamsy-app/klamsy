@@ -21,6 +21,7 @@ ColumnLayout {
 
     signal sectionRequested(string section)
     signal classesRequested()
+    signal exportRequested()
     signal deleted()
 
     function refresh() {
@@ -324,6 +325,13 @@ ColumnLayout {
         Layout.fillWidth: true
         text: qsTr("Photos and boxes")
         onClicked: root.sectionRequested("photos")
+    }
+    KCardRow {
+        objectName: "projectExportRow"
+        Layout.fillWidth: true
+        visible: AppFeatures.serviceMenu || AppFeatures.localExport
+        text: qsTr("Export (YOLO + COCO)")
+        onClicked: root.exportRequested()
     }
     KCardRow {
         objectName: "projectDelete"

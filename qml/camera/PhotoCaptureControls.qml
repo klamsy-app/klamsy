@@ -634,7 +634,7 @@ Item {
                 if (typeof actionsMenu === "undefined" || !actionsMenu)
                     return
                 actionsMenu.context = "camera"
-                actionsMenu.forceOpenFrom(cameraMoreButton)
+                actionsMenu.openFrom(cameraMoreButton)
             }
         }
     }
@@ -867,7 +867,7 @@ Item {
                     if (typeof actionsMenu === "undefined" || !actionsMenu)
                         return
                     actionsMenu.context = "camera"
-                    actionsMenu.forceOpenFrom(cameraMoreButtonLandscape)
+                    actionsMenu.openFrom(cameraMoreButtonLandscape)
                 }
             }
             Item { Layout.fillHeight: true }

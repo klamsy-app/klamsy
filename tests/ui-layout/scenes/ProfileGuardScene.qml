@@ -47,18 +47,6 @@ Item {
             out.push(name + ": should be hidden when feature is off")
     }
 
-    function menuEntryTexts(menu) {
-        const texts = []
-        for (let i = 0; i < menu.count; ++i) {
-            const it = menu.itemAt(i)
-            if (!it)
-                continue
-            if (it.text)
-                texts.push(it.text)
-        }
-        return texts
-    }
-
     function findSubMenu(menu, title) {
         for (let i = 0; i < menu.count; ++i) {
             const it = menu.itemAt(i)
@@ -68,40 +56,14 @@ Item {
         return null
     }
 
-    function expectMenuHas(menu, title, want, out) {
-        const texts = menuEntryTexts(menu)
-        const has = texts.indexOf(title) >= 0
-        if (want && !has)
-            out.push("menu missing '" + title + "' (entries: " + texts.join(", ") + ")")
-        if (!want && has)
-            out.push("menu still shows '" + title + "' (entries: " + texts.join(", ") + ")")
-    }
-
     function problems() {
         const out = []
 
-        expectMenuHas(actionsMenu, qsTr("Send images"), AppFeatures.sending, out)
-
-        let sendEntry = null
-        for (let i = 0; i < actionsMenu.count; ++i) {
-            const it = actionsMenu.itemAt(i)
-            if (it && (it.objectName === "sendImagesItem" || it.text === qsTr("Send images"))) {
-                sendEntry = it
-                break
-            }
-        }
-        if (sendEntry && sendEntry.subMenu && sendEntry.objectName !== "sendImagesItem")
-            out.push("'Send images' must be a MenuItem, not a submenu")
-
-        if (actionsMenu.opened) {
-            for (let i = 0; i < actionsMenu.count; ++i) {
-                const it = actionsMenu.itemAt(i)
-                if (it && it.subMenu && it.subMenu.opened)
-                    out.push("submenu '" + (it.text || "") + "' opened with the actions menu")
-            }
-        } else {
-            out.push("actionsMenu should be open for the entry check")
-        }
+        const rows = settingsDialog.sections.map(section => section.id)
+        if (rows.indexOf("send") >= 0 !== AppFeatures.sending)
+            out.push("Settings " + (AppFeatures.sending ? "misses" : "shows") + " Send images")
+        if (rows.indexOf("export") >= 0 !== (AppFeatures.serviceMenu || AppFeatures.localExport))
+            out.push("Settings shows Export wrongly (" + rows.join(", ") + ")")
 
         // Service and sync actions are listed in Settings → Diagnostics, not in the menu
         const actions = actionsMenu.diagnosticsActions().map(action => action.kind)
@@ -116,24 +78,6 @@ Item {
         expectAction("syncData", AppFeatures.classListSync)
         expectAction("syncSettings", AppFeatures.settingsSync)
         expectAction("sendLog", AppFeatures.logUpload)
-        expectMenuHas(actionsMenu, qsTr("Service"), false, out)
-        expectMenuHas(actionsMenu, qsTr("Sync with server"), false, out)
-
-        expectMenuHas(actionsMenu, qsTr("Export (YOLO + COCO)"),
-                      AppFeatures.serviceMenu || AppFeatures.localExport, out)
-
-        // No two separators in a row. MenuSeparator has empty text and no subMenu;
-        // entries and submenus have text.
-        let prevSep = false
-        for (let i = 0; i < actionsMenu.count; ++i) {
-            const it = actionsMenu.itemAt(i)
-            if (!it)
-                continue
-            const sep = !it.text && !it.subMenu
-            if (sep && prevSep)
-                out.push("adjacent menu separators at index " + (i - 1) + "/" + i)
-            prevSep = sep
-        }
 
         // A model's page: Edit/Delete follow packEditing, for a pack the user installed
         settingsDialog.openModel(packManager.packs.find(pack => !pack.bundled).id)
@@ -161,6 +105,5 @@ Item {
 
     Component.onCompleted: {
         settingsDialog.open()
-        actionsMenu.open()
     }
 }

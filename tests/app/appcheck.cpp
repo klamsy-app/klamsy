@@ -95,7 +95,7 @@ void check(bool passed, const char *what)
 void openEveryPage(QObject *window)
 {
     static const char *const pages[] = {
-        "actionsMenu.open()", "actionsMenu.openSettings(\"models\")", "actionsMenu.openSettings(\"send\")",
+        "actionsMenu.openFrom(null)", "actionsMenu.openSettings(\"models\")", "actionsMenu.openSettings(\"send\")",
         "actionsMenu.openSettings(\"photos\")", "actionsMenu.openSettings(\"boxes\")",
         "actionsMenu.openSettings(\"model\")", "actionsMenu.openSettings(\"modelClasses\")",
         "actionsMenu.openSettings(\"project\", dataController.currentProject)",
@@ -385,16 +385,16 @@ QString shown(const char *name)
         .arg(QLatin1String(name));
 }
 
-// Models stands in the menu; a project lists its own, each can be taken out and added again
+// Models is a row of Settings and of the title panel; a project lists its own, each can be taken out and added again
 void takingAModelOutAndAddingIt(QObject *window)
 {
     const auto ofProject = QStringLiteral("dataController.isModelOfProject(packManager.packs[0].id)");
-    inWindow(window, QStringLiteral("actionsMenu.openFrom(null); actionsMenu.activateEntry(\"models\")"));
+    inWindow(window, QStringLiteral("actionsMenu.activateEntry(\"models\")"));
     wait(openMs);
     check(inWindow(window, QStringLiteral("actionsMenu.settingsPage.currentSection === \"models\""
                                           " && actionsMenu.settingsPage.entrySection === \"models\"")).toBool(),
-          "Models in the menu opens the page of Settings, and Back leaves it");
-    inWindow(window, QStringLiteral("actionsMenu.settingsPage.goUp(); actionsMenu.dismiss()"));
+          "Model in the title panel opens the models, and Back leaves them");
+    inWindow(window, QStringLiteral("actionsMenu.settingsPage.goUp()"));
     wait(openMs);
     inWindow(window, QStringLiteral("actionsMenu.openSettings(\"project\", dataController.currentProject)"));
     wait(openMs);
@@ -722,7 +722,6 @@ void theBackKeyClosesEveryPanel(QObject *window)
 {
     const struct { const char *open; const char *opened; const char *says; } panels[] = {
         {"packPicker.open()", "packPicker.opened", "the Back key closes the panel under the title"},
-        {"actionsMenu.openFrom(null)", "actionsMenu.menuOpen", "the Back key closes the menu"},
         {"projectsSheet.show()", "projectsSheet.opened", "the Back key closes Projects"},
         {"projectClassesSheet.show(\"\")", "projectClassesSheet.opened", "the Back key closes Classes"},
         {"aboutSheet.open()", "aboutSheet.opened", "the Back key closes About"},
@@ -745,6 +744,8 @@ void theBackKeyClosesEveryPanel(QObject *window)
     }
 }
 
+// The three dots open one page. What opens from a row is one level above it, and Back from the
+// page returns to the photo
 // Boxes drawn with no model ticked are filed under a name of the project's own, which is no model
 void boxesOfNoModelNameNoModel(QObject *window)
 {
@@ -755,39 +756,192 @@ void boxesOfNoModelNameNoModel(QObject *window)
           "a photo with no model's boxes is not said to have a model called by a project's number");
 }
 
-// Back from a page opened from the three dots returns to that menu
-void backReturnsToTheMenu(QObject *window)
+// The pages of Settings there are, all of them or those on the screen
+int settingsPages(QObject *window, bool onScreenOnly = false)
 {
-    const struct { const char *entry; const char *opened; const char *back; const char *says; } pages[] = {
-        {"projects", "projectsSheet.opened", "projectsSheet.goBack()", "Back from Projects returns to the menu"},
-        {"classes", "projectClassesSheet.opened", "projectClassesSheet.goBack()",
-         "Back from Classes returns to the menu"},
-        {"settings", "actionsMenu.settingsPage.opened", "actionsMenu.settingsPage.goUp()",
-         "Back from Settings returns to the menu"},
-        {"about", "aboutSheet.opened", "aboutSheet.goBack()", "Back from About returns to the menu"},
+    // A page destroyed by a step of this check waits for the event loop the check never returns to
+    QCoreApplication::sendPostedEvents(nullptr, QEvent::DeferredDelete);
+    int pages = 0;
+    for (const QObject *object : window->findChildren<QObject *>()) {
+        if (QByteArray(object->metaObject()->className()).startsWith("SettingsPage_QMLTYPE")
+            && (!onScreenOnly || object->property("visible").toBool()))
+            ++pages;
+    }
+    return pages;
+}
+
+// A page is made at every opening, so the old ones are destroyed, but none that is still in use
+void settingsPagesGoOnlyWhenNothingUsesThem(QObject *window)
+{
+    const auto dots = QStringLiteral(
+        "(function find(item) { if (item.objectName === \"photoMoreButton\" && item.visible) return item;"
+        " for (const child of item.children) { const found = find(child); if (found) return found }"
+        " return null })(mainWindow.contentItem)");
+    const auto onList = QStringLiteral("actionsMenu.settingsPage.opened"
+                                       " && actionsMenu.settingsPage.currentSection === \"list\"");
+    const auto gone = QStringLiteral("!actionsMenu.settingsPage.visible");
+    const auto openAndLeave = [&]() {
+        tap(window, dots);
+        wait(openMs);
+        pressBack(window);
+        wait(openMs);
     };
-    for (const auto &page : pages) {
-        inWindow(window, QStringLiteral("actionsMenu.openFrom(null)"));
+    for (int round = 0; round < 5; ++round)
+        openAndLeave();
+    check(settingsPages(window) == 1, "Settings opened and left over and over keeps one page, not all of them");
+
+    tap(window, dots);
+    tap(window, dots);
+    wait(openMs);
+    check(settingsPages(window, true) == 1 && inWindow(window, onList).toBool(),
+          "a quick double tap on the three dots opens one page");
+    pressBack(window);
+    check(waitFor(window, gone), "one Back leaves what a double tap opened");
+
+    // While the page before is still on its way out
+    tap(window, dots);
+    wait(openMs);
+    pressBack(window);
+    inWindow(window, QStringLiteral("actionsMenu.openSettings()"));
+    wait(2 * openMs);
+    check(settingsPages(window, true) == 1 && inWindow(window, onList).toBool(),
+          "Settings asked for while it closes opens, and stays usable");
+    pressBack(window);
+    check(waitFor(window, gone), "and Back leaves it");
+
+    // With the keyboard in a field of the page underneath
+    const auto openProject = QStringLiteral("actionsMenu.openSettings(\"project\", dataController.currentProject)");
+    const QString name = inWindow(window, QStringLiteral("dataController.currentProjectName")).toString();
+    inWindow(window, openProject);
+    wait(openMs);
+    inWindow(window, QStringLiteral("%1.forceActiveFocus(); %1.text = %1.text + \" typed\"").arg(shown("projectName")));
+    inWindow(window, QStringLiteral("actionsMenu.openSettings()"));
+    wait(openMs);
+    inWindow(window, QStringLiteral("actionsMenu.settingsPage.close()"));
+    wait(openMs);
+    check(inWindow(window, QStringLiteral("!!%1 && %1.text.endsWith(\" typed\")").arg(shown("projectName"))).toBool(),
+          "a page under another keeps what is being typed in it");
+    pressBack(window);
+    wait(openMs);
+    check(inWindow(window, QStringLiteral("dataController.currentProjectName")).toString()
+              == name + QStringLiteral(" typed"),
+          "leaving it saves what was typed, the keyboard still in the field");
+    inWindow(window, QStringLiteral("dataController.saveProject(dataController.currentProject, \"%1\", \"\")").arg(name));
+
+    // With a question of the page underneath still open
+    const bool had = inWindow(window, QStringLiteral("dataController.isModelOfProject(packManager.packs[0].id)")).toBool();
+    inWindow(window, QStringLiteral("dataController.setModelOfProject(dataController.currentProject,"
+                                    " packManager.packs[0].id, true)"));
+    inWindow(window, openProject);
+    wait(openMs);
+    inWindow(window, QStringLiteral("%1.clicked()").arg(shown("projectModelRemove")));
+    wait(openMs);
+    inWindow(window, QStringLiteral("actionsMenu.openSettings()"));
+    wait(openMs);
+    inWindow(window, QStringLiteral("actionsMenu.settingsPage.close()"));
+    wait(openMs);
+    check(inWindow(window, QStringLiteral("!!%1").arg(shown("projectModelRemoveCancel"))).toBool(),
+          "a question of a page under another is still there to answer");
+    inWindow(window, QStringLiteral("%1.clicked()").arg(shown("projectModelRemoveCancel")));
+    wait(openMs);
+    pressBack(window);
+    wait(openMs);
+    openAndLeave();
+    check(settingsPages(window) == 1, "the pages that were under another are destroyed once left");
+    if (!had)
+        inWindow(window, QStringLiteral("dataController.removeModelFromProject(dataController.currentProject,"
+                                        " packManager.packs[0].id)"));
+}
+
+void theThreeDotsOpenOnePage(QObject *window)
+{
+    const auto open = [&]() {
+        tap(window, QStringLiteral(
+                "(function find(item) { if (item.objectName === \"photoMoreButton\" && item.visible) return item;"
+                " for (const child of item.children) { const found = find(child); if (found) return found }"
+                " return null })(mainWindow.contentItem)"));
         wait(openMs);
-        // Projects and Settings are rows of the menu, and are tapped as rows
-        const QString entry = QLatin1String(page.entry);
-        if (entry == QLatin1String("projects") || entry == QLatin1String("settings"))
-            tap(window, QStringLiteral(
-                "(function() { for (let i = 0; i < actionsMenu.count; ++i) {"
-                " const row = actionsMenu.itemAt(i); if (row && row.objectName === \"%1\") return row } })()")
-                .arg(entry == QLatin1String("projects") ? QStringLiteral("projectsItem")
-                                                         : QStringLiteral("actionsMenuSettingsRow")));
-        else
-            inWindow(window, QStringLiteral("actionsMenu.activateEntry(\"%1\")").arg(entry));
+    };
+    const auto onList = QStringLiteral("actionsMenu.settingsPage.opened"
+                                       " && actionsMenu.settingsPage.currentSection === \"list\"");
+    inWindow(window, QStringLiteral("mascotTour.skip()")); // the first-run tour takes every tap
+    wait(openMs);
+    open();
+    check(inWindow(window, onList).toBool(), "the three dots of the screen open Settings at once");
+    check(inWindow(window, QStringLiteral(
+              "actionsMenu.settingsPage.sections.map(s => s.id).filter(id => id !== \"account\"&& id !== \"diagnostics\").join()"
+              " === \"send,export,classes,projects,models,boxes,look,camera,about\"")).toBool(),
+          "the rows of Settings stand in their order");
+    check(inWindow(window, QStringLiteral("%1.visible && %1.text === dataController.currentProjectName")
+                               .arg(shown("settingsProjectHeading"))).toBool(),
+          "the first group is headed by the open project");
+    check(inWindow(window, QStringLiteral("%1.enabled && %2.enabled")
+                               .arg(shown("settingsSection-send"), shown("settingsSection-export"))).toBool(),
+          "a project with photos can send and export them");
+    const struct { const char *row; const char *opened; const char *says; } sheets[] = {
+        {"settingsSection-projects", "projectsSheet.opened", "Projects opens over Settings, and Back returns there"},
+        {"settingsSection-classes", "projectClassesSheet.opened", "Classes opens over Settings, and Back returns there"},
+        {"settingsSection-about", "aboutSheet.opened", "About opens over Settings, and Back returns there"},
+    };
+    for (const auto &sheet : sheets) {
+        // The last rows may be below the screen's edge, where a tap does not reach
+        inWindow(window, shown(sheet.row) + QStringLiteral(".clicked()"));
         wait(openMs);
-        const bool opened = inWindow(window, QLatin1String(page.opened)).toBool();
-        inWindow(window, QLatin1String(page.back));
-        check(opened && waitFor(window, QStringLiteral("actionsMenu.menuOpen && !(%1)")
-                                            .arg(QLatin1String(page.opened))),
-              page.says);
-        inWindow(window, QStringLiteral("actionsMenu.dismiss()"));
+        const bool opened = inWindow(window, QLatin1String(sheet.opened)).toBool();
+        pressBack(window);
+        check(opened && waitFor(window, QStringLiteral("!(%1) && %2").arg(QLatin1String(sheet.opened), onList)),
+              sheet.says);
         wait(openMs);
     }
+    for (const char *section : {"models", "boxes", "look", "camera"}) {
+        const QByteArray row = QByteArray("settingsSection-") + section;
+        inWindow(window, QStringLiteral("%1.clicked()").arg(shown(row.constData())));
+        wait(openMs);
+        const bool opened = inWindow(window, QStringLiteral("actionsMenu.settingsPage.currentSection === \"%1\"")
+                                                     .arg(QLatin1String(section))).toBool();
+        pressBack(window);
+        wait(openMs);
+        check(opened && inWindow(window, onList).toBool(), "Back from a page of Settings returns to its rows");
+    }
+    pressBack(window);
+    check(waitFor(window, QStringLiteral("!actionsMenu.settingsPage.opened")), "Back from Settings returns to the photo");
+    wait(openMs);
+    settingsPagesGoOnlyWhenNothingUsesThem(window);
+
+    // The page of the open project exports it too
+    inWindow(window, QStringLiteral("actionsMenu.openSettings(\"project\", dataController.currentProject)"));
+    wait(openMs);
+    inWindow(window, QStringLiteral("%1.clicked()").arg(shown("projectExportRow")));
+    wait(openMs);
+    check(inWindow(window, QStringLiteral("actionsMenu.exportDialog.visible")).toBool(),
+          "the page of a project exports it");
+    inWindow(window, QStringLiteral("actionsMenu.exportDialog.close(); actionsMenu.settingsPage.close()"));
+    wait(openMs);
+    // The window of the file dialog takes the keys along, and offscreen nobody gives them back
+    qobject_cast<QQuickWindow *>(window)->requestActivate();
+    wait(openMs);
+    // While the phone is turned the title over the photo is hidden, and Settings offers it
+    inWindow(window, QStringLiteral("actionsMenu.showPhotoHeader = true; actionsMenu.photoHeaderSubtitle = \"here\";"
+                                    " actionsMenu.openSettings()"));
+    wait(openMs);
+    inWindow(window, QStringLiteral("%1.clicked()").arg(shown("settingsSection-photo")));
+    check(waitFor(window, QStringLiteral("packPicker.opened || packPicker.overlayOpen")),
+          "the title's row opens the panel under the title");
+    inWindow(window, QStringLiteral("packPicker.close(); actionsMenu.showPhotoHeader = Qt.binding("
+                                    "() => mainWindow.photoChromeRotated)"));
+    wait(openMs);
+    // With nothing to send or export the rows say so
+    const int project = inWindow(window, QStringLiteral("dataController.currentProject")).toInt();
+    inWindow(window, QStringLiteral("dataController.openProject(dataController.createProject(\"bare\", \"\", \"\"));"
+                                    " actionsMenu.openSettings()"));
+    wait(openMs);
+    check(inWindow(window, QStringLiteral("!%1.enabled && %1.note !== \"\" && !%2.enabled && %2.note !== \"\"")
+                               .arg(shown("settingsSection-send"), shown("settingsSection-export"))).toBool(),
+          "with no photos Send and Export say so");
+    inWindow(window, QStringLiteral("actionsMenu.settingsPage.close(); dataController.openProject(%1);"
+                                    " dataController.deleteProject(dataController.ownProjects()"
+                                    ".find(p => p.name === \"bare\").projectId, 0)").arg(project));
+    wait(openMs);
     // A step inside a page goes to the step before it, not out
     inWindow(window, QStringLiteral(
         "projectsSheet.show(); projectClassesSheet.show(\"\");"
@@ -832,7 +986,7 @@ void theTitlePanelShowsTheProject(QObject *window)
           "the word Project opens Projects");
     inWindow(window, QStringLiteral("projectsSheet.goBack()"));
     wait(openMs);
-    check(inWindow(window, QStringLiteral("!projectsSheet.opened && !actionsMenu.overlayOpen")).toBool(),
+    check(inWindow(window, QStringLiteral("!projectsSheet.opened && !(actionsMenu.settingsPage && actionsMenu.settingsPage.visible)")).toBool(),
           "Back from it returns to the photo");
     inWindow(window, QStringLiteral("packPicker.open()"));
     wait(openMs);
@@ -939,7 +1093,7 @@ void editingAPhoto(QObject *window)
     theClassSheetStandsOnTheKeyboard(window);
     theScreensOfAPhoneArePages(window);
     boxesOfNoModelNameNoModel(window);
-    backReturnsToTheMenu(window);
+    theThreeDotsOpenOnePage(window);
     theBackKeyClosesEveryPanel(window);
     theBackKeyGoesOneStepInSettings(window);
     theBackKeyGoesOneStepFromATextField(window);
@@ -1252,9 +1406,7 @@ int takePictures(QQuickWindow *window, const QString &folder)
             "(function find(item) { if (item.objectName === \"photoMoreButton\" && item.visible) return item;"
             " for (const child of item.children) { const found = find(child); if (found) return found }"
             " return null })(contentItem)"));
-    // Offscreen there is no graphics card: the shadow Material puts under the menu would take
-    // the menu's own background with it
-    grab("menu", QStringLiteral("actionsMenu.background.layer.enabled = false"), QStringLiteral("actionsMenu.dismiss()"));
+    grab("settings-page", QString(), QStringLiteral("actionsMenu.settingsPage.close()"));
     grab("photo-menu", QStringLiteral("photoMenuSheet.show(null, photoActionTargets())"),
          QStringLiteral("photoMenuSheet.close()"));
     grab("copy-to-project", QStringLiteral("photoMenuSheet.paths = photoActionTargets(); copyPhotoSheet.show()"),
@@ -1299,7 +1451,8 @@ int takePictures(QQuickWindow *window, const QString &folder)
     const auto onModelsOfProject = [&](const char *name, const char *button, const char *close) {
         inWindow(window, QStringLiteral("actionsMenu.openSettings(\"project\", dataController.currentProject)"));
         wait(openMs);
-        // Offscreen there is no graphics card: see the menu below
+        // Offscreen there is no graphics card: the shadow Material puts under a dialog would
+        // take the dialog's own background with it
         inWindow(window, QStringLiteral(
             "(function flat(o) { for (let i = 0; i < o.data.length; ++i) { const d = o.data[i];"
             " if (d && String(d.objectName).indexOf(\"projectModel\") === 0 && d.background)"

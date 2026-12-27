@@ -24,6 +24,25 @@ Dialog {
     property string aboutTitle: ""
     signal actionRequested(string kind)
 
+    // The project and model over the photo, while the phone is turned and their title is hidden
+    property string photoHeader: ""
+    property int photoCount: 0
+    property string openProjectName: ""
+    function refreshOpenProject() {
+        if (typeof dataController === "undefined" || !dataController)
+            return
+        const open = (dataController.ownProjects() || [])
+                     .find(project => project.projectId === dataController.currentProject)
+        openProjectName = open ? open.name : ""
+        photoCount = open ? open.photos : 0
+    }
+    Connections {
+        target: dataController
+        ignoreUnknownSignals: true
+        function onCurrentProjectChanged() { settingsDialog.refreshOpenProject() }
+        function onProjectModelChanged() { settingsDialog.refreshOpenProject() }
+    }
+
     // "list", or the id of the section whose screen is open
     property string currentSection: "list"
     readonly property var pageIds: ["list", "models", "send", "photos", "look", "camera",
@@ -53,30 +72,51 @@ Dialog {
                          : appLanguage.choice === "en" ? "English" : qsTr("As on the phone")
         return scheme + " · " + language
     }
+    // The rows of the first screen. A group is one card; the rows of an "action" leave the list
+    // where it is and open over it
     readonly property var sections: {
+        const material = "qrc:/icons/material/"
         const all = [
-            { id: "models", title: qsTr("Models"), shown: true,
+            { id: "photo", group: "photo", action: true, title: photoHeader, icon: "folder",
+              shown: photoHeader !== "", note: "" },
+            { id: "send", group: "project", action: true, title: qsTr("Send images"), icon: "send",
+              shown: AppFeatures.sending, enabled: photoCount > 0,
+              note: photoCount > 0 ? "" : qsTr("No photos yet") },
+            { id: "export", group: "project", action: true, title: qsTr("Export (YOLO + COCO)"),
+              icon: "file_export", shown: AppFeatures.serviceMenu || AppFeatures.localExport,
+              enabled: photoCount > 0, note: photoCount > 0 ? "" : qsTr("No photos yet") },
+            { id: "classes", group: "project", action: true, title: qsTr("Classes"), icon: "label",
+              shown: true, note: "" },
+            { id: "projects", group: "library", action: true, title: qsTr("Projects"),
+              icon: "folder", shown: true, note: "" },
+            { id: "models", group: "library", title: qsTr("Models"), icon: "list", shown: true,
               note: packManager ? qsTr("Installed: %1").arg(packManager.packs.length) : "" },
-            { id: "boxes", title: qsTr("Boxes"), shown: true,
+            { id: "boxes", group: "options", title: qsTr("Boxes"), icon: "square", shown: true,
               note: qsTr("Tighter boxes, confidence percent") },
-            { id: "look", title: qsTr("Look and language"), shown: true, note: lookNote },
-            { id: "camera", title: qsTr("Camera"), shown: true,
-              note: qsTr("Preview before saving, flash") },
+            { id: "look", group: "options", title: qsTr("Look and language"), icon: "preview",
+              shown: true, note: lookNote },
+            { id: "camera", group: "options", title: qsTr("Camera"), icon: "photo_camera",
+              shown: true, note: qsTr("Preview before saving, flash") },
             // An account is one on our own server, which an edition may not have
-            { id: "account", title: qsTr("Account"), shown: AppFeatures.cloudSync,
+            { id: "account", group: "app", title: qsTr("Account"), icon: "manage_accounts",
+              shown: AppFeatures.cloudSync,
               note: SettingsManager && SettingsManager.userName
                     ? SettingsManager.userName : qsTr("Not signed in") },
-            { id: "diagnostics", title: qsTr("Diagnostics"),
+            { id: "diagnostics", group: "app", title: qsTr("Diagnostics"), icon: "build",
               shown: AppFeatures.logging || diagnostics.length > 0, note: "" },
             // Opens over the photo, not as a screen of Settings
-            { id: "about", title: aboutTitle, shown: aboutTitle !== "",
-              note: Qt.application.version }
+            { id: "about", group: "app", action: true, title: aboutTitle, icon: "info",
+              shown: aboutTitle !== "", note: Qt.application.version }
         ]
         return all.filter(section => section.shown)
+                  .map(section => Object.assign(section, { icon: material + section.icon + ".svg" }))
     }
+    readonly property var groups: ["photo", "project", "library", "options", "app"]
+        .filter(group => sections.some(section => section.group === group))
     readonly property string sectionTitle: {
+        // "send" is also the page of where to send, which is not the row "Send images"
         for (const section of sections) {
-            if (section.id === currentSection)
+            if (section.id === currentSection && !section.action)
                 return section.title
         }
         const titles = { send: qsTr("Where to send"), photos: qsTr("Photos and boxes"),
@@ -134,7 +174,10 @@ Dialog {
         pagesFlick.contentY = 0
         editTarget()
     }
-    Component.onCompleted: editTarget()
+    Component.onCompleted: {
+        editTarget()
+        refreshOpenProject()
+    }
 
     property int openRotation: 0
     property real laidPanelRotation: 0
@@ -338,24 +381,80 @@ Dialog {
                 })
             }
 
-            // The sections; each opens as its own screen
+            // The sections in their groups; each opens as its own screen
             ColumnLayout {
                 id: listPage
                 spacing: Theme.space3
 
                 Repeater {
-                    model: settingsDialog.sections
-                    KCardRow {
-                        required property var modelData
-                        objectName: "settingsSection-" + modelData.id
+                    model: settingsDialog.groups
+
+                    ColumnLayout {
+                        id: group
+                        required property string modelData
+                        readonly property var rows: settingsDialog.sections.filter(
+                                                        section => section.group === modelData)
                         Layout.fillWidth: true
-                        text: modelData.title
-                        note: modelData.note
-                        onClicked: {
-                            if (modelData.id === "about")
-                                settingsDialog.actionRequested(modelData.id)
-                            else
-                                settingsDialog.currentSection = modelData.id
+                        spacing: Theme.space2
+
+                        Label {
+                            objectName: "settingsProjectHeading"
+                            Layout.fillWidth: true
+                            Layout.leftMargin: Theme.space4
+                            visible: group.modelData === "project"
+                                     && settingsDialog.openProjectName !== ""
+                            text: settingsDialog.openProjectName
+                            textFormat: Text.PlainText
+                            wrapMode: Text.Wrap
+                            maximumLineCount: 2
+                            elide: Text.ElideRight
+                            font.pixelSize: Theme.fontCaption
+                            font.weight: Font.ExtraBold
+                            color: Theme.ink2
+                        }
+
+                        Rectangle {
+                            Layout.fillWidth: true
+                            implicitHeight: rowColumn.implicitHeight
+                            radius: Theme.radiusCard
+                            color: Theme.surface
+
+                            ColumnLayout {
+                                id: rowColumn
+                                width: parent.width
+                                spacing: 0
+
+                                Repeater {
+                                    model: group.rows
+
+                                    KCardRow {
+                                        required property var modelData
+                                        required property int index
+                                        objectName: "settingsSection-" + modelData.id
+                                        Layout.fillWidth: true
+                                        grouped: true
+                                        iconSource: modelData.icon
+                                        text: modelData.title
+                                        note: modelData.note
+                                        enabled: modelData.enabled !== false
+                                        onClicked: {
+                                            if (modelData.action)
+                                                settingsDialog.actionRequested(modelData.id)
+                                            else
+                                                settingsDialog.currentSection = modelData.id
+                                        }
+
+                                        Rectangle {
+                                            visible: parent.index > 0
+                                            x: Theme.space4
+                                            width: parent.width - 2 * Theme.space4
+                                            height: 1
+                                            color: Theme.outline
+                                            opacity: 0.5
+                                        }
+                                    }
+                                }
+                            }
                         }
                     }
                 }
@@ -558,6 +657,7 @@ Dialog {
                     settingsDialog.currentSection = section
                 }
                 onClassesRequested: settingsDialog.actionRequested("classes")
+                onExportRequested: settingsDialog.actionRequested("export")
                 onDeleted: settingsDialog.close()
             }
 

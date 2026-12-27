@@ -435,10 +435,6 @@ private slots:
         // Icons rotate with fake deviceOrientation; x/y stay fixed
         add("device-icon-rotation", "DeviceIconRotationScene", QSize(390, 844), 0,
             QStringLiteral("full"), true);
-        add("actions-menu-anchor", "ActionsMenuAnchorScene", QSize(360, 800), 0,
-            QStringLiteral("full"), true);
-        add("actions-menu-rotated", "ActionsMenuRotatedScene", QSize(390, 844), 0,
-            QStringLiteral("full"), true);
         add("pack-picker-dropdown", "PackPickerDropDownScene", QSize(390, 844), 0,
             QStringLiteral("full"), true);
         add("all-popups-rotate", "AllPopupsRotateScene", QSize(390, 844), 0,
@@ -798,8 +794,6 @@ private slots:
             || scene == QLatin1String("NestedBoxTapScene")
             || scene == QLatin1String("LabelFlipScene")
             || scene == QLatin1String("CameraQuickStripScene")
-            || scene == QLatin1String("ActionsMenuAnchorScene")
-            || scene == QLatin1String("ActionsMenuRotatedScene")
             || scene == QLatin1String("PackPickerDropDownScene")
             || scene == QLatin1String("AllPopupsRotateScene")
             || scene == QLatin1String("MascotTourScene")
