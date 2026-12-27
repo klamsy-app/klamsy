@@ -43,7 +43,6 @@ its photos. **Remove from project** now takes them out for good.
 - **Copy a photo and its boxes** to another project.
 - **Removing from the device** uses the trash on Android 11 and later and on a computer. Where there
   is no trash, the file is deleted for good.
-- Your photos and boxes from 0.1.x are in a project called "My project" after the update.
 - **A photo is searched only after you keep it**, not while you decide whether to keep it.
 - A cross on a box deletes it, with Undo. Clearing and removing have Undo too; deleting from the
   device does not.
