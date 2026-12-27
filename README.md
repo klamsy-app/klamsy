@@ -4,6 +4,8 @@ Klamsy helps you quickly recognise and label photos right on your phone, even wi
 It is for field researchers, professional labelers, people who build datasets for Hugging Face
 or Roboflow, and hobbyists.
 
+Website: **[klamsy.app](https://klamsy.app)**
+
 Working with an AI coding agent? Start with [AGENTS.md](AGENTS.md).
 
 ![Klamsy: photo, boxes, one fix](docs/images/demo.gif)
@@ -60,7 +62,7 @@ official one (uninstalling that erases its data). Windows has its own script; se
 ## What it does
 
 - **Works offline.** Nothing leaves your phone unless you export it, send it or choose a cloud model. No
-  account.
+  account. [Privacy policy](https://klamsy.app/privacy.html).
 - **Recognises with models.** The model in the app download knows 80 everyday things; a model for birds,
   plants or factory defects is one zip away. A project can use several at once.
 - **Sends to your own places:** a Hugging Face dataset, a Roboflow project or your own server.

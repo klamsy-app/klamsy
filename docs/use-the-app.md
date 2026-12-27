@@ -2,6 +2,7 @@
 
 Klamsy finds things in your photos and draws a box around each one. It works offline, and you
 don't need an account. This page shows the app in the order you meet it.
+For a short tour, see [klamsy.app](https://klamsy.app).
 
 ## 1. Take or open a photo
 
