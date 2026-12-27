@@ -43,7 +43,6 @@ its photos. **Remove from project** now takes them out for good.
 - **Copy a photo and its boxes** to another project.
 - **Removing from the device** uses the trash on Android 11 and later and on a computer. Where there
   is no trash, the file is deleted for good.
-- Your photos and boxes from 0.1.x are in a project called "My project" after the update.
 - **A photo is searched only after you keep it**, not while you decide whether to keep it.
 - A cross on a box deletes it, with Undo. Clearing and removing have Undo too; deleting from the
   device does not.
@@ -61,9 +60,9 @@ its photos. **Remove from project** now takes them out for good.
 ## Good to know
 
 - Boxes you change in Klamsy after a photo was sent to Roboflow do not replace the boxes already
-  there. Correct them in Roboflow; replacing from the app comes in 0.2.1.
+  there. Correct them in Roboflow; replacing from the app comes in a later version.
 - A cloud model belongs to the project it was added in. The **Models** list of another project does
-  not show it yet; this comes in 0.2.1.
+  not show it yet; this comes in a later version.
 - Photos without boxes are not sent to a Hugging Face dataset whose README does not describe the
   columns; [the guide](use-the-app.md#send-straight-to-hugging-face) has the text to add.
 - Keep Klamsy open while photos are being sent: Android may pause the sending when you leave the

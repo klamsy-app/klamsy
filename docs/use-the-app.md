@@ -40,8 +40,7 @@ computer, the file goes to the trash; where there is no trash, it is deleted for
 
 ## 4. Projects and models
 
-A *project* keeps its own photos, boxes, classes, models and places to send to. Photos you made
-with an earlier version are in the project **My project**.
+A *project* keeps its own photos, boxes, classes, models and places to send to.
 
 The title over the photo opens two lists: the **project** and its **models**.
 
@@ -115,17 +114,17 @@ configs:
 
 ## 8. Teach it new things
 
-A *model pack* teaches Klamsy a new subject: birds, plants, defects in a factory, anything a model
-was trained on. Get a pack (a `.zip`) from someone you trust, then **Settings → Models → Add a model
+A *model* teaches Klamsy a new subject: birds, plants, defects in a factory, anything it was
+trained on. Get a model (a `.zip`) from someone you trust, then **Settings → Models → Add a model
 (.zip)**. Klamsy asks whether to add it to the open project: press **Add to the project**. More in
-[Model packs](model-packs.md).
+[Models](models.md).
 
 ![Settings, the models](images/settings-packs.png)
 
 ## Good to know
 
 - Boxes you change in Klamsy after a photo was sent to Roboflow do not replace the boxes already
-  there. Correct them in Roboflow; replacing from the app comes in 0.2.1.
+  there. Correct them in Roboflow; replacing from the app comes in a later version.
 - Recognition can be wrong. Always look at the photo yourself.
 - Nothing leaves your phone until you export or send it.
 - **Settings → Look and language** has the language (English, Ukrainian, or the phone's) and replays

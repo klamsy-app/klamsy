@@ -1,8 +1,8 @@
-# Model packs
+# Models
 
-A model pack teaches Klamsy one subject. It is a small folder with a model and the names of what
-the model finds. Klamsy comes with a [COCO demo pack](../packs/coco-demo/README.md) that knows
-80 everyday things; you add any other subject as a pack.
+A model teaches Klamsy one subject. As a file it is a small `.zip` with the model itself and the
+names of what it finds. Klamsy comes with a [COCO demo model](../packs/coco-demo/README.md) that knows
+80 everyday things; you add any other subject as a model of its own.
 
 ![Settings, the models](images/settings-packs.png)
 
@@ -10,10 +10,10 @@ the model finds. Klamsy comes with a [COCO demo pack](../packs/coco-demo/README.
 
 **Settings → Models**, then:
 
-- **Add a model (.zip)** for a pack someone gave you, or one you made below.
+- **Add a model (.zip)** for a model someone gave you, or one you made below.
 - **Add a cloud model** for a model that runs on [Roboflow](https://roboflow.com) or on your own
   server. A short wizard asks for the model, the API key and your permission to send photos
-  there. Details: [cloud packs](reference/cloud-packs.md).
+  there. Details: [cloud models](reference/cloud-packs.md).
 
 ![Add a cloud model, with the list of services open](images/cloud-wizard.png)
 
@@ -22,10 +22,10 @@ a model from a `.zip` in another project too, open **Settings → Projects**, ta
 **Add a model**. A cloud model joins only the project that is open when you add it, so open that
 project first.
 
-Add packs only from people you trust. A pack decides what the app calls each object, and its
+Add models only from people you trust. A model's file decides what the app calls each object, and its
 model is run on your device.
 
-## Make a pack from your model
+## Make a `.zip` from your own model
 
 Export your model to ONNX, then:
 
@@ -47,11 +47,11 @@ names, one per line, when the model does not carry them.
 Something else? The [manifest reference](reference/pack-manifest.md) has every setting: input
 size, letterbox, thresholds, tensor layouts and more.
 
-## Check a pack on a computer
+## Check a model on a computer
 
 `tools/detector-cli` runs the app's own detector on photos and prints the boxes, so you can
 compare them with what your training tool finds: [detector-cli](../tools/detector-cli/README.md).
 
-## Build a pack into your own app
+## Build a model into your own app
 
-Put the pack folder in your brand's `packs/` and rebuild: see [Make your own app](own-build.md).
+Put the model's folder in your brand's `packs/` and rebuild: see [Make your own app](own-build.md).

@@ -1,7 +1,7 @@
 # Pack manifest reference
 
 Every key a model pack's `manifest.json` can hold. For what a pack is and how to make one, start
-with [Model packs](../model-packs.md). Cloud packs: [cloud-packs.md](cloud-packs.md).
+with [Models](../models.md). Cloud packs: [cloud-packs.md](cloud-packs.md).
 
 A pack is a folder (or a zip of that folder):
 

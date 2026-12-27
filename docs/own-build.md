@@ -43,7 +43,7 @@ does it with Claude.
 
 ## Step 4. Your model
 
-Make a pack from your model (see [Model packs](model-packs.md)) and put its files in the brand:
+Make a pack from your model (see [Models](models.md)) and put its files in the brand:
 
 ```sh
 python tools/pack/make_pack.py best.onnx --format yolo11 --name "Garden birds" --out /tmp

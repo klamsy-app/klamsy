@@ -53,7 +53,7 @@ official one (uninstalling that erases its data). Windows has its own script; se
 |---|---|
 | Use the app | [Using Klamsy](docs/use-the-app.md) |
 | Build a dataset and train my own model | [For researchers](docs/for-researchers.md) |
-| Teach Klamsy a new subject | [Models](docs/model-packs.md) |
+| Teach Klamsy a new subject | [Models](docs/models.md) |
 | Make my own app from this code | [The lab](docs/own-build.md) |
 | Change the code or fix a bug | [For developers](docs/for-developers.md) |
 
