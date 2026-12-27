@@ -116,7 +116,8 @@ configs:
 
 A *model* teaches Klamsy a new subject: birds, plants, defects in a factory, anything it was
 trained on. Get a model (a `.zip`) from someone you trust, then **Settings → Models → Add a model
-(.zip)**, and tick it in your project. More in [Models as .zip files](model-packs.md).
+(.zip)**. Klamsy asks whether to add it to the open project: press **Add to the project**. More in
+[Models as .zip files](model-packs.md).
 
 ![Settings, the models](images/settings-packs.png)
 
