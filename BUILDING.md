@@ -321,7 +321,7 @@ To ship without any built-in pack — smaller binary, the user installs a pack i
 configure with `-DKLAMSY_BUILTIN_PACK=OFF` (the brand's `packs/` is then ignored on every
 platform: no `assets/pack` in the APK, no `pack/` next to the desktop executable).
 
-Your own model: [Model packs](docs/model-packs.md). The format:
+Your own model: [Models](docs/models.md). The format:
 [pack-manifest.md](docs/reference/pack-manifest.md). Build again after changing a pack.
 
 ## Other brands

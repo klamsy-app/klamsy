@@ -48,7 +48,7 @@ This writes `garden-birds.zip`. Send it to the phone and add it with **Settings 
 Add a model (.zip)**, then **Add to the project**. Class names are read from an Ultralytics model when the `onnx`
 package is installed; otherwise pass `--names names.txt`, one name per line.
 
-Supported models and every manifest setting: [Model packs](model-packs.md) and the
+Supported models and every manifest setting: [Models](models.md) and the
 [manifest reference](reference/pack-manifest.md).
 
 ## Keep your class ids
