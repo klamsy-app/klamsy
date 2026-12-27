@@ -40,8 +40,7 @@ computer, the file goes to the trash; where there is no trash, it is deleted for
 
 ## 4. Projects and models
 
-A *project* keeps its own photos, boxes, classes, models and places to send to. Photos you made
-with an earlier version are in the project **My project**.
+A *project* keeps its own photos, boxes, classes, models and places to send to.
 
 The title over the photo opens two lists: the **project** and its **models**.
 
