@@ -4,8 +4,6 @@ Klamsy helps you quickly recognise and label photos right on your phone, even wi
 It is for field researchers, professional labelers, people who build datasets for Hugging Face
 or Roboflow, and hobbyists.
 
-Website: **[klamsy.app](https://klamsy.app)**
-
 Working with an AI coding agent? Start with [AGENTS.md](AGENTS.md).
 
 ![Klamsy: photo, boxes, one fix](docs/images/demo.gif)
