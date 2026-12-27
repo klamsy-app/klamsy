@@ -97,43 +97,23 @@ int main(int argc, char *argv[])
 
     // Translator for the application's UI strings
     QTranslator appTranslator;
-    //QString translationsPath = QCoreApplication::applicationDirPath() + "/translations/";
- /*   QString translationFileName ("klamsy_translation_ua.qm"); // Assuming the Ukrainian translation file name
-    QFile file(translationFileName);
-    if (file.exists()) {
-        qDebug() << "file exists";
-    } else {
-        qDebug() << "file DOES NOT exist";
-    }
-
-    if (appTranslator.load(translationFileName)) {
-        app.installTranslator(&appTranslator);
-        qDebug() << "Successfully loaded application translator for Ukrainian.";
-    } else {
-        qDebug() << "Failed to load application translator for Ukrainian. Looked in:" << translationFileName;
-    }
-*/
-    // The language chosen in Settings, else that of the device. Any Ukrainian locale (uk_UA,
-    // uk_CA, …) gets the Ukrainian translation; everyone else reads the source text, which is
-    // English, with a translation that only gives it its plural forms. On Android the system
-    // locale is the phone language that the APK has resources for (android/res/values-uk), or the
-    // per-app language from system settings.
+    // The language chosen in Settings, else that of the device, matched by language alone (uk_UA
+    // and uk_CA are both "uk"). A brand's files are <BRAND_TRANSLATIONS_BASENAME>_<language>; the
+    // English one only gives the source text its plural forms. On Android the system locale is
+    // the phone language that the APK has resources for (they are made from the file names), or
+    // the per-app language from system settings.
     AppLanguage appLanguage(QString::fromUtf8(Brand::organizationName()),
-                            QString::fromUtf8(Brand::appName()));
+                            QString::fromUtf8(Brand::appName()),
+                            QString::fromUtf8(Brand::translationsBaseName()));
     appLanguage.applyToDefaultLocale();
-    if (appLanguage.showsUkrainian()) {
-        const QString translationsPath = ":/translations/";
-        if (appTranslator.load(translationsPath + QString::fromUtf8(Brand::translationsBaseName())))
-            app.installTranslator(&appTranslator);
-        else
-            qWarning() << "Failed to load the Ukrainian translation";
-    } else {
-        // A brand's files are named <name>_<language>
-        const QString base = QString::fromUtf8(Brand::translationsBaseName());
-        if (appTranslator.load(QStringLiteral(":/translations/") + base.left(base.lastIndexOf(u'_'))
-                               + QStringLiteral("_en")))
-            app.installTranslator(&appTranslator);
-    }
+    const QString translations = QStringLiteral(":/translations/")
+                                 + QString::fromUtf8(Brand::translationsBaseName()) + u'_';
+    // A brand without a file for the language shows English
+    if (appTranslator.load(translations + appLanguage.shownLanguage())
+        || appTranslator.load(translations + QStringLiteral("en")))
+        app.installTranslator(&appTranslator);
+    else
+        qWarning() << "Failed to load a translation";
 
 
     // Register the ClassListModel type for QML

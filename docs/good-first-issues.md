@@ -37,7 +37,8 @@ Self-contained tasks for a first contribution. Each one names where to start.
    (`.github/workflows/build.yml`), but releases do not carry them yet. Try one on a clean machine
    and fix what is missing.
 9. **CI:** build `tools/detector-cli` on Linux and run it on a few photos.
-10. **Translations:** the UI has a Ukrainian translation (`translations/`); add others.
+10. **Translations:** the UI has Ukrainian and Polish translations; a new language is one file
+    ([brand/klamsy/README.md](../brand/klamsy/README.md#translations)).
 
 ## Camera and photo layout (after 0.1)
 

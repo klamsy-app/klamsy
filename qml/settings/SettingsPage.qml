@@ -72,8 +72,8 @@ Dialog {
                        : Theme.colorScheme === "Dark" ? qsTr("Dark") : qsTr("System")
         if (typeof appLanguage === "undefined" || !appLanguage)
             return scheme
-        const language = appLanguage.choice === "uk" ? "Українська"
-                         : appLanguage.choice === "en" ? "English" : qsTr("As on the phone")
+        const chosen = appLanguage.languages.find(language => language.code === appLanguage.choice)
+        const language = chosen ? chosen.name : qsTr("As on the phone")
         return scheme + " · " + language
     }
     // The rows of the first screen. A group is one card; the rows of an "action" leave the list
@@ -739,30 +739,40 @@ Dialog {
                 }
 
                 Label {
-                    visible: languageSegments.visible
+                    visible: languageChoice.visible
                     text: qsTr("Language")
                     font.pixelSize: Theme.fontCaption
                     font.weight: Font.ExtraBold
                     color: Theme.ink2
                 }
 
-                KSegmented {
-                    id: languageSegments
-                    objectName: "languageSegments"
-                    readonly property var choices: ["", "en", "uk"]
+                // A list, which holds any number of languages
+                ColumnLayout {
+                    id: languageChoice
+                    objectName: "languageChoice"
                     visible: typeof appLanguage !== "undefined" && !!appLanguage
                     Layout.fillWidth: true
-                    // A language is named in itself
-                    model: [qsTr("As on the phone"), "English", "Українська"]
-                    currentIndex: visible ? Math.max(0, choices.indexOf(appLanguage.choice)) : 0
-                    onActivated: function (index) {
-                        appLanguage.choice = choices[index]
+                    spacing: 0
+
+                    Repeater {
+                        model: languageChoice.visible
+                               ? [{ code: "", name: qsTr("As on the phone") }].concat(Array.from(appLanguage.languages))
+                               : []
+                        delegate: KRadio {
+                            required property var modelData
+                            objectName: "language-" + modelData.code
+                            Layout.fillWidth: true
+                            // A language is named in itself
+                            text: modelData.name
+                            checked: appLanguage.choice === modelData.code
+                            onClicked: appLanguage.choice = modelData.code
+                        }
                     }
                 }
 
                 Label {
                     objectName: "languageRestartNote"
-                    visible: languageSegments.visible && appLanguage.restartNeeded
+                    visible: languageChoice.visible && appLanguage.restartNeeded
                     Layout.fillWidth: true
                     wrapMode: Text.WordWrap
                     text: qsTr("Close the app and open it again to change the language.")

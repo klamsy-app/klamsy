@@ -13,6 +13,10 @@
         "uk": {
             "name": "Повсякденні предмети (COCO)",
             "notice": "Демонстраційна модель: розпізнає 80 повсякденних предметів. Перевіряйте кожен результат самі."
+        },
+        "pl": {
+            "name": "Przedmioty codzienne (COCO)",
+            "notice": "Model demonstracyjny: rozpoznaje 80 przedmiotów codziennego użytku. Sprawdzaj każdy wynik samodzielnie."
         }
     }
 }

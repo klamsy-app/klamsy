@@ -139,6 +139,13 @@ foreach(_klamsy_brand_var
 endforeach()
 unset(_klamsy_brand_var)
 
+# An old name that ends in a language would load no file and show English without a word
+if(BRAND_TRANSLATIONS_BASENAME MATCHES "_(en|pl|ua|uk)$")
+    message(FATAL_ERROR
+        "BRAND_TRANSLATIONS_BASENAME '${BRAND_TRANSLATIONS_BASENAME}' ends in a language. "
+        "Leave it off and name the files <basename>_<language>.ts, with uk for Ukrainian.")
+endif()
+
 # Product name people see (launcher label, window title, texts). Optional in brand.cmake;
 # defaults to BRAND_APP_NAME. BRAND_APP_NAME stays the QCoreApplication name, which the
 # settings and app-data paths depend on.

@@ -15,6 +15,7 @@ Item {
     QtObject {
         id: appLanguageObj
         property string choice: ""
+        readonly property var languages: [{ code: "en", name: "English" }, { code: "uk", name: "Українська" }]
         readonly property bool restartNeeded: choice === "uk"
     }
 

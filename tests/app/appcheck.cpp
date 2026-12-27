@@ -31,6 +31,7 @@ constexpr int splashMs = 17000;     // past the splash, which waits 15 s for a c
 constexpr int openMs = 500;         // a page or sheet opening or closing
 constexpr int thumbnailMs = 2000;   // a photo's thumbnail and record are made on another thread
 constexpr int editStepMs = 200;
+constexpr int mostClassesOfAModel = 1000;
 
 QtMessageHandler defaultHandler = nullptr;
 QStringList qmlErrors;
@@ -82,6 +83,13 @@ bool waitFor(QObject *window, const QString &condition)
 }
 
 int failures = 0;
+
+// Whether this run is in a language whose texts are not the source ones
+bool startsTranslated()
+{
+    const QString language = qEnvironmentVariable("KLAMSY_APP_CHECK_LANGUAGE");
+    return !language.isEmpty() && language != QLatin1String("en");
+}
 
 void check(bool passed, const char *what)
 {
@@ -404,9 +412,14 @@ void takingAModelOutAndAddingIt(QObject *window)
           "a model of the project can be taken out, and one added");
     tap(window, shown("projectModelRemove"));
     wait(openMs);
-    check(inWindow(window, QStringLiteral("%1.text.indexOf(\"without boxes\") > 0 || %1.text.indexOf(\"без рамок\") > 0")
-                               .arg(shown("projectModelRemoveText"))).toBool(),
-          "the question says that the classes without boxes go");
+    const QString question =
+        inWindow(window, shown("projectModelRemoveText") + QStringLiteral(".text")).toString();
+    bool classesGo = false;
+    for (int count = 1; count <= mostClassesOfAModel && !classesGo; ++count) {
+        classesGo = question.contains(QCoreApplication::translate(
+            "ProjectPage", "%n of its classes without boxes go with it.", nullptr, count));
+    }
+    check(classesGo, "the question says that the classes without boxes go");
     tap(window, shown("projectModelRemoveCancel"));
     wait(openMs);
     check(inWindow(window, ofProject).toBool(), "Cancel keeps the model");
@@ -1342,7 +1355,7 @@ void theSendWindowLeavesEmptyPhotos(QObject *window)
               " && actionsMenu.activeSendSheet.destinationName.length > 0"
               " && actionsMenu.activeSendSheet.checkedIds.length === actionsMenu.activeSendSheet.packRows.length")).toBool(),
           "inside a project Send names one destination and takes all its photos");
-    check(qEnvironmentVariable("KLAMSY_APP_CHECK_LANGUAGE") != QLatin1String("uk")
+    check(!startsTranslated()
               || !inWindow(window, QStringLiteral("actionsMenu.activeSendSheet.destinationName")).toString()
                       .contains(QLatin1String("Own server")),
           "the destination is named in the chosen language");
@@ -1807,9 +1820,8 @@ int run(QObject *window)
     if (!shot.isEmpty() && !quickWindow->grabWindow().save(shot))
         qWarning("The window was not saved to %s", qPrintable(shot));
 
-    const bool ukrainian = qEnvironmentVariable("KLAMSY_APP_CHECK_LANGUAGE") == QLatin1String("uk");
     const QString section = QCoreApplication::translate("SettingsPage", "Look and language");
-    check((section != QLatin1String("Look and language")) == ukrainian,
+    check((section != QLatin1String("Look and language")) == startsTranslated(),
           "the texts are in the chosen language");
     editingAPhoto(quickWindow);
     everyTextCanBeRead(quickWindow);

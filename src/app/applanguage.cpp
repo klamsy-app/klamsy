@@ -1,17 +1,34 @@
 #include "applanguage.h"
 
+#include <QDir>
+
 namespace {
 
-bool isKnown(const QString &choice)
+const QString sourceLanguage = QStringLiteral("en");
+
+// The codes at the ends of the names of the translation files, without the source language
+QStringList translatedLanguages(const QString &baseName)
 {
-    return choice.isEmpty() || choice == QLatin1String("en") || choice == QLatin1String("uk");
+    const QString prefix = baseName + u'_';
+    const QString suffix = QStringLiteral(".qm");
+    QStringList codes;
+    const QStringList files = QDir(QStringLiteral(":/translations"))
+                                  .entryList({prefix + u'*' + suffix}, QDir::Files, QDir::Name);
+    for (const QString &file : files) {
+        const QString code = file.mid(prefix.size(), file.size() - prefix.size() - suffix.size());
+        if (code != sourceLanguage)
+            codes.append(code);
+    }
+    return codes;
 }
 
 } // namespace
 
-AppLanguage::AppLanguage(const QString &organization, const QString &application, QObject *parent)
+AppLanguage::AppLanguage(const QString &organization, const QString &application,
+                         const QString &translationsBaseName, QObject *parent)
     : QObject(parent),
-      m_settings(QSettings::defaultFormat(), QSettings::UserScope, organization, application)
+      m_settings(QSettings::defaultFormat(), QSettings::UserScope, organization, application),
+      m_codes(QStringList{sourceLanguage} + translatedLanguages(translationsBaseName))
 {
     const QString saved = m_settings.value(settingsKey()).toString();
     if (isKnown(saved))
@@ -42,8 +59,29 @@ void AppLanguage::applyToDefaultLocale() const
         QLocale::setDefault(QLocale(m_startedWith));
 }
 
-bool AppLanguage::isUkrainian(const QString &choice)
+QVariantList AppLanguage::languages() const
+{
+    QVariantList out;
+    for (const QString &code : m_codes) {
+        // Qt names English after a country, "American English"
+        QString name = code == sourceLanguage ? QStringLiteral("English")
+                                              : QLocale(code).nativeLanguageName();
+        if (name.isEmpty())
+            name = code;
+        name[0] = name.at(0).toUpper();
+        out.append(QVariantMap{{QStringLiteral("code"), code}, {QStringLiteral("name"), name}});
+    }
+    return out;
+}
+
+QString AppLanguage::languageFor(const QString &choice) const
 {
     const QLocale locale = choice.isEmpty() ? QLocale::system() : QLocale(choice);
-    return locale.language() == QLocale::Ukrainian;
+    const QString code = QLocale::languageToCode(locale.language());
+    return m_codes.contains(code) ? code : sourceLanguage;
+}
+
+bool AppLanguage::isKnown(const QString &choice) const
+{
+    return choice.isEmpty() || m_codes.contains(choice);
 }

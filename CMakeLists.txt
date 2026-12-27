@@ -137,7 +137,7 @@ endif()
 
 # Translations: every ${BRAND_DIR}/translations/*.ts, plus optional BRAND_TRANSLATIONS_TS
 # (path relative to the source tree). A set but missing BRAND_TRANSLATIONS_TS fails configure.
-file(GLOB KLAMSY_TRANSLATIONS_TS "${BRAND_DIR}/translations/*.ts")
+file(GLOB KLAMSY_TRANSLATIONS_TS CONFIGURE_DEPENDS "${BRAND_DIR}/translations/*.ts")
 if(BRAND_TRANSLATIONS_TS)
     if(IS_ABSOLUTE "${BRAND_TRANSLATIONS_TS}")
         set(_klamsy_ts "${BRAND_TRANSLATIONS_TS}")
@@ -156,6 +156,23 @@ if(BRAND_TRANSLATIONS_TS)
     unset(_klamsy_ts)
     unset(_klamsy_ts_idx)
 endif()
+
+# A file named <BRAND_TRANSLATIONS_BASENAME>_<language>.ts is a language: the app's list of
+# languages and its Android resources follow from the names, so adding one changes no code
+set(KLAMSY_LANGUAGES "")
+foreach(_ts IN LISTS KLAMSY_TRANSLATIONS_TS)
+    get_filename_component(_name "${_ts}" NAME_WE)
+    if(_name MATCHES "^${BRAND_TRANSLATIONS_BASENAME}_([a-z][a-z][a-z]?)$")
+        list(APPEND KLAMSY_LANGUAGES "${CMAKE_MATCH_1}")
+    else()
+        message(WARNING "${_ts} is not loaded: its name is not "
+            "${BRAND_TRANSLATIONS_BASENAME}_<language code>.ts")
+    endif()
+endforeach()
+list(REMOVE_ITEM KLAMSY_LANGUAGES en)
+list(REMOVE_DUPLICATES KLAMSY_LANGUAGES)
+# A comma keeps the list one argument on the way to the assemble script
+string(REPLACE ";" "," KLAMSY_LANGUAGES_ARG "${KLAMSY_LANGUAGES}")
 
 qt_add_executable(${BRAND_TARGET_NAME}
     src/app/main.cpp
@@ -260,6 +277,7 @@ if(ANDROID)
         -DMANIFEST_FILE=${KLAMSY_ANDROID_MANIFEST_GENERATED}
         -DBRAND_DIR=${BRAND_DIR}
         -DKLAMSY_BUILTIN_PACK=${KLAMSY_BUILTIN_PACK}
+        -DKLAMSY_LANGUAGES=${KLAMSY_LANGUAGES_ARG}
         -P ${KLAMSY_ASSEMBLE_ANDROID_PACKAGE_SCRIPT}
     )
     execute_process(COMMAND ${KLAMSY_ASSEMBLE_ANDROID_PACKAGE_CMD} RESULT_VARIABLE _assemble_rc)
@@ -285,7 +303,12 @@ if(ANDROID)
         list(APPEND KLAMSY_ANDROID_PACKAGE_OUTPUTS "${KLAMSY_ANDROID_PACKAGE_DIR}/${_rel}")
     endforeach()
     list(APPEND KLAMSY_ANDROID_PACKAGE_OUTPUTS
-        "${KLAMSY_ANDROID_PACKAGE_DIR}/AndroidManifest.xml")
+        "${KLAMSY_ANDROID_PACKAGE_DIR}/AndroidManifest.xml"
+        "${KLAMSY_ANDROID_PACKAGE_DIR}/res/xml/locale_config.xml")
+    foreach(_language IN LISTS KLAMSY_LANGUAGES)
+        list(APPEND KLAMSY_ANDROID_PACKAGE_OUTPUTS
+            "${KLAMSY_ANDROID_PACKAGE_DIR}/res/values-${_language}/klamsy_language.xml")
+    endforeach()
 
     file(GLOB_RECURSE KLAMSY_BRAND_RES_INPUTS CONFIGURE_DEPENDS "${BRAND_DIR}/res/*")
     foreach(_src IN LISTS KLAMSY_BRAND_RES_INPUTS)
@@ -674,7 +697,7 @@ endif()
         qt_add_translations(${BRAND_TARGET_NAME}
             TS_FILES ${KLAMSY_TRANSLATIONS_TS}
             SOURCES ${KLAMSY_CPP_SOURCES} ${KLAMSY_H_SOURCES} ${KLAMSY_QML_SOURCES}
-            RESOURCE_PREFIX "/translations" # main.cpp loads :/translations/<BRAND_TRANSLATIONS_BASENAME>
+            RESOURCE_PREFIX "/translations" # main.cpp loads :/translations/<BRAND_TRANSLATIONS_BASENAME>_<language>
         )
         message(STATUS "Brand translations: ${KLAMSY_TRANSLATIONS_TS}")
     else()
@@ -799,9 +822,8 @@ option(KLAMSY_APP_CHECK "Build the app to run the checks of tests/app and quit" 
 if(KLAMSY_APP_CHECK)
     target_sources(${BRAND_TARGET_NAME} PRIVATE tests/app/appcheck.cpp tests/app/appcheck.h)
     target_include_directories(${BRAND_TARGET_NAME} PRIVATE tests/app)
-    string(REGEX REPLACE "_[^_]*$" "_en" _klamsy_english "${BRAND_TRANSLATIONS_BASENAME}")
     target_compile_definitions(${BRAND_TARGET_NAME} PRIVATE KLAMSY_APP_CHECK
-        KLAMSY_APP_CHECK_PLURALS="${BRAND_DIR}/translations/${_klamsy_english}.ts")
+        KLAMSY_APP_CHECK_PLURALS="${BRAND_DIR}/translations/${BRAND_TRANSLATIONS_BASENAME}_en.ts")
 endif()
 
 

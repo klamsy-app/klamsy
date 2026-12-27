@@ -38,7 +38,10 @@ fi
 
 runs=$(mktemp -d)
 trap 'rm -rf "$runs"' EXIT
-for language in en uk; do
+# Every language the brand has a translation file for
+for ts in "$ROOT"/brand/klamsy/translations/*.ts; do
+    language=${ts%.ts}
+    language=${language##*_}
     echo "== start in $language"
     mkdir "$runs/$language"
     (cd "$runs/$language" &&
