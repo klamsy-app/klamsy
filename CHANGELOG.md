@@ -7,8 +7,6 @@ supported once you use projects.
 
 ### Added
 
-- The ⋮ opens one page, Settings, in place of a menu: sending, export, classes, projects, models and
-  options.
 - Models of a project: its page lists them, a model can be taken out or added, and a
   cloud model gives the local ones their ticks back when it is unticked.
 - Projects, each with its own boxes, classes, models, upload target and photo settings. A project
@@ -19,6 +17,7 @@ supported once you use projects.
 - Tighter boxes and class suggestions, off until turned on.
 - Sending annotated photos to a Hugging Face dataset.
 - A choice of language: English, Ukrainian, or the phone's.
+- A **Paste** button in every field for a key or a token.
 - A cross on a box deletes it, with Undo.
 - A menu of the photo’s own actions, in place of the bin: copy to another project, clear its boxes
   (with Undo), remove it from the project, or from the device.
@@ -40,9 +39,9 @@ supported once you use projects.
 ### Changed
 
 - The app says "model" where it said "pack".
-
-- Settings fill the screen, as a list of sections; what you change is saved on the way out. The
-  service actions and About are there.
+- The ⋮ opens Settings at once, in place of a menu. It fills the screen as one list: sending and
+  export of the open project, projects, models, options, the service actions and About. What you
+  change is saved on the way out.
 - The photos and boxes made with 0.1.x are in the project "My project".
 - A photo is searched only after you keep it.
 - A project shows all of its photos. Photos taken off the thumbnail row in an earlier version

@@ -32,6 +32,7 @@ Install 0.2.0 over 0.1.x. Do not uninstall the app first: that deletes its data.
 - **Settings** open at once from the ⋮ and take the place of the menu there: what to do with the
   open project, then projects, models and the options of the app, each a page of its own. There is
   no OK or Cancel: what you change is saved when you leave.
+- **Keys and tokens** have a **Paste** button beside their field.
 - **Copy a photo and its boxes** to another project.
 - **Removing from the device** uses the trash on Android 11 and later and on a computer. Where there
   is no trash, the file is deleted for good.
