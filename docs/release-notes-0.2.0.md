@@ -1,4 +1,7 @@
-# Klamsy 0.2.0 — release notes (draft)
+# Klamsy 0.2.0 — release notes
+
+Klamsy finds objects in photos on your phone, lets you correct the boxes, and exports or sends the
+annotated photos. Recognition works offline with the built-in model.
 
 ## Before you update
 
@@ -7,6 +10,9 @@ projects: editing or deleting a box there changes the boxes that every project h
 The app's database keeps copies of what was replaced, but 0.2.0 has no screen to restore them.
 
 Install 0.2.0 over 0.1.x. Do not uninstall the app first: that deletes its data.
+
+**Photos you took off the thumbnail row in 0.1.x appear once again**, because a project shows all of
+its photos. **Remove from project** now takes them out for good.
 
 ## New
 
@@ -23,7 +29,8 @@ Install 0.2.0 over 0.1.x. Do not uninstall the app first: that deletes its data.
   remove them.
 - **The ⋯ menu of a photo:** copy, clear its boxes, remove from the project or from the device.
 - **Send** takes everything that is waiting, shows where it goes, can be stopped, and ends by itself
-  when the server does not answer.
+  when the server does not answer. Its progress is shown over the photo, and says why a photo did
+  not go.
 - **Classes from a model** show their description and open their link.
 - **Hugging Face.** Send annotated photos to a dataset of yours.
 - **Upload targets of your own** also work in a build without the cloud.
@@ -37,6 +44,7 @@ Install 0.2.0 over 0.1.x. Do not uninstall the app first: that deletes its data.
 - **Removing from the device** uses the trash on Android 11 and later and on a computer. Where there
   is no trash, the file is deleted for good.
 - Your photos and boxes from 0.1.x are in a project called "My project" after the update.
+- **A photo is searched only after you keep it**, not while you decide whether to keep it.
 - A cross on a box deletes it, with Undo. Clearing and removing have Undo too; deleting from the
   device does not.
 
@@ -45,6 +53,8 @@ Install 0.2.0 over 0.1.x. Do not uninstall the app first: that deletes its data.
 - Deleting a project and keeping its boxes no longer doubles boxes the other project has.
 - Every photo of a project can be sent from it, also a copied or moved one.
 - Removing a photo names the other projects that use it before its file is deleted.
+- A user name with a character that a file name cannot hold, such as `/` or `:`, was sent in the
+  names of photos to Roboflow and to your own server, also in 0.1.0. It is no longer sent there.
 - Upload keys go only to the server they were given for, and error texts no longer quote the
   query part of an address.
 
@@ -56,7 +66,8 @@ Install 0.2.0 over 0.1.x. Do not uninstall the app first: that deletes its data.
   not show it yet; this comes in 0.2.1.
 - Photos without boxes are not sent to a Hugging Face dataset whose README does not describe the
   columns; [the guide](use-the-app.md#send-straight-to-hugging-face) has the text to add.
-- While photos are being sent, the app stays in its project.
+- Keep Klamsy open while photos are being sent: Android may pause the sending when you leave the
+  app. The app stays in its project until the sending ends.
 - In one Hugging Face dataset, photos from different projects may use the same class number for
   different classes. The names in `category_names` are right.
 - Boxes you delete or change stay in the app's database as copies: for each photo in each project

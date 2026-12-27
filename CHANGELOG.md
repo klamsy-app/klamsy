@@ -1,6 +1,6 @@
 # Changelog
 
-## 0.2.0 (not released)
+## 0.2.0 (2026-12-27)
 
 Read the [release notes](docs/release-notes-0.2.0.md) before updating: going back to 0.1.x is not
 supported once you use projects.
