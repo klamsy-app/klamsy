@@ -25,7 +25,7 @@ python tools/dataset/summary.py annotations.zip --extract my-dataset
 `my-dataset/` has `data.yaml` and `labels/` for YOLO and `annotations.json` for COCO.
 Layout: [export format](reference/export-format.md).
 
-![Export finished: 22 photos with 41 boxes](images/export-zip.png)
+![Export finished: 8 photos with 24 boxes](images/export-zip.png)
 
 ## 3. Train
 
