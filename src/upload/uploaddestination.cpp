@@ -1,4 +1,5 @@
 #include "uploaddestination.h"
+#include "huggingfaceupload.h"
 
 #include "brand.h"
 
@@ -13,6 +14,7 @@
 #include <QImage>
 #include <QImageIOHandler>
 #include <QImageReader>
+#include <QJsonArray>
 #include <QJsonDocument>
 #include <QJsonObject>
 #include <QRegularExpression>
@@ -176,6 +178,35 @@ private:
     QString m_apiKey;
 };
 
+class HuggingFaceDestination final : public Interface {
+public:
+    HuggingFaceDestination(HuggingFaceSettings settings, QString token)
+        : m_settings(std::move(settings)), m_token(std::move(token))
+    {
+    }
+    QString id() const override { return QString::fromLatin1(huggingFaceDatasetId); }
+    QString displayName() const override { return QStringLiteral("Hugging Face dataset"); }
+    QString host() const override { return QString::fromLatin1(HuggingFace::host); }
+    bool isConfigured() const override
+    {
+        return HuggingFace::isDatasetRepoId(m_settings.repo.trimmed()) && !m_token.trimmed().isEmpty();
+    }
+    std::optional<OutgoingRequest> fileRequest(const FileSend &, QString *error) const override
+    {
+        *error = QStringLiteral("Hugging Face uploads are not single requests");
+        return std::nullopt;
+    }
+    std::optional<OutgoingRequest> annotationRequest(const AnnotationSend &, QString *error) const override
+    {
+        *error = QStringLiteral("Hugging Face uploads are not single requests");
+        return std::nullopt;
+    }
+
+private:
+    HuggingFaceSettings m_settings;
+    QString m_token;
+};
+
 QString formatYoloNumber(double value)
 {
     return QString::number(value, 'f', 6);
@@ -326,6 +357,47 @@ bool isRoboflowDatasetSlug(const QString &dataset)
     return true;
 }
 
+QNetworkRequest roboflowListRequest(const QString &workspace, const QString &apiKey)
+{
+    // A workspace name is a single path segment, as a project's is
+    const QString path = isRoboflowDatasetSlug(workspace) ? workspace.trimmed() : QString();
+    QNetworkRequest request(QUrl(QStringLiteral("https://%1/%2").arg(QLatin1String(roboflowHost), path)));
+    request.setRawHeader(QByteArrayLiteral("Authorization"), QByteArrayLiteral("Bearer ") + apiKey.trimmed().toUtf8());
+    configureUploadNetworkRequest(&request);
+    return request;
+}
+
+QString roboflowWorkspaceFrom(const QByteArray &reply)
+{
+    const QString workspace = QJsonDocument::fromJson(reply).object().value(QStringLiteral("workspace")).toString();
+    return isRoboflowDatasetSlug(workspace) ? workspace : QString();
+}
+
+QVariantList roboflowProjectsFrom(const QByteArray &reply)
+{
+    const QJsonArray projects = QJsonDocument::fromJson(reply)
+                                    .object()
+                                    .value(QStringLiteral("workspace"))
+                                    .toObject()
+                                    .value(QStringLiteral("projects"))
+                                    .toArray();
+    QVariantList out;
+    for (const QJsonValue &value : projects) {
+        const QJsonObject project = value.toObject();
+        if (project.value(QStringLiteral("type")).toString() != QLatin1String("object-detection"))
+            continue;
+        // "workspace/project": uploads name the project alone
+        const QString dataset = project.value(QStringLiteral("id")).toString().section(QLatin1Char('/'), -1);
+        if (!isRoboflowDatasetSlug(dataset))
+            continue;
+        const QString name = project.value(QStringLiteral("name")).toString();
+        out.append(QVariantMap{{QStringLiteral("dataset"), dataset},
+                               {QStringLiteral("name"), name.isEmpty() ? dataset : name},
+                               {QStringLiteral("images"), project.value(QStringLiteral("images")).toInt()}});
+    }
+    return out;
+}
+
 std::optional<OutgoingRequest> roboflowFileRequest(const RoboflowSettings &settings, const FileSend &send,
                                                    const QString &apiKey, QString *error)
 {
@@ -445,7 +517,7 @@ std::optional<QByteArray> roboflowAnnotationBodyFromVoc(const QByteArray &vocXml
         if (labelmap.contains(classId))
             used.insert(classId, labelmap.value(classId));
         else
-            used.insert(classId, QString::number(classId));
+            used.insert(classId, unnamedClass(classId));
     }
     if (yolo.isEmpty()) {
         *error = QStringLiteral("annotation has no boxes with a class id");
@@ -457,6 +529,37 @@ std::optional<QByteArray> roboflowAnnotationBodyFromVoc(const QByteArray &vocXml
         map.insert(QString::number(it.key()), it.value());
     const QJsonObject body{{QStringLiteral("annotationFile"), yolo}, {QStringLiteral("labelmap"), map}};
     return QJsonDocument(body).toJson(QJsonDocument::Compact);
+}
+
+QString unnamedClass(int classId)
+{
+    return QStringLiteral("class_%1").arg(classId);
+}
+
+QByteArray withServerClassNumbers(const QByteArray &vocXml, const QHash<int, int> &numbers)
+{
+    QDomDocument doc;
+    if (!doc.setContent(vocXml))
+        return vocXml;
+    const QDomNodeList found = doc.documentElement().elementsByTagName(QStringLiteral("object"));
+    QList<QDomElement> objects;
+    for (int i = 0; i < found.count(); ++i)
+        objects.append(found.at(i).toElement());
+    bool renumbered = false;
+    for (QDomElement object : std::as_const(objects)) {
+        QDomElement name = object.firstChildElement(QStringLiteral("name"));
+        bool ok = false;
+        const int number = name.text().trimmed().toInt(&ok);
+        // Nothing goes rather than a photo short of a box
+        if (!ok || !numbers.contains(number))
+            return QByteArray();
+        if (numbers.value(number) == number)
+            continue;
+        name.firstChild().setNodeValue(QString::number(numbers.value(number)));
+        renumbered = true;
+    }
+    // Untouched where the server's numbers are the project's own
+    return renumbered ? doc.toByteArray() : vocXml;
 }
 
 std::optional<QByteArray> httpAnnotationBodyFromVoc(const QByteArray &vocXml,
@@ -508,9 +611,9 @@ std::optional<QByteArray> httpAnnotationBodyFromVoc(const QByteArray &vocXml,
             continue;
         bool ok = false;
         const int classId = name.text().trimmed().toInt(&ok);
-        if (!ok || !labelmap.contains(classId))
+        if (!ok)
             continue;
-        const QString label = labelmap.value(classId);
+        const QString label = labelmap.contains(classId) ? labelmap.value(classId) : unnamedClass(classId);
         while (!name.firstChild().isNull())
             name.removeChild(name.firstChild());
         name.appendChild(doc.createTextNode(label));
@@ -527,23 +630,44 @@ QStringList availableIds()
         ids.append(QString::fromLatin1(gcpId));
     ids.append(QString::fromLatin1(httpId));
     ids.append(QString::fromLatin1(roboflowDatasetId));
+    ids.append(QString::fromLatin1(huggingFaceDatasetId));
+    ids.removeIf([](const QString &id) { return !isAllowedByBrand(id); });
     return ids;
+}
+
+bool hasOwnKeyTarget()
+{
+    const QStringList ids = availableIds();
+    return std::any_of(ids.cbegin(), ids.cend(), [](const QString &id) {
+        return id != QLatin1String(noneId) && id != QLatin1String(gcpId);
+    });
+}
+
+bool isAllowedByBrand(const QString &id)
+{
+    const QString targets = QString::fromLatin1(Brand::uploadTargets());
+    return targets.isEmpty() || id == QLatin1String(noneId)
+           || targets.split(QLatin1Char(';')).contains(id);
 }
 
 std::unique_ptr<Interface> create(const QString &id)
 {
-    if (id == QLatin1String(gcpId))
+    if (id == QLatin1String(gcpId) && isAllowedByBrand(id))
         return std::make_unique<GcpDestination>();
     if (id == QLatin1String(httpId))
         return createHttp({}, {}, {});
     if (id == QLatin1String(roboflowDatasetId))
         return createRoboflow({}, {});
+    if (id == QLatin1String(huggingFaceDatasetId))
+        return createHuggingFace({}, {});
     return std::make_unique<NoneDestination>();
 }
 
 std::unique_ptr<Interface> createHttp(const HttpSettings &settings, const QString &apiKey,
                                       const QString &annotationApiKey)
 {
+    if (!isAllowedByBrand(QString::fromLatin1(httpId)))
+        return std::make_unique<NoneDestination>();
     // Two-arg callers omit annotationApiKey (null): same key on both requests. An explicit empty
     // string means the annotation request carries no key header.
     const QString annotationKey = annotationApiKey.isNull() ? apiKey : annotationApiKey;
@@ -552,12 +676,32 @@ std::unique_ptr<Interface> createHttp(const HttpSettings &settings, const QStrin
 
 std::unique_ptr<Interface> createRoboflow(const RoboflowSettings &settings, const QString &apiKey)
 {
+    if (!isAllowedByBrand(QString::fromLatin1(roboflowDatasetId)))
+        return std::make_unique<NoneDestination>();
     return std::make_unique<RoboflowDestination>(settings, apiKey);
+}
+
+std::unique_ptr<Interface> createHuggingFace(const HuggingFaceSettings &settings, const QString &token)
+{
+    if (!isAllowedByBrand(QString::fromLatin1(huggingFaceDatasetId)))
+        return std::make_unique<NoneDestination>();
+    return std::make_unique<HuggingFaceDestination>(settings, token);
 }
 
 bool isPublishableRoboflowKey(const QString &apiKey)
 {
     return apiKey.trimmed().startsWith(QLatin1String("rf_"));
+}
+
+bool isRoboflowAlreadyAnnotated(int httpStatus, const QByteArray &body)
+{
+    if (httpStatus != httpConflict)
+        return false;
+    const QJsonValue error = QJsonDocument::fromJson(body).object().value(QStringLiteral("error"));
+    const QString message = error.isObject()
+                                ? error.toObject().value(QStringLiteral("message")).toString()
+                                : error.toString();
+    return message.contains(QStringLiteral("already annotated"));
 }
 
 QString nextSendRowStatus(const QString &current, bool photoAnswer, bool success)
@@ -567,17 +711,6 @@ QString nextSendRowStatus(const QString &current, bool photoAnswer, bool success
     if (!success)
         return QString::fromLatin1(rowFail);
     return QString::fromLatin1(photoAnswer ? rowPhotoOk : rowDone);
-}
-
-QString fileNameWithoutUser(const QString &fileName, const QString &userName)
-{
-    if (userName.isEmpty())
-        return fileName;
-    const QString token = QLatin1Char('_') + userName;
-    const int at = fileName.indexOf(token);
-    if (at <= 0)
-        return fileName;
-    return fileName.left(at) + fileName.mid(at + token.size());
 }
 
 QString fileNameWithResizedSide(const QString &fileName, const QSize &original, const QSize &box)
@@ -642,6 +775,20 @@ bool isUploadRedirectStatus(int httpStatus)
     return httpStatus >= httpRedirectMin && httpStatus < httpRedirectMaxExclusive;
 }
 
+bool isSameServer(const QUrl &first, const QUrl &second)
+{
+    const auto port = [](const QUrl &url) {
+        return url.port(url.scheme() == QLatin1String("https") ? 443 : 80);
+    };
+    return first.scheme() == second.scheme() && first.host() == second.host() && port(first) == port(second);
+}
+
+QString withoutQueries(const QString &text)
+{
+    static const QRegularExpression query(QStringLiteral("\\?[^\\s\"'<>]*=[^\\s\"'<>]*"));
+    return QString(text).remove(query);
+}
+
 QString uploadFailureComment(QNetworkReply::NetworkError error, const QString &errorString,
                              bool transferTimedOut, int httpStatus)
 {
@@ -650,7 +797,7 @@ QString uploadFailureComment(QNetworkReply::NetworkError error, const QString &e
     if (transferTimedOut || error == QNetworkReply::TimeoutError)
         return QStringLiteral("Timed out — try again");
     if (!errorString.isEmpty())
-        return errorString;
+        return withoutQueries(errorString);
     return QStringLiteral("Upload failed");
 }
 
@@ -956,32 +1103,35 @@ QString fatalUploadMessage(FatalStopKind kind, const QString &host,
     switch (kind) {
     case FatalStopKind::MissingConsent:
         base = host.isEmpty()
-                   ? QStringLiteral("Agree in Settings to send photos before uploading.")
-                   : QStringLiteral("Agree in Settings to send photos to %1").arg(host);
+                   ? QCoreApplication::translate("UploadDestination", "Agree in Settings to send photos before uploading.")
+                   : QCoreApplication::translate("UploadDestination", "Agree in Settings to send photos to %1").arg(host);
         break;
     case FatalStopKind::NeedsRegistration:
         base = !configurationReason.isEmpty()
                    ? configurationReason
-                   : QStringLiteral("Register with email and invite before sending.");
+                   : QCoreApplication::translate("UploadDestination", "Register with email and invite before sending.");
         break;
     case FatalStopKind::Configuration:
         base = !configurationReason.isEmpty() ? configurationReason
                : !errorString.isEmpty()       ? errorString
-                                              : QStringLiteral("Upload is not configured.");
+                                              : QCoreApplication::translate("UploadDestination", "Upload is not configured.");
         break;
     case FatalStopKind::Auth:
         if (!destinationName.isEmpty())
-            base = QStringLiteral("%1 rejected the key — check it in Settings").arg(destinationName);
+            base = QCoreApplication::translate("UploadDestination", "%1 rejected the key — check it in Settings").arg(destinationName);
+        else if (host.contains(QLatin1String("huggingface"), Qt::CaseInsensitive))
+            base = QCoreApplication::translate("HuggingFace::Uploader",
+                                               "Hugging Face refused the token. It needs write access to the dataset.");
         else if (host.contains(QLatin1String("roboflow"), Qt::CaseInsensitive))
-            base = QStringLiteral("Roboflow rejected the API key — check it in Settings.");
+            base = QCoreApplication::translate("UploadDestination", "Roboflow rejected the API key — check it in Settings.");
         else if (!host.isEmpty())
-            base = QStringLiteral("%1 rejected the request (authorisation) — check the key in Settings.")
+            base = QCoreApplication::translate("UploadDestination", "%1 rejected the request (authorisation) — check the key in Settings.")
                        .arg(host);
         else
-            base = QStringLiteral("The destination rejected the key — check it in Settings");
+            base = QCoreApplication::translate("UploadDestination", "The destination rejected the key — check it in Settings");
         break;
     case FatalStopKind::Network:
-        base = QStringLiteral("No network — check the connection and try again");
+        base = QCoreApplication::translate("UploadDestination", "No network — check the connection and try again");
         break;
     }
     if (kind == FatalStopKind::Auth || destinationName.isEmpty())
@@ -1010,7 +1160,7 @@ QString fatalUploadMessage(QNetworkReply::NetworkError error, int httpStatus,
     }
     if (!errorString.isEmpty())
         return errorString;
-    return QStringLiteral("Upload stopped after a repeated error.");
+    return QCoreApplication::translate("UploadDestination", "Upload stopped after a repeated error.");
 }
 
 QString apiKeyFingerprint(const QString &apiKey)
@@ -1035,6 +1185,10 @@ QString destinationIdentity(const QString &destinationId, const QString &target,
         return QString::fromLatin1(roboflowDatasetId) + QLatin1Char('|')
                + target.trimmed().toLower() + QLatin1Char('|') + split + QLatin1Char('|')
                + apiKeyFingerprint(apiKey);
+    }
+    if (destinationId == QLatin1String(huggingFaceDatasetId)) {
+        return QString::fromLatin1(huggingFaceDatasetId) + QLatin1Char('|')
+               + target.trimmed().toLower() + QLatin1Char('|') + apiKeyFingerprint(apiKey);
     }
     if (destinationId == QLatin1String(httpId)) {
         return QString::fromLatin1(httpId) + QLatin1Char('|') + target.trimmed() + QLatin1Char('|')

@@ -67,22 +67,20 @@ def main() -> None:
         ok = bool(c.get("passed"))
         msg_raw = str(c.get("message", ""))
         status = "PASS" if ok else "FAIL"
-        if c.get("expectedFail"):
+        if c.get("notCompared"):
+            status = "NOT-COMPARED"
+        elif c.get("expectedFail"):
             if msg_raw.startswith("xpass-uncompared"):
                 status = "XPASS-UNCOMPARED"
             elif msg_raw.startswith("xpass"):
                 status = "XPASS"
-            elif msg_raw.startswith("expected-fail"):
-                status = "XFAIL"
             else:
-                status = "XFAIL" if ok else "FAIL"
+                status = "FAIL"
         cls = "pass" if ok else "fail"
         if status == "XPASS":
             cls = "xpass"
         elif status == "XPASS-UNCOMPARED":
             cls = "xpass-uncompared"
-        elif status == "XFAIL":
-            cls = "xfail"
         msg = html.escape(msg_raw)
         fail_id = c.get("id", "")
         tri = args.report_dir / "failures" / fail_id / "triptych.png"

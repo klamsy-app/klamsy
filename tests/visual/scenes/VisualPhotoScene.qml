@@ -3,7 +3,9 @@ import QtQuick.Controls
 import QtQuick.Layouts
 import "../../../qml"
 
-// Photo annotate screen: fixture image with a classed box, an unclassed box, and a selected edit box.
+// The toolbar and the boxes of the photo screen: fixture image with a classed box, an unclassed box,
+// and a selected edit box. The rest of the screen is not the app's; whole screens come from the
+// pictures of the app check.
 Item {
     id: frame
     width: 390
@@ -269,7 +271,15 @@ Item {
         iconRotation: frame.iconRotation
         iconRotateMs: 0
         onInfo: function(anchor) { photoInfoSheet.openFrom(anchor || toolbar) }
-        onRemove: function(anchor) { removePhotoSheet.openFrom(anchor || toolbar) }
+        onActionsRequested: function(anchor) { photoMenu.openFrom(anchor || toolbar) }
+    }
+
+    PhotoMenuSheet {
+        id: photoMenu
+        parent: frame
+        paths: ["fixture-photo.png"]
+        boxes: 2
+        otherProjects: true
     }
 
     PhotoInfoSheet {
@@ -287,41 +297,6 @@ Item {
             lastModified: new Date(2026, 3, 2, 14, 30, 0),
             folder: "/fixtures"
         })
-    }
-
-    KSheet {
-        id: removePhotoSheet
-        objectName: "removePhotoSheet"
-        parent: frame
-        title: qsTr("Remove this photo?")
-        anchorMode: "corner"
-        Text {
-            Layout.fillWidth: true
-            text: qsTr("It leaves this set of photos. The file stays on your phone.")
-            color: Theme.ink
-            font.pixelSize: Theme.fontBody
-            font.family: Theme.fontFamily
-            wrapMode: Text.WordWrap
-        }
-        footer: RowLayout {
-            Layout.fillWidth: true
-            spacing: Theme.space3
-            KButton {
-                objectName: "removePhotoCancel"
-                Layout.fillWidth: true
-                variant: "outline"
-                text: qsTr("Cancel")
-                onClicked: removePhotoSheet.close()
-            }
-            KButton {
-                objectName: "removePhotoConfirm"
-                Layout.fillWidth: true
-                variant: "primary"
-                danger: true
-                text: qsTr("Remove")
-                onClicked: removePhotoSheet.close()
-            }
-        }
     }
 
     Timer {

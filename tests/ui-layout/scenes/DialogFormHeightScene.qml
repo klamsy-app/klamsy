@@ -35,7 +35,7 @@ Item {
         id: settings
         parent: frame
         objectName: "settingsDialog"
-        currentTab: 2
+        currentSection: "account"
     }
 
     function findNamed(item, name) {

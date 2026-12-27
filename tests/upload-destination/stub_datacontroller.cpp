@@ -3,6 +3,7 @@
 #include "dataobject.h"
 #include "imagedata.h"
 #include "packmanager.h"
+#include "projectstore.h"
 #include "brand.h"
 #include "sharedstructs.h"
 
@@ -91,8 +92,12 @@ std::optional<QString> DataController::saveCopyOfImage(const QString &imagePath,
     return url.isLocalFile() ? QUrl::fromLocalFile(copy).toString() : copy;
 }
 
+void DataController::keepBoxIds(const QString &)
+{
+}
+
 void DataController::populateXmlDoc(QDomDocument &xmlDoc, const QString &hash, const QString &,
-                                    const bool)
+                                    const bool, const bool)
 {
     // Hash names that ask for invalid VOC (Roboflow YOLO conversion failure path).
     if (hash.contains(QStringLiteral("badyolo")))
@@ -105,14 +110,65 @@ void DataController::populateXmlDoc(QDomDocument &xmlDoc, const QString &hash, c
         "</bndbox></object></annotation>"));
 }
 QString DataController::generateFileNameWithAnnotations(const QString &originalFileNameHash,
-                                                        const QList<int> &, const QString)
+                                                        const QList<int> &, const QString,
+                                                        const QString &)
 {
     return originalFileNameHash;
 }
 QList<int> DataController::getObjectClassesFromPredictions(const QString &) { return {}; }
 QVariantMap DataController::classNamesOfPack(const QString &) const { return {}; }
-QString DataController::photoPackIdByHash(const QString &) const
+int DataController::classesLeavingWithModel(int, const QString &) const { return 0; }
+bool DataController::removeModelFromProject(int, const QString &) { return false; }
+void DataController::giveBackTicks(int) {}
+void DataController::settleModel(int) {}
+QString DataController::filingModelId() const { return activePackId(); }
+QStringList DataController::classesUnknownToServer(const QString &hash)
 {
+    return hash.contains(QStringLiteral("ownclass")) ? QStringList{QStringLiteral("палета")} : QStringList{};
+}
+QHash<int, int> DataController::cloudClassNumbers(const QString &) { return {}; }
+int DataController::boxesInProject(const QStringList &) { return 0; }
+int DataController::boxesInAllProjects(const QStringList &) { return 0; }
+bool DataController::removeFromProject(const QStringList &, const QStringList &) { return true; }
+bool DataController::undoRemoveFromProject() { return false; }
+// A class deleted on the device: the shown names no longer have it, an export still does
+QMap<int, QString> DataController::exportNames(const QString &) const
+{
+    return {{1, QStringLiteral("kept-name")}};
+}
+int DataController::boxesOfProject(int) const { return 0; }
+QStringList DataController::photosOfProject() const { return {}; }
+void DataController::adoptSavedStrips() {}
+bool DataController::clearAnnotations(const QStringList &) { return false; }
+bool DataController::undoClearAnnotations() { return false; }
+void DataController::forgetPhotos(const QStringList &, const QStringList &) {}
+void DataController::ensureProjectOfPack(const QString &packId)
+{
+    ProjectStore::Packs packs;
+    packs.title = [](const QString &id) { return id; };
+    packs.classNames = [](const QString &) { return QMap<int, QString>(); };
+    QString error;
+    if (!ProjectStore::openProjectOfPack(sqlManager->database(), packs, packId, &error))
+        qWarning() << error;
+}
+void DataController::findTightBox(const QString &, qreal, qreal, qreal, qreal, int) {}
+QVariantMap DataController::unusedModelClasses(const QString &) { return {}; }
+bool DataController::deleteUnusedModelClasses(const QString &) { return false; }
+QVariantMap DataController::projectLabels(const QString &, const QVariantMap &labels) const { return labels; }
+QVariantList DataController::projectModels(const QString &) { return {}; }
+bool DataController::setProjectModel(const QString &, const QString &, bool) { return false; }
+int DataController::addClass(const QString &, const QString &) { return -1; }
+int DataController::addClassToPack(const QString &, const QString &) { return -1; }
+QVariantList DataController::projectClasses(const QString &) { return {}; }
+QString DataController::renameProjectClass(const QString &, int, const QString &) { return {}; }
+bool DataController::deleteProjectClass(const QString &, int, int) { return false; }
+QString DataController::photoPackIdByHash(const QString &hash) const
+{
+    // The photo with a class of a person is one of the built-in pack, not of another
+    if (hash.contains(QStringLiteral("ownclass")))
+        return QString();
+    if (hash.contains(QStringLiteral("other")))
+        return QStringLiteral("other-pack");
     return QStringLiteral("test-pack");
 }
 void DataController::setUploadEncodingForHash(const QString &hash, const PhotoUploadEncoding &encoding)
@@ -282,3 +338,150 @@ QStringList PackManager::packIds() const
 }
 
 void ImageData::setOriginalName(const QString &) {}
+
+bool DataController::projectHasModel() const
+{
+    return true;
+}
+
+QStringList DataController::recognisingModels() const
+{
+    return {};
+}
+
+bool DataController::isCloudModel(const QString &) const
+{
+    return false;
+}
+
+bool DataController::setModelTicked(int, const QString &, bool)
+{
+    return false;
+}
+
+bool DataController::setAllModelsTicked(int, bool)
+{
+    return false;
+}
+
+void DataController::ensurePhotoOpened(const QString &)
+{
+}
+
+QString DataController::thumbnailIfMade(const QString &) const
+{
+    return {};
+}
+
+QSet<QString> changedFilesForTest;
+bool DataController::fileStillHasHash(const QString &, const QString &hash)
+{
+    return !changedFilesForTest.contains(hash);
+}
+
+void DataController::readHashesInBackground(const QStringList &)
+{
+}
+
+QString DataController::hashOfPhoto(const QString &imagePath)
+{
+    return getImageHashByPath(imagePath);
+}
+
+QVariantList DataController::photoFilterCounts() const
+{
+    return {};
+}
+
+QStringList DataController::photosOfFilter(int) const
+{
+    return {};
+}
+
+QVariantList DataController::photoDays(int) const
+{
+    return {};
+}
+
+QVariantList DataController::photosOfDay(int, const QString &, int, int) const
+{
+    return {};
+}
+
+bool DataController::isModelOfProject(const QString &) const
+{
+    return false;
+}
+
+QString DataController::copyPhotoToProject(const QString &, int)
+{
+    return {};
+}
+
+QStringList DataController::otherProjectsUsing(const QString &)
+{
+    return {};
+}
+
+void DataController::useProjectModel() {}
+
+bool DataController::isProjectOfPack(int, const QString &) const
+{
+    return false;
+}
+
+bool DataController::addModelToProject(const QString &)
+{
+    return false;
+}
+
+QVariantMap DataController::projectDetails(int) const
+{
+    return {};
+}
+
+QString DataController::saveProject(int, const QString &, const QString &)
+{
+    return {};
+}
+
+bool DataController::setModelOfProject(int, const QString &, bool)
+{
+    return false;
+}
+
+QVariantList DataController::projectsToKeepBoxes(int) const
+{
+    return {};
+}
+
+bool DataController::deleteProject(int, int)
+{
+    return false;
+}
+
+bool DataController::openProject(int)
+{
+    return false;
+}
+
+
+int DataController::currentProject() const
+{
+    return 0;
+}
+
+QString DataController::currentProjectName() const
+{
+    return {};
+}
+
+QVariantList DataController::ownProjects() const
+{
+    return {};
+}
+
+int DataController::createProject(const QString &, const QString &, const QString &)
+{
+    return 0;
+}

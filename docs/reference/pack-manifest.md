@@ -43,6 +43,10 @@ my-pack/
 | `infoUrl` | no | | http(s) page the info button opens when a class has no link of its own |
 | `notice` | no | | text shown under every photo while the pack is used |
 
+`translations` (optional) gives the pack's `name` and `notice` in another language, keyed by the
+two-letter code of the language the app is in: `{"uk": {"name": "…", "notice": "…"}}`. A missing
+entry falls back to the values above. Class names are not translated: they go into the export.
+
 A pack that fails to load turns recognition off, and the app says why when you open a photo.
 
 ## Formats
@@ -117,8 +121,9 @@ is refused when the pack loads.
 | `maxDetections` | 0 or more | 0 | at most this many boxes; 0 is no limit, or the number of queries for `topk` |
 | `containment` | [0, 1] | 0.8 | `nms`: a lower-scoring box with at least this share of its own area inside a kept box of its own class is dropped (never across classes, even with `classAgnostic`); 0 turns this off |
 
-These are set in the manifest only. **Settings → Model packs → Duplicate boxes** changes `iou`
-for one installed on-device pack (not a cloud pack); the app has no setting for `confidence`.
+These are set in the manifest only. **Duplicate boxes** changes `iou` for one installed on-device
+pack (not a cloud pack): **Settings → Projects**, the pencil, **Photos and boxes**; the app has no
+setting for `confidence`.
 
 `thresholds.confidence` and `thresholds.iou`, and a `backgroundClass` at the top of the manifest,
 are older spellings that still work; `postprocess` and `output` win when both are given. A key that
@@ -187,7 +192,7 @@ not name is shown by its number.
 
 ## Zip file
 
-**Settings → Model packs → Add a pack (.zip)** installs a pack from a zip.
+**Settings → Models → Add a model (.zip)** installs a pack from a zip.
 
 - The zip holds `manifest.json` and the files it names, at its root or inside one folder.
 - `id` is 1 to 64 letters, digits, `.`, `_` or `-`, not starting with `.`. A pack with the id of

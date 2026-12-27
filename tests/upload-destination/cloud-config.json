@@ -1,0 +1,1 @@
+{ "endpoints": { "file": "https://cloud.example.org/file", "annotation": "https://cloud.example.org/annotation" } }

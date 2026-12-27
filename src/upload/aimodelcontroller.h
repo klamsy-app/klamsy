@@ -21,6 +21,7 @@
 #include <optional>
 
 #include "dataobject.h"
+#include "huggingfaceupload.h"
 #include "sharedstructs.h"
 #include "sqldatamanager.h"
 #include "uploaddestination.h"
@@ -65,6 +66,8 @@ public:
     explicit AiModelController(DataController& dataController, QPointer<SqlDataManager> sqlManager,
                                QObject *parent = nullptr);
     void setUploadManager(UploadManager *uploadManager) { m_uploadManager = uploadManager; }
+    // Tests point Hugging Face uploads at a local server
+    void setHuggingFaceEndpoint(const QUrl &endpoint) { m_huggingFaceEndpoint = endpoint; }
     // False when the build cannot send (no cloud config). Sheet and legacy send entries refuse.
     void setSendingAllowed(bool allowed) { m_sendingAllowed = allowed; }
     void setPackManager(PackManager *packManager) { m_packManager = packManager; }
@@ -113,8 +116,6 @@ signals:
 public slots:
     void updateSettings(const Settings& updatedSettings);
     void sendCurrentImageToRecognize();
-    void sendAllImagesToRecognize();
-    void sendImagesClicked(bool resized);
     void onSendImageToRecognizeFinish(QNetworkReply *rep);
     void onSendImageToSaveFinish(QNetworkReply *rep, const QString& hash);
     void onSendAnnotationToSave(QNetworkReply *rep, const QString& hash);
@@ -123,7 +124,6 @@ public slots:
     void error(QNetworkReply::NetworkError err);
     void changePredictionsToAnnotations(const QVariantList& annotations);
     void saveCapturedPictureButtonClicked(const QString &pathToImage);
-    void sendOnlyAnnotations(const bool resized = true);
 
     Q_INVOKABLE void saveCanvasContent(const QString &base64Content);
     Q_INVOKABLE void setCallbackCounterToZero() {callbackCounter = 0;} // Is it possible that this called and callbackCounter is being incremented at the same time?
@@ -131,7 +131,10 @@ public slots:
     void sendUpdatedFullImages(const bool resized);
     void sendUpdatedFullImagesDeferWrapper(bool resized);
 
-    // Send sheet: mode "newChanged" (DB queue) or "openNow" (opened photos). Pack rows for the
+    // Photos with at least one box; the sheet offers to send all of them ("allAnnotated")
+    Q_INVOKABLE int annotatedPhotoCount() const;
+    // Send sheet: mode "newChanged" (DB queue; "newChangedBoxed" leaves out photos without
+    // boxes), "project" (every photo of the open project), "filtered", "selected", "allAnnotated", "filteredBoxed" or "selectedBoxed". Pack rows for the
     // sheet; startSendFromSheet sends checked packs that have a set-up destination (own or
     // per-send override) and stops on fatal errors for the chosen destination.
     // Virtual so tests can count calls without a production counter.
@@ -141,8 +144,17 @@ public slots:
     Q_INVOKABLE QVariantList sendSheetPackRows(const QString &mode) const;
     // Breakdown of the new/changed queue (never sent / failed / boxes not sent / boxes changed).
     Q_INVOKABLE QVariantMap sendSheetBreakdown() const;
+    // Waiting photos without boxes, however many one send takes
+    Q_INVOKABLE int sendSheetUnboxedCount() const;
+    // For the cloud: {photos, classes} of the mode's photos that stay behind for their classes
+    Q_INVOKABLE QVariantMap sendSheetHeldBack(const QString &mode) const;
     // destinationOwnerByPackId: annotation pack id → owner pack id string (legacy) or a map
     // {ownerPackId, photoSize?, imageQuality?} frozen from the Send sheet choice.
+    // Nothing new starts; the photos already on their way finish and keep their answers
+    Q_INVOKABLE void stopSendRun();
+    // The photos of the send sheet's "selected" or "filtered" mode: those ticked by the person, or
+    // listed by the filter of the strip
+    Q_INVOKABLE void setSelectedPhotos(const QStringList &paths);
     Q_INVOKABLE void startSendFromSheet(const QString &mode, const QStringList &checkedPackIds,
                                         const QVariantMap &destinationOwnerByPackId = {});
 
@@ -157,10 +169,12 @@ protected:
     virtual QNetworkReply *postUploadReply(const QNetworkRequest &request, const QByteArray &body);
 
 private:
-    // For GCP only: drop photos annotated with a pack other than the built-in one. HTTP and
-    // Roboflow keep every hash. *skipped is how many were left out (0 when not filtering).
-    QStringList withoutOtherPackPhotos(const QStringList &hashes, int *skipped = nullptr) const;
+    QList<QPair<QString, QString>> openPhotos() const;
+    // File name and hash of each ticked photo
+    QList<QPair<QString, QString>> m_selectedPhotos;
     bool uploadRestrictsToBundledPackForHash(const QString &hash) const;
+    // Why the destination takes neither the photo nor its boxes; empty when it takes them
+    QString refusalOfDestination(const QString &hash, const PhotoSendPlan &plan);
     QString packIdForHash(const QString &hash) const;
     // Pack whose destination settings (key, size, quality) apply for this hash in the current run.
     QString uploadPackIdForHash(const QString &hash) const;
@@ -200,6 +214,15 @@ private:
     void sendImageToGoogleCloud(const QByteArray &base64EncodedImage, const QString &hash,
                                 const PhotoSendPlan &plan);
     //void sendImageToGoogleCloud(const QByteArray &base64EncodedImage, const QString& hash, const QByteArray &metadata);
+    QList<QPair<QString, QString>> readableAnnotatedImages() const;
+    // Photos sent side by side; for Hugging Face also the photos of one commit
+    int batchSizeFor(const QString &hash) const;
+    void sendPhotoToHuggingFace(const QByteArray &jpeg, const QString &hash, const PhotoSendPlan &plan);
+    void onHuggingFacePhotoFinished(const HuggingFace::Result &result, const QString &hash,
+                                    const PhotoSendPlan &plan);
+    QUrl m_huggingFaceEndpoint{QString::fromLatin1(HuggingFace::defaultEndpoint)};
+    // One per repository and token, parented to this
+    QHash<QString, HuggingFace::Uploader *> m_huggingFaceUploaders;
     void sendAnnotationToSaveGoogle(const QString &hash, const PhotoSendPlan &plan,
                                     bool isForce = true); // TODO replace annotations for now
     void onSendImageToSaveGoogleCloudFinish(QNetworkReply *rep, const QString &hash,
@@ -231,6 +254,20 @@ private:
     PackManager *m_packManager = nullptr;
     // Upload-settings pack ids whose destination hit a fatal error in this send run.
     QSet<QString> m_stoppedPackIds;
+    // Answers in a row, per destination, that tell of the server and not of the photo: none in
+    // time, 429 or 5xx. This many stop the destination, or a dead one is asked for every photo
+    static constexpr int failuresBeforeStop = 5;
+    // A server that asks for a longer pause than this stops the send
+    static constexpr int longestPauseSeconds = 60;
+    QHash<QString, int> m_failuresInARow;
+    bool m_stopRequested = false;
+    bool m_serverStopped = false;
+    int m_retryAfterSeconds = 0;
+    QSet<QString> m_sentInRun;
+    void pauseForTheServer();
+    void reportEarlyEnd(const QList<QPair<QString, QString>> &images);
+    void failBeforeSending(const QString &filePath, const QString &hash, const QString &reason);
+    void noteUploadSuccess(const QString &hash);
     QMap<QString, QString> m_sendRunStopMessages; // pack id → one banner line
     QString m_sendRunStopMessage; // all stopped packs, one line each (joined)
     // Per-send destination override: annotation pack id → upload-settings pack id.
@@ -242,6 +279,8 @@ private:
     qint64 m_uploadTransferElapsedOverrideMs = -1;
     // One selectUnsentSendBreakdown per sheet refresh (count + breakdown share it).
     mutable std::optional<UploadDestination::SendBreakdownCounts> m_sheetBreakdownCache;
+    // The breakdown counts the same photos as the last rows asked for
+    mutable bool m_breakdownWithBoxesOnly = false;
 
     QVariantMap extractImageMetadata(const QString &filePathHash);
 
@@ -256,7 +295,6 @@ private:
         FULL_IMAGE = 1,
     };
 
-    void sendImages(SendingType type = SendingType::RESIZED_IMAGE);
     void processAndSendImage(const QString &filePath, const QString &hash, SendingType type);
     void waitForAllCallbacks();
 public:

@@ -42,20 +42,28 @@
 #include <memory>
 
 namespace {
+// SQLite takes a negative LIMIT as none
+constexpr int wholeQueue = -1;
+} // namespace
+
+namespace {
 // HTTP success range used when a generic upload destination answers (not the GCP JSON schema)
 constexpr int httpSuccessMin = 200;
 constexpr int httpSuccessMaxExclusive = 300;
 
-// GCP keeps the account name in the file name; http and Roboflow must not receive the email.
+// Only the brand's own server is told the account name
 QString fileNameForUpload(DataController &data, const QString &destId, const Settings &settings,
                           const QString &hash, bool resized)
 {
-    QString name = data.getNormalizedFileName(hash, resized);
-    if (!(destId.isEmpty() || destId == QLatin1String(UploadDestination::gcpId)))
-        name = UploadDestination::fileNameWithoutUser(name, settings.userName);
+    const QString account =
+        UploadDestination::restrictsUploadToBundledPack(destId) ? settings.userName : QString();
+    const QString name = data.getNormalizedFileName(hash, resized, account);
     return UploadDestination::sanitizeUploadFileName(name);
 }
 }
+
+static constexpr int httpTooManyRequests = 429;
+static constexpr int httpServerErrors = 500;
 
 void AiModelController::postUploadRequest(const UploadDestination::OutgoingRequest &requestData,
                                           const std::function<void(QNetworkReply *)> &onFinished)
@@ -89,13 +97,18 @@ void AiModelController::postUploadRequest(const UploadDestination::OutgoingReque
                 reply->setProperty(UploadDestination::uploadTransferTimedOutProperty, true);
             }
             const bool timedOut = UploadDestination::isUploadTransferTimeout(reply);
+            if (reply->attribute(QNetworkRequest::HttpStatusCodeAttribute).toInt()
+                == httpTooManyRequests) {
+                m_retryAfterSeconds =
+                    qMax(m_retryAfterSeconds, reply->rawHeader("Retry-After").toInt());
+            }
             ++attempt->tries;
             if (attempt->tries == 1
                 && UploadDestination::isRetryableUploadNetworkError(reply->error(),
                                                                     reply->errorString(),
                                                                     timedOut)) {
                 qDebug() << "Upload transient network error, retrying once:" << reply->error()
-                         << reply->errorString() << "timedOut=" << timedOut;
+                         << UploadDestination::withoutQueries(reply->errorString()) << "timedOut=" << timedOut;
                 reply->deleteLater();
                 (*run)();
                 return;
@@ -153,6 +166,11 @@ AiModelController::AiModelController(DataController& dataController_, QPointer<S
 
     manager = new QNetworkAccessManager(this);
 
+    connect(this, &AiModelController::sendAnnotationToSaveAnswerReady, this,
+            [this](const QVariantMap &, const QString &hash, bool success) {
+                if (success)
+                    noteUploadSuccess(hash);
+            });
     connect(this, &AiModelController::sendAnnotationToSaveAnswerReady, this, &AiModelController::onSendAnnotationToSaveAnswerReady);
 
     // When the image will be processed (saved on cloud and sent annotations if they exist) there will be a signal imageProcessedSignal
@@ -255,16 +273,6 @@ void AiModelController::saveCapturedPictureButtonClicked(const QString &pathToIm
     saveCapturedPictureReady(pathToImage);
 }
 
-void AiModelController::sendAllImagesToRecognize()
-{
-    qDebug() << "sendAllImagesToRecognize";
-    QStringList openImages = dataController.getOpenedImagesNameHashes();
-    for (auto pathHash : openImages)
-    {
-        sendImageToRecognizeByHash(pathHash);
-    }
-}
-
 QByteArray AiModelController::getImageBase64EncodingByFileHash(const QString& fileHash)
 {
     const QString filePath = dataController.getImagePathHash(fileHash);
@@ -299,15 +307,12 @@ void AiModelController::sendCurrentImageToRecognize()
     sendImageToRecognizeByHash(dataController.getImageHashByPath(path));
 }
 
-void AiModelController::sendImagesClicked(bool resized)
-{
-    qDebug() << "Send full button clicked";
-    //if send only active
-    sendImages(resized ? SendingType::RESIZED_IMAGE : SendingType::FULL_IMAGE);
-}
-
 void AiModelController::sendImageToRecognize(const QByteArray& base64EncodedImage, const QString& hash)
 {
+    // roboflowUrl is a free-form address, so both kinds must be allowed
+    if (!UploadDestination::isAllowedByBrand(QString::fromLatin1(UploadDestination::roboflowDatasetId))
+        || !UploadDestination::isAllowedByBrand(QString::fromLatin1(UploadDestination::httpId)))
+        return;
     imageId = 0;
 
     //const QString fileName = dataController.generate!AndStoreFileName(hash);
@@ -330,6 +335,8 @@ void AiModelController::sendImageToRecognize(const QByteArray& base64EncodedImag
 void AiModelController::sendImageToSaveWithAnnotations(const QByteArray &base64EncodedImage, const QString& hash) // annoations will be saved in sync answer onSendImageToSaveFinish
 {
     qDebug() << "AiModelController::sendImageToSaveWithAnnotations";
+    if (!UploadDestination::isAllowedByBrand(QString::fromLatin1(UploadDestination::roboflowDatasetId)))
+        return;
 
     QString pathUrl = CloudConfig::endpoint(QStringLiteral("roboflowDataset")).toString() + "/upload?api_key=" + settings.roboflowApiKey; // TODO add a QUrlQuery as it is done for annotations
 //    QString pathUrl = settings.roboflowUrl + settings.roboflowApiKey;
@@ -350,6 +357,26 @@ void AiModelController::sendImageToSaveWithAnnotations(const QByteArray &base64E
     qDebug() << "reply:" << reply->error();
 }
 
+QString AiModelController::refusalOfDestination(const QString &hash, const PhotoSendPlan &plan)
+{
+    if (!UploadDestination::restrictsUploadToBundledPack(plan.destinationId))
+        return QString();
+    const auto destination = [this] {
+        return m_uploadManager
+                   ? m_uploadManager->translatedName(QString::fromLatin1(UploadDestination::gcpId),
+                                                     QStringLiteral("GCP"))
+                   : tr("%1 cloud (GCP)").arg(QString::fromUtf8(Brand::displayName()));
+    };
+    if (dataController.annotatedWithOtherPack(hash))
+        return tr("%1 does not accept photos from this model").arg(destination());
+    // Sending the other boxes alone would make the photo look fully labelled
+    const QStringList unknown = dataController.classesUnknownToServer(hash);
+    if (!unknown.isEmpty())
+        return tr("%1 does not know these classes: %2. The photo is not sent.")
+            .arg(destination(), unknown.join(QStringLiteral(", ")));
+    return QString();
+}
+
 void AiModelController::sendImageToGoogleCloud(const QByteArray &base64EncodedImage,
                                                const QString &hash, const PhotoSendPlan &plan)
 {
@@ -365,16 +392,8 @@ void AiModelController::sendImageToGoogleCloud(const QByteArray &base64EncodedIm
         return;
     }
 
-    // Same gate as withoutOtherPackPhotos / annotatedWithOtherPack: bundled-only destinations
-    // (GCP) refuse non-bundled packs with a failed row instead of dropping the photo silently.
-    if (UploadDestination::restrictsUploadToBundledPack(plan.destinationId)
-        && dataController.annotatedWithOtherPack(hash)) {
-        const QString destLabel =
-            m_uploadManager
-                ? m_uploadManager->translatedName(QString::fromLatin1(UploadDestination::gcpId),
-                                                 QStringLiteral("GCP"))
-                : tr("%1 cloud (GCP)").arg(QString::fromUtf8(Brand::displayName()));
-        const QString reason = tr("%1 does not accept photos from this model pack").arg(destLabel);
+    // A refused photo gets a failed row instead of being dropped silently
+    if (const QString reason = refusalOfDestination(hash, plan); !reason.isEmpty()) {
         qDebug() << "AiModelController::sendImageToGoogleCloud:" << reason
                  << dataController.getImagePathHash(hash);
         if (sqlManager) {
@@ -382,10 +401,12 @@ void AiModelController::sendImageToGoogleCloud(const QByteArray &base64EncodedIm
             record.fileHash = hash;
             record.sendFileDate = QDateTime::currentDateTime();
             record.sendFileName = QFileInfo(dataController.getImagePathHash(hash)).fileName();
+            if (record.sendFileName.isEmpty())
+                record.sendFileName = hash;
             record.sendFileStatus = sendStatus::failed;
             record.sendFileComment = reason;
             if (!sqlManager->updateFileSendByHash(hash, record))
-                qDebug() << "Failed to record GCP pack refusal for" << hash;
+                qDebug() << "Failed to record GCP refusal for" << hash;
         }
         emit sendImageToSaveAnswerReady(QVariantMap{{"status", "Error"}, {"message", reason}}, hash,
                                         false);
@@ -417,7 +438,13 @@ void AiModelController::sendImageToGoogleCloud(const QByteArray &base64EncodedIm
 
     // The photo could not be read or re-encoded without metadata: never send an empty body
     if (base64EncodedImage.isEmpty()) {
-        const QString reason = tr("Could not prepare the photo for sending");
+        const QString photo = dataController.getImagePathHash(hash);
+        QString onDisk = QQmlFile::urlToLocalFileOrQrc(photo);
+        if (onDisk.isEmpty())
+            onDisk = photo;
+        const QString reason = !photo.isEmpty() && !QFileInfo::exists(onDisk)
+                                   ? tr("The photo file is gone")
+                                   : tr("Could not prepare the photo for sending");
         qDebug() << "AiModelController::sendImageToGoogleCloud:" << reason << hash;
         if (sqlManager) {
             SendHistoryRecord record;
@@ -435,6 +462,11 @@ void AiModelController::sendImageToGoogleCloud(const QByteArray &base64EncodedIm
                                         false);
         emit sendAnnotationToSaveAnswerReady(QVariantMap{{"message", reason}}, hash, false);
         imageProcessedSignal(OnSendImageGoogleError, hash);
+        return;
+    }
+
+    if (plan.destinationId == QLatin1String(UploadDestination::huggingFaceDatasetId)) {
+        sendPhotoToHuggingFace(QByteArray::fromBase64(base64EncodedImage), hash, plan);
         return;
     }
 
@@ -469,7 +501,7 @@ void AiModelController::sendImageToGoogleCloud(const QByteArray &base64EncodedIm
     postUploadRequest(*requestData, [this, hash, plan](QNetworkReply *reply) {
         qDebug() << "AiModelController::sendImageToGoogleCloud QNetworkReply::finished, hash = " << hash;
         if (reply->error() != QNetworkReply::NoError) {
-            qDebug() << "Network error occurred:" << reply->errorString();
+            qDebug() << "Network error occurred:" << UploadDestination::withoutQueries(reply->errorString());
             qDebug() << "Error code:" << reply->error();
         }
         onSendImageToSaveGoogleCloudFinish(reply, hash, plan);
@@ -482,6 +514,8 @@ void AiModelController::sendImageToGoogleCloud(const QByteArray &base64EncodedIm
 void AiModelController::sendAnnotationToSave(const QString &hash, bool isForce)
 {
     qDebug() << "AiModelController::sendAnnotationToSave";
+    if (!UploadDestination::isAllowedByBrand(QString::fromLatin1(UploadDestination::roboflowDatasetId)))
+        return;
 
     const QString key = settings.roboflowApiKey;
 
@@ -541,6 +575,76 @@ void AiModelController::sendAnnotationToSave(const QString &hash, bool isForce)
     qDebug() << "reply:" << reply->error();
 }
 
+void AiModelController::sendPhotoToHuggingFace(const QByteArray &jpeg, const QString &hash,
+                                               const PhotoSendPlan &plan)
+{
+    // Batch send of photos not opened this session: boxes live in the DB, not in memory.
+    dataController.ensurePredictionsLoaded(hash);
+    dataController.setUploadEncodingForHash(hash, plan.encoding);
+
+    const QString stored = HuggingFace::photoKey(hash, dataController.currentProject());
+    QDomDocument xml;
+    dataController.populateXmlDoc(xml, hash, HuggingFace::photoFileName(stored), plan.resized);
+    const QMap<int, QString> labelmap = dataController.exportNames(plan.annotationPackId);
+    QString error;
+    const auto metadata = HuggingFace::metadataLineFromVoc(
+        xml.toByteArray(), labelmap, HuggingFace::photoFileName(stored), &error);
+    if (!metadata) {
+        onHuggingFacePhotoFinished({false, 0, QNetworkReply::NoError, error}, hash, plan);
+        return;
+    }
+
+    const QString key = UploadDestination::destinationIdentity(
+        plan.destinationId, plan.settings.huggingFace.repo, {}, {}, plan.settings.huggingFaceToken);
+    HuggingFace::Uploader *&uploader = m_huggingFaceUploaders[key];
+    if (!uploader) {
+        uploader = new HuggingFace::Uploader(manager, m_huggingFaceEndpoint,
+                                             plan.settings.huggingFace.repo,
+                                             plan.settings.huggingFaceToken, this);
+    }
+    emit sendImageToSave(dataController.getImageOriginalPathHash(hash), hash);
+    uploader->add({stored, jpeg, *metadata}, [this, hash, plan](const HuggingFace::Result &result) {
+        onHuggingFacePhotoFinished(result, hash, plan);
+    });
+}
+
+// The commit holds the photo and its boxes together, so one answer settles both.
+void AiModelController::onHuggingFacePhotoFinished(const HuggingFace::Result &result,
+                                                   const QString &hash, const PhotoSendPlan &plan)
+{
+    if (!result.ok && result.stopRun && !result.sameFailure) {
+        noteUploadFailure(result.networkError, result.httpStatus, result.message,
+                          UploadStopReason::Configuration, plan.host, plan.uploadPackId,
+                          result.message, plan.destinationLabel);
+    } else if (!result.ok && !result.sameFailure
+               && (result.httpStatus > 0 || result.networkError != QNetworkReply::NoError)) {
+        noteUploadFailure(result.networkError, result.httpStatus, result.message,
+                          stopReasonFromReply(result.networkError, result.httpStatus), plan.host,
+                          plan.uploadPackId, {}, plan.destinationLabel);
+    }
+    const QString comment = result.ok ? QStringLiteral("Image sent successfully") : result.message;
+    if (sqlManager) {
+        SendHistoryRecord record;
+        record.fileHash = hash;
+        record.sendFileDate = QDateTime::currentDateTime();
+        record.sendFileName = HuggingFace::photoFileName(
+            HuggingFace::photoKey(hash, dataController.currentProject()));
+        record.sendFileStatus = result.ok ? sendStatus::succeeded : sendStatus::rescheduled;
+        record.sendFileComment = comment;
+        if (!sqlManager->updateFileSendByHash(hash, record))
+            qDebug() << "Failed to update send status for hash" << hash;
+    }
+    recordAnnotationSendStatus(hash, result.ok ? sendStatus::succeeded : sendStatus::failed,
+                               result.ok ? QStringLiteral("Annotation sent successfully") : comment);
+
+    const QVariantMap answer = result.ok
+        ? QVariantMap{{"success", true}}
+        : QVariantMap{{"status", "Error"}, {"message", result.message}};
+    emit sendImageToSaveAnswerReady(answer, hash, result.ok);
+    emit sendAnnotationToSaveAnswerReady(answer, hash, result.ok);
+    imageProcessedSignal(result.ok ? OnSendAnnoGoogleFinishSuccess : OnSendImageGoogleError, hash);
+}
+
 void AiModelController::sendAnnotationToSaveGoogle(const QString &hash, const PhotoSendPlan &plan,
                                                    bool isForce)
 {
@@ -563,11 +667,21 @@ void AiModelController::sendAnnotationToSaveGoogle(const QString &hash, const Ph
         predictionsByHash.clear();
     }
 
+    if (!predictionsByHash.empty()) {
+        if (const QString reason = refusalOfDestination(hash, plan); !reason.isEmpty()) {
+            qDebug() << "AiModelController::sendAnnotationToSaveGoogle:" << reason;
+            recordAnnotationSendStatus(hash, sendStatus::failed, reason);
+            emit sendAnnotationToSaveAnswerReady(QVariantMap{{"message", reason}}, hash, false);
+            imageProcessedSignal(OnSendAnnoGoogleRepNull, hash);
+            return;
+        }
+    }
+
     if (predictionsByHash.empty()) {
         qDebug() << "No Annotations [no annotations] sent by file:" << dataController.getImagePathHash(hash);
         // Mark annotation send complete so status-based selection does not treat NULL as incomplete
         // and resend this photo on every run (no-boxes / other-pack-cleared paths).
-        recordAnnotationSendStatus(hash, sendStatus::succeeded, QStringLiteral("No annotations to send"));
+        recordAnnotationSendStatus(hash, sendStatus::succeeded, sendStatus::nothingToSend);
         // let QML know that we finished, we have not sent annotation, but call corresponding signal like we have sent.
         // In this case the file in the list will become green and all checks ends.
         emit sendAnnotationToSaveAnswerReady(QVariantMap(), hash, true);
@@ -632,21 +746,15 @@ void AiModelController::sendAnnotationToSaveGoogle(const QString &hash, const Ph
     send.annotationFileName = annotationFilename;
     send.userName = settings.userName;
     send.resized = useResized;
-    send.overwrite = isForce;
+    // Boxes already in a Roboflow project may have been corrected there: never replace them
+    send.overwrite = isForce && destId != QLatin1String(UploadDestination::roboflowDatasetId);
     send.imageWidth = plan.encoding.imageWidth;
     send.imageHeight = plan.encoding.imageHeight;
     send.remoteImageId = imageId;
 
     // Labels always come from the photo's own pack, even when the destination is overridden.
     if (destId == QLatin1String(UploadDestination::roboflowDatasetId)) {
-        QMap<int, QString> labelmap;
-        const QVariantMap names = dataController.classNamesOfPack(plan.annotationPackId);
-        for (auto it = names.begin(); it != names.end(); ++it) {
-            bool ok = false;
-            const int id = it.key().toInt(&ok);
-            if (ok)
-                labelmap.insert(id, it.value().toString());
-        }
+        const QMap<int, QString> labelmap = dataController.exportNames(plan.annotationPackId);
         QString yoloError;
         const auto yolo = UploadDestination::roboflowAnnotationBodyFromVoc(annotation, labelmap, &yoloError);
         if (!yolo) {
@@ -659,17 +767,21 @@ void AiModelController::sendAnnotationToSaveGoogle(const QString &hash, const Ph
         send.annotationBody = *yolo;
         QFileInfo stem(fileName);
         send.annotationFileName = stem.completeBaseName() + QStringLiteral(".txt");
-    } else if (destId == QLatin1String(UploadDestination::httpId)) {
-        // Own server: class labels + photo pack id, no device path. GCP keeps the raw VOC above.
-        QMap<int, QString> labelmap;
-        const QString annoPackId = plan.annotationPackId;
-        const QVariantMap names = dataController.classNamesOfPack(annoPackId);
-        for (auto it = names.begin(); it != names.end(); ++it) {
-            bool ok = false;
-            const int id = it.key().toInt(&ok);
-            if (ok)
-                labelmap.insert(id, it.value().toString());
+    } else if (UploadDestination::restrictsUploadToBundledPack(destId)) {
+        send.annotationBody =
+            UploadDestination::withServerClassNumbers(annotation, dataController.cloudClassNumbers(hash));
+        // The boxes may have changed since the photo went
+        if (send.annotationBody.isEmpty()) {
+            const QString reason = tr("A box has a class the cloud does not know");
+            recordAnnotationSendStatus(hash, sendStatus::failed, reason);
+            emit sendAnnotationToSaveAnswerReady(QVariantMap{{"message", reason}}, hash, false);
+            imageProcessedSignal(OnSendAnnoGoogleRepNull, hash);
+            return;
         }
+    } else if (destId == QLatin1String(UploadDestination::httpId)) {
+        // Own server: class labels + photo pack id, no device path.
+        const QString annoPackId = plan.annotationPackId;
+        const QMap<int, QString> labelmap = dataController.exportNames(annoPackId);
         QString httpError;
         const auto httpBody =
             UploadDestination::httpAnnotationBodyFromVoc(annotation, labelmap, annoPackId, &httpError);
@@ -782,7 +894,7 @@ void AiModelController::onSendImageToSaveGoogleCloudFinish(QNetworkReply *rep, c
         const auto networkErrorCode = rep->error();
         const bool networkOk = networkErrorCode == QNetworkReply::NoError && status >= httpSuccessMin
                                && status < httpSuccessMaxExclusive;
-        const QString networkError = rep->errorString();
+        const QString networkError = UploadDestination::withoutQueries(rep->errorString());
         const bool transferTimedOut = UploadDestination::isUploadTransferTimeout(rep);
         const QByteArray raw = rep->readAll();
         rep->deleteLater();
@@ -838,7 +950,7 @@ void AiModelController::onSendImageToSaveGoogleCloudFinish(QNetworkReply *rep, c
     // the server's message (classify-before-parse would turn real 409 duplicates into failures).
     const int gcpStatus = rep->attribute(QNetworkRequest::HttpStatusCodeAttribute).toInt();
     const auto gcpNetworkError = rep->error();
-    const QString gcpNetworkErrorString = rep->errorString();
+    const QString gcpNetworkErrorString = UploadDestination::withoutQueries(rep->errorString());
     const bool gcpTransferTimedOut = UploadDestination::isUploadTransferTimeout(rep);
     const QByteArray gcpRaw = rep->readAll();
     rep->deleteLater();
@@ -914,6 +1026,8 @@ void AiModelController::onSendImageToSaveGoogleCloudFinish(QNetworkReply *rep, c
 
         record.sendFileStatus = sendStatus::rescheduled;
         record.sendFileComment = message;
+        noteUploadFailure(gcpNetworkError, gcpStatus, gcpNetworkErrorString,
+                          UploadStopReason::Network, host, uploadPackId, {}, plan.destinationLabel);
 
         imageProcessedSignal(OnSendImageGoogleError, hash);
     }
@@ -949,6 +1063,8 @@ void AiModelController::onSendImageToSaveGoogleCloudFinish(QNetworkReply *rep, c
         emit sendImageToSaveAnswerReady(QVariantMap{{"status", "Error"}, {"message", message}}, hash,
                                         false);
         emit sendAnnotationToSaveAnswerReady(QVariantMap{{"message", message}}, hash, false);
+        noteUploadFailure(gcpNetworkError, gcpStatus, gcpNetworkErrorString,
+                          UploadStopReason::Network, host, uploadPackId, {}, plan.destinationLabel);
         record.sendFileStatus = sendStatus::rescheduled;
         record.sendFileComment = message;
         imageProcessedSignal(OnSendImageGoogleError, hash);
@@ -1002,9 +1118,12 @@ void AiModelController::onSendAnnotationToGoogleSave(QNetworkReply *rep, const Q
     if (genericReply) {
         const int status = rep->attribute(QNetworkRequest::HttpStatusCodeAttribute).toInt();
         const auto networkErrorCode = rep->error();
-        const bool ok = networkErrorCode == QNetworkReply::NoError && status >= httpSuccessMin
-                        && status < httpSuccessMaxExclusive;
-        const QString networkError = rep->errorString();
+        const bool alreadyThere = destId == QLatin1String(UploadDestination::roboflowDatasetId)
+                                  && UploadDestination::isRoboflowAlreadyAnnotated(status, rep->readAll());
+        const bool ok = alreadyThere
+                        || (networkErrorCode == QNetworkReply::NoError && status >= httpSuccessMin
+                            && status < httpSuccessMaxExclusive);
+        const QString networkError = UploadDestination::withoutQueries(rep->errorString());
         const bool transferTimedOut = UploadDestination::isUploadTransferTimeout(rep);
         rep->deleteLater();
         if (!ok)
@@ -1018,7 +1137,8 @@ void AiModelController::onSendAnnotationToGoogleSave(QNetworkReply *rep, const Q
             fileNameForUpload(dataController, destId, settings, hash, useResized);
         record.sendAnnotationStatus = ok ? sendStatus::succeeded : sendStatus::failed;
         record.sendAnnotationComment =
-            ok ? QStringLiteral("Annotation sent successfully")
+            alreadyThere ? tr("Already there: Roboflow kept its boxes")
+            : ok ? QStringLiteral("Annotation sent successfully")
                : (isPackSendStopped(uploadPackId)
                       ? m_sendRunStopMessages.value(uploadPackId, networkError)
                       : UploadDestination::uploadFailureComment(networkErrorCode, networkError,
@@ -1027,7 +1147,9 @@ void AiModelController::onSendAnnotationToGoogleSave(QNetworkReply *rep, const Q
             qDebug() << "Failed to update annotation send status for upload" << hash;
         const QString message = record.sendAnnotationComment;
         emit sendAnnotationToSaveAnswerReady(
-            ok ? QVariantMap{{"success", true}} : QVariantMap{{"message", message}}, hash, ok);
+            ok ? QVariantMap{{"success", true}, {"alreadyThere", alreadyThere}}
+               : QVariantMap{{"message", message}},
+            hash, ok);
         imageProcessedSignal(ok ? OnSendAnnoGoogleFinishSuccess : OnSendAnnoGoogleRepNull, hash);
         return;
     }
@@ -1036,7 +1158,7 @@ void AiModelController::onSendAnnotationToGoogleSave(QNetworkReply *rep, const Q
     // HTTP 409 "Annotation with the same hash already exists" (gcp/annotation.py) is success.
     const int status = rep->attribute(QNetworkRequest::HttpStatusCodeAttribute).toInt();
     const auto networkErrorCode = rep->error();
-    const QString networkError = rep->errorString();
+    const QString networkError = UploadDestination::withoutQueries(rep->errorString());
     const bool transferTimedOut = UploadDestination::isUploadTransferTimeout(rep);
     const QByteArray raw = rep->readAll();
     rep->deleteLater();
@@ -1110,6 +1232,8 @@ void AiModelController::onSendAnnotationToGoogleSave(QNetworkReply *rep, const Q
         }
         record.sendAnnotationStatus = sendStatus::failed;
         record.sendAnnotationComment = comment;
+        noteUploadFailure(networkErrorCode, status, networkError, UploadStopReason::Network, host,
+                          uploadPackId, {}, plan.destinationLabel);
         if (bodyHasError && jsonDoc.object().value(QStringLiteral("error")).isObject())
             emit sendAnnotationToSaveAnswerReady(
                 jsonDoc.object().value(QStringLiteral("error")).toObject().toVariantMap(), hash, false);
@@ -1206,6 +1330,9 @@ QString AiModelController::packDisplayName(const QString &packId) const
         if (!name.isEmpty())
             return name;
     }
+    // Boxes of a project with no ticked model are filed under a name of the project's own
+    if (packId.startsWith(QLatin1String("project-")))
+        return tr("No model");
     return packId;
 }
 
@@ -1317,6 +1444,11 @@ bool AiModelController::beginSendRun(const QVariantMap &destinationOwnerByPackId
     m_sendRunActive = true;
     m_sendPlans.clear();
     m_stoppedPackIds.clear();
+    m_failuresInARow.clear();
+    m_sentInRun.clear();
+    m_stopRequested = false;
+    m_serverStopped = false;
+    m_retryAfterSeconds = 0;
     m_sendRunStopMessages.clear();
     m_sendRunStopMessage.clear();
     m_destinationOwnerByPackId = destinationOwnerByPackId;
@@ -1358,6 +1490,66 @@ AiModelController::stopReasonFromCannotSend(UploadDestination::CannotSendReason 
     return UploadStopReason::Configuration;
 }
 
+void AiModelController::noteUploadSuccess(const QString &hash)
+{
+    const PhotoSendPlan *plan = sendPlanForHash(hash);
+    m_failuresInARow.remove(plan ? plan->uploadPackId : uploadPackIdForHash(hash));
+    m_sentInRun.insert(hash);
+}
+
+void AiModelController::stopSendRun()
+{
+    if (m_sendRunActive)
+        m_stopRequested = true;
+}
+
+void AiModelController::pauseForTheServer()
+{
+    constexpr int stepMs = 200;
+    QElapsedTimer waited;
+    waited.start();
+    while (!m_stopRequested && waited.elapsed() < m_retryAfterSeconds * 1000) {
+        QEventLoop loop;
+        QTimer::singleShot(stepMs, &loop, &QEventLoop::quit);
+        loop.exec();
+    }
+    m_retryAfterSeconds = 0;
+}
+
+void AiModelController::reportEarlyEnd(const QList<QPair<QString, QString>> &images)
+{
+    int sent = 0;
+    for (const auto &image : images)
+        sent += m_sentInRun.contains(image.second);
+    QString why = m_stopRequested ? tr("Sending stopped") : m_sendRunStopMessage;
+    if (why.endsWith(QLatin1Char('.')))
+        why.chop(1);
+    m_sendRunStopMessage =
+        tr("%1. Sent: %2, waiting: %3").arg(why).arg(sent).arg(images.size() - sent);
+    emit sendRunFatalStopped(m_sendRunStopMessage);
+}
+
+void AiModelController::failBeforeSending(const QString &filePath, const QString &hash,
+                                          const QString &reason)
+{
+    qDebug() << "No message sent for:" << filePath << reason;
+    if (sqlManager) {
+        SendHistoryRecord record;
+        record.fileHash = hash;
+        record.sendFileDate = QDateTime::currentDateTime();
+        record.sendFileName = QFileInfo(filePath).fileName();
+        record.sendFileStatus = sendStatus::failed;
+        record.sendFileComment = reason;
+        if (!sqlManager->updateFileSendByHash(hash, record))
+            qDebug() << "Failed to record why a photo was not sent" << hash;
+    }
+    emit sendImageToSaveAnswerReady(
+        QVariantMap{{QStringLiteral("status"), QStringLiteral("Error")},
+                    {QStringLiteral("message"), reason}},
+        hash, false);
+    imageProcessedSignal(OnSendImageGoogleError, hash);
+}
+
 bool AiModelController::noteUploadFailure(QNetworkReply::NetworkError error, int httpStatus,
                                           const QString &errorString, UploadStopReason kind,
                                           const QString &host, const QString &uploadPackId,
@@ -1367,9 +1559,22 @@ bool AiModelController::noteUploadFailure(QNetworkReply::NetworkError error, int
     const bool alwaysFatal = kind == UploadStopReason::MissingConsent
                              || kind == UploadStopReason::NeedsRegistration
                              || kind == UploadStopReason::Configuration;
+    QString reason = configurationReason;
     if (!alwaysFatal
         && !UploadDestination::isFatalUploadFailure(error, httpStatus, errorString, false)) {
-        return false;
+        if (m_stoppedPackIds.contains(uploadPackId))
+            return true;
+        const bool aboutServer = httpStatus == httpTooManyRequests || httpStatus >= httpServerErrors
+                                 || (httpStatus == 0 && error != QNetworkReply::NoError);
+        if (!aboutServer) {
+            m_failuresInARow.remove(uploadPackId);
+            return false;
+        }
+        if (++m_failuresInARow[uploadPackId] < failuresBeforeStop)
+            return false;
+        kind = UploadStopReason::Configuration;
+        reason = tr("The server does not answer");
+        m_serverStopped = true;
     }
     if (m_stoppedPackIds.contains(uploadPackId))
         return true;
@@ -1398,7 +1603,7 @@ bool AiModelController::noteUploadFailure(QNetworkReply::NetworkError error, int
         fatalKind = UploadDestination::FatalStopKind::Network;
         break;
     }
-    QString registrationReason = configurationReason;
+    QString registrationReason = reason;
     if (kind == UploadStopReason::NeedsRegistration && registrationReason.isEmpty()) {
         registrationReason = tr("Register with email and invite before sending.");
     }
@@ -1411,100 +1616,6 @@ bool AiModelController::noteUploadFailure(QNetworkReply::NetworkError error, int
     qDebug() << "Upload run stopped (fatal):" << m_sendRunStopMessage;
     emit sendRunFatalStopped(m_sendRunStopMessage);
     return true;
-}
-
-QStringList AiModelController::withoutOtherPackPhotos(const QStringList &hashes, int *skipped) const
-{
-    QStringList kept;
-    int skippedCount = 0;
-    for (const QString &hash : hashes) {
-        if (uploadRestrictsToBundledPackForHash(hash) && dataController.annotatedWithOtherPack(hash)) {
-            qDebug() << "Not sent, annotated with another model pack:"
-                     << dataController.getImagePathHash(hash);
-            ++skippedCount;
-        } else {
-            kept.append(hash);
-        }
-    }
-    if (skipped)
-        *skipped = skippedCount;
-    return kept;
-}
-
-void AiModelController::sendOnlyAnnotations(const bool resized)
-{
-    qDebug() << "Send only annotations button clicked";
-    if (!m_sendingAllowed) {
-        qWarning("send refused: this build cannot send");
-        return;
-    }
-    if (!beginSendRun({}))
-        return;
-
-    // Per-photo sendAnnotationToSaveGoogle gates on that photo's plan (same as full send).
-    const QStringList openedFilesHashes = withoutOtherPackPhotos(dataController.getOpenedImagesNameHashes());
-    QString messageToUser = tr("Start sending annotations...");
-    //emit startOfImagesSendingProcessing(messageToUser, "");
-    int i = 0;
-    dataController.clearresizedFilesForSend();
-    callbackCounter = 0;
-    for (auto& hash : openedFilesHashes) {
-        // TODO maybe make some async upload manager, thich will track progres and fire signals to QML.
-        // ot just send data further to async calls, better create a struct for that which will cosist spome payload about current file {hash}
-        //messageToUser = QString("Processing %1 of %2: %3").arg(++i).arg(openedFilesHashes.size()).arg(dataController.getImagePathHash(hash));
-
-        const QString filePath = dataController.getImagePathHash(hash);
-        auto newName = filePath; // NO need to save a copy here dataController.save!CopyOfImage(filePath, resized);
-        /*if(!newName){
-            qDebug() << "No message sent: " << filePath;
-            return;
-        }*/
-        dataController.clearresizedFilesForSend();
-        dataController.setFileForSend(hash, newName/*.value()*/);
-
-        //sendImageToSaveWithAnnotations(base64Encoding, hash); // TODO - make google or roboflow configurable
-        ++callbackCounter;
-        sendAnnotationToSaveGoogle(hash, buildSendPlan(hash, resized));
-    }
-    if (callbackCounter > 0)
-        waitForAllCallbacks();
-    endSendRun();
-    //messageToUser = QString("processed %1 images").arg(i);
-}
-
-void AiModelController::sendImages(SendingType type)
-{
-    qDebug() << "Sending full images";
-    if (!m_sendingAllowed) {
-        qWarning("send refused: this build cannot send");
-        return;
-    }
-    if (!beginSendRun({}))
-        return;
-    int otherPacks = 0;
-    const QStringList openedFilesHashes = withoutOtherPackPhotos(dataController.getOpenedImagesNameHashes(), &otherPacks);
-    QString messageToUser = tr("Start sending messages...");
-    ///emit startOfImagesSendingProcessing(messageToUser, "");
-    int i = 0;
-    callbackCounter = 0;
-    for (auto& hash : openedFilesHashes) { // TODO add to this container also the name of a file and use it in processAndSendImage
-        // TODO maybe make some async upload manager, thich will track progres and fire signals to QML.
-        // ot just send data further to async calls, better create a struct for that which will cosist spome payload about current file {hash}
-        messageToUser = QString(tr("Processing %1 of %2: %3")).arg(++i).arg(openedFilesHashes.size()).arg(dataController.getImagePathHash(hash));
-        //emit progressInImagesSendingProcessing(messageToUser);
-
-        const QString filePath = dataController.getImagePathHash(hash);
-        qDebug() << "AiModelController::sendImages, hash = " << hash << ", filePath = " << filePath  << ", type = " << static_cast<int>(type);
-        ++callbackCounter;
-        processAndSendImage(filePath, hash, type);
-    }
-    if (callbackCounter > 0)
-        waitForAllCallbacks();
-    endSendRun();
-    messageToUser = QString(tr("processed %1 images")).arg(i); // TODO check if this message is needed
-    if (otherPacks > 0)
-        messageToUser += tr("; %1 photos annotated with other model packs are not sent").arg(otherPacks);
-    emit endOfImagesSendingProcessing(messageToUser, "");
 }
 
 void AiModelController::processAndSendImage(const QString& filePath, const QString& hash, SendingType type) {
@@ -1525,23 +1636,7 @@ void AiModelController::processAndSendImage(const QString& filePath, const QStri
     if (resized) {
         auto optNewName = dataController.saveCopyOfImage(filePath, resized, hash);
         if (!optNewName) {
-            qDebug() << "No message sent for: " << filePath;
-            const QString reason = tr("Could not prepare the resized photo");
-            if (sqlManager) {
-                SendHistoryRecord record;
-                record.fileHash = hash;
-                record.sendFileDate = QDateTime::currentDateTime();
-                record.sendFileName = QFileInfo(filePath).fileName();
-                record.sendFileStatus = sendStatus::failed;
-                record.sendFileComment = reason;
-                if (!sqlManager->updateFileSendByHash(hash, record))
-                    qDebug() << "Failed to record resize-copy failure for" << hash;
-            }
-            emit sendImageToSaveAnswerReady(
-                QVariantMap{{QStringLiteral("status"), QStringLiteral("Error")},
-                            {QStringLiteral("message"), reason}},
-                hash, false);
-            imageProcessedSignal(OnSendImageGoogleError, hash);
+            failBeforeSending(filePath, hash, tr("Could not prepare the resized photo"));
             return;
         }
         newName = optNewName.value();
@@ -1612,22 +1707,86 @@ Q_INVOKABLE void AiModelController::sendUpdatedFullImagesDeferWrapper(bool resiz
     });
 }
 
+// The photos of the strip: all of the open project's, read yet or not
+QList<QPair<QString, QString>> AiModelController::openPhotos() const
+{
+    QList<QPair<QString, QString>> images;
+    if (sqlManager && dataController.currentProject() > 0) {
+        for (const auto &image : sqlManager->projectImages()) {
+            // A photo whose file is gone is not in the strip
+            if (QFile::exists(QQmlFile::urlToLocalFileOrQrc(image.first)))
+                images.append(image);
+        }
+        return images;
+    }
+    for (const QString &hash : dataController.getOpenedImagesNameHashes())
+        images.append({dataController.getImagePathHash(hash), hash});
+    return images;
+}
+
+void AiModelController::setSelectedPhotos(const QStringList &paths)
+{
+    m_selectedPhotos.clear();
+    for (const QString &path : paths) {
+        // A photo whose file is gone cannot be sent
+        if (QFile::exists(QQmlFile::urlToLocalFileOrQrc(path)))
+            m_selectedPhotos.append({path, dataController.hashOfPhoto(path)});
+    }
+}
+
+namespace {
+
+// Gone for certain only when there is a full path and nothing at it: an address with no path of
+// its own stays in the list
+bool isGone(const QString &image)
+{
+    const QString path = QQmlFile::urlToLocalFileOrQrc(image);
+    return QDir::isAbsolutePath(path) && !QFile::exists(path);
+}
+
+} // namespace
+
 QVariantList AiModelController::sendSheetPhotos(const QString &mode) const
 {
     QVariantList photos;
-    if (mode == QLatin1String("openNow")) {
-        for (const QString &hash : dataController.getOpenedImagesNameHashes()) {
-            photos.append(QVariantMap{{QStringLiteral("fileName"), dataController.getImagePathHash(hash)},
-                                      {QStringLiteral("fileHash"), hash},
-                                      {QStringLiteral("packId"), packIdForHash(hash)}});
+    if (mode == QLatin1String("project")) {
+        for (const auto &image : openPhotos()) {
+            if (isGone(image.first))
+                continue;
+            photos.append(QVariantMap{{QStringLiteral("fileName"), image.first},
+                                      {QStringLiteral("fileHash"), image.second},
+                                      {QStringLiteral("packId"), packIdForHash(image.second)}});
+        }
+        return photos;
+    }
+    // "…Boxed": of the chosen photos only those with boxes
+    const bool boxedChoice = mode == QLatin1String("selectedBoxed") || mode == QLatin1String("filteredBoxed");
+    const bool chosen = boxedChoice || mode == QLatin1String("selected") || mode == QLatin1String("filtered");
+    if (chosen || mode == QLatin1String("allAnnotated")) {
+        auto images = chosen ? m_selectedPhotos : readableAnnotatedImages();
+        if (boxedChoice) {
+            QSet<QString> boxed;
+            for (const auto &image : readableAnnotatedImages())
+                boxed.insert(image.second);
+            images.removeIf([&boxed](const auto &image) { return !boxed.contains(image.second); });
+        }
+        for (const auto &image : images) {
+            photos.append(QVariantMap{{QStringLiteral("fileName"), image.first},
+                                      {QStringLiteral("fileHash"), image.second},
+                                      {QStringLiteral("packId"), packIdForHash(image.second)}});
         }
         return photos;
     }
     // Default: new and changed (status-based DB queue). Do not filter to the bundled pack —
     // the sheet routes per pack and shows "not set up" instead of dropping silently.
+    // The whole queue: one press sends it all, in the batches of sendPhotoList, and tries a
+    // photo that a server refuses once
     const auto unsent = sqlManager->selectUnsentFullImages(dataController.bundledPackId(),
-                                                           maxPhotosPerSync, false);
+                                                           wholeQueue, false,
+                                                           mode == QLatin1String("newChangedBoxed"));
     for (const auto &image : unsent) {
+        if (isGone(image.first))
+            continue;
         photos.append(QVariantMap{{QStringLiteral("fileName"), image.first},
                                   {QStringLiteral("fileHash"), image.second},
                                   {QStringLiteral("packId"), packIdForHash(image.second)}});
@@ -1635,11 +1794,29 @@ QVariantList AiModelController::sendSheetPhotos(const QString &mode) const
     return photos;
 }
 
+int AiModelController::annotatedPhotoCount() const
+{
+    return readableAnnotatedImages().size();
+}
+
+// A photo whose file is gone cannot be sent again; trying would only mark it failed
+QList<QPair<QString, QString>> AiModelController::readableAnnotatedImages() const
+{
+    QList<QPair<QString, QString>> images;
+    if (!sqlManager)
+        return images;
+    for (const auto &image : sqlManager->selectAnnotatedImages()) {
+        if (QFile::exists(QQmlFile::urlToLocalFileOrQrc(image.first)))
+            images.append(image);
+    }
+    return images;
+}
+
 int AiModelController::sendSheetPhotoCount(const QString &mode) const
 {
-    if (mode == QLatin1String("openNow"))
-        return dataController.getOpenedImagesNameHashes().size();
-    // newChanged: same row set as sendSheetPhotos (selectUnsentFullImages), not a separate count.
+    if (mode == QLatin1String("allAnnotated"))
+        return annotatedPhotoCount();
+    // The same rows as sendSheetPhotos, not a separate count
     return sendSheetPhotos(mode).size();
 }
 
@@ -1650,7 +1827,8 @@ UploadDestination::SendBreakdownCounts AiModelController::sheetBreakdownCounts()
     UploadDestination::SendBreakdownCounts counts;
     if (sqlManager) {
         counts = sqlManager->selectUnsentSendBreakdown(dataController.bundledPackId(),
-                                                       maxPhotosPerSync, false);
+                                                       wholeQueue, false,
+                                                       m_breakdownWithBoxesOnly);
     }
     m_sheetBreakdownCache = counts;
     return counts;
@@ -1660,6 +1838,7 @@ QVariantList AiModelController::sendSheetPackRows(const QString &mode) const
 {
     // Fresh sheet refresh: clear the shared count/breakdown cache.
     m_sheetBreakdownCache.reset();
+    m_breakdownWithBoxesOnly = mode == QLatin1String("newChangedBoxed");
     if (!m_uploadManager)
         return {};
     const QVariantList photos = sendSheetPhotos(mode);
@@ -1691,6 +1870,34 @@ QVariantMap AiModelController::sendSheetBreakdown() const
         {QStringLiteral("boxesChanged"), counts.boxesChanged},
         {QStringLiteral("text"), UploadDestination::formatSendBreakdown(counts)},
     };
+}
+
+int AiModelController::sendSheetUnboxedCount() const
+{
+    if (!sqlManager)
+        return 0;
+    const QString bundled = dataController.bundledPackId();
+    return sqlManager->selectUnsentFullImages(bundled, wholeQueue, false).size()
+           - sqlManager->selectUnsentFullImages(bundled, wholeQueue, false, true).size();
+}
+
+QVariantMap AiModelController::sendSheetHeldBack(const QString &mode) const
+{
+    int held = 0;
+    QStringList classes;
+    const QVariantList photos = sendSheetPhotos(mode);
+    for (const QVariant &photo : photos) {
+        const QStringList unknown =
+            dataController.classesUnknownToServer(photo.toMap().value(QStringLiteral("fileHash")).toString());
+        if (unknown.isEmpty())
+            continue;
+        ++held;
+        for (const QString &name : unknown) {
+            if (!classes.contains(name))
+                classes.append(name);
+        }
+    }
+    return {{QStringLiteral("photos"), held}, {QStringLiteral("classes"), classes}};
 }
 
 void AiModelController::recordAnnotationSendStatus(const QString &hash, int status,
@@ -1739,9 +1946,16 @@ void AiModelController::startSendFromSheet(const QString &mode, const QStringLis
     endSendRun();
 }
 
+int AiModelController::batchSizeFor(const QString &hash) const
+{
+    const bool huggingFace = m_uploadManager
+        && m_uploadManager->destinationIdForPack(uploadPackIdForHash(hash))
+               == QLatin1String(UploadDestination::huggingFaceDatasetId);
+    return huggingFace ? huggingFaceBatchSize : sendBatchSize;
+}
+
 void AiModelController::sendPhotoList(const QList<QPair<QString, QString>> &images)
 {
-    const int batchSize = sendBatchSize;
     // User-opened photos must survive the run (consent failure or success); only clear batch loads.
     const QStringList keepOpened = dataController.getOpenedImagesNameHashes();
 
@@ -1750,13 +1964,25 @@ void AiModelController::sendPhotoList(const QList<QPair<QString, QString>> &imag
         qDebug() << "Start batchProcess for the next batch";
 
         QSet<QString> startedHashes;
+        QSet<QString> changedFiles;
+        QStringList toCheck;
+        for (const auto &image : batchImages) {
+            if (!isUploadStoppedForHash(image.second))
+                toCheck.append(image.first);
+        }
+        dataController.readHashesInBackground(toCheck);
+        // Stop may have been pressed meanwhile; nothing of this batch is started yet
+        if (m_stopRequested)
+            return;
         for (const auto &image : batchImages) {
             if (isUploadStoppedForHash(image.second))
                 continue;
             const QString imagePath = image.first;
             const QString fileHash = image.second;
-            auto ok = dataController.processImageByPathHash(imagePath, fileHash);
-            if (Q_UNLIKELY(!ok))
+            // Its boxes belong to the picture that was recorded, not to what replaced it
+            if (!dataController.fileStillHasHash(imagePath, fileHash))
+                changedFiles.insert(fileHash);
+            else if (Q_UNLIKELY(!dataController.processImageByPathHash(imagePath, fileHash)))
                 qDebug() << " adding the file in a batch failed:" << imagePath << "|" << fileHash;
             emit sendImageToSave(imagePath, fileHash);
             startedHashes.insert(fileHash);
@@ -1771,7 +1997,10 @@ void AiModelController::sendPhotoList(const QList<QPair<QString, QString>> &imag
                 continue;
             }
             ++callbackCounter;
-            processAndSendImage(image.first, image.second, SendingType::FULL_IMAGE);
+            if (changedFiles.contains(image.second))
+                failBeforeSending(image.first, image.second, tr("The photo file has changed, open the photo again"));
+            else
+                processAndSendImage(image.first, image.second, SendingType::FULL_IMAGE);
         }
 
         if (callbackCounter > 0)
@@ -1779,10 +2008,24 @@ void AiModelController::sendPhotoList(const QList<QPair<QString, QString>> &imag
         dataController.clearOpenedExcept(keepOpened);
     };
 
-    for (int i = 0; i < images.size(); i += batchSize) {
+    for (int i = 0; i < images.size();) {
+        const int batchSize = batchSizeFor(images.at(i).second);
         const int nextBatchEnd = qMin(i + batchSize, images.size());
         batchProcess(images.mid(i, nextBatchEnd - i));
+        i = nextBatchEnd;
+        if (i >= images.size() || m_stopRequested)
+            break;
+        if (m_retryAfterSeconds > longestPauseSeconds) {
+            m_serverStopped = true;
+            m_sendRunStopMessage = tr("The server asks to wait, send again later");
+            break;
+        }
+        if (m_retryAfterSeconds > 0)
+            pauseForTheServer();
     }
+    // Ended by the person, by a silent server or by a destination that takes nothing more
+    if (m_stopRequested || !m_sendRunStopMessage.isEmpty())
+        reportEarlyEnd(images);
 }
 
 Q_INVOKABLE void AiModelController::sendUpdatedFullImages(const bool resized) {
@@ -1792,7 +2035,7 @@ Q_INVOKABLE void AiModelController::sendUpdatedFullImages(const bool resized) {
         qWarning("send refused: this build cannot send");
         return;
     }
-    // Legacy entry: empty override map (same as sendImages).
+    // Legacy entry: empty override map.
     if (!beginSendRun({}))
         return;
 

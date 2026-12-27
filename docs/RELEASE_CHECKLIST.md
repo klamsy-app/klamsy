@@ -7,6 +7,9 @@ Use this checklist before publishing a new release (tag, APK, or any package).
 - [ ] `VERSION` in `CMakeLists.txt` is higher than the last release tag
       (`git describe --tags --abbrev=0`): [which part to raise](../CONTRIBUTING.md#version)
 - [ ] All unit tests pass: `scripts/test-all.sh`
+- [ ] Before a build is given to a person, the app check passes in both styles:
+      `scripts/test-app-start.sh` and `QT_QUICK_CONTROLS_STYLE=Material scripts/test-app-start.sh`
+- [ ] Slow tests pass: `scripts/run-slow.sh` ([what they check](testing.md#slow-tests))
 - [ ] UI layout tests pass (excluding goldens that don't match on the test machine)
 - [ ] Visual suite: goldens match expected output (if changed, user decision required)
 - [ ] Desktop builds on macOS, Linux, Windows
@@ -29,16 +32,20 @@ Use a real phone for these checks (emulator is not sufficient).
 - [ ] Saved photo orientation matches preview
 - [ ] Flash button works (on supported devices)
 
-### Menu
+### Settings
 
-- [ ] ⋮ menu opens in portrait (phone upright)
-- [ ] ⋮ menu opens in landscape (phone turned)
-- [ ] Service menu item opens the Service panel
-- [ ] Back button in Service panel returns to root menu
-- [ ] Sync with server item opens the Sync panel (if cloudSync enabled)
-- [ ] Quick reopen of menu works (tap ⋮ again while menu is open)
-- [ ] Turning phone with menu open keeps the panel and anchor
-- [ ] Turning back shows upright menu again
+- [ ] ⋮ opens Settings, from the photo and from the camera, upright and turned
+- [ ] Turned, the first row of Settings names the project and model and opens their panel
+- [ ] Send images, Export, Projects and About (the last row and the i) open over Settings; Back returns there
+- [ ] Classes open from the page of a project; Back returns to that page
+- [ ] With the keyboard open, the field with the cursor stands above it, upright and turned, and the
+  page scrolls to its last row
+- [ ] On a real phone, a copied key goes into each key field with its **Paste** button, and the
+  send that follows succeeds
+- [ ] Export saves a zip
+- [ ] Settings → Diagnostics: clear cache, check internet and backup close Settings and run
+- [ ] Settings → Diagnostics lists the sync actions (brands with a cloud)
+- [ ] Android Back in a page of Settings returns to its rows, then to the photo
 
 ### Tap-through
 
@@ -57,9 +64,9 @@ Use a real phone for these checks (emulator is not sufficient).
 - [ ] Photo annotation screen loads
 - [ ] Drawing boxes works
 - [ ] Recognition works (if pack is installed)
-- [ ] Clearing cache works (Service menu)
-- [ ] Settings menu opens
-- [ ] About screen opens
+- [ ] Clearing cache works (Settings → Diagnostics)
+- [ ] Settings open
+- [ ] About screen opens (Settings → About)
 
 ## Desktop Testing
 

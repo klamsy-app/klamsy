@@ -1,5 +1,6 @@
 import "../.."
 import ".."
+import "../components"
 import QtQuick
 import QtQuick.Controls
 import QtQuick.Layouts
@@ -103,12 +104,11 @@ Frame {
                     font.weight: row.isCurrent ? Font.DemiBold : Font.Normal
                     elide: Text.ElideRight
                 }
-                Text {
+                MarkIcon {
                     visible: row.isCurrent
-                    text: "✓"
                     color: Theme.primary
-                    font.pixelSize: Theme.fontTitle
-                    font.weight: Font.Bold
+                    Layout.preferredWidth: Theme.fontTitle
+                    Layout.preferredHeight: Theme.fontTitle
                     Layout.alignment: Qt.AlignVCenter
                 }
             }

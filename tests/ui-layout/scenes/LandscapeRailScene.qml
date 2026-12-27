@@ -81,7 +81,7 @@ Item {
     function problems() {
         const out = []
         for (const name of ["cameraLeftRail", "cameraRightRail", "photoThumbnailRail",
-                            "photoDeleteButton"]) {
+                            "photoActionsButton"]) {
             const found = []
             findNamed(frame, name, found)
             if (found.length === 0)

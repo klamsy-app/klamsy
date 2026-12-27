@@ -18,10 +18,11 @@ scripts/build.sh desktop        # or: scripts/build.sh android [--release]
 scripts/test-all.sh             # every unit test suite
 ```
 
-A build from source has no model pack yet, so recognition is off until you add one: the
-[COCO demo pack](../packs/coco-demo/README.md) needs Python 3.10 or newer and downloads about 350 MB.
+`setup-and-build.sh` and `bootstrap.sh --install` also build the
+[COCO demo pack](../packs/coco-demo/README.md) (Python 3.10 to 3.13, about 350 MB to download).
+`build.sh` alone does not: without a pack recognition is off.
 
-Windows: `.\scripts\bootstrap.ps1` and `.\scripts\build.ps1 desktop` from a VS Developer shell.
+Windows: `.\scripts\bootstrap.ps1 -Install` and `.\scripts\build.ps1 desktop` from a VS Developer shell.
 Everything else, including signing and troubleshooting: [BUILDING.md](../BUILDING.md).
 
 ## How a photo moves through the app
@@ -35,8 +36,8 @@ Everything else, including signing and troubleshooting: [BUILDING.md](../BUILDIN
 | `src/data` | photos, annotations, SQLite, settings, export |
 | `src/detection` | the ONNX detector and the pack manifest parser |
 | `src/packs` | installing and switching packs |
-| `src/cloud` | cloud packs and the "Add a cloud pack" wizard |
-| `src/upload` | sending annotated photos to a server or Roboflow |
+| `src/cloud` | cloud packs and the "Add a cloud model" wizard |
+| `src/upload` | sending annotated photos to a server, Roboflow or Hugging Face |
 | `src/platform` | Android-only code (JNI, permissions) behind `Q_OS_ANDROID` |
 | `qml/` | the screens: `Main.qml` at the root, the rest by area |
 | `brand/` | names, icons, theme and built-in pack per app; see [Make your own app](own-build.md) |

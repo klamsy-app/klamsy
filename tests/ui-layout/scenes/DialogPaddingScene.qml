@@ -177,7 +177,7 @@ Item {
 
             if (phase === 0) {
                 closeAll()
-                settingsDialog.currentTab = 2
+                settingsDialog.currentSection = "account"
                 settingsDialog.open()
                 phase = 1
                 stepTimer.interval = 120

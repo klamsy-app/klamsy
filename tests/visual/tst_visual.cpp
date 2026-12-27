@@ -12,6 +12,7 @@
 #include <QGuiApplication>
 #include <QHash>
 #include <QThreadPool>
+#include <QTranslator>
 #include <QImage>
 #include <QJsonArray>
 #include <QJsonDocument>
@@ -112,8 +113,7 @@ const QStringList chromeAllowlist = {
     QStringLiteral("cameraRightRail"),
     QStringLiteral("cameraFlashButton"),
     QStringLiteral("cameraTopFlashButton"),
-    QStringLiteral("clearAnnotationsSheet"),
-    QStringLiteral("removePhotoSheet"),
+    QStringLiteral("photoMenuSheet"),
     QStringLiteral("sendSheet"),
     QStringLiteral("sendSheetSurface"),
     QStringLiteral("whatToSendLabel"),
@@ -144,7 +144,7 @@ const QStringList chromeAllowlist = {
     QStringLiteral("packImageQualitySlider"),
     QStringLiteral("registerToSendButton"),
     QStringLiteral("newChangedRadio"),
-    QStringLiteral("openNowRadio"),
+    QStringLiteral("projectRadio"),
     QStringLiteral("sendButton"),
     QStringLiteral("sendCancelButton"),
 };
@@ -205,6 +205,7 @@ struct CaseSpec {
     QString expectedFail;
     QString coverageControl;
     QString coverageScreen;
+    QString language = QStringLiteral("en");
 };
 
 struct CaseResult {
@@ -213,6 +214,8 @@ struct CaseResult {
     bool passed = false;
     bool missingGolden = false;
     bool expectedFail = false;
+    // No picture of the case was compared with anything
+    bool notCompared = false;
     QString message;
     double diffShare = 0;
     qint64 differentPixels = 0;
@@ -611,6 +614,7 @@ QList<CaseSpec> loadCases(const QString &path, QString *error)
                              ? o.value(QStringLiteral("maxDiffShare")).toDouble()
                              : defShare;
         c.steps = o.value(QStringLiteral("steps")).toArray();
+        c.language = o.value(QStringLiteral("language")).toString(QStringLiteral("en"));
         c.expectedFail = o.value(QStringLiteral("expectedFail")).toString();
         c.coverageControl = o.value(QStringLiteral("coverageControl")).toString();
         c.coverageScreen = o.value(QStringLiteral("coverageScreen")).toString();
@@ -869,6 +873,7 @@ class TestVisual : public QObject
 public:
     QString updateMode; // empty | all | case id
     QString onlyGlob;
+    QString casesFile; // empty: cases.json, with its coverage gate
     QString reportDir;
     QString goldenDir;
     QString dumpDir; // when set, write each grab PNG here (no compare)
@@ -931,7 +936,8 @@ private slots:
         QVERIFY(QDir::setCurrent(dialogFolder));
 
         QString err;
-        m_cases = loadCases(testDir() + QStringLiteral("/cases.json"), &err);
+        const QString casesName = casesFile.isEmpty() ? QStringLiteral("cases.json") : casesFile;
+        m_cases = loadCases(testDir() + QLatin1Char('/') + casesName, &err);
         QVERIFY2(!m_cases.isEmpty(), qPrintable(err.isEmpty() ? QStringLiteral("no cases") : err));
     }
 
@@ -958,6 +964,15 @@ private slots:
         QFETCH(int, index);
         const CaseSpec spec = m_cases.at(index);
         CaseResult result;
+        // Installed before the scene is made: qsTr is evaluated while it loads
+        QTranslator translator;
+        if (spec.language == QLatin1String("uk")) {
+            QVERIFY2(translator.load(QStringLiteral(VISUAL_UK_QM)), "no Ukrainian translation");
+            QCoreApplication::installTranslator(&translator);
+        }
+        const auto removeTranslator = qScopeGuard([&translator] {
+            QCoreApplication::removeTranslator(&translator);
+        });
         result.id = spec.id;
         result.group = spec.group;
         if (!spec.expectedFail.isEmpty())
@@ -976,20 +991,12 @@ private slots:
         result.durationMs = caseTimer.elapsed();
         result.message = message;
 
-        auto finishExpectedFailPass = [&]() {
-            result.passed = true;
-            result.expectedFail = true;
-            result.message = QStringLiteral("expected-fail: %1").arg(spec.expectedFail);
-            results.append(result);
-        };
-
         if (!ok) {
-            if (!spec.expectedFail.isEmpty()) {
-                finishExpectedFailPass();
-                return;
-            }
+            // Whatever the inventory expects, a case that compared nothing has checked nothing
+            result.notCompared = true;
+            result.message = QStringLiteral("not compared: %1").arg(result.message);
             result.passed = false;
-            if (result.message.startsWith(QStringLiteral("determinism:")))
+            if (message.startsWith(QStringLiteral("determinism:")))
                 determinismPass = false;
             const QString failDir = reportDir + QStringLiteral("/failures/") + spec.id;
             QDir().mkpath(failDir);
@@ -1003,12 +1010,13 @@ private slots:
             QFAIL(qPrintable(result.message));
         }
 
-        // expectedFail that ran cleanly still compares goldens below; a diff fails
+        // expectedFail that ran cleanly compares goldens below; a diff fails
         // the case. Matching goldens are recorded as xpass after the compare loop.
 
         if (grabs.isEmpty()) {
             result.passed = false;
-            result.message = QStringLiteral("no grabs produced");
+            result.notCompared = true;
+            result.message = QStringLiteral("not compared: no grabs produced");
             results.append(result);
             QFAIL(qPrintable(result.message));
         }
@@ -1051,6 +1059,15 @@ private slots:
                 for (const QString &altName : altPaths)
                     QFile::remove(altDir + QLatin1Char('/') + altName);
                 continue;
+            }
+
+            // Every picture, those of passing cases too, for two runs to be compared
+            if (qEnvironmentVariableIsSet("KLAMSY_VISUAL_KEEP_ALL")) {
+                const QString keepDir = reportDir + QStringLiteral("/failures/") + spec.id;
+                QDir().mkpath(keepDir);
+                const QString prefix =
+                    g.label.isEmpty() ? QString() : (g.label + QLatin1Char('-'));
+                g.image.save(keepDir + QLatin1Char('/') + prefix + QStringLiteral("new.png"));
             }
 
             if (!QFile::exists(goldenPath)) {
@@ -1160,8 +1177,9 @@ private slots:
 
     void coverage()
     {
-        // Shards 2..n skip the gate; shard 1 (or a non-sharded run) owns coverage.
-        if (shardCount > 0 && shardIndex > 1) {
+        // Shards 2..n skip the gate; shard 1 (or a non-sharded run) owns coverage. A list of
+        // one's own covers only what it names
+        if (!casesFile.isEmpty() || (shardCount > 0 && shardIndex > 1)) {
             coverageReport.passed = true;
             return;
         }
@@ -1597,6 +1615,31 @@ private:
         return true;
     }
 
+    // A page that scrolls is moved as far as it takes to show the item
+    static void scrollIntoView(QQuickItem *item)
+    {
+        for (QQuickItem *parent = item->parentItem(); parent; parent = parent->parentItem()) {
+            if (!parent->inherits("QQuickFlickable"))
+                continue;
+            auto *content = parent->property("contentItem").value<QQuickItem *>();
+            if (!content)
+                return;
+            // The whole rectangle: on a turned item, its (0, 0) corner is not the top one
+            const QRectF shown = item->mapRectToItem(content, QRectF(0, 0, item->width(), item->height()));
+            const double top = shown.top();
+            const double bottom = shown.bottom();
+            const double at = parent->property("contentY").toDouble();
+            if (bottom > at + parent->height())
+                parent->setProperty("contentY", bottom - parent->height());
+            else if (top < at)
+                parent->setProperty("contentY", top);
+            else
+                return;
+            QTest::qWait(settleMs);
+            return;
+        }
+    }
+
     bool tapNamed(SceneHost *host, const QString &name, QString *error)
     {
         QQuickItem *item = findTargetItem(host->hostObj, name);
@@ -1613,6 +1656,7 @@ private:
                          .arg(item->opacity());
             return false;
         }
+        scrollIntoView(item);
         const QPointF centre = item->mapToScene(
             QPointF(item->width() / 2.0, item->height() / 2.0));
         return performTouchAt(host->window, centre.toPoint(), error);
@@ -1753,8 +1797,12 @@ private:
                   QList<GrabbedImage> *grabs,
                   QString *error)
     {
-        for (const QJsonValue &stepVal : spec.steps) {
-            const QJsonObject step = stepVal.toObject();
+        for (qsizetype index = 0; index < spec.steps.size(); ++index) {
+            const QJsonObject step = spec.steps.at(index).toObject();
+            const auto nameStep = qScopeGuard([error, index] {
+                if (!error->isEmpty())
+                    error->prepend(QStringLiteral("step %1: ").arg(index + 1));
+            });
 
             if (step.contains(QStringLiteral("waitMs"))) {
                 QTest::qWait(step.value(QStringLiteral("waitMs")).toInt());
@@ -2077,6 +2125,7 @@ private:
             o.insert(QStringLiteral("passed"), r.passed);
             o.insert(QStringLiteral("missingGolden"), r.missingGolden);
             o.insert(QStringLiteral("expectedFail"), r.expectedFail);
+            o.insert(QStringLiteral("notCompared"), r.notCompared);
             o.insert(QStringLiteral("message"), r.message);
             o.insert(QStringLiteral("diffShare"), r.diffShare);
             o.insert(QStringLiteral("differentPixels"), r.differentPixels);
@@ -2208,6 +2257,10 @@ int main(int argc, char **argv)
             test.dumpDir = arg.mid(QStringLiteral("--dump-dir=").size());
             continue;
         }
+        if (arg == QLatin1String("--cases") && i + 1 < argc) {
+            test.casesFile = QString::fromLocal8Bit(argv[++i]);
+            continue;
+        }
         if (arg == QLatin1String("--platform") && i + 1 < argc) {
             cliPlatform = QString::fromLocal8Bit(argv[++i]);
             continue;
@@ -2253,7 +2306,7 @@ int main(int argc, char **argv)
     for (int i = 1; i < argc; ++i) {
         const QByteArray a = argv[i];
         if (a == "--update" || a == "--only" || a == "--report-dir" || a == "--dump-dir"
-            || a == "--platform" || a == "--shard") {
+            || a == "--platform" || a == "--shard" || a == "--cases") {
             ++i;
             continue;
         }

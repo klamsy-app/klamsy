@@ -12,6 +12,23 @@ Working with an AI coding agent? Start with [AGENTS.md](AGENTS.md).
 |---|---|---|
 | ![Take a photo](docs/images/camera.png) | ![Klamsy recognizes, you can draw](docs/images/photo-boxes.png) | ![You fix what it got wrong](docs/images/box-edit.png) |
 
+## Tighter boxes
+
+Draw a box roughly and Klamsy pulls its edges to the object, and says what it might be:
+"Looks like: …" with how sure it is. You choose the class; it is never chosen for you. It works for
+objects the model knows. Anything else, and a box much larger than its object, stays as you drew
+it. It is off until you turn it on: Klamsy offers it at your first box, and the switch is in
+Settings → Boxes.
+
+<!-- GIF to film: docs/images/tight-box.gif (a rough box pulls tight, "Looks like: …") -->
+
+## Projects
+
+A project keeps its own boxes and its own list of classes. Start one empty, with your own class
+names, or with a model. It also works with no model: you draw and name the boxes yourself.
+
+<!-- GIF to film: docs/images/projects.gif (make a project, take a photo, draw and name a box) -->
+
 ## Get it
 
 - **Android:** download the APK from [Releases](../../releases), then check it is genuine:
@@ -36,27 +53,28 @@ official one (uninstalling that erases its data). Windows has its own script; se
 |---|---|
 | Use the app | [Using Klamsy](docs/use-the-app.md) |
 | Build a dataset and train my own model | [For researchers](docs/for-researchers.md) |
-| Teach Klamsy a new subject | [Model packs](docs/model-packs.md) |
+| Teach Klamsy a new subject | [Models](docs/model-packs.md) |
 | Make my own app from this code | [The lab](docs/own-build.md) |
 | Change the code or fix a bug | [For developers](docs/for-developers.md) |
 
 ## What it does
 
-- **Works offline.** Nothing leaves your phone unless you export it, send it or choose a cloud pack. No
+- **Works offline.** Nothing leaves your phone unless you export it, send it or choose a cloud model. No
   account.
-- **Recognises with model packs.** The pack in the app download knows 80 everyday things; a pack for birds,
-  plants or factory defects is one zip away.
-- **Or in the cloud.** A cloud pack sends a smaller copy of the photo, without its metadata, to
+- **Recognises with models.** The model in the app download knows 80 everyday things; a model for birds,
+  plants or factory defects is one zip away. A project can use several at once.
+- **Sends to your own places:** a Hugging Face dataset, a Roboflow project or your own server.
+- **Or in the cloud.** A cloud model sends a smaller copy of the photo, without its metadata, to
   Roboflow or to your own server, and only after you allow that server.
 - **Exports YOLO and COCO** in one zip. The photos lose their GPS position, camera and time, so
   the zip is safe to share.
 - **Runs on** Android (tested on phones), Windows, macOS and Linux. iOS is planned.
 
-Recognition can be wrong: check every result yourself. A pack can show its own notice under every
+Recognition can be wrong: check every result yourself. A model can show its own notice under every
 photo.
 
 Klamsy grew out of humanitarian demining work in Ukraine. It is the general engine, so anyone
-can add a pack for their own subject.
+can add a model for their own subject.
 
 ## Contributing
 

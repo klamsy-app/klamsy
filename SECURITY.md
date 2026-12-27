@@ -34,8 +34,8 @@ key; if it asks you to uninstall first, stop and check where the APK came from.
 ## Scope
 
 The app in this repository: the Android and desktop builds, model pack loading and the annotation
-export. Cloud packs send photos to Roboflow or to your own server; report problems with those
-services to them.
+export. Cloud models and **Send images** pass photos to Roboflow, Hugging Face or your own server;
+report problems with those services to them.
 
 Wrong or missed recognitions are not security vulnerabilities, but tell us about them in an
 issue, and do not rely on the app for decisions where a wrong answer can hurt someone.

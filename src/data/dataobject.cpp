@@ -1,6 +1,8 @@
 // Copyright (C) 2021 The Qt Company Ltd.
 // SPDX-License-Identifier: LicenseRef-Qt-Commercial OR BSD-3-Clause
 
+#include <QJsonDocument>
+#include <QJsonArray>
 #include <QDebug>
 #include <algorithm>
 #include <QThreadPool>
@@ -12,11 +14,14 @@
 #include <QUuid>
 
 #include "dataobject.h"
+#include "classname.h"
+#include "detectionmerge.h"
 #include "fileutils.h"
 #include "javanativeutils.h"
 #include "onnxdetector.h"
 #include "cloudrecognizer.h"
 #include "annotationexport.h"
+#include "tightbox.h"
 #include "uploaddestination.h"
 #include "brand.h"
 
@@ -392,7 +397,45 @@ void DataController::populateXmlDocOLD(QDomDocument &xmlDoc, const QString &hash
     }
 }
 
-void DataController::populateXmlDoc(QDomDocument &xmlDoc, const QString &hash, const QString &fileName, const bool resized)
+void DataController::keepBoxIds(const QString &hash)
+{
+    const QList<QVariantMap> stored = convertXmlToPredictions(getXmlDocByHash(hash));
+    const auto sameBox = [](const QVariantMap &one, const QVariantMap &other) {
+        // Stored places are whole text, so compared to the part of a pixel the text keeps
+        constexpr double closeEnough = 1.0;
+        for (const char *side : {"x", "y", "width", "height"}) {
+            if (std::abs(one.value(QLatin1String(side)).toDouble() - other.value(QLatin1String(side)).toDouble())
+                > closeEnough)
+                return false;
+        }
+        return one.value(QStringLiteral("class")).toString() == other.value(QStringLiteral("class")).toString();
+    };
+    QList<QVariantMap> boxes = getImagesPredictionsByFileNameHash(hash);
+    QSet<QString> taken;
+    for (const QVariantMap &box : std::as_const(boxes))
+        taken.insert(box.value(QStringLiteral("boxId")).toString());
+    for (QVariantMap &box : boxes) {
+        if (!box.value(QStringLiteral("boxId")).toString().isEmpty())
+            continue;
+        QString id;
+        // A box handed back without its id, unchanged, keeps the one it was stored with
+        for (const QVariantMap &old : stored) {
+            const QString oldId = old.value(QStringLiteral("boxId")).toString();
+            if (!oldId.isEmpty() && !taken.contains(oldId) && sameBox(old, box)) {
+                id = oldId;
+                break;
+            }
+        }
+        if (id.isEmpty())
+            id = QUuid::createUuid().toString(QUuid::Id128);
+        taken.insert(id);
+        box.insert(QStringLiteral("boxId"), id);
+    }
+    setImagesPredictionsByFileNameHash(hash, boxes);
+}
+
+void DataController::populateXmlDoc(QDomDocument &xmlDoc, const QString &hash, const QString &fileName, const bool resized,
+                                    const bool withBoxIds)
 {
     QDomElement root = xmlDoc.createElement("annotation");
     xmlDoc.appendChild(root);
@@ -531,6 +574,21 @@ void DataController::populateXmlDoc(QDomDocument &xmlDoc, const QString &hash, c
         QDomElement confidence = xmlDoc.createElement("confidence");
         confidence.appendChild(xmlDoc.createTextNode(QString::number(prediction["confidence"].toDouble(), 'f', confidenceDecimals)));
         object.appendChild(confidence);
+
+        // The model that found the box; a box a person drew or changed has none
+        const QString source = prediction.value(DetectionMerge::sourceKey).toString();
+        if (!source.isEmpty()) {
+            QDomElement found = xmlDoc.createElement(DetectionMerge::sourceKey);
+            found.appendChild(xmlDoc.createTextNode(source));
+            object.appendChild(found);
+        }
+
+        const QString boxId = prediction.value(QStringLiteral("boxId")).toString();
+        if (withBoxIds && !boxId.isEmpty()) {
+            QDomElement id = xmlDoc.createElement("id");
+            id.appendChild(xmlDoc.createTextNode(boxId));
+            object.appendChild(id);
+        }
 
         // Create the bndbox element and append it to the object
         QDomElement bndbox = xmlDoc.createElement("bndbox");
@@ -698,6 +756,25 @@ void DataController::rememberPathHash(const QString &path, const QString &hash) 
     m_pathToHash.insert(path, hash);
 }
 
+void DataController::ensurePhotoOpened(const QString &imagePath)
+{
+    const QString hash = getImageHashByPath(imagePath);
+    if (hash.isEmpty() || !openedImages.contains(hash))
+        processImageByPath(imagePath, false);
+}
+
+QString DataController::thumbnailIfMade(const QString &imagePath) const
+{
+    const QString localPath = QQmlFile::urlToLocalFileOrQrc(imagePath);
+    const QFileInfo photo(localPath.isEmpty() ? imagePath : localPath);
+    const QString path = getResizedImagesDirectory(true /*isForThumbnails*/) + QLatin1Char('/') + photo.baseName()
+                         + QStringLiteral("_thumbnail.jpg");
+    const QFileInfo thumbnail(path);
+    return thumbnail.exists() && thumbnail.lastModified() >= photo.lastModified()
+               ? QUrl::fromLocalFile(path).toString()
+               : QString();
+}
+
 QString DataController::createThumbnail(const QString &originalFilePath) {
     // Load the original image upright (EXIF Orientation applied)
     auto path = QQmlFile::urlToLocalFileOrQrc(originalFilePath);
@@ -825,8 +902,16 @@ static std::optional<QString> getFileHash(const QImage& image)
 
 // FileHash stays tied to the untransformed decode so existing DB hashes still match.
 // Decodes, re-encodes as JPEG and hashes; call it on a worker.
+static std::atomic_int photoFilesHashed = 0;
+
+int DataController::photoFilesReadForHash()
+{
+    return photoFilesHashed;
+}
+
 static QString hashOfLocalFile(const QString &localPath)
 {
+    ++photoFilesHashed;
     const QImage hashImage(localPath);
     if (hashImage.isNull())
         return QString();
@@ -1007,10 +1092,20 @@ void DataController::recognizeInBackground(const QString &imagePath, const QStri
     }
     qDebug() << "Capture: infer start for" << imagePath;
     const QString packId = activePackId();
+    const std::optional<int> project = sqlManager->project();
+    // Only the models a project has ticked label its photos, whichever pack is in use; a project
+    // without any is labelled by hand
+    const QStringList ticked = recognisingModels();
+    if (ticked.isEmpty()) {
+        finishRecognition(imagePath);
+        return;
+    }
+    const bool runActive = ticked.contains(packId);
     const std::optional<ModelPack> pack = packManager ? packManager->pack(packId) : std::nullopt;
-    const bool cloud = pack && pack->cloud;
+    const bool cloud = runActive && pack && pack->cloud;
+    const QString activeName = pack && !pack->name.isEmpty() ? pack->name : packId;
     if (cloud && !packManager->cloudAllowed(packId)) {
-        failRecognition(imagePath, tr("\"%1\" recognises on %2. Allow sending photos there in Settings → Model packs.")
+        failRecognition(imagePath, tr("\"%1\" recognises on %2. Allow sending photos there in Settings → Models and classes.")
                                        .arg(pack->name.isEmpty() ? packId : pack->name, pack->cloud->host()));
         return;
     }
@@ -1031,6 +1126,9 @@ void DataController::recognizeInBackground(const QString &imagePath, const QStri
         OnnxDetector::RunInfo info;
         QHash<int, QString> classNames; // cloud packs: names the server gave
         bool dropped = false;           // cloud packs: withdrawn before it was sent
+        QList<std::pair<QString, QList<QVariantMap>>> others {}; // pack id and boxes of the other models
+        QStringList failed {};          // why other models did not run
+        QStringList failedModels {};    // and which
     };
     // A photo given without pixels is decoded upright on the worker, so the screen never waits
     const QString localPath = QQmlFile::urlToLocalFileOrQrc(imagePath);
@@ -1040,10 +1138,15 @@ void DataController::recognizeInBackground(const QString &imagePath, const QStri
     const QString unreadable = tr("Could not read this photo");
     recognitionsInFlight.insert(fileHash);
     auto *watcher = new QFutureWatcher<Result>(this);
-    connect(watcher, &QFutureWatcher<Result>::finished, this, [this, watcher, imagePath, fileHash, image, packId, cloud, cloudKey]() {
+    connect(watcher, &QFutureWatcher<Result>::finished, this, [this, watcher, imagePath, fileHash, image, packId, project, cloud, cloudKey, activeName]() {
         watcher->deleteLater();
         recognitionsInFlight.remove(fileHash);
         const Result result = watcher->result();
+        // Found for the project that was open then
+        if (project != sqlManager->project()) {
+            finishRecognition(imagePath);
+            return;
+        }
         // The result is saved as the active pack's, so it must come from that pack's model, not
         // from one that was switched away from or replaced while it ran
         if (result.info.generation != OnnxDetector::packGeneration()) {
@@ -1060,13 +1163,34 @@ void DataController::recognizeInBackground(const QString &imagePath, const QStri
         }
         if (packManager && !result.classNames.isEmpty())
             packManager->rememberClassNames(packId, result.classNames);
+        QList<QVariantMap> predictions = inProjectClasses(packId, packId, result.predictions);
+        for (const auto &[otherId, boxes] : result.others)
+            predictions += inProjectClasses(packId, otherId, boxes);
+        // Boxes drawn while the models ran stay
+        const QList<QVariantMap> drawn = personsBoxes(fileHash);
+        if (!result.others.isEmpty() || !drawn.isEmpty())
+            predictions = DetectionMerge::merged(predictions + drawn);
+        const bool othersFound = std::any_of(result.others.cbegin(), result.others.cend(),
+                                             [](const auto &other) { return !other.second.isEmpty(); });
+        // With nothing to keep, the failure is the usual error of the photo
+        const bool allFailed = !result.info.error.isEmpty() && !othersFound;
+        if (!result.failed.isEmpty())
+            qWarning() << "Models that did not run:" << result.failed;
+        if (!allFailed) {
+            for (const QString &model : result.failedModels)
+                reportModelFailed(model);
+        }
         if (result.predictions.empty()) {
             if (cloud && result.info.error.isEmpty())
                 cloudFoundNothing.insert(cloudKey);
             qDebug() << "Inference didn't return any result" << result.info.error;
-            if (!result.info.error.isEmpty()) {
+            // The boxes of the other models stay when the one in use fails
+            if (!result.info.error.isEmpty() && othersFound) {
+                qWarning() << "Model did not run:" << activeName << result.info.error;
+                reportModelFailed(activeName);
+            } else if (!result.info.error.isEmpty()) {
                 // No Annotations row on a failed run, so the next open of this photo detects again.
-                setImagesPredictionsByFileNameHash(fileHash, {});
+                setImagesPredictionsByFileNameHash(fileHash, drawn);
                 failRecognition(imagePath, result.info.error);
                 finishRecognition(imagePath);
                 return;
@@ -1076,13 +1200,13 @@ void DataController::recognizeInBackground(const QString &imagePath, const QStri
         }
         // Always write the Annotations row (including empty), even if the user left the photo
         // or switched away before boxes appeared — capture → detect must persist.
-        setImagesPredictionsByFileNameHash(fileHash, result.predictions);
+        setImagesPredictionsByFileNameHash(fileHash, predictions);
         QVariantList predictionList;
-        for (const QVariantMap &prediction : result.predictions)
+        for (const QVariantMap &prediction : predictions)
             predictionList.append(QVariant(prediction));
         insertOrUpdatePrediction(imagePath, predictionList);
         qDebug() << "Capture: infer done"
-                 << (result.predictions.isEmpty() ? "(none)" : "")
+                 << (predictions.isEmpty() ? "(none)" : "")
                  << "for" << imagePath
                  << (openedImages.contains(fileHash) ? "" : "(photo no longer open)");
         finishRecognition(imagePath);
@@ -1095,8 +1219,12 @@ void DataController::recognizeInBackground(const QString &imagePath, const QStri
         cloudPool.setExpiryTimeout(-1); // keeps the thread, and so its connection to the server
         // Right before sending: still this pack (generation) and still allowed
         const QString consentKey = packManager->cloudConsentKey(packId);
-        auto stillWanted = [generation, consentKey]() {
-            return OnnxDetector::packGeneration() == generation && QSettings().value(consentKey, false).toBool();
+        std::shared_ptr<std::atomic_bool> &ticked = m_cloudWanted[{project.value_or(0), packId}];
+        if (!ticked)
+            ticked = std::make_shared<std::atomic_bool>(true);
+        auto stillWanted = [generation, consentKey, ticked = ticked]() {
+            return ticked->load() && OnnxDetector::packGeneration() == generation
+                   && QSettings().value(consentKey, false).toBool();
         };
         watcher->setFuture(QtConcurrent::run(&cloudPool, [uprightImage, unreadable, pack = *pack, apiKey, generation, stillWanted]() {
             const QImage photo = uprightImage();
@@ -1108,14 +1236,43 @@ void DataController::recognizeInBackground(const QString &imagePath, const QStri
             return result;
         }));
     } else {
-        watcher->setFuture(QtConcurrent::run([uprightImage, unreadable, generation]() {
+        // The other models of the project: {pack id, folder, name}. A cloud pack is left out, as
+        // a photo goes only to the server of the pack in use
+        QList<std::array<QString, 3>> others;
+        const QStringList ids = ProjectStore::extraModelsOfPack(sqlManager->database(), packId, sqlManager->project());
+        for (const QString &id : ids) {
+            const std::optional<ModelPack> other = packManager ? packManager->pack(id) : std::nullopt;
+            if (other && !other->cloud)
+                others.append({id, other->dir, other->name.isEmpty() ? id : other->name});
+        }
+        watcher->setFuture(QtConcurrent::run([uprightImage, unreadable, generation, others, runActive]() {
+            QStringList otherDirs;
+            for (const auto &other : others)
+                otherDirs.append(other[1]);
+            OnnxDetector::keepOnly(otherDirs); // frees the models switched off since the last run
             Result result;
             const QImage photo = uprightImage();
             if (photo.isNull()) {
                 result.info = OnnxDetector::RunInfo{generation, unreadable};
                 return result;
             }
-            result.predictions = OnnxDetector::recognizeImage(photo, &result.info);
+            if (runActive)
+                result.predictions = OnnxDetector::recognizeImage(photo, &result.info);
+            else
+                result.info.generation = generation;
+            for (const auto &[id, dir, name] : others) {
+                QString error;
+                const QList<QVariantMap> boxes = OnnxDetector::recognizeWith(dir, photo, &error);
+                if (error.isEmpty())
+                    result.others.append({id, boxes});
+                else {
+                    result.failed.append(QStringLiteral("%1: %2").arg(name, error));
+                    result.failedModels.append(name);
+                }
+            }
+            // Nothing ran at all: the photo is to be recognised again, not saved as empty
+            if (!runActive && result.others.isEmpty())
+                result.info.error = result.failed.join(QLatin1Char('\n'));
             return result;
         }));
     }
@@ -1275,6 +1432,11 @@ std::optional<QString> DataController::saveCopyOfImage(const QString& imagePath,
 
 
 #include <QElapsedTimer>
+#include <QSqlQuery>
+#include <QSqlError>
+
+#include <atomic>
+#include <cmath>
 
 
 
@@ -1315,8 +1477,11 @@ void DataController::openNextQueued()
         if (batch != openBatch)
             return; // the session was cleared while this photo was read
         const Prepared prepared = watcher->result();
+        // A photo of the project is in the strip, whether or not it has been read yet
         const bool alreadyOpen =
-            !prepared.fileHash.isEmpty() && openedImages.contains(prepared.fileHash);
+            !prepared.fileHash.isEmpty()
+            && (openedImages.contains(prepared.fileHash)
+                || (item.recognizeIfMissing && sqlManager->projectHasPhoto(prepared.fileHash)));
         if (alreadyOpen && item.recognizeIfMissing) {
             // Opened again from the picker: it is in the strip already, so it is not added
             // or recognised a second time
@@ -1466,7 +1631,8 @@ void DataController::batchInsertOrUpdateObjects(const QList<ObjectInfo>& objects
 }
 
 // If originalFilePath is empty, we take it from openedImages, this param is used when we just insert into opened images, therefore we cannote retrieve the data from it
-QString DataController::generateFileNameWithAnnotations(const QString& originalFileNameHash, const QList<int>& objectClasses, const QString originalFilePath) {
+QString DataController::generateFileNameWithAnnotations(const QString& originalFileNameHash, const QList<int>& objectClasses, const QString originalFilePath,
+                                                          const QString &account) {
     qDebug() << "generateFileNameWithAnnotations originalFilePath = " << originalFilePath;
     qDebug() << "generateFileNameWithAnnotations originalFileNameHash = " << originalFileNameHash;
     qDebug() << "generateFileNameWithAnnotations objectClasses = " << objectClasses;
@@ -1535,9 +1701,13 @@ QString DataController::generateFileNameWithAnnotations(const QString& originalF
     qDebug() << "hashPrefix:" << hashPrefix;
     qDebug() << "extension:" << extension;
 
-    QString newFileName = QString("%1_%2%3%4%5.%6")
-                              .arg(fileBaseName)
-                              .arg(settings.userName)
+    QString accountString;
+    if (!account.isEmpty())
+        accountString = QLatin1Char('_') + account;
+    else if (dimensionString.isEmpty() && classesString.isEmpty())
+        accountString = QStringLiteral("_"); // keeps the hash apart from the name
+    QString newFileName = QString("%1%2%3%4%5.%6")
+                              .arg(fileBaseName, accountString)
                               .arg(dimensionString.isEmpty() ? "" : "_" + dimensionString + (classesString.isEmpty() ? "_" : ""))
                               .arg(classesString)
                               .arg(hashPrefix)
@@ -1571,10 +1741,1259 @@ QList<int> DataController::getObjectClassesFromPredictions(const QString& fileHa
 
 QVariantMap DataController::classNamesOfPack(const QString &packId) const
 {
+    QMap<int, QString> packNames;
+    const QVariantMap byId = packClassNames(packId);
+    for (auto it = byId.cbegin(); it != byId.cend(); ++it)
+        packNames.insert(it.key().toInt(), it.value().toString());
+
+    // What a person did to the classes of the pack's project
+    const auto db = sqlManager->database();
+    const std::optional<int> chosen = sqlManager->project();
+    // A project made from another pack, or from none, numbers its classes its own way
+    if (chosen && !isProjectOfPack(*chosen, packId))
+        packNames.clear();
+    const QMap<int, QString> shown = ProjectStore::shownNames(
+        packNames, ProjectStore::classesOfPack(db, packId, chosen),
+        ProjectStore::numbersOnlyOfModel(db, packId, chosen));
+    QVariantMap names;
+    for (auto it = shown.cbegin(); it != shown.cend(); ++it)
+        names.insert(QString::number(it.key()), it.value());
+    return names;
+}
+
+void DataController::ensureProjectOfPack(const QString &packId)
+{
+    QString error;
+    if (!ProjectStore::openProjectOfPack(sqlManager->database(), projectPacks(), packId, &error))
+        qWarning() << "No project for the pack" << packId << ":" << error;
+}
+
+ProjectStore::Packs DataController::projectPacks() const
+{
+    ProjectStore::Packs packs{bundledPackId(),
+            QString::fromUtf8(Brand::appName()),
+            [this](const QString &id) {
+                return packManager ? packManager->packInfo(id).value(QStringLiteral("name")).toString()
+                                   : QString();
+            },
+            [this](const QString &id) {
+                QMap<int, QString> names;
+                const QVariantMap byId = packClassNames(id);
+                for (auto it = byId.cbegin(); it != byId.cend(); ++it)
+                    names.insert(it.key().toInt(), it.value().toString());
+                return names;
+            },
+            [this](const QString &id) {
+                QMap<int, QString> names;
+                const QVariantMap byId = packManager ? packManager->labelNames(id) : QVariantMap();
+                for (auto it = byId.cbegin(); it != byId.cend(); ++it)
+                    names.insert(it.key().toInt(), it.value().toString());
+                return names;
+            }};
+    packs.chosen = sqlManager->project();
+    packs.firstProjectName = tr("My project");
+    return packs;
+}
+
+void DataController::findTightBox(const QString &imagePath, qreal x, qreal y, qreal width, qreal height,
+                                  int request)
+{
+    // A cloud model would get the photo again: only a model on the device looks
+    // Nor does one the open project has switched off: the one in use if it recognises, else
+    // the first that does
+    const QStringList recognising = recognisingModels();
+    const QString active = activePackId();
+    const QString modelId = recognising.contains(active) ? active : recognising.value(0);
+    const std::optional<ModelPack> pack = packManager && !modelId.isEmpty() ? packManager->pack(modelId)
+                                                                            : std::nullopt;
+    if (!pack || pack->cloud || width <= 0 || height <= 0)
+        return;
+    const QString beside = modelId == active ? QString() : pack->dir; // empty: the one in use
+    const QRectF drawn(x - width / 2, y - height / 2, width, height);
+    const QString localPath = QQmlFile::urlToLocalFileOrQrc(imagePath);
+    struct Seen {
+        std::optional<QRectF> tight;
+        int classId = -1;
+        double confidence = 0;
+    };
+    auto *watcher = new QFutureWatcher<Seen>(this);
+    QElapsedTimer started;
+    started.start();
+    connect(watcher, &QFutureWatcher<Seen>::finished, this,
+            [this, watcher, request, started, modelId]() {
+        watcher->deleteLater();
+        qInfo() << "Tight box:" << (watcher->result().tight ? "found" : "kept as drawn") << "after"
+                << started.elapsed() << "ms";
+        const Seen seen = watcher->result();
+        if (seen.classId >= 0) {
+            // The model's number, which the project may know under another
+            const auto classId = ProjectStore::projectClassOfModel(sqlManager->database(), modelId,
+                                                                   seen.classId, sqlManager->project());
+            if (classId)
+                emit boxClassSeen(request, *classId, seen.confidence);
+        }
+        if (const auto tight = seen.tight) {
+            emit tightBoxFound(request, tight->center().x(), tight->center().y(), tight->width(),
+                               tight->height());
+        }
+    });
+    const float sure = pack->detector.postprocess.confidence;
+    watcher->setFuture(QtConcurrent::run([localPath, drawn, sure, beside]() -> Seen {
+        const QImage photo = UploadDestination::readImageUpright(localPath);
+        const double dx = drawn.width() * TightBox::cropMargin;
+        const double dy = drawn.height() * TightBox::cropMargin;
+        const QRect crop = drawn.adjusted(-dx, -dy, dx, dy).toAlignedRect().intersected(photo.rect());
+        if (crop.isEmpty())
+            return {};
+        QList<QRectF> found;
+        QList<QRectF> unsure;
+        QList<int> classes;        // of found, in its order
+        QList<double> confidences; // the same
+        const QList<QVariantMap> objects =
+            beside.isEmpty() ? OnnxDetector::recognizeDownTo(photo.copy(crop), TightBox::unsureConfidence)
+                             : OnnxDetector::recognizeWith(beside, photo.copy(crop), nullptr,
+                                                           TightBox::unsureConfidence);
+        for (const QVariantMap &object : objects) {
+            const double w = object.value(QStringLiteral("width")).toDouble();
+            const double h = object.value(QStringLiteral("height")).toDouble();
+            const QRectF box(crop.x() + object.value(QStringLiteral("x")).toDouble() - w / 2,
+                             crop.y() + object.value(QStringLiteral("y")).toDouble() - h / 2, w, h);
+            unsure.append(box);
+            if (object.value(QStringLiteral("confidence")).toFloat() >= sure)
+            {
+                found.append(box);
+                classes.append(object.value(QStringLiteral("class")).toInt());
+                confidences.append(object.value(QStringLiteral("confidence")).toDouble());
+            }
+        }
+        const auto tight = TightBox::choose(drawn, found, unsure);
+        if (!tight) {
+            const char *why = unsure.isEmpty()                          ? "nothing seen"
+                              : TightBox::alreadyTight(drawn, unsure) ? "already tight"
+                                                                      : "seen but dropped by the rules";
+            qInfo() << "Tight box kept as drawn:" << why << "," << unsure.size() << "objects seen";
+        }
+        Seen seen{tight};
+        const QRectF around = tight.value_or(drawn);
+        double nearest = TightBox::sameOverlap;
+        for (qsizetype i = 0; i < found.size(); ++i) {
+            const double overlap = TightBox::overlapOf(around, found.at(i));
+            if (overlap >= nearest) {
+                nearest = overlap;
+                seen.classId = classes.at(i);
+                seen.confidence = confidences.at(i);
+            }
+        }
+        return seen;
+    }));
+}
+
+int DataController::addClass(const QString &imagePath, const QString &name)
+{
+    const QString packId = photoPackId(imagePath);
+    return addClassToPack(packId.isEmpty() ? filingModelId() : packId, name);
+}
+
+int DataController::addClassToPack(const QString &packId, const QString &name)
+{
+    // The class numbers of a cloud model belong to its server, and so does the list of its own
+    // project; any other project has a list of its own
+    const std::optional<int> project = sqlManager->project();
+    const bool serverList = packManager && packManager->packInfo(packId).contains(QStringLiteral("cloud"))
+                            && (!project || isProjectOfPack(*project, packId));
+    if (serverList)
+        return -1;
+    const QVariantMap names = classNamesOfPack(packId);
+    for (auto it = names.cbegin(); it != names.cend(); ++it) {
+        if (ClassName::same(it.value().toString(), name)) {
+            // A class a person asked for by name stays when the unused model classes go
+            ProjectStore::classNamedForPack(sqlManager->database(), projectPacks(), packId, name, nullptr);
+            return it.key().toInt();
+        }
+    }
+    QString error;
+    const auto classId = ProjectStore::classNamedForPack(sqlManager->database(), projectPacks(), packId,
+                                                         name, &error);
+    if (!classId) {
+        qWarning() << "Class not created:" << error;
+        return -1;
+    }
+    return *classId;
+}
+
+QVariantList DataController::projectClasses(const QString &packId)
+{
+    QString error;
+    const auto projectId = ProjectStore::openProjectOfPack(sqlManager->database(), projectPacks(),
+                                                           packId, &error);
+    if (!projectId)
+        qWarning() << "No project for the pack:" << error;
+    const auto counts = projectId ? ProjectStore::boxCounts(sqlManager->database(), *projectId)
+                                  : QHash<int, ProjectStore::BoxCount>();
+    const ProjectStore::Packs packs = projectPacks();
+    const QVariantMap names = classNamesOfPack(packId);
+    // What no model brought and no model has a class for, a person added
+    QSet<int> ofAPerson;
+    QHash<int, QString> fromModel;
+    if (projectId) {
+        for (const ProjectStore::Class &known : ProjectStore::classes(sqlManager->database(), *projectId)) {
+            if (!known.verified && !ProjectStore::isNumberOnly(known))
+                ofAPerson.insert(known.id);
+            if (known.verified && !known.addedByPack.isEmpty()) {
+                const QString title = packs.title(known.addedByPack);
+                fromModel.insert(known.id, title.isEmpty() ? known.addedByPack : title);
+            }
+        }
+    }
+    QVariantList out;
+    for (auto it = names.cbegin(); it != names.cend(); ++it) {
+        const ProjectStore::BoxCount count = counts.value(it.key().toInt());
+        out.append(QVariantMap{{"classId", it.key().toInt()},
+                               {"name", it.value().toString()},
+                               {"own", ofAPerson.contains(it.key().toInt())},
+                               {"fromModel", fromModel.value(it.key().toInt())},
+                               {"boxes", count.boxes},
+                               {"photos", count.photos}});
+    }
+    // The classes in use come first: a model brings many that have no box yet
+    std::sort(out.begin(), out.end(), [](const QVariant &first, const QVariant &second) {
+        const QVariantMap a = first.toMap();
+        const QVariantMap b = second.toMap();
+        const bool aInUse = a.value("own").toBool() || a.value("boxes").toInt() > 0;
+        const bool bInUse = b.value("own").toBool() || b.value("boxes").toInt() > 0;
+        if (aInUse != bInUse)
+            return aInUse;
+        return QString::localeAwareCompare(a.value("name").toString(), b.value("name").toString()) < 0;
+    });
+    return out;
+}
+
+QVariantMap DataController::unusedModelClasses(const QString &packId)
+{
+    QString error;
+    const auto db = sqlManager->database();
+    const auto projectId = ProjectStore::openProjectOfPack(db, projectPacks(), packId, &error);
+    const auto unused = projectId ? ProjectStore::unusedModelClasses(db, *projectId)
+                                  : ProjectStore::UnusedClasses();
+    return {{"classes", int(unused.ids.size())}, {"boxes", unused.boxes}};
+}
+
+bool DataController::deleteUnusedModelClasses(const QString &packId)
+{
+    QString error;
+    const auto db = sqlManager->database();
+    const auto projectId = ProjectStore::openProjectOfPack(db, projectPacks(), packId, &error);
+    if (!projectId || !ProjectStore::deleteUnusedModelClasses(db, *projectId, &error)) {
+        qWarning() << "Classes not deleted:" << error;
+        return false;
+    }
+    reloadPredictions();
+    return true;
+}
+
+QVariantMap DataController::projectLabels(const QString &packId, const QVariantMap &labels) const
+{
+    QVariantMap out = labels;
+    const auto models = ProjectStore::modelClassesOfPack(sqlManager->database(), packId, sqlManager->project());
+    for (auto it = models.cbegin(); it != models.cend(); ++it) {
+        const QString classId = QString::number(it.key());
+        const QString modelClass = QString::number(it.value());
+        if (labels.contains(modelClass))
+            out.insert(classId, labels.value(modelClass));
+        else
+            out.remove(classId);
+    }
+    return out;
+}
+
+QString DataController::renameProjectClass(const QString &packId, int classId, const QString &name)
+{
+    if (ClassName::tidied(name).isEmpty())
+        return tr("Type a name");
+    const QVariantMap names = classNamesOfPack(packId);
+    for (auto it = names.cbegin(); it != names.cend(); ++it) {
+        if (it.key().toInt() != classId && ClassName::same(it.value().toString(), name))
+            return tr("Another class has this name");
+    }
+    QString error;
+    const auto db = sqlManager->database();
+    const auto projectId = ProjectStore::openProjectOfPack(db, projectPacks(), packId, &error);
+    if (projectId && ProjectStore::renameClass(db, *projectId, classId, name, &error))
+        return QString();
+    qWarning() << "Class not renamed:" << error;
+    return tr("The class was not renamed");
+}
+
+bool DataController::deleteProjectClass(const QString &packId, int classId, int moveTo)
+{
+    QString error;
+    const auto db = sqlManager->database();
+    const auto projectId = ProjectStore::openProjectOfPack(db, projectPacks(), packId, &error);
+    const std::optional<int> target = moveTo >= 0 ? std::optional<int>(moveTo) : std::nullopt;
+    if (!projectId || !ProjectStore::deleteClass(db, *projectId, classId, target, &error)) {
+        qWarning() << "Class not deleted:" << error;
+        return false;
+    }
+    reloadPredictions();
+    return true;
+}
+
+bool DataController::isProjectOfPack(int projectId, const QString &packId) const
+{
+    const auto known = ProjectStore::projects(sqlManager->database());
+    return std::any_of(known.cbegin(), known.cend(), [&](const ProjectStore::Project &project) {
+        return project.id == projectId && project.originPackId == packId;
+    });
+}
+
+int DataController::currentProject() const
+{
+    return sqlManager->project().value_or(0);
+}
+
+QString DataController::currentProjectName() const
+{
+    const int current = currentProject();
+    const auto known = ProjectStore::projects(sqlManager->database());
+    for (const ProjectStore::Project &project : known) {
+        if (project.id == current)
+            return project.name;
+    }
+    return QString();
+}
+
+QVariantList DataController::ownProjects() const
+{
+    QVariantList out;
+    const auto db = sqlManager->database();
+    const auto known = ProjectStore::projects(db);
+    QHash<int, int> photosIn;
+    QSqlQuery query(db);
+    if (!query.exec(QStringLiteral("SELECT ProjectID, COUNT(*) FROM ProjectPhotos GROUP BY ProjectID")))
+        qWarning() << "Photos of the projects not counted:" << query.lastError().text();
+    while (query.next())
+        photosIn.insert(query.value(0).toInt(), query.value(1).toInt());
+    // Counted in the stored XML: reading every photo's boxes would take long with many photos
+    QHash<int, int> boxesIn;
+    if (!query.exec(QStringLiteral("SELECT ProjectID, SUM((LENGTH(AnnotationXML) - LENGTH("
+                                   "REPLACE(AnnotationXML, '<object>', ''))) / LENGTH('<object>')) "
+                                   "FROM Annotations GROUP BY ProjectID")))
+        qWarning() << "Boxes of the projects not counted:" << query.lastError().text();
+    while (query.next())
+        boxesIn.insert(query.value(0).toInt(), query.value(1).toInt());
+    for (const ProjectStore::Project &project : known) {
+        // A person's class that a model joined stays theirs
+        int yours = 0;
+        int fromModels = 0;
+        const auto classes = ProjectStore::classes(db, project.id);
+        const QStringList models = ProjectStore::modelsOfProject(db, project.id);
+        int kept = 0; // of a model that was taken out, because boxes use them
+        for (const ProjectStore::Class &item : classes) {
+            if (item.deleted)
+                continue;
+            const bool gone = models.isEmpty()
+                              || (!item.addedByPack.isEmpty() && !models.contains(item.addedByPack));
+            ++(!item.verified ? yours : gone ? kept : fromModels);
+        }
+        const QString modelName = models.size() == 1 && packManager
+                ? packManager->packInfo(models.first()).value(QStringLiteral("name")).toString()
+                : QString();
+        QStringList recognising;
+        for (const QString &id : recognisingModelsOf(project.id)) {
+            const QString name = packManager ? packManager->packInfo(id).value(QStringLiteral("name")).toString()
+                                             : QString();
+            recognising.append(name.isEmpty() ? id : name);
+        }
+        out.append(QVariantMap{{"models", recognising},
+                               {"projectId", project.id},
+                               {"name", project.name},
+                               {"description", project.description},
+                               {"classes", yours + fromModels + kept},
+                               {"yours", yours},
+                               {"fromModels", fromModels},
+                               {"kept", kept},
+                               {"photos", photosIn.value(project.id)},
+                               {"boxes", boxesIn.value(project.id)},
+                               {"modelName", modelName}});
+    }
+    return out;
+}
+
+int DataController::createProject(const QString &name, const QString &classLines, const QString &modelPackId)
+{
+    QString error;
+    const auto db = sqlManager->database();
+    if (m_projectLocked)
+        return 0;
+    const auto projectId = ProjectStore::createProject(db, name, std::nullopt, &error,
+                                                       classLines.split(QLatin1Char('\n')));
+    if (!projectId) {
+        qWarning() << "Project not created:" << error;
+        return 0;
+    }
+    // The project stands without its model; one can be added to it later
+    const bool modelFailed = !modelPackId.isEmpty() && !useModel(*projectId, modelPackId, true);
+    openProject(*projectId);
+    if (modelFailed)
+        emit projectMadeWithoutModel();
+    return *projectId;
+}
+
+bool DataController::projectHasModel() const
+{
+    return !sqlManager->project() || !recognisingModels().isEmpty();
+}
+
+bool DataController::isCloudModel(const QString &packId) const
+{
+    const std::optional<ModelPack> pack = packManager ? packManager->pack(packId) : std::nullopt;
+    return pack && pack->cloud;
+}
+
+QStringList DataController::recognisingModels() const
+{
+    const std::optional<int> project = sqlManager->project();
+    const QString active = activePackId();
+    if (!project)
+        return {active};
+    QStringList ticked = ProjectStore::tickedModelsOfProject(sqlManager->database(), *project);
+    if (ticked.contains(active) && isCloudModel(active))
+        return {active};
+    // A deleted model recognises nothing, though the project still has its row
+    ticked.removeIf([this](const QString &id) {
+        return isCloudModel(id) || (packManager && !packManager->pack(id));
+    });
+    return ticked;
+}
+
+// What a tick stands for in every place that shows one: the model recognises photos of the project
+QStringList DataController::recognisingModelsOf(int projectId) const
+{
+    if (sqlManager->project() && projectId == currentProject())
+        return recognisingModels();
+    QStringList ticked = ProjectStore::tickedModelsOfProject(sqlManager->database(), projectId);
+    ticked.removeIf([this](const QString &id) { return packManager && !packManager->pack(id); });
+    // Opening the project takes its ticked cloud model into use, and that one recognises alone
+    const auto cloud = std::find_if(ticked.cbegin(), ticked.cend(),
+                                    [this](const QString &id) { return isCloudModel(id); });
+    return cloud != ticked.cend() ? QStringList{*cloud} : ticked;
+}
+
+void DataController::reportModelFailed(const QString &model)
+{
+    if (m_reportedFailedModels.contains(model))
+        return;
+    m_reportedFailedModels.insert(model);
+    emit otherModelFailed(model);
+}
+
+bool DataController::setModelTicked(int projectId, const QString &packId, bool ticked)
+{
+    const auto db = sqlManager->database();
+    const QStringList models = ProjectStore::modelsOfProject(db, projectId);
+    if (m_projectLocked || !models.contains(packId))
+        return false;
+    m_reportedFailedModels.clear();
+    QString error;
+    // What a person says about a local model wins over what a cloud model switched off
+    bool done = isCloudModel(packId) || ProjectStore::settleSwitchedOff(db, projectId, false, &error);
+    done = done && ProjectStore::setModelTicked(db, projectId, packId, ticked, &error);
+    // A cloud model recognises alone
+    for (const QString &other : models) {
+        if (!done || !ticked || other == packId)
+            continue;
+        if (isCloudModel(other))
+            done = ProjectStore::setModelTicked(db, projectId, other, false, &error);
+        else if (isCloudModel(packId))
+            done = ProjectStore::switchOffByCloud(db, projectId, other, &error);
+    }
+    if (done)
+        giveBackTicks(projectId);
+    if (!done)
+        qWarning() << "Model not ticked:" << error;
+    if (done && projectId == currentProject())
+        settleModel(projectId);
+    else
+        withdrawUntickedCloudRequests();
+    emit projectModelChanged();
+    return done;
+}
+
+// The model in use follows the ticks: the ticked cloud model, which works only while in use, else
+// a ticked model, and with nothing ticked one of the project's own
+void DataController::settleModel(int projectId)
+{
+    withdrawUntickedCloudRequests();
+    if (!packManager)
+        return;
+    const auto db = sqlManager->database();
+    const QStringList ticked = ProjectStore::tickedModelsOfProject(db, projectId);
+    const auto use = [this](const QString &id) { return packManager->activate(id); };
+    const auto cloud = std::find_if(ticked.cbegin(), ticked.cend(),
+                                    [this](const QString &id) { return isCloudModel(id); });
+    if (cloud != ticked.cend() && use(*cloud))
+        return;
+    if (ticked.contains(activePackId()) || std::any_of(ticked.cbegin(), ticked.cend(), use))
+        return;
+    const QStringList models = ProjectStore::modelsOfProject(db, projectId);
+    if (!models.contains(activePackId()))
+        std::any_of(models.cbegin(), models.cend(), use);
+}
+
+void DataController::withdrawUntickedCloudRequests()
+{
+    for (auto it = m_cloudWanted.begin(); it != m_cloudWanted.end();) {
+        const auto &[projectId, packId] = it->first;
+        // Without a project there are no ticks to ask
+        if (projectId == 0
+            || ProjectStore::tickedModelsOfProject(sqlManager->database(), projectId).contains(packId)) {
+            ++it;
+            continue;
+        }
+        it->second->store(false);
+        it = m_cloudWanted.erase(it);
+    }
+}
+
+// A model that recognises the project's photos, the one in use if it does; with none, a name of
+// the project's own, so that a box is never put down to a model that did not see it
+QString DataController::filingModelId() const
+{
+    const std::optional<int> project = sqlManager->project();
+    if (!project)
+        return activePackId();
+    const QStringList recognising = recognisingModels();
+    return recognising.contains(activePackId())
+                   ? activePackId()
+                   : recognising.value(0, QStringLiteral("project-%1").arg(*project));
+}
+
+bool DataController::setAllModelsTicked(int projectId, bool ticked)
+{
+    const auto db = sqlManager->database();
+    const QStringList models = ProjectStore::modelsOfProject(db, projectId);
+    if (m_projectLocked || models.isEmpty())
+        return false;
+    m_reportedFailedModels.clear();
+    // All that can work together: the local ones, or else one cloud model
+    const bool anyLocal = std::any_of(models.cbegin(), models.cend(),
+                                      [this](const QString &id) { return !isCloudModel(id); });
+    bool done = true;
+    for (const QString &id : models) {
+        const bool on = ticked && (anyLocal ? !isCloudModel(id) : id == models.first());
+        done = done && ProjectStore::setModelTicked(db, projectId, id, on, nullptr);
+    }
+    if (projectId == currentProject())
+        settleModel(projectId);
+    else
+        withdrawUntickedCloudRequests();
+    emit projectModelChanged();
+    return done;
+}
+
+bool DataController::isModelOfProject(const QString &packId) const
+{
+    const std::optional<int> project = sqlManager->project();
+    return project && ProjectStore::modelsOfProject(sqlManager->database(), *project).contains(packId);
+}
+
+bool DataController::addModelToProject(const QString &packId)
+{
+    const std::optional<int> project = sqlManager->project();
+    if (m_projectLocked || !project || !packManager || !useModel(*project, packId, true))
+        return false;
+    const bool used = activePackId() == packId || packManager->activate(packId);
+    settleModel(*project);
+    emit projectModelChanged();
+    return used;
+}
+
+// Once no cloud model is ticked, the models one switched off are ticked again
+void DataController::giveBackTicks(int projectId)
+{
+    const auto db = sqlManager->database();
+    const QStringList ticked = ProjectStore::tickedModelsOfProject(db, projectId);
+    if (std::any_of(ticked.cbegin(), ticked.cend(), [this](const QString &id) { return isCloudModel(id); }))
+        return;
+    QString error;
+    if (!ProjectStore::settleSwitchedOff(db, projectId, true, &error))
+        qWarning() << "Models not ticked again:" << error;
+}
+
+void DataController::useProjectModel()
+{
+    settleModel(currentProject());
+}
+
+QString DataController::firstModelOfProject(int projectId) const
+{
+    return ProjectStore::modelsOfProject(sqlManager->database(), projectId).value(0);
+}
+
+QVariantMap DataController::projectDetails(int projectId) const
+{
+    const auto db = sqlManager->database();
+    const auto known = ProjectStore::projects(db);
+    for (const ProjectStore::Project &project : known) {
+        if (project.id != projectId)
+            continue;
+        const QStringList own = ProjectStore::modelsOfProject(db, projectId);
+        const QStringList used = recognisingModelsOf(projectId);
+        QVariantList models;
+        const QVariantList installed = packManager ? packManager->packs() : QVariantList();
+        for (const QVariant &entry : installed) {
+            const QString id = entry.toMap().value(QStringLiteral("id")).toString();
+            const std::optional<ModelPack> pack = packManager->pack(id);
+            // A cloud model recognises on its server alone, so it does not join others
+            if (!pack || (pack->cloud && !own.contains(id)))
+                continue;
+            models.append(QVariantMap{{"packId", id}, {"name", pack->name.isEmpty() ? id : pack->name},
+                                      {"used", used.contains(id)}, {"inProject", own.contains(id)}});
+        }
+        return {{"projectId", project.id}, {"name", project.name}, {"description", project.description},
+                {"models", models}};
+    }
+    return {};
+}
+
+QString DataController::saveProject(int projectId, const QString &name, const QString &description)
+{
+    const auto db = sqlManager->database();
+    const auto known = ProjectStore::projects(db);
+    for (const ProjectStore::Project &project : known) {
+        if (project.id != projectId && ProjectStore::sameName(project.name, name))
+            return tr("Another project has this name");
+    }
+    QString error;
+    if (!ProjectStore::updateProject(db, projectId, name, description, &error)) {
+        qWarning() << "Project not saved:" << error;
+        return tr("The project was not saved");
+    }
+    emit currentProjectChanged();
+    return QString();
+}
+
+// Ticking brings the model into the project if it is not there; unticking only stops it, so its
+// classes and boxes stay
+bool DataController::setModelOfProject(int projectId, const QString &packId, bool used)
+{
+    if (m_projectLocked)
+        return false;
+    const bool own = ProjectStore::modelsOfProject(sqlManager->database(), projectId).contains(packId);
+    if (used && !own && !useModel(projectId, packId, true))
+        return false;
+    if ((used || own) && !setModelTicked(projectId, packId, used))
+        return false;
+    emit projectModelChanged();
+    emit objectsMapReady(classNamesOfPack(activePackId()));
+    return true;
+}
+
+int DataController::classesLeavingWithModel(int projectId, const QString &packId) const
+{
+    return int(ProjectStore::classesLeavingWithModel(sqlManager->database(), projectId, packId, nullptr)
+                   .value_or(QList<int>())
+                   .size());
+}
+
+bool DataController::removeModelFromProject(int projectId, const QString &packId)
+{
+    if (m_projectLocked || !ProjectStore::modelsOfProject(sqlManager->database(), projectId).contains(packId)
+        || !useModel(projectId, packId, false))
+        return false;
+    // The open project goes on with one of the models it has left
+    if (projectId == currentProject())
+        settleModel(projectId);
+    else
+        withdrawUntickedCloudRequests();
+    emit projectModelChanged();
+    emit objectsMapReady(classNamesOfPack(activePackId()));
+    return true;
+}
+
+QVariantList DataController::projectsToKeepBoxes(int projectId) const
+{
+    QVariantList out;
+    const auto known = ProjectStore::projects(sqlManager->database());
+    for (const ProjectStore::Project &project : known) {
+        if (project.id != projectId)
+            out.append(QVariantMap{{"projectId", project.id}, {"name", project.name}});
+    }
+    return out;
+}
+
+bool DataController::deleteProject(int projectId, int moveTo)
+{
+    if (m_projectLocked)
+        return false;
+    const auto db = sqlManager->database();
+    // A person is always in a project, so the last one stays
+    if (ProjectStore::projects(db).size() < 2)
+        return false;
+    const bool wasOpen = projectId == currentProject();
+    QString error;
+    int joined = 0;
+    if (!ProjectStore::deleteProject(db, projectId, moveTo > 0 ? std::optional<int>(moveTo) : std::nullopt, &error,
+                                     nullptr, &joined)) {
+        qWarning() << "Project not deleted:" << error;
+        return false;
+    }
+    withdrawUntickedCloudRequests(); // photos of the project that wait for a cloud model stay here
+    emit projectDeleted(projectId);
+    if (joined > 0)
+        emit boxesJoined(joined);
+    // Go where the boxes went. Otherwise they may have moved into the project now shown
+    if (wasOpen) {
+        const QList<ProjectStore::Project> left = ProjectStore::projects(db);
+        openProject(moveTo > 0 ? moveTo : left.first().id);
+    } else {
+        readOpenedPredictions();
+        emit currentProjectChanged();
+    }
+    return true;
+}
+
+QString DataController::copyPhotoToProject(const QString &imagePath, int projectId)
+{
+    const auto [exists, fileId] = sqlManager->isFilesContainsFile(hashOfPhoto(imagePath));
+    QString error;
+    int joined = 0;
+    if (!exists || !ProjectStore::copyPhoto(sqlManager->database(), fileId, currentProject(), projectId, &error,
+                                            &joined)) {
+        qWarning() << "Photo not copied:" << error;
+        return tr("The photo was not copied.");
+    }
+    if (joined > 0)
+        emit boxesJoined(joined);
+    return QString();
+}
+
+QString DataController::hashOfPhoto(const QString &imagePath)
+{
+    // Never reads the file: hundreds of photos are asked about at once
+    QString hash = getImageHashByPath(imagePath);
+    if (!hash.isEmpty())
+        return hash;
+    const QString localPath = QQmlFile::urlToLocalFileOrQrc(imagePath);
+    hash = cachedHashForLocalPath(localPath.isEmpty() ? imagePath : localPath);
+    return hash.isEmpty() ? sqlManager->hashOfPhotoFile(imagePath) : hash;
+}
+
+bool DataController::fileStillHasHash(const QString &imagePath, const QString &hash)
+{
+    const QString localPath = QQmlFile::urlToLocalFileOrQrc(imagePath);
+    const QString path = localPath.isEmpty() ? imagePath : localPath;
+    // A file of the same size and date is taken to be the same
+    QString now = cachedHashForLocalPath(path);
+    if (now.isEmpty()) {
+        now = QtConcurrent::run(hashOfLocalFile, path).result();
+        rememberHashForLocalPath(path, now);
+    }
+    // One that cannot be read is reported by what reads it next
+    return now.isEmpty() || now == hash;
+}
+
+void DataController::readHashesInBackground(const QStringList &imagePaths)
+{
+    QStringList unread;
+    for (const QString &imagePath : imagePaths) {
+        const QString localPath = QQmlFile::urlToLocalFileOrQrc(imagePath);
+        const QString path = localPath.isEmpty() ? imagePath : localPath;
+        if (cachedHashForLocalPath(path).isEmpty())
+            unread.append(path);
+    }
+    if (unread.isEmpty())
+        return;
+    QEventLoop loop;
+    QFutureWatcher<QString> watcher;
+    QObject::connect(&watcher, &QFutureWatcher<QString>::finished, &loop, &QEventLoop::quit);
+    watcher.setFuture(QtConcurrent::mapped(unread, hashOfLocalFile));
+    loop.exec();
+    for (int i = 0; i < unread.size(); ++i)
+        rememberHashForLocalPath(unread.at(i), watcher.future().resultAt(i));
+}
+
+int DataController::boxesInProject(const QStringList &imagePaths)
+{
+    int boxes = 0;
+    QStringList counted;
+    for (const QString &imagePath : imagePaths) {
+        const QString hash = hashOfPhoto(imagePath);
+        const auto [exists, fileId] = sqlManager->isFilesContainsFile(hash);
+        if (!exists || counted.contains(hash))
+            continue;
+        counted.append(hash);
+        QDomDocument document;
+        if (document.setContent(sqlManager->getPredictionsByFileId(fileId)))
+            boxes += document.elementsByTagName(QStringLiteral("object")).count();
+    }
+    return boxes;
+}
+
+int DataController::boxesInAllProjects(const QStringList &imagePaths)
+{
+    int boxes = 0;
+    QStringList counted;
+    for (const QString &imagePath : imagePaths) {
+        const QString hash = hashOfPhoto(imagePath);
+        const auto [exists, fileId] = sqlManager->isFilesContainsFile(hash);
+        if (!exists || counted.contains(hash))
+            continue;
+        counted.append(hash);
+        for (const QByteArray &annotation : sqlManager->annotationsInAllProjects(fileId)) {
+            QDomDocument document;
+            if (document.setContent(annotation))
+                boxes += document.elementsByTagName(QStringLiteral("object")).count();
+        }
+    }
+    return boxes;
+}
+
+bool DataController::removeFromProject(const QStringList &imagePaths, const QStringList &staying)
+{
+    QStringList kept;
+    for (const QString &imagePath : staying)
+        kept.append(hashOfPhoto(imagePath));
+
+    m_removed.clear();
+    bool done = true;
+    for (const QString &imagePath : imagePaths) {
+        const QString hash = hashOfPhoto(imagePath);
+        const auto [exists, fileId] = sqlManager->isFilesContainsFile(hash);
+        if (exists && !kept.contains(hash)) {
+            if (const auto removed = sqlManager->takePhotoFromProject(fileId))
+                m_removed.append(*removed);
+            else
+                done = false;
+        }
+        removeOpenedFileName(imagePath);
+    }
+    return done;
+}
+
+int DataController::boxesOfProject(int projectId) const
+{
+    int boxes = 0;
+    const auto counts = ProjectStore::boxCounts(sqlManager->database(), projectId);
+    for (const ProjectStore::BoxCount &count : counts)
+        boxes += count.boxes;
+    return boxes;
+}
+
+QStringList DataController::photosOfProject() const
+{
+    return sqlManager->photosOfProject();
+}
+
+QVariantList DataController::photoFilterCounts() const
+{
+    QVariantList counts;
+    for (int filter = SqlDataManager::AllPhotos; filter <= SqlDataManager::PhotosNotSent; ++filter)
+        counts.append(sqlManager->countPhotos(static_cast<SqlDataManager::PhotoFilter>(filter)));
+    return counts;
+}
+
+QStringList DataController::photosOfFilter(int filter) const
+{
+    return sqlManager->photoPaths(static_cast<SqlDataManager::PhotoFilter>(filter));
+}
+
+QVariantList DataController::photoDays(int filter) const
+{
+    QVariantList days;
+    const auto listed = sqlManager->photoDays(static_cast<SqlDataManager::PhotoFilter>(filter));
+    for (const auto &[day, count] : listed)
+        days.append(QVariantMap{{QStringLiteral("day"), day}, {QStringLiteral("count"), count}});
+    return days;
+}
+
+QVariantList DataController::photosOfDay(int filter, const QString &day, int offset, int limit) const
+{
+    QVariantList photos;
+    const auto listed = sqlManager->photosOfDay(static_cast<SqlDataManager::PhotoFilter>(filter), day, offset, limit);
+    for (const auto &[path, boxes] : listed)
+        photos.append(QVariantMap{{QStringLiteral("path"), path}, {QStringLiteral("boxes"), boxes}});
+    return photos;
+}
+
+void DataController::adoptSavedStrips()
+{
+    const int open = currentProject();
+    if (open <= 0)
+        return;
+    const QString stripPrefix = QStringLiteral("openedImages");
+    QSettings settings;
+    settings.beginGroup(QStringLiteral("Session"));
+    const QStringList keys = settings.childKeys();
+    for (const QString &key : keys) {
+        if (!key.startsWith(stripPrefix))
+            continue;
+        const int project = key.mid(stripPrefix.size() + 1).toInt();
+        const QJsonArray paths = QJsonDocument::fromJson(settings.value(key).toString().toUtf8()).array();
+        for (const QJsonValue &path : paths)
+            sqlManager->adoptPhoto(path.toString(), project > 0 ? project : open);
+        settings.remove(key);
+    }
+}
+
+void DataController::forgetPhotos(const QStringList &imagePaths, const QStringList &staying)
+{
+    QStringList kept;
+    for (const QString &imagePath : staying)
+        kept.append(hashOfPhoto(imagePath));
+    for (const QString &imagePath : imagePaths) {
+        // By what was remembered of the file: it can no longer be read
+        const QString hash = hashOfPhoto(imagePath);
+        const auto [exists, fileId] = sqlManager->isFilesContainsFile(hash);
+        if (!exists || kept.contains(hash))
+            continue;
+        if (!sqlManager->forgetPhoto(fileId)) {
+            qWarning() << "Photo not forgotten:" << imagePath;
+            continue;
+        }
+        imagesPredictions.remove(hash);
+        editPackOfPhoto.remove(hash);
+    }
+    // Nothing of an earlier removal can be given to a file that is gone
+    m_removed.clear();
+    m_cleared.clear();
+    emit imagesPredictionsChanged();
+}
+
+bool DataController::clearAnnotations(const QStringList &imagePaths)
+{
+    m_cleared.clear();
+    m_clearedPaths.clear();
+    m_notCleared = 0;
+    bool done = true;
+    for (const QString &imagePath : imagePaths) {
+        const QString hash = hashOfPhoto(imagePath);
+        const auto [exists, fileId] = sqlManager->isFilesContainsFile(hash);
+        if (!exists)
+            continue;
+        const auto taken = sqlManager->takeBoxesOfPhoto(fileId);
+        if (!taken) {
+            done = false;
+            ++m_notCleared;
+            continue;
+        }
+        m_cleared.append(*taken);
+        if (!taken->annotations.isEmpty())
+            m_clearedPaths.append(imagePath);
+        imagesPredictions.remove(hash);
+        editPackOfPhoto.remove(hash);
+        emit photoPackChanged(imagePath);
+    }
+    emit imagesPredictionsChanged();
+    return done;
+}
+
+bool DataController::undoClearAnnotations()
+{
+    bool done = !m_cleared.isEmpty();
+    int restored = 0;
+    for (const RemovedPhoto &cleared : std::as_const(m_cleared)) {
+        if (cleared.annotations.isEmpty())
+            continue;
+        // A box drawn since ends the offer for that photo: its old boxes are not put beside it
+        if (sqlManager->hasAnnotation(cleared.annotations.first().value(QStringLiteral("FileID")).toInt()))
+            continue;
+        if (sqlManager->putPhotoBack(cleared))
+            ++restored;
+        else
+            done = false;
+    }
+    done = done && restored > 0;
+    m_cleared.clear();
+    readOpenedPredictions();
+    return done;
+}
+
+bool DataController::undoRemoveFromProject()
+{
+    bool done = !m_removed.isEmpty();
+    for (const RemovedPhoto &removed : std::as_const(m_removed)) {
+        // The photo was added again and boxed since: it is here already, and its old boxes are not
+        // put beside the new ones
+        if (!removed.annotations.isEmpty()
+            && sqlManager->hasBoxes(removed.annotations.first().value(QStringLiteral("FileID")).toInt())) {
+            continue;
+        }
+        if (!sqlManager->putPhotoBack(removed))
+            done = false;
+    }
+    m_removed.clear();
+    return done;
+}
+
+QStringList DataController::otherProjectsUsing(const QString &imagePath)
+{
+    const QString hash = hashOfPhoto(imagePath);
+    const auto [exists, fileId] = sqlManager->isFilesContainsFile(hash);
+    return exists ? ProjectStore::otherProjectsOfPhoto(sqlManager->database(), fileId, currentProject())
+                  : QStringList();
+}
+
+bool DataController::openProject(int projectId)
+{
+    if (m_projectLocked)
+        return false;
+    const auto db = sqlManager->database();
+    const auto known = ProjectStore::projects(db);
+    if (std::none_of(known.cbegin(), known.cend(),
+                     [projectId](const ProjectStore::Project &project) { return project.id == projectId; }))
+        return false;
+    settleModel(projectId);
+    setCurrentProject(projectId);
+    return true;
+}
+
+void DataController::restoreProject()
+{
+    const int saved = QSettings().value(currentProjectKey).toInt();
+    if (saved > 0 && openProject(saved))
+        return;
+    // The project of the model in use, else the first one
+    const auto known = ProjectStore::projects(sqlManager->database());
+    for (const ProjectStore::Project &project : known) {
+        if (project.originPackId == activePackId() && openProject(project.id))
+            return;
+    }
+    if (!known.isEmpty())
+        openProject(known.first().id);
+}
+
+void DataController::setProjectLocked(bool locked)
+{
+    if (m_projectLocked == locked)
+        return;
+    m_projectLocked = locked;
+    emit projectLockedChanged();
+}
+
+void DataController::setCurrentProject(int projectId)
+{
+    QSettings().setValue(currentProjectKey, projectId);
+    if (sqlManager->project() == projectId)
+        return;
+    sqlManager->setProject(projectId);
+    editPackOfPhoto.clear();
+    // What was removed from the project left cannot be brought back from here
+    m_removed.clear();
+    // Each project has its own boxes of the open photos
+    readOpenedPredictions();
+    emit objectsMapReady(classNamesOfPack(activePackId()));
+    emit currentProjectChanged();
+    emit projectModelChanged();
+}
+
+void DataController::readOpenedPredictions()
+{
+    const QStringList hashes = openedImages.keys();
+    for (const QString &hash : hashes) {
+        imagesPredictions.remove(hash);
+        const auto [exists, fileId] = sqlManager->isFilesContainsFile(hash);
+        if (!exists)
+            continue;
+        if (const auto stored = getPredictions(fileId))
+            setImagesPredictionsByFileNameHash(hash, *stored);
+    }
+    emit imagesPredictionsChanged();
+}
+
+void DataController::reloadPredictions()
+{
+    const QStringList hashes = imagesPredictions.keys();
+    for (const QString &hash : hashes) {
+        const auto [exists, fileId] = sqlManager->isFilesContainsFile(hash);
+        if (!exists)
+            continue;
+        if (const auto stored = getPredictions(fileId))
+            setImagesPredictionsByFileNameHash(hash, *stored);
+    }
+    emit imagesPredictionsChanged();
+}
+
+QList<QVariantMap> DataController::inProjectClasses(const QString &packId, const QString &modelPackId,
+                                                    const QList<QVariantMap> &predictions)
+{
+    if (predictions.isEmpty())
+        return predictions;
+    const auto db = sqlManager->database();
+    const ProjectStore::Packs packs = projectPacks();
+    QString error;
+    // Without a project the model's numbers are the only ones there are
+    const auto projectId = ProjectStore::openProjectOfPack(db, packs, packId, &error);
+    if (!projectId) {
+        qWarning() << "No project for the pack:" << error;
+        return predictions;
+    }
+    const QMap<int, QString> names = packs.classNames(modelPackId);
+    const QMap<int, QString> modelNames = packs.modelNames(modelPackId);
+    QList<QVariantMap> out;
+    for (QVariantMap prediction : predictions) {
+        bool ok = false;
+        const QVariant reported = prediction.value(QStringLiteral("class"));
+        const int modelClass = reported.toString().toInt(&ok);
+        const auto classId = ok ? ProjectStore::classOfModel(db, *projectId, modelPackId, modelClass,
+                                                             modelNames, names, &error)
+                                : std::nullopt;
+        if (classId && *classId != modelClass) {
+            QVariant number(*classId);
+            number.convert(reported.metaType());
+            prediction.insert(QStringLiteral("class"), number);
+        }
+        prediction.insert(DetectionMerge::sourceKey, modelPackId);
+        out.append(prediction);
+    }
+    // Boxes of classes deleted in the project are not wanted
+    QSet<int> deleted;
+    const auto classes = ProjectStore::classesOfPack(db, packId, sqlManager->project());
+    for (const ProjectStore::Class &projectClass : classes) {
+        if (projectClass.deleted)
+            deleted.insert(projectClass.id);
+    }
+    out.removeIf([&deleted](const QVariantMap &prediction) {
+        return deleted.contains(prediction.value(QStringLiteral("class")).toInt());
+    });
+    // The project may have just gained a class: the boxes about to be drawn need its name
+    if (packId == activePackId())
+        emit objectsMapReady(classNamesOfPack(packId));
+    return out;
+}
+
+QList<QVariantMap> DataController::personsBoxes(const QString &fileHash) const
+{
+    // A box a person drew is certain and names no model, so it wins over what a model finds
+    QList<QVariantMap> boxes = getImagesPredictionsByFileNameHash(fileHash);
+    boxes.removeIf([](const QVariantMap &box) {
+        return box.contains(DetectionMerge::sourceKey)
+               || box.value(QStringLiteral("confidence")).toDouble() < DetectionMerge::personConfidence;
+    });
+    return boxes;
+}
+
+QVariantList DataController::projectModels(const QString &packId)
+{
+    QVariantList out;
+    // A cloud pack recognises on its server alone
+    const std::optional<ModelPack> own = packManager ? packManager->pack(packId) : std::nullopt;
+    if (!own || own->cloud)
+        return out;
+    const QStringList used = ProjectStore::extraModelsOfPack(sqlManager->database(), packId, sqlManager->project());
+    const QVariantList installed = packManager->packs();
+    for (const QVariant &entry : installed) {
+        const QString id = entry.toMap().value(QStringLiteral("id")).toString();
+        const std::optional<ModelPack> pack = packManager->pack(id);
+        if (id == packId || !pack || pack->cloud)
+            continue;
+        out.append(QVariantMap{{"packId", id}, {"name", pack->name.isEmpty() ? id : pack->name},
+                               {"used", used.contains(id)}});
+    }
+    return out;
+}
+
+bool DataController::setProjectModel(const QString &packId, const QString &modelPackId, bool used)
+{
+    QString error;
+    const auto db = sqlManager->database();
+    const auto projectId = ProjectStore::openProjectOfPack(db, projectPacks(), packId, &error);
+    if (projectId)
+        return setModelOfProject(*projectId, modelPackId, used);
+    qWarning() << "Models of the project not changed:" << error;
+    return false;
+}
+
+bool DataController::useModel(int projectId, const QString &packId, bool used)
+{
+    QString error;
+    QStringList joined;
+    if (!ProjectStore::useModel(sqlManager->database(), projectPacks(), projectId, packId, used, &joined, &error)) {
+        qWarning() << "Models of the project not changed:" << error;
+        return false;
+    }
+    if (!joined.isEmpty())
+        emit modelJoinedClasses(joined);
+    if (!used)
+        giveBackTicks(projectId);
+    // A model that comes in ticked is under the rule a tick is: a cloud model recognises alone
+    if (used && ProjectStore::tickedModelsOfProject(sqlManager->database(), projectId).contains(packId))
+        setModelTicked(projectId, packId, true);
+    emit projectModelChanged();
+    return true;
+}
+
+QVariantMap DataController::packClassNames(const QString &packId) const
+{
     QVariantMap names = packManager ? packManager->labelNames(packId) : QVariantMap();
     if (packId == bundledPackId())
         names.insert(sqlManager->fetchAllObjects());
     return names;
+}
+
+QMap<int, QString> DataController::cloudClasses() const
+{
+    // The server knows the classes of the built-in pack, those it has synced included
+    QMap<int, QString> serverClasses;
+    const QVariantMap names = packClassNames(bundledPackId());
+    for (auto it = names.cbegin(); it != names.cend(); ++it)
+        serverClasses.insert(it.key().toInt(), it.value().toString());
+    return serverClasses;
+}
+
+QHash<int, int> DataController::cloudNumbersOf(const QList<int> &classes,
+                                               const QList<ProjectStore::Class> &projectClasses) const
+{
+    return ProjectStore::serverNumbers(
+        classes, cloudClasses(), projectClasses,
+        ProjectStore::modelClassesOfPack(sqlManager->database(), bundledPackId(), sqlManager->project()));
+}
+
+QList<int> DataController::boxClassesOf(const QString &hash)
+{
+    ensurePredictionsLoaded(hash);
+    QList<int> boxClasses;
+    const QList<QVariantMap> predictions = getImagesPredictionsByFileNameHash(hash);
+    for (const QVariantMap &prediction : predictions) {
+        bool ok = false;
+        const int number = prediction.value(QStringLiteral("class")).toString().toInt(&ok);
+        boxClasses.append(ok ? number : -1);
+    }
+    return boxClasses;
+}
+
+QList<ProjectStore::Class> DataController::classesForCloud(const QString &hash)
+{
+    const auto [exists, fileId] = sqlManager->isFilesContainsFile(hash);
+    return ProjectStore::classesOfPhoto(sqlManager->database(), exists ? fileId : -1, photoPackIdByHash(hash),
+                                        sqlManager->project());
+}
+
+QHash<int, int> DataController::cloudClassNumbers(const QString &hash)
+{
+    const QList<int> boxClasses = boxClassesOf(hash);
+    return cloudNumbersOf(boxClasses, classesForCloud(hash));
+}
+
+QStringList DataController::classesUnknownToServer(const QString &hash)
+{
+    const QList<int> boxClasses = boxClassesOf(hash);
+    const QList<ProjectStore::Class> projectClasses = classesForCloud(hash);
+    const QHash<int, int> numbers = cloudNumbersOf(boxClasses, projectClasses);
+
+    QStringList unknown;
+    for (const int number : boxClasses) {
+        if (numbers.contains(number))
+            continue;
+        QString name = QStringLiteral("#%1").arg(number);
+        for (const ProjectStore::Class &projectClass : projectClasses) {
+            if (projectClass.id == number)
+                name = projectClass.name;
+        }
+        if (!unknown.contains(name))
+            unknown.append(name);
+    }
+    return unknown;
 }
 
 QString DataController::photoPackId(const QString &imagePath) const
@@ -1610,6 +3029,29 @@ QVariantMap DataController::classNamesForPhoto(const QString &imagePath, const Q
     return names;
 }
 
+QMap<int, QString> DataController::exportNames(const QString &packId) const
+{
+    QMap<int, QString> names;
+    const QVariantMap shown = classNamesOfPack(packId);
+    for (auto it = shown.cbegin(); it != shown.cend(); ++it)
+        names.insert(it.key().toInt(), it.value().toString());
+    const QList<ProjectStore::Class> known =
+        ProjectStore::classesOfPack(sqlManager->database(), packId, sqlManager->project());
+    for (const ProjectStore::Class &projectClass : known) {
+        if (!projectClass.deleted || ProjectStore::isNumberOnly(projectClass))
+            continue;
+        // A class renamed to the name since has it now: two numbers of one name confuse a training
+        const bool taken = std::any_of(known.cbegin(), known.cend(), [&](const ProjectStore::Class &other) {
+            return !other.deleted && ProjectStore::sameName(other.name, projectClass.name);
+        });
+        if (taken)
+            names.remove(projectClass.id);
+        else
+            names.insert(projectClass.id, projectClass.name);
+    }
+    return names;
+}
+
 void DataController::exportAnnotations(const QString &destinationUrl)
 {
     // The database is read here, on its own thread; the photos are read and zipped on a worker.
@@ -1617,10 +3059,7 @@ void DataController::exportAnnotations(const QString &destinationUrl)
     const QString packId = activePackId();
     int otherPacks = 0;
     const QList<QByteArray> annotations = sqlManager->fetchAnnotationXmlOfPack(packId, bundledPackId(), &otherPacks);
-    const QVariantMap objectsMap = classNamesOfPack(packId);
-    QMap<int, QString> classNames;
-    for (auto it = objectsMap.cbegin(); it != objectsMap.cend(); ++it)
-        classNames.insert(it.key().toInt(), it.value().toString());
+    const QMap<int, QString> classNames = exportNames(packId);
 
     const QUrl url(destinationUrl);
     const QString destination = url.isLocalFile() ? url.toLocalFile() : destinationUrl;

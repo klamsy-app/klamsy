@@ -208,9 +208,12 @@ bool setLabels(const QString &installDir, const QString &id, const QJsonObject &
             return false;
         }
         labelsPath = packDir + QLatin1Char('/') + name;
-        QFile old(labelsPath);
-        if (old.open(QIODevice::ReadOnly))
-            previousLabelsFile = old.readAll();
+        // Closed before the write: Windows does not replace a file that is open
+        {
+            QFile old(labelsPath);
+            if (old.open(QIODevice::ReadOnly))
+                previousLabelsFile = old.readAll();
+        }
         if (!writeJsonFile(labelsPath, labels, error))
             return false;
         wroteLabelsFile = true;

@@ -1,8 +1,7 @@
 # Export format reference
 
-**Menu → Service → Export annotations (YOLO + COCO)** writes one zip that is a YOLO dataset and
-a COCO dataset at once. It holds the photos annotated with the pack in use; the app says how many
-photos of other packs it left out.
+**Settings → Export (YOLO + COCO)** writes one zip that is a YOLO dataset and a COCO dataset at
+once. It holds the annotated photos of the open project, whichever model made their boxes.
 
 ```
 images/<photo>.jpg        the photos, upright, without metadata
@@ -11,7 +10,7 @@ data.yaml                 YOLO: path, train, val and names
 annotations.json          COCO: images, annotations (bbox in pixels: x, y, width, height), categories
 ```
 
-- **Class ids** are the pack's own ids, the same numbers in YOLO and COCO. `data.yaml` names
+- **Class ids** are the project's own ids, the same numbers in YOLO and COCO. `data.yaml` names
   every id from 0 to the largest one used (a gap gets `class_<id>`), because YOLO counts from 0.
 - **Photos** are written upright. JPEG photos keep their pixels as they are and lose every
   metadata block except colour (JFIF, ICC, Adobe); anything after the image (a phone's second

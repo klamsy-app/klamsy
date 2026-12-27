@@ -14,7 +14,6 @@ import "cameraframe.js" as CameraFrame
 Item {
     id: captureControls
     property CaptureSession captureSession
-    property bool captureControlsPreview
     property bool previewAvailable: false
     property bool landscape: width > height
     // Viewfinder rectangle in this item's coordinates (set by CameraScreen).
@@ -50,11 +49,14 @@ Item {
     // Portrait phone turned: pack chip hides; the ⋮ menu shows the pack row instead.
     readonly property bool packChipHiddenForTurn: !landscape && deviceRotation !== 0
     readonly property string packChipLabel: {
+        if (typeof dataController !== "undefined" && dataController && dataController.currentProject > 0
+                && typeof mainWindow !== "undefined" && mainWindow)
+            return mainWindow.workTitle
         if (typeof packManager === "undefined" || !packManager)
-            return qsTr("No pack")
+            return qsTr("No model")
         const name = (packManager.active && packManager.active.name)
                      || packManager.activeId
-                     || qsTr("No pack")
+                     || qsTr("No model")
         return name
     }
     readonly property real chromeOpacity: {
@@ -75,7 +77,19 @@ Item {
     readonly property string cameraQuality: quickStrip.quality
 
     Settings {
-        property alias captureControlsPreview: captureControls.captureControlsPreview
+        id: previewStore
+        // The camera screen had a switch of its own for asking, shown by a setting
+        property bool captureControlsPreview: false
+        property bool askingMoved: false
+    }
+
+    // Now the setting alone says whether to ask, and it starts as what was in effect
+    function moveAskingToSettings() {
+        if (previewStore.askingMoved || typeof SettingsManager === "undefined" || !SettingsManager)
+            return
+        SettingsManager.setUsePreview(SettingsManager.usePreview && previewStore.captureControlsPreview)
+        SettingsManager.saveSettings()
+        previewStore.askingMoved = true
     }
 
     signal annotateSelected()
@@ -85,6 +99,8 @@ Item {
     signal captureRequested()
 
     anchors.fill: parent
+
+    Component.onCompleted: moveAskingToSettings()
 
     readonly property int photoSetCount: {
         if (typeof imageListView === "undefined" || !imageListView || !imageListView.model)
@@ -133,7 +149,7 @@ Item {
             mainWindow.beginCaptureTimeline()
         // beginCaptureTimeline is a no-op when already locked; do not fire capture then.
         if (typeof mainWindow !== "undefined" && mainWindow
-                && !mainWindow.captureDetectPending) {
+                && !mainWindow.captureHandoff) {
             shutterCapturing = false
             return
         }
@@ -618,29 +634,8 @@ Item {
                 if (typeof actionsMenu === "undefined" || !actionsMenu)
                     return
                 actionsMenu.context = "camera"
-                actionsMenu.forceOpenFrom(cameraMoreButton)
+                actionsMenu.openFrom(cameraMoreButton)
             }
-        }
-    }
-
-    RowLayout {
-        anchors.right: parent.right
-        anchors.top: topBar.bottom
-        anchors.rightMargin: Theme.space3
-        visible: !captureControls.landscape && SettingsManager && SettingsManager.usePreview
-        spacing: Theme.space2
-        z: 2
-        Switch {
-            id: previewControl
-            objectName: "cameraPreviewSwitch"
-            checked: captureControlsPreview
-            onPositionChanged: captureControlsPreview = position
-        }
-        Text {
-            text: qsTr("Preview")
-            color: Theme.photoInk
-            font.pixelSize: Theme.fontCaption
-            Layout.alignment: Qt.AlignVCenter
         }
     }
 
@@ -758,12 +753,12 @@ Item {
                 Layout.fillWidth: true
                 Layout.alignment: Qt.AlignHCenter
                 // Accurate for the build and the active pack: a cloud pack sends photos for
-                // recognition; without a way to send (AppFeatures.cloudSync) nothing else leaves.
+                // recognition; without a way to send (AppFeatures.sending) nothing else leaves.
                 text: {
                     const active = (typeof packManager !== "undefined" && packManager) ? packManager.active : null
                     if (active && active.cloud && active.cloud.host)
-                        return qsTr("This pack recognises online · photos go to %1").arg(active.cloud.host)
-                    if (typeof AppFeatures !== "undefined" && AppFeatures && AppFeatures.cloudSync)
+                        return qsTr("This model recognises online · photos go to %1").arg(active.cloud.host)
+                    if (typeof AppFeatures !== "undefined" && AppFeatures && AppFeatures.sending)
                         return qsTr("Works offline · nothing leaves this device until you send")
                     return qsTr("Works offline · your photos stay on this device")
                 }
@@ -872,7 +867,7 @@ Item {
                     if (typeof actionsMenu === "undefined" || !actionsMenu)
                         return
                     actionsMenu.context = "camera"
-                    actionsMenu.forceOpenFrom(cameraMoreButtonLandscape)
+                    actionsMenu.openFrom(cameraMoreButtonLandscape)
                 }
             }
             Item { Layout.fillHeight: true }

@@ -44,13 +44,16 @@ ColumnLayout {
         rightPadding: 14
         opacity: enabled ? 1 : 0.4
         onEditingFinished: root.editingFinished()
-        onAccepted: root.accepted()
+        onAccepted: {
+            Qt.inputMethod.hide()
+            root.accepted()
+        }
 
         background: Rectangle {
             radius: Theme.radiusControl
             color: Theme.background
             border.width: field.activeFocus ? 2 : 1.5
-            border.color: field.activeFocus ? Theme.primary : Theme.outline
+            border.color: field.activeFocus ? Theme.primary : Theme.edge
         }
     }
 }

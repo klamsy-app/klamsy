@@ -17,8 +17,8 @@ Item {
     readonly property int iconRotation: -deviceRotation
     readonly property string packLabel: "Model robo"
     readonly property string targetObjectName: {
-        if (variant === "clear-open")
-            return "clearAnnotationsSheet"
+        if (variant === "sheet-open")
+            return "photoMenuSheet"
         if (variant === "photo-menu" || variant.indexOf("menu") >= 0)
             return "actionsMenuRotatedPanel"
         return "cameraMoreButton"
@@ -71,11 +71,10 @@ Item {
     }
 
     function openMenu() {
-        const photo = variant.indexOf("photo") === 0 || variant === "clear-open"
+        const photo = variant.indexOf("photo") === 0 || variant === "sheet-open"
         actionsMenu.context = photo ? "photo" : "camera"
         actionsMenu.showPhotoHeader = frame.deviceRotation !== 0
         actionsMenu.photoHeaderSubtitle = frame.packLabel
-        actionsMenu.panel = "root"
         actionsMenu.anchorButton = moreButton
         actionsMenu.rebuildModel()
         actionsMenu.openRotation = frame.deviceRotation
@@ -105,48 +104,18 @@ Item {
         parent: frame
     }
 
-    KSheet {
-        id: clearAnnotationsSheet
-        objectName: "clearAnnotationsSheet"
+    PhotoMenuSheet {
+        id: photoMenu
         parent: frame
-        title: qsTr("Clear current annotations?")
-        anchorMode: "corner"
-        Text {
-            Layout.fillWidth: true
-            text: qsTr("Removes every box on this photo. The photo stays.")
-            color: Theme.ink
-            font.pixelSize: Theme.fontBody
-            font.family: Theme.fontFamily
-            wrapMode: Text.WordWrap
-        }
-        footer: RowLayout {
-            Layout.fillWidth: true
-            spacing: Theme.space3
-            KButton {
-                objectName: "clearAnnotationsCancel"
-                Layout.fillWidth: true
-                variant: "outline"
-                text: qsTr("Cancel")
-                onClicked: clearAnnotationsSheet.close()
-            }
-            KButton {
-                objectName: "clearAnnotationsConfirm"
-                Layout.fillWidth: true
-                variant: "primary"
-                danger: true
-                text: qsTr("Clear")
-                onClicked: clearAnnotationsSheet.close()
-            }
-        }
+        paths: ["fixture-photo.png"]
+        boxes: 2
+        otherProjects: true
     }
 
     ActionsMenu {
         id: actionsMenu
         parent: frame
         openSettingsUi: false
-        function confirmClearAnnotations() {
-            clearAnnotationsSheet.openFrom(moreButton)
-        }
         function openSendSheet() {}
         function openSettings() {
             settingsDialog.open()
@@ -164,8 +133,8 @@ Item {
                 waitMenu.start()
                 return
             }
-            if (variant === "clear-open") {
-                clearAnnotationsSheet.openFrom(moreButton)
+            if (variant === "sheet-open") {
+                photoMenu.openFrom(moreButton)
                 waitSheet.start()
                 return
             }
@@ -194,8 +163,8 @@ Item {
         property int ticks: 0
         onTriggered: {
             ticks += 1
-            const cancel = findNamed(frame, "clearAnnotationsCancel")
-            if ((cancel && cancel.visible && cancel.height > 0) || ticks > 20) {
+            const row = findNamed(photoMenu.contentItem, "photoMenuRemove")
+            if ((row && row.visible && row.height > 0) || ticks > 20) {
                 stop()
                 frame.ready = true
             }

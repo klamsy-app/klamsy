@@ -4,6 +4,22 @@
 <context>
     <name>ActionsMenu</name>
     <message>
+        <source>Models</source>
+        <translation>Моделі</translation>
+    </message>
+    <message>
+        <source>Copy to another project</source>
+        <translation>Копіювати в інший проєкт</translation>
+    </message>
+    <message>
+        <source>Project: %1</source>
+        <translation>Проєкт: %1</translation>
+    </message>
+    <message>
+        <source>Projects</source>
+        <translation>Проєкти</translation>
+    </message>
+    <message>
         <location filename="../qml/ActionsMenu.qml" line="10"/>
         <source>Clear current annotations</source>
         <translation>Очистити розмітку</translation>
@@ -36,7 +52,7 @@
     <message>
         <location filename="../qml/ActionsMenu.qml" line="66"/>
         <source>Send backup</source>
-        <translation>Відправити копію бази даних</translation>
+        <translation>Надіслати копію бази даних</translation>
     </message>
     <message>
         <location filename="../qml/ActionsMenu.qml" line="73"/>
@@ -51,27 +67,27 @@
     <message>
         <location filename="../qml/ActionsMenu.qml" line="81"/>
         <source>Send Log</source>
-        <translation>Відправити журнал</translation>
+        <translation>Надіслати журнал</translation>
     </message>
     <message>
         <location filename="../qml/ActionsMenu.qml" line="88"/>
         <source>Send images</source>
-        <translation>Відправити зображення</translation>
+        <translation>Надіслати зображення</translation>
     </message>
     <message>
         <location filename="../qml/ActionsMenu.qml" line="91"/>
         <source>Send resized images</source>
-        <translation>Відправити зменшені зображення</translation>
+        <translation>Надіслати зменшені зображення</translation>
     </message>
     <message>
         <location filename="../qml/ActionsMenu.qml" line="103"/>
         <source>Send full images</source>
-        <translation>Відправити оригінальні зображення</translation>
+        <translation>Надіслати оригінальні зображення</translation>
     </message>
     <message>
         <location filename="../qml/ActionsMenu.qml" line="116"/>
         <source>Send ALL full images</source>
-        <translation>Відправити ВСІ зображення</translation>
+        <translation>Надіслати ВСІ зображення</translation>
     </message>
     <message>
         <location filename="../qml/ActionsMenu.qml" line="135"/>
@@ -90,7 +106,7 @@
     </message>
     <message>
         <location filename="../qml/ActionsMenu.qml" line="56"/>
-        <source>Export annotations (YOLO + COCO)</source>
+        <source>Export (YOLO + COCO)</source>
         <translation>Експорт YOLO + COCO</translation>
     </message>
     <message>
@@ -122,14 +138,18 @@
 <context>
     <name>AiModelController</name>
     <message>
+        <source>No model</source>
+        <translation>Без моделі</translation>
+    </message>
+    <message>
         <location filename="../aimodelcontroller.cpp" line="735"/>
         <source>Start sending annotations...</source>
-        <translation>Початок відправки анотацій...</translation>
+        <translation>Початок надсилання анотацій...</translation>
     </message>
     <message>
         <location filename="../aimodelcontroller.cpp" line="765"/>
         <source>Start sending messages...</source>
-        <translation>Початок відправки повідомлень...</translation>
+        <translation>Початок надсилання повідомлень...</translation>
     </message>
     <message>
         <location filename="../aimodelcontroller.cpp" line="771"/>
@@ -143,8 +163,8 @@
     </message>
     <message>
         <location filename="../aimodelcontroller.cpp" line="780"/>
-        <source>; %1 photos annotated with other model packs are not sent</source>
-        <translation>; %1 фото, розмічених іншими пакетами моделей, не надіслано</translation>
+        <source>; %1 photos annotated with other models are not sent</source>
+        <translation>; %1 фото, розмічених іншими моделями, не надіслано</translation>
     </message>
     <message>
         <location filename="../aimodelcontroller.cpp" line="269"/>
@@ -157,8 +177,12 @@
         <translation>Хмара %1 (GCP)</translation>
     </message>
     <message>
-        <source>%1 does not accept photos from this model pack</source>
-        <translation>%1 не приймає фото з цього пакета моделі</translation>
+        <source>%1 does not accept photos from this model</source>
+        <translation>%1 не приймає фото з цієї моделі</translation>
+    </message>
+    <message>
+        <source>%1 does not know these classes: %2. The photo is not sent.</source>
+        <translation>%1 не знає цих класів: %2. Фото не надіслано.</translation>
     </message>
     <message>
         <source>Could not prepare the photo for sending</source>
@@ -175,6 +199,38 @@
     <message>
         <source>Could not prepare the resized photo</source>
         <translation>Не вдалося підготувати зменшене фото</translation>
+    </message>
+    <message>
+        <source>Already there: Roboflow kept its boxes</source>
+        <translation>Уже є: Roboflow залишив свої рамки</translation>
+    </message>
+    <message>
+        <source>A box has a class the cloud does not know</source>
+        <translation>У рамки є клас, якого хмара не знає</translation>
+    </message>
+    <message>
+        <source>The server does not answer</source>
+        <translation>Сервер не відповідає</translation>
+    </message>
+    <message>
+        <source>Sending stopped</source>
+        <translation>Надсилання зупинено</translation>
+    </message>
+    <message>
+        <source>%1. Sent: %2, waiting: %3</source>
+        <translation>%1. Надіслано: %2, чекають: %3</translation>
+    </message>
+    <message>
+        <source>The photo file is gone</source>
+        <translation>Файл фото зник</translation>
+    </message>
+    <message>
+        <source>The photo file has changed, open the photo again</source>
+        <translation>Файл фото змінився, відкрий фото знову</translation>
+    </message>
+    <message>
+        <source>The server asks to wait, send again later</source>
+        <translation>Сервер просить зачекати, надішліть пізніше</translation>
     </message>
 </context>
 <context>
@@ -206,8 +262,8 @@
     <name>CloudRecognizer</name>
     <message>
         <location filename="../cloudrecognizer.cpp" line="107"/>
-        <source>not a cloud pack</source>
-        <translation>це не хмарний пакет</translation>
+        <source>not a cloud model</source>
+        <translation>це не хмарна модель</translation>
     </message>
     <message>
         <location filename="../cloudrecognizer.cpp" line="114"/>
@@ -223,8 +279,8 @@
     <message>
         <location filename="../cloudrecognizer.cpp" line="144"/>
         <location filename="../cloudrecognizer.cpp" line="186"/>
-        <source>%1 refused the API key; check it in Settings → Model packs</source>
-        <translation>%1 не прийняв ключ API; перевірте його в Налаштуваннях → Пакети моделей</translation>
+        <source>%1 refused the API key; check it in Settings → Models and classes</source>
+        <translation>%1 не прийняв ключ API; перевірте його в Налаштуваннях → Моделі та класи</translation>
     </message>
     <message>
         <source>%1 is limiting requests; try again in a minute</source>
@@ -247,8 +303,8 @@
     </message>
     <message>
         <location filename="../cloudrecognizer.cpp" line="190"/>
-        <source>%1 refused access to this model; check the key and the pack&apos;s model</source>
-        <translation>%1 не дав доступу до цієї моделі; перевірте ключ і модель пакета</translation>
+        <source>%1 refused access to this model; check the key and the model name</source>
+        <translation>%1 не дав доступу до цієї моделі; перевірте ключ і назву моделі</translation>
     </message>
     <message>
         <location filename="../cloudrecognizer.cpp" line="196"/>
@@ -292,6 +348,26 @@
 <context>
     <name>DataController</name>
     <message>
+        <source>The photo was not copied.</source>
+        <translation>Фото не скопійовано.</translation>
+    </message>
+    <message>
+        <source>My project</source>
+        <translation>Мій проєкт</translation>
+    </message>
+    <message>
+        <source>Type a name</source>
+        <translation>Введіть назву</translation>
+    </message>
+    <message>
+        <source>Another class has this name</source>
+        <translation>Інший клас уже має таку назву</translation>
+    </message>
+    <message>
+        <source>The class was not renamed</source>
+        <translation>Клас не перейменовано</translation>
+    </message>
+    <message>
         <location filename="../dataobject.h" line="739"/>
         <source>Internal sql backup returned error</source>
         <translation>Внутрішній бекап бази повернув помилку</translation>
@@ -304,7 +380,7 @@
     <message>
         <location filename="../dataobject.h" line="755"/>
         <source>Internal send of backup returned error</source>
-        <translation>Внутрішня відправка бекапу повернула помилку</translation>
+        <translation>Внутрішнє надсилання резервної копії повернуло помилку</translation>
     </message>
     <message>
         <source>Login successful</source>
@@ -336,8 +412,8 @@
     </message>
     <message>
         <location filename="../dataobject.cpp" line="730"/>
-        <source>&quot;%1&quot; recognises on %2. Allow sending photos there in Settings → Model packs.</source>
-        <translation>«%1» розпізнає на %2. Дозвольте надсилати туди фото в Налаштуваннях → Пакети моделей.</translation>
+        <source>&quot;%1&quot; recognises on %2. Allow sending photos there in Settings → Models and classes.</source>
+        <translation>«%1» розпізнає на %2. Дозвольте надсилати туди фото в Налаштуваннях → Моделі та класи.</translation>
     </message>
     <message>
         <location filename="../dataobject.cpp" line="1302"/>
@@ -427,7 +503,7 @@
     <message>
         <location filename="../googlecloud.cpp" line="238"/>
         <source>Failed to send pin with network error.</source>
-        <translation>Помилка відправки пін-коду</translation>
+        <translation>Помилка надсилання пін-коду</translation>
     </message>
     <message>
         <location filename="../googlecloud.cpp" line="111"/>
@@ -459,7 +535,7 @@
     <message>
         <location filename="../qml/LoginScreen.qml" line="170"/>
         <source>The pin has been sent to email</source>
-        <translation>Пін відправлено на email</translation>
+        <translation>Пін надіслано на email</translation>
     </message>
     <message>
         <location filename="../qml/LoginScreen.qml" line="181"/>
@@ -479,12 +555,12 @@
     <message>
         <location filename="../qml/LoginScreen.qml" line="246"/>
         <source>Send pin to your email</source>
-        <translation>Відправити пін на email</translation>
+        <translation>Надіслати пін на email</translation>
     </message>
     <message>
         <location filename="../qml/LoginScreen.qml" line="273"/>
         <source>Send Pin</source>
-        <translation>Відправити пін</translation>
+        <translation>Надіслати пін</translation>
     </message>
     <message>
         <location filename="../qml/LoginScreen.qml" line="286"/>
@@ -552,6 +628,78 @@
 </context>
 <context>
     <name>Main</name>
+    <message>
+        <source>All</source>
+        <translation>Усі</translation>
+    </message>
+    <message>
+        <source>No boxes</source>
+        <translation>Без рамок</translation>
+    </message>
+    <message>
+        <source>With boxes</source>
+        <translation>З рамками</translation>
+    </message>
+    <message>
+        <source>Not sent</source>
+        <translation>Ненадіслані</translation>
+    </message>
+    <message>
+        <source>%1: photo %2 of %3</source>
+        <translation>%1: фото %2 з %3</translation>
+    </message>
+    <message>
+        <source>Show all photos</source>
+        <translation>Показати всі фото</translation>
+    </message>
+    <message>
+        <source>All photos</source>
+        <translation>Усі фото</translation>
+    </message>
+    <message>
+        <source>Copied to “%1”</source>
+        <translation>Скопійовано в «%1»</translation>
+    </message>
+    <message>
+        <source>%1 · no model</source>
+        <translation>%1 · без моделі</translation>
+    </message>
+    <message>
+        <source>%1 did not work on this photo. The boxes of the other models stay.</source>
+        <translation>Модель «%1» не спрацювала на цьому фото. Рамки інших моделей залишаються.</translation>
+    </message>
+    <message>
+        <source>Looks like: %1, %2%</source>
+        <translation>Схоже на: %1, %2%</translation>
+    </message>
+    <message>
+        <source>Tap an empty place to save. Tap the class name to delete.</source>
+        <translation>Торкніться порожнього місця, щоб зберегти, або назви класу, щоб видалити.</translation>
+    </message>
+    <message>
+        <source>Classes of the same name</source>
+        <translation>Класи з однаковою назвою</translation>
+    </message>
+    <message>
+        <source>The model also has %1. Your class is used for both.</source>
+        <translation>Модель теж має %1. Ваш клас використовується для обох.</translation>
+    </message>
+    <message>
+        <source>Box deleted</source>
+        <translation>Рамку видалено</translation>
+    </message>
+    <message>
+        <source>Box tightened</source>
+        <translation>Рамку уточнено</translation>
+    </message>
+    <message>
+        <source>Undo</source>
+        <translation>Відмінити</translation>
+    </message>
+    <message>
+        <source>The class was not created</source>
+        <translation>Клас не створено</translation>
+    </message>
     <message>
         <location filename="../Main.qml" line="302"/>
         <source>No Internet Connection</source>
@@ -636,7 +784,7 @@
         <location filename="../Main.qml" line="917"/>
         <source>Click this menu for sending images,
 open settings, sync with data server</source>
-        <translation>Натисни, щоб відправити зображення,
+        <translation>Натисни, щоб надіслати зображення,
 налаштувати програму,
 синхронізуватися з сервером</translation>
     </message>
@@ -749,13 +897,13 @@ a photo</source>
     </message>
     <message>
         <location filename="../Main.qml" line="1025"/>
-        <source>Annotated with the pack &quot;%1&quot;, not the one in use</source>
-        <translation>Розмічено пакетом «%1», а не тим, що зараз використовується</translation>
+        <source>Annotated with the model &quot;%1&quot;, not the one in use</source>
+        <translation>Розмічено моделлю «%1», а не тією, що зараз використовується</translation>
     </message>
     <message>
         <location filename="../Main.qml" line="1026"/>
-        <source>Annotated with the pack &quot;%1&quot;, which is not installed</source>
-        <translation>Розмічено пакетом «%1», якого немає на пристрої</translation>
+        <source>Annotated with the model &quot;%1&quot;, which is not installed</source>
+        <translation>Розмічено моделлю «%1», якої немає на пристрої</translation>
     </message>
     <message>
         <location filename="../Main.qml" line="670"/>
@@ -782,17 +930,41 @@ a photo</source>
         <source>Remove this photo?</source>
         <translation>Прибрати це фото?</translation>
     </message>
-    <message>
-        <source>It leaves this set of photos. The file stays on your phone.</source>
-        <translation>Фото прибирається з цього набору. Файл залишається на телефоні.</translation>
+    <message numerus="yes">
+        <source>%n box(es) of this project are deleted.</source>
+        <translation><numerusform>%n рамка цього проєкту видаляється.</numerusform><numerusform>%n рамки цього проєкту видаляються.</numerusform><numerusform>%n рамок цього проєкту видаляються.</numerusform></translation>
     </message>
     <message>
-        <source>They leave this set of photos. The files stay on your phone.</source>
-        <translation>Фото прибираються з цього набору. Файли залишаються на телефоні.</translation>
+        <source>Not every photo could be removed from the project</source>
+        <translation>Не всі фото вдалося прибрати з проєкту</translation>
     </message>
     <message>
-        <source>The photo leaves this set, and its file is deleted from this device. This cannot be undone.</source>
-        <translation>Фото прибирається з цього набору, а його файл видаляється з цього пристрою. Це не можна скасувати.</translation>
+        <source>The photos could not be brought back</source>
+        <translation>Не вдалося повернути фото</translation>
+    </message>
+    <message>
+        <source>It leaves this project. The file stays on your phone.</source>
+        <translation>Фото прибирається з цього проєкту. Файл залишається на телефоні.</translation>
+    </message>
+    <message>
+        <source>They leave this project. The files stay on your phone.</source>
+        <translation>Фото прибираються з цього проєкту. Файли залишаються на телефоні.</translation>
+    </message>
+    <message>
+        <source>The photo leaves this project, and its file is deleted from this device. This cannot be undone.</source>
+        <translation>Фото прибирається з цього проєкту, а його файл видаляється з цього пристрою. Це не можна скасувати.</translation>
+    </message>
+    <message>
+        <source>Also used in: %1</source>
+        <translation>Є також у: %1</translation>
+    </message>
+    <message>
+        <source>Deleting the file takes the photo from other projects too: %1</source>
+        <translation>Видалення файлу забере фото й з інших проєктів: %1</translation>
+    </message>
+    <message>
+        <source>Deleting the files takes these photos from other projects too: %1</source>
+        <translation>Видалення файлів забере ці фото й з інших проєктів: %1</translation>
     </message>
     <message>
         <source>Also delete the file from this device</source>
@@ -811,12 +983,12 @@ a photo</source>
         <translation><numerusform>Прибрати %n фото?</numerusform><numerusform>Прибрати %n фото?</numerusform><numerusform>Прибрати %n фото?</numerusform></translation>
     </message>
     <message numerus="yes">
-        <source>Removed %n photo(s) from this set</source>
-        <translation><numerusform>Прибрано %n фото з цього набору</numerusform><numerusform>Прибрано %n фото з цього набору</numerusform><numerusform>Прибрано %n фото з цього набору</numerusform></translation>
+        <source>Removed %n photo(s) and their boxes here</source>
+        <translation><numerusform>Прибрано %n фото разом із рамками тут</numerusform><numerusform>Прибрано %n фото разом із рамками тут</numerusform><numerusform>Прибрано %n фото разом із рамками тут</numerusform></translation>
     </message>
     <message numerus="yes">
-        <source>%n photo(s) leave this set, and their files are deleted from this device. This cannot be undone.</source>
-        <translation><numerusform>%n фото прибирається з цього набору, а його файл видаляється з цього пристрою. Це не можна скасувати.</numerusform><numerusform>%n фото прибираються з цього набору, а їхні файли видаляються з цього пристрою. Це не можна скасувати.</numerusform><numerusform>%n фото прибираються з цього набору, а їхні файли видаляються з цього пристрою. Це не можна скасувати.</numerusform></translation>
+        <source>%n photo(s) leave this project, and their files are deleted from this device. This cannot be undone.</source>
+        <translation><numerusform>%n фото прибирається з цього проєкту, а його файл видаляється з цього пристрою. Це не можна скасувати.</numerusform><numerusform>%n фото прибираються з цього проєкту, а їхні файли видаляються з цього пристрою. Це не можна скасувати.</numerusform><numerusform>%n фото прибираються з цього проєкту, а їхні файли видаляються з цього пристрою. Це не можна скасувати.</numerusform></translation>
     </message>
     <message numerus="yes">
         <source>Deleted %n photo(s) from this device</source>
@@ -914,6 +1086,130 @@ a photo</source>
         <source>Removes only the thumbnails %1 made. Your photos, boxes and the gallery stay. Thumbnails are made again when photos open.</source>
         <translation>Видаляє лише мініатюри, які створив %1. Ваші фото, рамки й галерея залишаються. Мініатюри створяться знову, коли ви відкриєте фото.</translation>
     </message>
+    <message>
+        <source>%1: already there</source>
+        <translation>%1: уже є</translation>
+    </message>
+    <message>
+        <source>Already there: Roboflow kept its boxes</source>
+        <translation>Уже є: Roboflow залишив свої рамки</translation>
+    </message>
+    <message>
+        <source>Wait until the photos are sent</source>
+        <translation>Зачекайте, доки фото надішлються</translation>
+    </message>
+    <message>
+        <source>Boxes: %1</source>
+        <translation>Рамок: %1</translation>
+    </message>
+    <message>
+        <source>Boxes in both projects</source>
+        <translation>Рамки в обох проєктах</translation>
+    </message>
+    <message numerus="yes">
+        <source>%n box(es) were in both projects; one of each was kept.</source>
+        <translation><numerusform>%n рамка була в обох проєктах; залишено по одній.</numerusform><numerusform>%n рамки були в обох проєктах; залишено по одній.</numerusform><numerusform>%n рамок було в обох проєктах; залишено по одній.</numerusform></translation>
+    </message>
+    <message>
+        <source>The photo goes to the trash of the device and leaves this project.</source>
+        <translation>Фото піде в кошик пристрою й зникне з цього проєкту.</translation>
+    </message>
+    <message numerus="yes">
+        <source>%n photo(s) go to the trash of the device and leave this project.</source>
+        <translation><numerusform>%n фото піде в кошик пристрою й зникне з цього проєкту.</numerusform><numerusform>%n фото підуть у кошик пристрою й зникнуть з цього проєкту.</numerusform><numerusform>%n фото підуть у кошик пристрою й зникнуть з цього проєкту.</numerusform></translation>
+    </message>
+    <message>
+        <source>Not every box could be removed</source>
+        <translation>Не всі рамки вдалося прибрати</translation>
+    </message>
+    <message>
+        <source>The boxes could not be brought back</source>
+        <translation>Рамки не вдалося повернути</translation>
+    </message>
+    <message numerus="yes">
+        <source>Cleared the boxes of %n photo(s)</source>
+        <translation><numerusform>Прибрано рамки з %n фото</numerusform><numerusform>Прибрано рамки з %n фото</numerusform><numerusform>Прибрано рамки з %n фото</numerusform></translation>
+    </message>
+    <message>
+        <source>Remove this photo from the device?</source>
+        <translation>Прибрати це фото з пристрою?</translation>
+    </message>
+    <message>
+        <source>The files go to the trash of the device, and the photos leave every project. Brought back from the trash, they come without their boxes.</source>
+        <translation>Файли підуть у кошик пристрою, а фото зникнуть з усіх проєктів. Повернуті з кошика, вони будуть без рамок.</translation>
+    </message>
+    <message>
+        <source>The files are deleted from this device for good, and the photos leave every project.</source>
+        <translation>Файли буде видалено з пристрою назавжди, а фото зникнуть з усіх проєктів.</translation>
+    </message>
+    <message>
+        <source>The file goes to the trash of the device, and the photo leaves every project. Brought back from the trash, it comes without its boxes.</source>
+        <translation>Файл піде в кошик пристрою, а фото зникне з усіх проєктів. Повернуте з кошика, воно буде без рамок.</translation>
+    </message>
+    <message>
+        <source>The file is deleted from this device for good, and the photo leaves every project.</source>
+        <translation>Файл буде видалено з пристрою назавжди, а фото зникне з усіх проєктів.</translation>
+    </message>
+    <message>
+        <source>These projects lose photos and their boxes too: %1</source>
+        <translation>Ці проєкти теж втратять фото та їхні рамки: %1</translation>
+    </message>
+    <message>
+        <source>These projects lose the photo and its boxes too: %1</source>
+        <translation>Ці проєкти теж втратять фото та його рамки: %1</translation>
+    </message>
+    <message>
+        <source>Move to trash</source>
+        <translation>У кошик</translation>
+    </message>
+    <message>
+        <source>Could not move to the trash</source>
+        <translation>Не вдалося перемістити в кошик</translation>
+    </message>
+    <message numerus="yes">
+        <source>%n file(s) are still on this device: their disk may have no trash. Deleted for good, they cannot be brought back, and the photos leave every project.</source>
+        <translation>
+            <numerusform>%n файл досі на пристрої: на його диску може не бути кошика. Видалений назавжди, він не повернеться, а фото зникне з усіх проєктів.</numerusform>
+            <numerusform>%n файли досі на пристрої: на їхньому диску може не бути кошика. Видалені назавжди, вони не повернуться, а фото зникнуть з усіх проєктів.</numerusform>
+            <numerusform>%n файлів досі на пристрої: на їхньому диску може не бути кошика. Видалені назавжди, вони не повернуться, а фото зникнуть з усіх проєктів.</numerusform>
+        </translation>
+    </message>
+    <message>
+        <source>Delete for good</source>
+        <translation>Видалити назавжди</translation>
+    </message>
+    <message numerus="yes">
+        <source>Remove %n photo(s) from the device?</source>
+        <translation><numerusform>Прибрати %n фото з пристрою?</numerusform><numerusform>Прибрати %n фото з пристрою?</numerusform><numerusform>Прибрати %n фото з пристрою?</numerusform></translation>
+    </message>
+    <message>
+        <source>Project made without its model</source>
+        <translation>Проєкт створено без моделі</translation>
+    </message>
+    <message>
+        <source>The model could not be added. It can be added on the project page.</source>
+        <translation>Модель не вдалося додати. Її можна додати на сторінці проєкту.</translation>
+    </message>
+    <message numerus="yes">
+        <source>The boxes of %n photo(s) could not be removed</source>
+        <translation><numerusform>Не вдалося прибрати рамки з %n фото</numerusform><numerusform>Не вдалося прибрати рамки з %n фото</numerusform><numerusform>Не вдалося прибрати рамки з %n фото</numerusform></translation>
+    </message>
+    <message numerus="yes">
+        <source>Removed with %n box(es)</source>
+        <translation><numerusform>Прибрано разом з %n рамкою</numerusform><numerusform>Прибрано разом з %n рамками</numerusform><numerusform>Прибрано разом з %n рамками</numerusform></translation>
+    </message>
+    <message numerus="yes">
+        <source>Removed %n photo(s) from this project</source>
+        <translation><numerusform>Прибрано %n фото з цього проєкту</numerusform><numerusform>Прибрано %n фото з цього проєкту</numerusform><numerusform>Прибрано %n фото з цього проєкту</numerusform></translation>
+    </message>
+    <message>
+        <source>Boxes deleted with it, in all projects: %1</source>
+        <translation>Разом із фото видаляться рамки з усіх проєктів: %1</translation>
+    </message>
+    <message>
+        <source>The project was not opened</source>
+        <translation>Проєкт не відкрився</translation>
+    </message>
 </context>
 <context>
     <name>OpenFileButton</name>
@@ -931,28 +1227,32 @@ a photo</source>
     <name>PackManager</name>
     <message>
         <location filename="../packmanager.cpp" line="164"/>
-        <source>Cannot add the pack: %1</source>
-        <translation>Не вдалося додати пакет: %1</translation>
+        <source>Cannot add the model: %1</source>
+        <translation>Не вдалося додати модель: %1</translation>
     </message>
     <message>
         <location filename="../packmanager.cpp" line="174"/>
-        <source>Pack &quot;%1&quot; added and in use</source>
-        <translation>Пакет «%1» додано, він використовується</translation>
+        <source>Model &quot;%1&quot; added</source>
+        <translation>Модель &quot;%1&quot; додано</translation>
     </message>
     <message>
         <location filename="../packmanager.cpp" line="191"/>
-        <source>This pack cannot be deleted</source>
-        <translation>Цей пакет не можна видалити</translation>
+        <source>This model cannot be deleted</source>
+        <translation>Цю модель не можна видалити</translation>
     </message>
     <message>
         <location filename="../packmanager.cpp" line="193"/>
-        <source>Wait until the pack being added is ready</source>
-        <translation>Зачекайте, поки пакет додасться</translation>
+        <source>Wait until the model being added is ready</source>
+        <translation>Зачекайте, поки модель додасться</translation>
     </message>
     <message>
         <location filename="../packmanager.cpp" line="197"/>
-        <source>Cannot delete the pack: %1</source>
-        <translation>Не вдалося видалити пакет: %1</translation>
+        <source>Cannot delete the model: %1</source>
+        <translation>Не вдалося видалити модель: %1</translation>
+    </message>
+    <message>
+        <source>This app recognises only on the device</source>
+        <translation>Цей застосунок розпізнає лише на пристрої</translation>
     </message>
     <message>
         <source>Agree to send photos to the server first</source>
@@ -979,8 +1279,8 @@ a photo</source>
         <translation><numerusform>Знайдено %n об'єкт: %1</numerusform><numerusform>Знайдено %n об'єкти: %1</numerusform><numerusform>Знайдено %n об'єктів: %1</numerusform></translation>
     </message>
     <message>
-        <source>That pack cannot be edited</source>
-        <translation>Цей пакет не можна редагувати</translation>
+        <source>That model cannot be edited</source>
+        <translation>Цю модель не можна редагувати</translation>
     </message>
     <message>
         <source>Cannot save the class names: %1</source>
@@ -1001,6 +1301,34 @@ a photo</source>
 </context>
 <context>
     <name>UploadManager</name>
+    <message>
+        <source>Enter your private API key and allow the app to contact Roboflow first</source>
+        <translation>Спершу введіть приватний ключ API та дозвольте застосунку звертатися до Roboflow</translation>
+    </message>
+    <message>
+        <source>Roboflow did not accept the API key</source>
+        <translation>Roboflow не прийняв ключ API</translation>
+    </message>
+    <message>
+        <source>Could not get the list from Roboflow: %1</source>
+        <translation>Не вдалося отримати список із Roboflow: %1</translation>
+    </message>
+    <message>
+        <source>Roboflow named no workspace for this key</source>
+        <translation>Roboflow не назвав робочий простір для цього ключа</translation>
+    </message>
+    <message>
+        <source>No object detection project in this workspace</source>
+        <translation>У цьому робочому просторі немає проєкту з виявлення об’єктів</translation>
+    </message>
+    <message>
+        <source>Hugging Face dataset</source>
+        <translation>Датасет Hugging Face</translation>
+    </message>
+    <message>
+        <source>Enter the Hugging Face dataset (as name/dataset) and token in Settings.</source>
+        <translation>Введіть у Налаштуваннях датасет Hugging Face (як name/dataset) і токен.</translation>
+    </message>
     <message>
         <source>Nowhere (do not upload)</source>
         <translation>Нікуди (не надсилати)</translation>
@@ -1038,12 +1366,20 @@ a photo</source>
         <translation>У Налаштуваннях погодьтеся надсилати фото на %1.</translation>
     </message>
     <message>
-        <source>Upload not set up for this pack. Choose a destination in Settings.</source>
-        <translation>Надсилання для цього пакета не налаштоване. Виберіть, куди надсилати, у Налаштуваннях.</translation>
+        <source>Upload not set up for this model. Choose a destination in Settings.</source>
+        <translation>Надсилання для цієї моделі не налаштоване. Виберіть, куди надсилати, у Налаштуваннях.</translation>
     </message>
     <message>
         <source>Register with email and invite before sending.</source>
         <translation>Перед надсиланням зареєструйтеся з поштою та запрошенням.</translation>
+    </message>
+    <message>
+        <source>not set up</source>
+        <translation>не налаштовано</translation>
+    </message>
+    <message>
+        <source>Own server: %1</source>
+        <translation>Власний сервер: %1</translation>
     </message>
 </context>
 <context>
@@ -1061,8 +1397,8 @@ to return click Back button</source>
 Щоб повернутись, натисни &quot;Назад&quot;</translation>
     </message>
     <message>
-        <source>No pack</source>
-        <translation>Без пакета</translation>
+        <source>No model</source>
+        <translation>Без моделі</translation>
     </message>
     <message>
         <source>Flash: auto</source>
@@ -1081,8 +1417,8 @@ to return click Back button</source>
         <translation>Спалах: вимк.</translation>
     </message>
     <message>
-        <source>This pack recognises online · photos go to %1</source>
-        <translation>Цей пакет розпізнає онлайн · фото йдуть на %1</translation>
+        <source>This model recognises online · photos go to %1</source>
+        <translation>Ця модель розпізнає онлайн · фото йдуть на %1</translation>
     </message>
     <message>
         <source>Works offline · nothing leaves this device until you send</source>
@@ -1114,9 +1450,13 @@ to return click Back button</source>
 <context>
     <name>SendingPopup</name>
     <message>
+        <source>Keep Klamsy open until all photos are sent.</source>
+        <translation>Не закривайте Klamsy, доки не надішлються всі фото.</translation>
+    </message>
+    <message>
         <location filename="../qml/SendingPopup.qml" line="81"/>
         <source>Sending Files</source>
-        <translation>Відправка файлів</translation>
+        <translation>Надсилання файлів</translation>
     </message>
     <message>
         <location filename="../qml/SendingPopup.qml" line="153"/>
@@ -1127,6 +1467,10 @@ to return click Back button</source>
         <location filename="../qml/SendingPopup.qml" line="168"/>
         <source>Repeat</source>
         <translation>Повтор</translation>
+    </message>
+    <message>
+        <source>Stop</source>
+        <translation>Зупинити</translation>
     </message>
 </context>
 <context>
@@ -1139,6 +1483,86 @@ to return click Back button</source>
 </context>
 <context>
     <name>SettingsPage</name>
+    <message>
+        <source>Export (YOLO + COCO)</source>
+        <translation>Експорт YOLO + COCO</translation>
+    </message>
+    <message>
+        <source>Projects</source>
+        <translation>Проєкти</translation>
+    </message>
+    <message>
+        <source>Send images</source>
+        <translation>Надіслати зображення</translation>
+    </message>
+    <message>
+        <source>No photos yet</source>
+        <translation>Фото ще немає</translation>
+    </message>
+    <message>
+        <source>Recognises in this project</source>
+        <translation>Розпізнає в цьому проєкті</translation>
+    </message>
+    <message>
+        <source>Built in</source>
+        <translation>Вбудована</translation>
+    </message>
+    <message>
+        <source>In this project</source>
+        <translation>У цьому проєкті</translation>
+    </message>
+    <message>
+        <source>Installed: %1</source>
+        <translation>Встановлено: %1</translation>
+    </message>
+    <message>
+        <source>Preview before saving, flash</source>
+        <translation>Попередній перегляд, спалах</translation>
+    </message>
+    <message>
+        <source>Tighter boxes, confidence percent</source>
+        <translation>Щільніші рамки, відсотки впевненості</translation>
+    </message>
+    <message>
+        <source>For the model %1</source>
+        <translation>Для моделі %1</translation>
+    </message>
+    <message>
+        <source>Choose from my projects</source>
+        <translation>Вибрати з моїх проєктів</translation>
+    </message>
+    <message>
+        <source>Asking Roboflow…</source>
+        <translation>Запитую Roboflow…</translation>
+    </message>
+    <message>
+        <source>To get the list, first tick the box below.</source>
+        <translation>Щоб отримати список, спершу поставте позначку нижче.</translation>
+    </message>
+    <message>
+        <source>%1 (photos: %2)</source>
+        <translation>%1 (фото: %2)</translation>
+    </message>
+    <message>
+        <source>Tighten boxes and suggest the class</source>
+        <translation>Уточнювати рамки й пропонувати клас</translation>
+    </message>
+    <message>
+        <source>Only around objects the model recognises.</source>
+        <translation>Лише навколо предметів, які модель розпізнає.</translation>
+    </message>
+    <message>
+        <source>Access token</source>
+        <translation>Токен доступу</translation>
+    </message>
+    <message>
+        <source>Dataset (name/dataset)</source>
+        <translation>Датасет (name/dataset)</translation>
+    </message>
+    <message>
+        <source>Use a token with write access from huggingface.co/settings/tokens. A new dataset is created as private. The photos go to Hugging Face’s file storage.</source>
+        <translation>Потрібен токен із правом запису з huggingface.co/settings/tokens. Новий датасет створюється приватним. Фото надходять у файлове сховище Hugging Face.</translation>
+    </message>
     <message>
         <location filename="../qml/SettingsPage.qml" line="8"/>
         <source>Settings</source>
@@ -1261,8 +1685,8 @@ to return click Back button</source>
     </message>
     <message>
         <location filename="../qml/SettingsPage.qml" line="23"/>
-        <source>Model packs</source>
-        <translation>Пакети моделей</translation>
+        <source>Models</source>
+        <translation>Моделі</translation>
     </message>
     <message>
         <location filename="../qml/SettingsPage.qml" line="85"/>
@@ -1276,8 +1700,8 @@ to return click Back button</source>
     </message>
     <message>
         <location filename="../qml/SettingsPage.qml" line="87"/>
-        <source>No model pack: photos are not recognised</source>
-        <translation>Немає пакета моделі: фото не розпізнаються</translation>
+        <source>No model: photos are not recognised</source>
+        <translation>Немає моделі: фото не розпізнаються</translation>
     </message>
     <message>
         <location filename="../qml/SettingsPage.qml" line="106"/>
@@ -1359,12 +1783,12 @@ to return click Back button</source>
     </message>
     <message>
         <location filename="../qml/SettingsPage.qml" line="124"/>
-        <source>Add a pack (.zip)</source>
-        <translation>Додати пакет (.zip)</translation>
+        <source>Add a model (.zip)</source>
+        <translation>Додати модель (.zip)</translation>
     </message>
     <message>
-        <source>This pack recognises on a server: photos are sent to %1.</source>
-        <translation type="vanished">Цей пакет розпізнає на сервері: фото надсилаються на %1.</translation>
+        <source>This model recognises on a server: photos are sent to %1.</source>
+        <translation>Ця модель розпізнає на сервері: фото надсилаються на %1.</translation>
     </message>
     <message>
         <source>Send photos to %1 for recognition</source>
@@ -1384,23 +1808,23 @@ to return click Back button</source>
     </message>
     <message>
         <location filename="../qml/SettingsPage.qml" line="183"/>
-        <source>Adding the pack...</source>
-        <translation>Додаю пакет...</translation>
+        <source>Adding the model...</source>
+        <translation>Додаю модель...</translation>
     </message>
     <message>
         <location filename="../qml/SettingsPage.qml" line="190"/>
-        <source>Choose a model pack</source>
-        <translation>Виберіть пакет моделі</translation>
+        <source>Choose a model</source>
+        <translation>Виберіть модель</translation>
     </message>
     <message>
         <location filename="../qml/SettingsPage.qml" line="192"/>
-        <source>Model pack (*.zip)</source>
-        <translation>Пакет моделі (*.zip)</translation>
+        <source>Model (*.zip)</source>
+        <translation>Модель (*.zip)</translation>
     </message>
     <message>
         <location filename="../qml/SettingsPage.qml" line="203"/>
-        <source>Delete the pack?</source>
-        <translation>Видалити пакет?</translation>
+        <source>Delete the model?</source>
+        <translation>Видалити модель?</translation>
     </message>
     <message>
         <location filename="../qml/SettingsPage.qml" line="207"/>
@@ -1412,16 +1836,16 @@ to return click Back button</source>
         <translation type="vanished">Розпізнавання в хмарі</translation>
     </message>
     <message>
-        <source>Add a cloud pack</source>
-        <translation>Додати хмарний пакет</translation>
+        <source>Add a cloud model</source>
+        <translation>Додати хмарну модель</translation>
     </message>
     <message>
         <source>Upload destination for %1</source>
         <translation>Куди надсилати фото пакета %1</translation>
     </message>
     <message>
-        <source>Where annotated photos of this pack are sent. Recognition on a cloud pack is separate.</source>
-        <translation>Куди надсилаються розмічені фото цього пакета. Розпізнавання хмарним пакетом налаштовується окремо.</translation>
+        <source>Where annotated photos of this model are sent. Recognition on a cloud model is separate.</source>
+        <translation>Куди надсилаються розмічені фото цієї моделі. Розпізнавання хмарною моделлю налаштовується окремо.</translation>
     </message>
     <message>
         <source>This is a publishable key (rf_…). Uploading needs the Private API Key from app.roboflow.com/settings/api.</source>
@@ -1519,6 +1943,78 @@ to return click Back button</source>
         <source>Cancel</source>
         <translation>Скасувати</translation>
     </message>
+    <message>
+        <source>Back</source>
+        <translation>Назад</translation>
+    </message>
+    <message>
+        <source>Camera</source>
+        <translation>Камера</translation>
+    </message>
+    <message>
+        <source>Diagnostics</source>
+        <translation>Діагностика</translation>
+    </message>
+    <message>
+        <source>Look</source>
+        <translation>Вигляд</translation>
+    </message>
+    <message>
+        <source>Models and classes</source>
+        <translation>Моделі та класи</translation>
+    </message>
+    <message>
+        <source>Photos and boxes</source>
+        <translation>Фото й рамки</translation>
+    </message>
+    <message>
+        <source>Where to send</source>
+        <translation>Куди надсилати</translation>
+    </message>
+    <message>
+        <source>Look and language</source>
+        <translation>Вигляд і мова</translation>
+    </message>
+    <message>
+        <source>Language</source>
+        <translation>Мова</translation>
+    </message>
+    <message>
+        <source>As on the phone</source>
+        <translation>Як на телефоні</translation>
+    </message>
+    <message>
+        <source>Close the app and open it again to change the language.</source>
+        <translation>Щоб змінити мову, закрийте застосунок і відкрийте знову.</translation>
+    </message>
+    <message>
+        <source>Boxes</source>
+        <translation>Рамки</translation>
+    </message>
+    <message>
+        <source>Classes</source>
+        <translation>Класи</translation>
+    </message>
+    <message>
+        <source>For the project %1</source>
+        <translation>Для проєкту %1</translation>
+    </message>
+    <message>
+        <source>Project</source>
+        <translation>Проєкт</translation>
+    </message>
+    <message>
+        <source>Use</source>
+        <translation>Обрати</translation>
+    </message>
+    <message>
+        <source>Preview before saving</source>
+        <translation>Попередній перегляд</translation>
+    </message>
+    <message>
+        <source>After a shot you see the photo and choose to keep it or take another.</source>
+        <translation>Після знімка видно фото: залишити його чи зняти ще раз.</translation>
+    </message>
 </context>
 <context>
     <name>CloudPackWizard</name>
@@ -1571,8 +2067,8 @@ to return click Back button</source>
         <translation>Сирий JPEG</translation>
     </message>
     <message>
-        <source>Add a cloud pack</source>
-        <translation>Додати хмарний пакет</translation>
+        <source>Add a cloud model</source>
+        <translation>Додати хмарну модель</translation>
     </message>
     <message>
         <source>Where is the model?</source>
@@ -1595,8 +2091,8 @@ to return click Back button</source>
         <translation>Де в відповіді лежать рамки (порожньо: звичайне місце)</translation>
     </message>
     <message>
-        <source>Name of the pack (optional)</source>
-        <translation>Назва пакета (необов'язково)</translation>
+        <source>Name of the model (optional)</source>
+        <translation>Назва моделі (необов'язково)</translation>
     </message>
     <message>
         <source>empty if the server needs none</source>
@@ -1631,8 +2127,8 @@ to return click Back button</source>
         <translation>Далі</translation>
     </message>
     <message>
-        <source>Cloud pack added and in use</source>
-        <translation>Хмарний пакет додано й уже використовується</translation>
+        <source>Cloud model added</source>
+        <translation>Хмарну модель додано</translation>
     </message>
     <message>
         <source>Photos (*.jpg *.jpeg *.png)</source>
@@ -1675,7 +2171,7 @@ to return click Back button</source>
     </message>
     <message>
         <source>Link the info button opens</source>
-        <translation>Посилання, яке відкриває кнопка «i»</translation>
+        <translation>Посилання для кнопки «i»</translation>
     </message>
     <message>
         <source>Remove</source>
@@ -1701,8 +2197,8 @@ to return click Back button</source>
         <translation>Редагувати %1</translation>
     </message>
     <message>
-        <source>Edit pack</source>
-        <translation>Редагувати пакет</translation>
+        <source>Edit model</source>
+        <translation>Редагувати модель</translation>
     </message>
     <message>
         <source>Close</source>
@@ -1750,7 +2246,7 @@ to return click Back button</source>
     </message>
     <message>
         <source>Forget the classes the server named</source>
-        <translation>Забути класи, які назвав сервер</translation>
+        <translation>Забути класи сервера</translation>
     </message>
     <message>
         <source>Done. Your own names stay; the list fills again from new photos.</source>
@@ -1765,8 +2261,8 @@ to return click Back button</source>
         <translation>Хмарне розпізнавання</translation>
     </message>
     <message>
-        <source>This pack recognises on a server: photos are sent to %1.</source>
-        <translation>Цей пакет розпізнає на сервері: фото надсилаються на %1.</translation>
+        <source>This model recognises on a server: photos are sent to %1.</source>
+        <translation>Ця модель розпізнає на сервері: фото надсилаються на %1.</translation>
     </message>
     <message>
         <source>Send photos to %1 for recognition</source>
@@ -1778,7 +2274,7 @@ to return click Back button</source>
     </message>
     <message>
         <source>Paste the service&apos;s API key</source>
-        <translation>Вставте ключ API сервісу</translation>
+        <translation>Ключ API сервісу</translation>
     </message>
     <message>
         <source>Save</source>
@@ -1792,45 +2288,29 @@ to return click Back button</source>
 <context>
     <name>SendSheet</name>
     <message>
+        <source>Selected photos (%1)</source>
+        <translation>Вибрані фото (%1)</translation>
+    </message>
+    <message>
         <location filename="../qml/SendSheet.qml" line="10"/>
         <location filename="../qml/SendSheet.qml" line="504"/>
         <source>Send</source>
-        <translation>Відправити</translation>
+        <translation>Надіслати</translation>
     </message>
     <message>
         <location filename="../qml/SendSheet.qml" line="154"/>
         <source>Register to send to %1 cloud</source>
-        <translation>Зареєструйтеся, щоб відправляти в хмару %1</translation>
-    </message>
-    <message>
-        <location filename="../qml/SendSheet.qml" line="304"/>
-        <source>What to send</source>
-        <translation>Що відправити</translation>
-    </message>
-    <message>
-        <location filename="../qml/SendSheet.qml" line="316"/>
-        <source>New and changed (%1)</source>
-        <translation>Нові та змінені (%1)</translation>
-    </message>
-    <message>
-        <location filename="../qml/SendSheet.qml" line="353"/>
-        <source>Only open now (%1)</source>
-        <translation>Лише відкрите зараз (%1)</translation>
+        <translation>Зареєструйтеся, щоб надсилати в хмару %1</translation>
     </message>
     <message>
         <location filename="../qml/SendSheet.qml" line="374"/>
         <source>Where to send it</source>
-        <translation>Куди відправити</translation>
-    </message>
-    <message>
-        <location filename="../qml/SendSheet.qml" line="406"/>
-        <source>%1 → destination</source>
-        <translation>%1 → призначення</translation>
+        <translation>Куди надіслати</translation>
     </message>
     <message>
         <location filename="../qml/SendSheet.qml" line="483"/>
         <source>Register to send</source>
-        <translation>Зареєструйтеся для відправки</translation>
+        <translation>Зареєструйтеся для надсилання</translation>
     </message>
     <message>
         <location filename="../qml/SendSheet.qml" line="487"/>
@@ -1843,26 +2323,6 @@ to return click Back button</source>
         <translation>Скасувати</translation>
     </message>
 
-    <message>
-        <location filename="../qml/SendSheet.qml"/>
-        <source>"New and changed" counts photos that are new (never sent), failed earlier, or have boxes that have not been sent yet. "Only open now" sends only the photo that is open right now.</source>
-        <translation>"Нові та змінені" враховують фото, які нові (ще не відправлялися), раніше не вдалися, або мають коробки, що ще не відправлялися. "Лише відкрите зараз" відправляє лише фото, відкрите зараз.</translation>
-    </message>
-    <message>
-        <location filename="../qml/SendSheet.qml"/>
-        <source>A destination is where photos go (for example Roboflow, cloud, or your server). "not set up (skipped)" means that pack has no destination yet — set one in Settings under the pack's send destination. Those photos are skipped until you pick a destination here or set one up.</source>
-        <translation>Призначення — куди йдуть фото (наприклад Roboflow, хмара або ваш сервер). "not set up (skipped)" означає, що в пакета ще немає призначення — налаштуйте його в Параметрах у призначенні відправки пакета. Ці фото пропускаються, доки ви не виберете призначення тут або не налаштуєте його.</translation>
-    </message>
-    <message>
-        <location filename="../qml/SendSheet.qml"/>
-        <source>"settings from …" means photo size and quality for this send come from that model pack's send settings. Choose another destination in the list to use a different pack's settings.</source>
-        <translation>"settings from …" означає, що розмір і якість фото для цієї відправки беруться з налаштувань відправки того пакета моделі. Оберіть інше призначення в списку, щоб використати налаштування іншого пакета.</translation>
-    </message>
-    <message>
-        <location filename="../qml/SendSheet.qml"/>
-        <source>?</source>
-        <translation>?</translation>
-    </message>
 
     <message>
         <location filename="../qml/SendSheet.qml"/>
@@ -1871,34 +2331,18 @@ to return click Back button</source>
     </message>
     <message>
         <location filename="../qml/SendSheet.qml"/>
-        <source>Tick at least one model pack to send.</source>
-        <translation>Позначте хоча б один пакет моделі для відправки.</translation>
+        <source>Tick at least one model to send.</source>
+        <translation>Позначте хоча б одну модель для надсилання.</translation>
     </message>
     <message>
         <location filename="../qml/SendSheet.qml"/>
         <source>A send is already in progress.</source>
-        <translation>Відправка вже триває.</translation>
+        <translation>Надсилання вже триває.</translation>
     </message>
     <message>
         <location filename="../qml/SendSheet.qml"/>
-        <source>Choose a destination for a ticked model pack.</source>
-        <translation>Оберіть призначення для позначеного пакета моделі.</translation>
-    </message>
-    <message>
-        <source>&quot;New and changed&quot; counts photos that are new (never sent), failed earlier, or have boxes that have not been sent yet, from every photo this app has taken or opened, not only the ones open now. &quot;All photos open now&quot; sends every photo in the thumbnail row, not only the one on screen.</source>
-        <translation>«Нові та змінені» — це фото, які ще не надсилалися, не надіслалися раніше або мають ненадіслані рамки, серед усіх фото, які цей застосунок зняв чи відкрив, а не лише відкритих зараз. «Усі відкриті фото» надсилає кожне фото з ряду мініатюр, а не лише те, що на екрані.</translation>
-    </message>
-    <message>
-        <source>Each row is a model pack that has photos in this send. Pick a destination (None, cloud, your server, or Roboflow). &quot;None&quot; skips that pack. Photo size and JPEG quality below apply to this send only and do not change the pack&apos;s Settings.</source>
-        <translation>Кожен рядок — пакет моделі, фото якого є в цьому надсиланні. Виберіть, куди надсилати («Нікуди», хмара, ваш сервер чи Roboflow). «Нікуди» пропускає цей пакет. Розмір фото та якість JPEG нижче діють лише для цього надсилання й не змінюють налаштувань пакета.</translation>
-    </message>
-    <message>
-        <source>Choose where this pack&apos;s photos go. Photo size and JPEG quality default to this pack&apos;s send settings; changing them here applies to this send only.</source>
-        <translation>Виберіть, куди йдуть фото цього пакета. Розмір фото та якість JPEG беруться з налаштувань пакета; зміни тут діють лише для цього надсилання.</translation>
-    </message>
-    <message>
-        <source>All photos open now (%1)</source>
-        <translation>Усі відкриті фото (%1)</translation>
+        <source>Choose a destination for a ticked model.</source>
+        <translation>Оберіть призначення для позначеної моделі.</translation>
     </message>
     <message>
         <source>%1 · %2 photos</source>
@@ -1923,6 +2367,66 @@ to return click Back button</source>
     <message>
         <source>JPEG quality: %1%</source>
         <translation>Якість JPEG: %1%</translation>
+    </message>
+    <message numerus="yes">
+        <source>%n photo(s) will not be sent: the cloud does not know %1.</source>
+        <translation><numerusform>%n фото не надішлеться: хмара не знає %1.</numerusform><numerusform>%n фото не надішлються: хмара не знає %1.</numerusform><numerusform>%n фото не надішлються: хмара не знає %1.</numerusform></translation>
+    </message>
+    <message>
+        <source>No photo with boxes is waiting to be sent.</source>
+        <translation>Немає фото з рамками, які чекають на надсилання.</translation>
+    </message>
+    <message>
+        <source>What you choose here is for this send only.</source>
+        <translation>Вибране тут діє лише для цього надсилання.</translation>
+    </message>
+    <message>
+        <source>To: %1</source>
+        <translation>Куди: %1</translation>
+    </message>
+    <message>
+        <source>Change</source>
+        <translation>Змінити</translation>
+    </message>
+    <message>
+        <source>Which photos?</source>
+        <translation>Які фото?</translation>
+    </message>
+    <message>
+        <source>New or changed (%1)</source>
+        <translation>Нові або змінені (%1)</translation>
+    </message>
+    <message>
+        <source>All, even if already sent (%1)</source>
+        <translation>Усі, навіть уже надіслані (%1)</translation>
+    </message>
+    <message>
+        <source>In the filter (%1)</source>
+        <translation>У фільтрі (%1)</translation>
+    </message>
+    <message>
+        <source>Include photos without boxes (%1)</source>
+        <translation>Додати фото без рамок (%1)</translation>
+    </message>
+    <message>
+        <source>Send photos: %1</source>
+        <translation>Надіслати фото: %1</translation>
+    </message>
+    <message>
+        <source>No photos to send.</source>
+        <translation>Немає фото для надсилання.</translation>
+    </message>
+    <message>
+        <source>Choose a destination for this project.</source>
+        <translation>Виберіть, куди надсилати фото проєкту.</translation>
+    </message>
+    <message>
+        <source>This destination takes only photos of the built-in model. Choose another one.</source>
+        <translation>Це призначення приймає лише фото вбудованої моделі. Виберіть інше.</translation>
+    </message>
+    <message>
+        <source>Not sent: %1. This destination takes only photos of the built-in model.</source>
+        <translation>Не буде надіслано: %1. Це призначення приймає лише фото вбудованої моделі.</translation>
     </message>
 </context>
 <context>
@@ -2075,8 +2579,8 @@ to return click Back button</source>
         <translation>Навчіть мене нового</translation>
     </message>
     <message>
-        <source>Add a model pack to recognise birds, plants or your own classes.</source>
-        <translation>Додайте пакет моделі, щоб розпізнавати птахів, рослини чи власні класи.</translation>
+        <source>Add a model to recognise birds, plants or your own classes.</source>
+        <translation>Додайте модель, щоб розпізнавати птахів, рослини чи власні класи.</translation>
     </message>
     <message>
         <source>Share your work</source>
@@ -2127,7 +2631,11 @@ to return click Back button</source>
     </message>
     <message>
         <source>Remove from this set</source>
-        <translation>Прибрати з цього набору</translation>
+        <translation>Прибрати з цього проєкту</translation>
+    </message>
+    <message>
+        <source>Photo actions</source>
+        <translation>Дії з фото</translation>
     </message>
 </context>
 <context>
@@ -2137,8 +2645,20 @@ to return click Back button</source>
         <translation>Що це?</translation>
     </message>
     <message>
-        <source>There are no classes to choose because no model pack is installed. Add one in Settings → Model packs.</source>
-        <translation>Немає класів для вибору, бо не встановлено жодного пакета моделей. Додайте його в Налаштування → Пакети моделей.</translation>
+        <source>Find or create a class</source>
+        <translation>Знайти або створити клас</translation>
+    </message>
+    <message>
+        <source>+ Create class “%1”</source>
+        <translation>+ Створити клас «%1»</translation>
+    </message>
+    <message>
+        <source>+ New class</source>
+        <translation>+ Новий клас</translation>
+    </message>
+    <message>
+        <source>This model has no list of classes to choose from.</source>
+        <translation>Ця модель не має списку класів для вибору.</translation>
     </message>
     <message>
         <source>Delete</source>
@@ -2151,6 +2671,10 @@ to return click Back button</source>
     <message>
         <source>Find a class</source>
         <translation>Знайти клас</translation>
+    </message>
+    <message>
+        <source>No classes yet. Type a name to create the first one.</source>
+        <translation>Класів ще немає. Введіть назву, щоб створити перший.</translation>
     </message>
 </context>
 <context>
@@ -2194,8 +2718,16 @@ to return click Back button</source>
 <context>
     <name>PackPickerSheet</name>
     <message>
-        <source>Model packs</source>
-        <translation>Пакети моделей</translation>
+        <source>Project: %1</source>
+        <translation>Проєкт: %1</translation>
+    </message>
+    <message>
+        <source>Projects</source>
+        <translation>Проєкти</translation>
+    </message>
+    <message>
+        <source>Models</source>
+        <translation>Моделі</translation>
     </message>
     <message>
         <source>1 class</source>
@@ -2213,9 +2745,57 @@ to return click Back button</source>
         <source>Add a pack</source>
         <translation>Додати пакет</translation>
     </message>
+    <message>
+        <source>Open project page</source>
+        <translation>Відкрити сторінку проєкту</translation>
+    </message>
+    <message>
+        <source>No model: photos are not recognised</source>
+        <translation>Моделі немає: фото не розпізнаються</translation>
+    </message>
+    <message>
+        <source>No model ticked</source>
+        <translation>Жодної моделі не позначено</translation>
+    </message>
+    <message>
+        <source>All models (%1)</source>
+        <translation>Усі моделі (%1)</translation>
+    </message>
+    <message>
+        <source>%1 of %2 models</source>
+        <translation>Моделей: %1 з %2</translation>
+    </message>
+    <message>
+        <source>All models</source>
+        <translation>Усі моделі</translation>
+    </message>
+    <message>
+        <source>A cloud model works alone</source>
+        <translation>Хмарна модель працює сама</translation>
+    </message>
+    <message>
+        <source>Model</source>
+        <translation>Модель</translation>
+    </message>
+    <message>
+        <source>No model</source>
+        <translation>Без моделі</translation>
+    </message>
+    <message>
+        <source>Photos: %1</source>
+        <translation>Фото: %1</translation>
+    </message>
+    <message>
+        <source>Project</source>
+        <translation>Проєкт</translation>
+    </message>
 </context>
 <context>
     <name>PhotoInfoSheet</name>
+    <message>
+        <source>Boxes</source>
+        <translation>Рамок</translation>
+    </message>
     <message>
         <source>Photo info</source>
         <translation>Про фото</translation>
@@ -2261,8 +2841,8 @@ to return click Back button</source>
         <translation>об&apos;єктів: %1</translation>
     </message>
     <message>
-        <source>Model pack</source>
-        <translation>Пакет моделі</translation>
+        <source>Model</source>
+        <translation>Модель</translation>
     </message>
     <message>
         <source>Folder</source>
@@ -2314,6 +2894,910 @@ to return click Back button</source>
     <message>
         <source>None</source>
         <translation>Нікуди</translation>
+    </message>
+    <message>
+        <source>Agree in Settings to send photos before uploading.</source>
+        <translation>Спершу погодьтеся в Налаштуваннях на надсилання фото.</translation>
+    </message>
+    <message>
+        <source>Agree in Settings to send photos to %1</source>
+        <translation>Погодьтеся в Налаштуваннях на надсилання фото на %1</translation>
+    </message>
+    <message>
+        <source>Register with email and invite before sending.</source>
+        <translation>Перед надсиланням зареєструйтеся з поштою та запрошенням.</translation>
+    </message>
+    <message>
+        <source>Upload is not configured.</source>
+        <translation>Надсилання не налаштоване.</translation>
+    </message>
+    <message>
+        <source>%1 rejected the key — check it in Settings</source>
+        <translation>%1 не прийняв ключ. Перевірте його в Налаштуваннях</translation>
+    </message>
+    <message>
+        <source>Roboflow rejected the API key — check it in Settings.</source>
+        <translation>Roboflow не прийняв ключ API. Перевірте його в Налаштуваннях.</translation>
+    </message>
+    <message>
+        <source>%1 rejected the request (authorisation) — check the key in Settings.</source>
+        <translation>%1 відхилив запит (доступ). Перевірте ключ у Налаштуваннях.</translation>
+    </message>
+    <message>
+        <source>The destination rejected the key — check it in Settings</source>
+        <translation>Сервер не прийняв ключ. Перевірте його в Налаштуваннях</translation>
+    </message>
+    <message>
+        <source>No network — check the connection and try again</source>
+        <translation>Немає мережі. Перевірте з&apos;єднання й спробуйте ще раз</translation>
+    </message>
+    <message>
+        <source>Upload stopped after a repeated error.</source>
+        <translation>Надсилання зупинено після повторної помилки.</translation>
+    </message>
+</context>
+<context>
+    <name>ProjectClassesSheet</name>
+    <message>
+        <source>Models of this project</source>
+        <translation>Моделі цього проєкту</translation>
+    </message>
+    <message>
+        <source>The models of the project were not changed</source>
+        <translation>Моделі проєкту не змінено</translation>
+    </message>
+    <message>
+        <source>Also recognise with other models (%1)</source>
+        <translation>Розпізнавати також іншими моделями (%1)</translation>
+    </message>
+    <message>
+        <source>Photos recognised from now on get the boxes of these models too. Their classes join the project by name.</source>
+        <translation>Фото, розпізнані відтепер, отримають рамки й від цих моделей. Їхні класи додаються до проєкту за назвою.</translation>
+    </message>
+    <message>
+        <source>Done</source>
+        <translation>Готово</translation>
+    </message>
+    <message>
+        <source>Delete unused model classes?</source>
+        <translation>Видалити невикористані класи моделі?</translation>
+    </message>
+    <message>
+        <source>Added by %1</source>
+        <translation>Додала модель %1</translation>
+    </message>
+    <message>
+        <source>Delete unused model classes (%1)</source>
+        <translation>Видалити невикористані класи моделі (%1)</translation>
+    </message>
+    <message>
+        <source>These were added by a model and you have confirmed no box of theirs. Classes: %1. Boxes the model made for them, deleted too: %2.</source>
+        <translation>Ці класи додала модель, і ви не підтвердили жодної їхньої рамки. Класів: %1. Рамок, які зробила для них модель і які теж зникнуть: %2.</translation>
+    </message>
+    <message>
+        <source>Delete them</source>
+        <translation>Видалити їх</translation>
+    </message>
+    <message>
+        <source>Rename class</source>
+        <translation>Перейменувати клас</translation>
+    </message>
+    <message>
+        <source>Delete “%1”?</source>
+        <translation>Видалити «%1»?</translation>
+    </message>
+    <message>
+        <source>Classes</source>
+        <translation>Класи</translation>
+    </message>
+    <message>
+        <source>The class was not created</source>
+        <translation>Клас не створено</translation>
+    </message>
+    <message>
+        <source>The class was not deleted</source>
+        <translation>Клас не видалено</translation>
+    </message>
+    <message>
+        <source>New class</source>
+        <translation>Новий клас</translation>
+    </message>
+    <message>
+        <source>Add</source>
+        <translation>Додати</translation>
+    </message>
+    <message>
+        <source>No classes yet</source>
+        <translation>Класів ще немає</translation>
+    </message>
+    <message>
+        <source>Added by you</source>
+        <translation>Додано вами</translation>
+    </message>
+    <message>
+        <source>Delete class</source>
+        <translation>Видалити клас</translation>
+    </message>
+    <message>
+        <source>Save</source>
+        <translation>Зберегти</translation>
+    </message>
+    <message>
+        <source>Move the boxes to:</source>
+        <translation>Перенести рамки в:</translation>
+    </message>
+    <message>
+        <source>Cancel</source>
+        <translation>Скасувати</translation>
+    </message>
+    <message>
+        <source>Model names and links</source>
+        <translation>Назви й посилання моделі</translation>
+    </message>
+    <message>
+        <source>Boxes: %1</source>
+        <translation>Рамок: %1</translation>
+    </message>
+    <message>
+        <source>Boxes with this class: %1, on photos: %2.</source>
+        <translation>Рамок із цим класом: %1, на фото: %2.</translation>
+    </message>
+    <message>
+        <source>Delete the class and its boxes (%1)</source>
+        <translation>Видалити клас разом із рамками (%1)</translation>
+    </message>
+    <message>
+        <source>Find or add a class</source>
+        <translation>Знайти або додати клас</translation>
+    </message>
+    <message>
+        <source>yours: %1</source>
+        <translation>ваших: %1</translation>
+    </message>
+    <message>
+        <source>from %1: %2</source>
+        <translation>із %1: %2</translation>
+    </message>
+    <message>
+        <source>from models: %1</source>
+        <translation>із моделей: %1</translation>
+    </message>
+    <message>
+        <source>kept because they have boxes: %1</source>
+        <translation>залишені, бо мають рамки: %1</translation>
+    </message>
+    <message>
+        <source>Classes: %1</source>
+        <translation>Класів: %1</translation>
+    </message>
+    <message>
+        <source>Changes the name in this project only</source>
+        <translation>Змінює назву лише в цьому проєкті</translation>
+    </message>
+    <message>
+        <source>Open the link</source>
+        <translation>Відкрити посилання</translation>
+    </message>
+</context>
+<context>
+    <name>HuggingFace::Uploader</name>
+    <message>
+        <source>Not sent: these photos have no boxes, and the README of this dataset does not describe the columns yet. Draw boxes, or add the text from the Klamsy guide to the README on Hugging Face and send again.</source>
+        <translation>Не надіслано: на цих фото немає рамок, а README цього набору ще не описує колонок. Намалюйте рамки або додайте в README на Hugging Face текст із посібника Klamsy й надішліть ще раз.</translation>
+    </message>
+    <message>
+        <source>enter the dataset as name/dataset and a Hugging Face token</source>
+        <translation>вкажіть датасет як імʼя/датасет і токен Hugging Face</translation>
+    </message>
+    <message>
+        <source>Hugging Face storage did not take a photo (%1)</source>
+        <translation>Сховище Hugging Face не прийняло фото (%1)</translation>
+    </message>
+    <message>
+        <source>Hugging Face refused the token. It needs write access to %1.</source>
+        <translation>Hugging Face відхилив токен. Йому потрібне право запису в %1.</translation>
+    </message>
+    <message>
+        <source>Hugging Face has no dataset %1 that this token can see.</source>
+        <translation>На Hugging Face немає датасету %1, доступного цьому токену.</translation>
+    </message>
+    <message>
+        <source>Hugging Face asks to slow down. Try again in a few minutes.</source>
+        <translation>Hugging Face просить не поспішати. Спробуйте за кілька хвилин.</translation>
+    </message>
+    <message>
+        <source>Hugging Face moved %1. Check the dataset name.</source>
+        <translation>Hugging Face перемістив %1. Перевірте назву датасету.</translation>
+    </message>
+    <message>
+        <source>Hugging Face answered %1 %2</source>
+        <translation>Відповідь Hugging Face: %1 %2</translation>
+    </message>
+    <message>
+        <source>Hugging Face gave no usable way to upload %1</source>
+        <translation>Hugging Face не дав придатного способу завантажити %1</translation>
+    </message>
+    <message>
+        <source>Hugging Face storage refused a photo</source>
+        <translation>Сховище Hugging Face відхилило фото</translation>
+    </message>
+    <message>
+        <source>Hugging Face storage asked for an upload this app cannot do</source>
+        <translation>Сховище Hugging Face просить спосіб завантаження, якого застосунок не вміє</translation>
+    </message>
+    <message>
+        <source>Hugging Face storage gave an address that is not https</source>
+        <translation>Сховище Hugging Face дало адресу не https</translation>
+    </message>
+    <message>
+        <source>Hugging Face storage did not answer for every photo</source>
+        <translation>Сховище Hugging Face відповіло не про всі фото</translation>
+    </message>
+    <message>
+        <source>Hugging Face refused the token. It needs write access to the dataset.</source>
+        <translation>Hugging Face відхилив токен. Йому потрібне право запису в цей датасет.</translation>
+    </message>
+</context>
+<context>
+    <name>SnapOffer</name>
+    <message>
+        <source>Pull boxes in to the object and suggest its class automatically?</source>
+        <translation>Підтягувати рамки до предмета й пропонувати його клас?</translation>
+    </message>
+    <message>
+        <source>Turn on</source>
+        <translation>Увімкнути</translation>
+    </message>
+    <message>
+        <source>Not now</source>
+        <translation>Не зараз</translation>
+    </message>
+</context>
+<context>
+    <name>ProjectsSheet</name>
+    <message>
+        <source>No model: photos are not recognised</source>
+        <translation>Без моделі: фото не розпізнаються</translation>
+    </message>
+    <message>
+        <source>Model: %1</source>
+        <translation>Модель: %1</translation>
+    </message>
+    <message>
+        <source>Models: %1</source>
+        <translation>Моделі: %1</translation>
+    </message>
+    <message>
+        <source>New project</source>
+        <translation>Новий проєкт</translation>
+    </message>
+    <message>
+        <source>Projects</source>
+        <translation>Проєкти</translation>
+    </message>
+    <message>
+        <source>The project was not opened</source>
+        <translation>Проєкт не відкрився</translation>
+    </message>
+    <message>
+        <source>The project was not created</source>
+        <translation>Проєкт не створено</translation>
+    </message>
+    <message>
+        <source>Another project has this name</source>
+        <translation>Проєкт із такою назвою вже є</translation>
+    </message>
+    <message>
+        <source>Classes: %1</source>
+        <translation>Класів: %1</translation>
+    </message>
+    <message>
+        <source>Name</source>
+        <translation>Назва</translation>
+    </message>
+    <message>
+        <source>Classes, one per line (can be added later)</source>
+        <translation>Класи, по одному в рядку (можна додати пізніше)</translation>
+    </message>
+    <message>
+        <source>Model (optional)</source>
+        <translation>Модель (необов’язково)</translation>
+    </message>
+    <message>
+        <source>No model</source>
+        <translation>Без моделі</translation>
+    </message>
+    <message>
+        <source>Create and take a photo</source>
+        <translation>Створити і зняти фото</translation>
+    </message>
+    <message>
+        <source>Create and choose from gallery</source>
+        <translation>Створити і вибрати з галереї</translation>
+    </message>
+    <message>
+        <source>Edit</source>
+        <translation>Редагувати</translation>
+    </message>
+    <message>
+        <source>Classes: %1 yours + %2 from %3</source>
+        <translation>Класи: %1 ваших + %2 з моделі «%3»</translation>
+    </message>
+    <message>
+        <source>Classes: %1 yours + %2 from models</source>
+        <translation>Класи: %1 ваших + %2 з моделей</translation>
+    </message>
+    <message>
+        <source>Your classes: %1</source>
+        <translation>Ваших класів: %1</translation>
+    </message>
+    <message>
+        <source>Classes from %1: %2</source>
+        <translation>Класів із %1: %2</translation>
+    </message>
+    <message>
+        <source>Classes from models: %1</source>
+        <translation>Класів із моделей: %1</translation>
+    </message>
+    <message>
+        <source>Boxes: %1</source>
+        <translation>Рамок: %1</translation>
+    </message>
+    <message>
+        <source>Photos: %1</source>
+        <translation>Фото: %1</translation>
+    </message>
+    <message>
+        <source>About this project</source>
+        <translation>Про цей проєкт</translation>
+    </message>
+    <message>
+        <source>Kept because they have boxes: %1</source>
+        <translation>Залишені, бо мають рамки: %1</translation>
+    </message>
+</context>
+<context>
+    <name>ProjectModelSheet</name>
+    <message>
+        <source>Cancel</source>
+        <translation>Скасувати</translation>
+    </message>
+    <message>
+        <source>Add to this project?</source>
+        <translation>Додати до цього проєкту?</translation>
+    </message>
+    <message>
+        <source>“%1” is not a model of the project “%2”.</source>
+        <translation>«%1» не є моделлю проєкту «%2».</translation>
+    </message>
+    <message>
+        <source>Add to the project</source>
+        <translation>Додати до проєкту</translation>
+    </message>
+</context>
+<context>
+    <name>DestinationSettings</name>
+    <message>
+        <source>Where annotated photos of this project are sent.</source>
+        <translation>Куди надсилаються розмічені фото цього проєкту.</translation>
+    </message>
+    <message>
+        <source>%1 (photos: %2)</source>
+        <translation>%1 (фото: %2)</translation>
+    </message>
+    <message>
+        <source>API key</source>
+        <translation>Ключ API</translation>
+    </message>
+    <message>
+        <source>API key header (empty: Authorization)</source>
+        <translation>Заголовок ключа API (порожньо: Authorization)</translation>
+    </message>
+    <message>
+        <source>Access token</source>
+        <translation>Токен доступу</translation>
+    </message>
+    <message>
+        <source>Annotation URL (optional)</source>
+        <translation>URL розмітки (необов'язково)</translation>
+    </message>
+    <message>
+        <source>Asking Roboflow…</source>
+        <translation>Запитую Roboflow…</translation>
+    </message>
+    <message>
+        <source>Base64 text</source>
+        <translation>Текст base64</translation>
+    </message>
+    <message>
+        <source>Choose from my projects</source>
+        <translation>Вибрати з моїх проєктів</translation>
+    </message>
+    <message>
+        <source>Dataset (name/dataset)</source>
+        <translation>Датасет (name/dataset)</translation>
+    </message>
+    <message>
+        <source>Dataset (project name)</source>
+        <translation>Датасет (назва проєкту)</translation>
+    </message>
+    <message>
+        <source>Form upload</source>
+        <translation>Завантаження формою</translation>
+    </message>
+    <message>
+        <source>How the photo is sent</source>
+        <translation>Як надсилається фото</translation>
+    </message>
+    <message>
+        <source>Photo URL (https://…)</source>
+        <translation>URL фото (https://…)</translation>
+    </message>
+    <message>
+        <source>Raw JPEG</source>
+        <translation>Сирий JPEG</translation>
+    </message>
+    <message>
+        <source>Send annotated photos to %1</source>
+        <translation>Надсилати розмічені фото на %1</translation>
+    </message>
+    <message>
+        <source>Split</source>
+        <translation>Розділ</translation>
+    </message>
+    <message>
+        <source>This is a publishable key (rf_…). Uploading needs the Private API Key from app.roboflow.com/settings/api.</source>
+        <translation>Це публічний ключ (rf_…). Для завантаження потрібен приватний ключ API з app.roboflow.com/settings/api.</translation>
+    </message>
+    <message>
+        <source>To get the list, first tick the box below.</source>
+        <translation>Щоб отримати список, спершу поставте позначку нижче.</translation>
+    </message>
+    <message>
+        <source>Upload destination for %1</source>
+        <translation>Куди надсилати фото пакета %1</translation>
+    </message>
+    <message>
+        <source>Use a token with write access from huggingface.co/settings/tokens. A new dataset is created as private. The photos go to Hugging Face’s file storage.</source>
+        <translation>Потрібен токен із правом запису з huggingface.co/settings/tokens. Новий датасет створюється приватним. Фото надходять у файлове сховище Hugging Face.</translation>
+    </message>
+    <message>
+        <source>Where annotated photos of this model are sent. Recognition on a cloud model is separate.</source>
+        <translation>Куди надсилаються розмічені фото цієї моделі. Розпізнавання хмарною моделлю налаштовується окремо.</translation>
+    </message>
+    <message>
+        <source>test</source>
+        <translation>test</translation>
+    </message>
+    <message>
+        <source>train</source>
+        <translation>train</translation>
+    </message>
+    <message>
+        <source>valid</source>
+        <translation>valid</translation>
+    </message>
+</context>
+<context>
+    <name>ModelDetails</name>
+    <message>
+        <source>Built in</source>
+        <translation>Вбудована</translation>
+    </message>
+    <message>
+        <source>A model only finds things. Classes, sending and photos are set in the project.</source>
+        <translation>Модель лише знаходить предмети. Класи, надсилання й фото налаштовуються в проєкті.</translation>
+    </message>
+    <message>
+        <source>About the model</source>
+        <translation>Про модель</translation>
+    </message>
+    <message>
+        <source>Add to the project</source>
+        <translation>Додати до проєкту</translation>
+    </message>
+    <message>
+        <source>Classes of the model</source>
+        <translation>Класи моделі</translation>
+    </message>
+    <message>
+        <source>Delete the model</source>
+        <translation>Видалити модель</translation>
+    </message>
+    <message>
+        <source>The built-in model cannot be deleted</source>
+        <translation>Вбудовану модель видалити не можна</translation>
+    </message>
+    <message>
+        <source>version %1</source>
+        <translation>версія %1</translation>
+    </message>
+    <message>
+        <source>In use (version %1)</source>
+        <translation>Використовується (версія %1)</translation>
+    </message>
+    <message>
+        <source>In use</source>
+        <translation>Використовується</translation>
+    </message>
+    <message>
+        <source>Use</source>
+        <translation>Обрати</translation>
+    </message>
+    <message>
+        <source>Classes</source>
+        <translation>Класи</translation>
+    </message>
+    <message>
+        <source>Where to send</source>
+        <translation>Куди надсилати</translation>
+    </message>
+    <message>
+        <source>Photos and boxes</source>
+        <translation>Фото й рамки</translation>
+    </message>
+    <message>
+        <source>Edit</source>
+        <translation>Редагувати</translation>
+    </message>
+    <message>
+        <source>Delete</source>
+        <translation>Видалити</translation>
+    </message>
+</context>
+<context>
+    <name>ModelClasses</name>
+    <message>
+        <source>Find a class</source>
+        <translation>Знайти клас</translation>
+    </message>
+    <message>
+        <source>No classes yet</source>
+        <translation>Класів ще немає</translation>
+    </message>
+    <message>
+        <source>No description or link</source>
+        <translation>Немає опису й посилання</translation>
+    </message>
+    <message>
+        <source>Open the link</source>
+        <translation>Відкрити посилання</translation>
+    </message>
+</context>
+<context>
+    <name>ProjectPage</name>
+    <message>
+        <source>Export (YOLO + COCO)</source>
+        <translation>Експорт YOLO + COCO</translation>
+    </message>
+    <message>
+        <source>Take out</source>
+        <translation>Забрати</translation>
+    </message>
+    <message>
+        <source>Take “%1” out of the project</source>
+        <translation>Забрати «%1» з проєкту</translation>
+    </message>
+    <message>
+        <source>Add a model</source>
+        <translation>Додати модель</translation>
+    </message>
+    <message>
+        <source>Take the model out?</source>
+        <translation>Забрати модель?</translation>
+    </message>
+    <message>
+        <source>“%1” leaves this project.</source>
+        <translation>«%1» більше не буде в цьому проєкті.</translation>
+    </message>
+    <message numerus="yes">
+        <source>%n of its classes without boxes go with it.</source>
+        <translation>
+            <numerusform>Разом із нею піде %n її клас без рамок.</numerusform>
+            <numerusform>Разом із нею підуть %n її класи без рамок.</numerusform>
+            <numerusform>Разом із нею піде %n її класів без рамок.</numerusform>
+        </translation>
+    </message>
+    <message>
+        <source>Classes with boxes stay.</source>
+        <translation>Класи з рамками лишаються.</translation>
+    </message>
+    <message>
+        <source>Add a model to the app</source>
+        <translation>Додати модель у застосунок</translation>
+    </message>
+    <message>
+        <source>All installed models are in this project</source>
+        <translation>Усі встановлені моделі вже в цьому проєкті</translation>
+    </message>
+    <message>
+        <source>Search</source>
+        <translation>Пошук</translation>
+    </message>
+    <message>
+        <source>In this project</source>
+        <translation>У цьому проєкті</translation>
+    </message>
+    <message>
+        <source>The only project cannot be deleted</source>
+        <translation>Єдиний проєкт видалити не можна</translation>
+    </message>
+    <message>
+        <source>Name</source>
+        <translation>Назва</translation>
+    </message>
+    <message>
+        <source>Short description (optional)</source>
+        <translation>Короткий опис (необов’язково)</translation>
+    </message>
+    <message>
+        <source>Models</source>
+        <translation>Моделі</translation>
+    </message>
+    <message>
+        <source>No model: photos are not recognised</source>
+        <translation>Без моделі: фото не розпізнаються</translation>
+    </message>
+    <message>
+        <source>The models of the project were not changed</source>
+        <translation>Моделі проєкту не змінено</translation>
+    </message>
+    <message>
+        <source>Classes</source>
+        <translation>Класи</translation>
+    </message>
+    <message>
+        <source>Where to send</source>
+        <translation>Куди надсилати</translation>
+    </message>
+    <message>
+        <source>Photos and boxes</source>
+        <translation>Фото й рамки</translation>
+    </message>
+    <message>
+        <source>Delete the project</source>
+        <translation>Видалити проєкт</translation>
+    </message>
+    <message>
+        <source>Delete the project?</source>
+        <translation>Видалити проєкт?</translation>
+    </message>
+    <message>
+        <source>The project was not deleted</source>
+        <translation>Проєкт не видалено</translation>
+    </message>
+    <message>
+        <source>What happens to the boxes of “%1”? The photos stay on the phone.</source>
+        <translation>Що зробити з рамками проєкту «%1»? Фото залишаться на телефоні.</translation>
+    </message>
+    <message>
+        <source>Keep them in another project</source>
+        <translation>Залишити в іншому проєкті</translation>
+    </message>
+    <message>
+        <source>Delete the boxes</source>
+        <translation>Видалити рамки</translation>
+    </message>
+    <message>
+        <source>Delete project</source>
+        <translation>Видалити проєкт</translation>
+    </message>
+    <message>
+        <source>“%1” has no boxes.</source>
+        <translation>У проєкті «%1» немає рамок.</translation>
+    </message>
+    <message>
+        <source>The photos stay on the phone.</source>
+        <translation>Фото залишаються на телефоні.</translation>
+    </message>
+    <message numerus="yes">
+        <source>What happens to the %n box(es) of “%1”?</source>
+        <translation><numerusform>Що зробити з %n рамкою проєкту «%1»?</numerusform><numerusform>Що зробити з %n рамками проєкту «%1»?</numerusform><numerusform>Що зробити з %n рамками проєкту «%1»?</numerusform></translation>
+    </message>
+    <message>
+        <source>Cancel</source>
+        <translation>Скасувати</translation>
+    </message>
+</context>
+<context>
+    <name>PhotoSettings</name>
+    <message>
+        <source>Photo size</source>
+        <translation>Розмір фото</translation>
+    </message>
+    <message>
+        <source>Original</source>
+        <translation>Оригінал</translation>
+    </message>
+    <message>
+        <source>2048 px</source>
+        <translation>2048 px</translation>
+    </message>
+    <message>
+        <source>1024 px</source>
+        <translation>1024 px</translation>
+    </message>
+    <message>
+        <source>Duplicate boxes</source>
+        <translation>Рамки, що повторюються</translation>
+    </message>
+    <message>
+        <source>Boxes that overlap more than this are merged into the strongest one, whatever their class. Lower merges more.</source>
+        <translation>Рамки, які перекриваються більше за це значення, об&apos;єднуються в найвпевненішу, незалежно від класу. Менше значення об&apos;єднує більше.</translation>
+    </message>
+    <message>
+        <source>Boxes of the same class that overlap more than this are merged into the strongest one. Lower merges more.</source>
+        <translation>Рамки одного класу, які перекриваються більше за це значення, об&apos;єднуються в найвпевненішу. Менше значення об&apos;єднує більше.</translation>
+    </message>
+    <message>
+        <source>Overlap: %1%</source>
+        <translation>Перекриття: %1%</translation>
+    </message>
+    <message>
+        <location filename="../qml/SettingsPage.qml" line="332"/>
+        <source>Image Quality: </source>
+        <translation>Якість зображення: </translation>
+    </message>
+</context>
+<context>
+    <name>CopyPhotoSheet</name>
+    <message>
+        <source>Copy to another project</source>
+        <translation>Копіювати в інший проєкт</translation>
+    </message>
+    <message>
+        <source>The photo and its boxes are copied. The two are changed separately afterwards.</source>
+        <translation>Фото й рамки копіюються. Далі кожна копія змінюється окремо.</translation>
+    </message>
+</context>
+<context>
+    <name>StorageProblem</name>
+    <message>
+        <source>%1 could not update its data. Your photos and boxes are untouched.</source>
+        <translation>%1 не зміг оновити свої дані. Ваші фото й рамки не змінені.</translation>
+    </message>
+    <message>
+        <source>Free some space on this device and open %1 again.</source>
+        <translation>Звільніть трохи місця на пристрої та відкрийте %1 ще раз.</translation>
+    </message>
+    <message>
+        <source>Open %1 again. If this repeats, please report it.</source>
+        <translation>Відкрийте %1 ще раз. Якщо це повториться, повідомте нам, будь ласка.</translation>
+    </message>
+    <message>
+        <source>A copy of the data is kept here: %1</source>
+        <translation>Копія даних лежить тут: %1</translation>
+    </message>
+    <message>
+        <source>Close</source>
+        <translation>Закрити</translation>
+    </message>
+</context>
+<context>
+    <name>KLineField</name>
+    <message>
+        <source>Paste</source>
+        <translation>Вставити</translation>
+    </message>
+</context>
+<context>
+    <name>KSheet</name>
+    <message>
+        <source>Back</source>
+        <translation>Назад</translation>
+    </message>
+</context>
+<context>
+    <name>PhotoMenuSheet</name>
+    <message numerus="yes">
+        <source>%n photo(s)</source>
+        <translation><numerusform>%n фото</numerusform><numerusform>%n фото</numerusform><numerusform>%n фото</numerusform></translation>
+    </message>
+    <message>
+        <source>This photo</source>
+        <translation>Це фото</translation>
+    </message>
+    <message>
+        <source>Copy to another project</source>
+        <translation>Копіювати в інший проєкт</translation>
+    </message>
+    <message>
+        <source>Clear annotations</source>
+        <translation>Прибрати рамки</translation>
+    </message>
+    <message>
+        <source>Remove from project</source>
+        <translation>Прибрати з проєкту</translation>
+    </message>
+    <message>
+        <source>Remove from device</source>
+        <translation>Прибрати з пристрою</translation>
+    </message>
+</context>
+<context>
+    <name>AllPhotosPage</name>
+    <message>
+        <source>Select</source>
+        <translation>Вибрати</translation>
+    </message>
+    <message>
+        <source>Select all</source>
+        <translation>Вибрати всі</translation>
+    </message>
+    <message>
+        <source>Stop selecting</source>
+        <translation>Не вибирати</translation>
+    </message>
+    <message>
+        <source>%1 selected</source>
+        <translation>Вибрано: %1</translation>
+    </message>
+    <message>
+        <source>Copy</source>
+        <translation>Копіювати</translation>
+    </message>
+    <message>
+        <source>Send</source>
+        <translation>Надіслати</translation>
+    </message>
+    <message>
+        <source>Remove</source>
+        <translation>Прибрати</translation>
+    </message>
+    <message>
+        <source>Today</source>
+        <translation>Сьогодні</translation>
+    </message>
+    <message>
+        <source>Yesterday</source>
+        <translation>Вчора</translation>
+    </message>
+    <message>
+        <source>Back</source>
+        <translation>Назад</translation>
+    </message>
+    <message>
+        <source>All photos</source>
+        <translation>Усі фото</translation>
+    </message>
+    <message>
+        <source>All %1</source>
+        <translation>Усі %1</translation>
+    </message>
+    <message>
+        <source>No boxes %1</source>
+        <translation>Без рамок %1</translation>
+    </message>
+    <message>
+        <source>With boxes %1</source>
+        <translation>З рамками %1</translation>
+    </message>
+    <message>
+        <source>Not sent %1</source>
+        <translation>Ненадіслані %1</translation>
+    </message>
+</context>
+<context>
+    <name>NoDestinationSheet</name>
+    <message>
+        <source>Where should photos go?</source>
+        <translation>Куди надсилати фото?</translation>
+    </message>
+    <message>
+        <source>This project has no place to send photos to yet. Set it up, then send.</source>
+        <translation>Для цього проєкту ще не вказано, куди надсилати фото. Вкажіть місце й надсилайте.</translation>
+    </message>
+    <message>
+        <source>Sending to this destination is not allowed yet. Allow it, then send.</source>
+        <translation>Надсилання за цією адресою ще не дозволене. Дозвольте його й надсилайте.</translation>
+    </message>
+    <message>
+        <source>Set up</source>
+        <translation>Налаштувати</translation>
+    </message>
+    <message>
+        <source>Cancel</source>
+        <translation>Скасувати</translation>
     </message>
 </context>
 </TS>

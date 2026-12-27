@@ -1,5 +1,6 @@
 import "../.."
 import ".."
+import "../components"
 import QtQuick
 import "boxGesture.js" as BoxGesture
 
@@ -40,22 +41,25 @@ Rectangle {
     readonly property bool classDashed: Theme.detectionDashed(predictionClass)
     readonly property string className: {
         const id = String(predictionClass)
-        const fromPack = pack && pack.labels && pack.labels[id] ? pack.labels[id].name : ""
-        if (fromPack)
-            return fromPack
+        // names are the project's; a pack label is found by the model's number
         const mapped = names ? names[id] : undefined
         if (mapped !== undefined && mapped !== null && mapped !== "")
             return mapped
-        return "#" + id
+        const fromPack = pack && pack.labels && pack.labels[id] ? pack.labels[id].name : ""
+        // A new box waiting for its class has no number to show
+        return fromPack || (classChosen ? "#" + id : "")
     }
     readonly property string classLabelText: {
-        if (!showConfidence)
+        if (!showConfidence || className === "")
             return className
         return className + " (100%)"
     }
 
     signal resizableRectangleCompleted(var predictionData)
     signal confirmed() // the checkmark was tapped
+    signal removeRequested() // the cross was tapped
+    // Too small for its buttons: the screen says how to save and delete instead
+    readonly property bool buttonsHidden: !confirmButton.visible
     signal classLabelTapped() // purple label: open "What is it?"
     // Press+release that stayed within the platform tap slop (nested cycle / no geometry write).
     // imageX/imageY are the finger point in the parent Image's local coordinates.
@@ -309,16 +313,47 @@ Rectangle {
                      || selComp.height / 2 - farEdge > centreClearance)
         z: 10
 
-        Text {
-            anchors.centerIn: parent
-            text: "\u2713"
+        MarkIcon {
+            anchors.fill: parent
             color: Theme.inkOnPrimary
-            font.bold: true
-            font.pixelSize: parent.width * 0.7
         }
         MouseArea {
             anchors.fill: parent
             onClicked: selComp.confirmed()
+        }
+    }
+
+    // Deletes the box. Diagonally across from the checkmark, so that one is not hit for the other
+    Rectangle {
+        id: removeButton
+        objectName: "editRemoveButton"
+        readonly property real size: confirmButton.size
+        scale: selComp.unscale
+        transformOrigin: Item.BottomLeft
+        width: confirmButton.width
+        height: width
+        radius: width / 2
+        // Filled, so it reads on a dark photo and in both themes; the light rim parts it from a red box
+        color: Theme.danger
+        border.color: Theme.inkOnDanger
+        border.width: selComp.haloPx
+        anchors.left: parent.left
+        anchors.bottom: parent.bottom
+        anchors.leftMargin: size * 0.75
+        anchors.bottomMargin: size * 0.75
+        // Only with room between it and the checkmark, at least one button wide
+        visible: confirmButton.visible
+                 && (selComp.width > size * 4.5 || selComp.height > size * 4.5)
+        z: 10
+
+        MarkIcon {
+            anchors.fill: parent
+            mark: "cross"
+            color: Theme.inkOnDanger
+        }
+        MouseArea {
+            anchors.fill: parent
+            onClicked: selComp.removeRequested()
         }
     }
 

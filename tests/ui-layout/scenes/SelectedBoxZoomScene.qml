@@ -92,6 +92,14 @@ Item {
         if (mark.x < boxLeft + boxSide / 2 || mark.x + mark.width > boxLeft + boxSide
                 || mark.y < boxTop || mark.y + mark.height > boxTop + boxSide / 2)
             out.push("checkmark is not in the top right corner: " + mark)
+        const cross = part("editRemoveButton")
+        if (!cross || !cross.visible)
+            out.push("the remove cross is missing on a large box")
+        else {
+            const across = onScreen(cross)
+            if (across.x + across.width > boxLeft + boxSide / 2 || across.y < boxTop + boxSide / 2)
+                out.push("remove cross is not in the bottom left corner: " + across)
+        }
         return out
     }
 
@@ -119,7 +127,9 @@ Item {
             { what: "side knob", x: right, y: boxTop + boxSide / 2, color: Theme.background },
             { what: "side knob outline", x: right + ring, y: boxTop + boxSide / 2, color: line },
             { what: "label", x: label.x + 4, y: label.y + label.height / 2, color: line },
-            { what: "checkmark", x: checkmark.x + 4, y: checkmark.y + checkmark.height / 2, color: Theme.primary }
+            // Above the drawn tick, inside the button
+            { what: "checkmark", x: checkmark.x + checkmark.width / 2, y: checkmark.y + checkmark.height / 5,
+              color: Theme.primary }
         ]
     }
 }

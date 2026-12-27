@@ -2,6 +2,10 @@
 #include <QDateTime>
 #include <QPalette>
 #include <QDir>
+#include <QDirIterator>
+#include <QFontDatabase>
+#include <QRawFont>
+#include <QRegularExpression>
 #include <QFile>
 #include <QGuiApplication>
 #include <QImage>
@@ -256,6 +260,49 @@ private:
     }
 
 private slots:
+    // A character the bundled font lacks is left to the device's fonts, and on some phones
+    // that is an empty box: draw such a mark as a shape instead
+    void qmlTextHasGlyphs()
+    {
+        const QDir root(QStringLiteral(APP_DIR));
+        const QRawFont font(root.filePath(QStringLiteral("resources/fonts/nunito/Nunito-Variable.ttf")), 16);
+        QVERIFY(font.isValid());
+        QStringList files{root.filePath(QStringLiteral("Main.qml"))};
+        QDirIterator it(root.filePath(QStringLiteral("qml")), {QStringLiteral("*.qml")}, QDir::Files,
+                        QDirIterator::Subdirectories);
+        while (it.hasNext())
+            files.append(it.next());
+        const QRegularExpression literal(QString::fromLatin1("\"((?:[^\"\\\\]|\\\\.)*)\""));
+        const QRegularExpression escape(QString::fromLatin1("\\\\u([0-9a-fA-F]{4})"));
+        QVERIFY(literal.isValid() && escape.isValid());
+        QStringList missing;
+        for (const QString &path : std::as_const(files)) {
+            QFile file(path);
+            QVERIFY(file.open(QIODevice::ReadOnly));
+            int number = 0;
+            while (!file.atEnd()) {
+                const QString line = QString::fromUtf8(file.readLine());
+                ++number;
+                if (line.trimmed().startsWith(QLatin1String("//")))
+                    continue;
+                for (auto found = literal.globalMatch(line); found.hasNext();) {
+                    QString text = found.next().captured(1);
+                    for (auto code = escape.match(text); code.hasMatch(); code = escape.match(text))
+                        text.replace(code.capturedStart(), code.capturedLength(),
+                                     QChar(code.captured(1).toUShort(nullptr, 16)));
+                    for (const uint character : text.toUcs4()) {
+                        if (character > 0x7f && !font.supportsCharacter(character))
+                            missing.append(QStringLiteral("%1:%2 U+%3")
+                                               .arg(root.relativeFilePath(path))
+                                               .arg(number)
+                                               .arg(character, 4, 16, QLatin1Char('0')));
+                    }
+                }
+            }
+        }
+        QVERIFY2(missing.isEmpty(), qPrintable(missing.join(QStringLiteral(", "))));
+    }
+
     void pages_data()
     {
         QTest::addColumn<QString>("scene");
@@ -263,18 +310,26 @@ private slots:
         QTest::addColumn<int>("number"); // the page of the scene, when it has several
         QTest::addColumn<QString>("profile"); // brandProfile for ProfileGuardScene; empty = full
         QTest::addColumn<bool>("cloud"); // AppFeatures cloudSync gate (bundled cloud-config)
+        QTest::addColumn<QString>("services"); // "all", "classes" (only the class list), "none"
 
         const auto add = [](const QString &name, const QString &scene, QSize size, int number = 0,
-                            const QString &profile = QString(), bool cloud = true) {
-            QTest::newRow(qPrintable(name)) << scene << size << number << profile << cloud;
+                            const QString &profile = QString(), bool cloud = true,
+                            const QString &services = QStringLiteral("all")) {
+            QTest::newRow(qPrintable(name)) << scene << size << number << profile << cloud << services;
         };
         const struct { const char *label; QSize size; } sizes[] = {
             {"portrait", portrait}, {"landscape", landscape}, {"small", small}};
         for (const auto &s : sizes) {
             const QString suffix = QStringLiteral("-") + QLatin1String(s.label);
-            for (int tab = 0; tab < 3; ++tab)
+            for (int tab = 0; tab < 6; ++tab)
                 add(QStringLiteral("settings-tab%1").arg(tab) + suffix, "SettingsScene", s.size, tab);
+            add("settings-back" + suffix, "SettingsBackScene", s.size);
+            add("projects-back" + suffix, "ProjectsBackScene", s.size);
+            add("sheet-inset" + suffix, "SheetInsetScene", s.size);
+            add("projects-long-name" + suffix, "ProjectsLongNameScene", s.size);
+            add("shutter-no-model" + suffix, "ShutterNoModelScene", s.size);
             add("pack-edit" + suffix, "PackEditScene", s.size);
+            add("settings-huggingface" + suffix, "HuggingFaceSettingsScene", s.size);
             add("class-properties" + suffix, "ClassPropsScene", s.size);
             for (int step = 0; step < 4; ++step)
                 add(QStringLiteral("wizard-step%1").arg(step) + suffix, "WizardScene", s.size, step);
@@ -283,6 +338,8 @@ private slots:
             // AnnotationEditorDialog needs the AppTypes QML module from the app; not loaded here
         }
         // Detection label flips at the photo edges (above / below / inside)
+        add("turned-sheets-small-phone", "TurnedSheetsScene", small);
+        add("turned-sheets-narrow-phone", "TurnedSheetsScene", QSize(320, 568));
         add("label-flip", "LabelFlipScene", portrait);
         // Brand profile guard: simple hides pack edit / wizard / debug / log; full shows them
         add("profile-full", "ProfileGuardScene", portrait, 0, QStringLiteral("full"));
@@ -290,26 +347,39 @@ private slots:
         // Simple without cloud: Sync / Send images gone; no cloud-only entries left
         add("profile-simple-nocloud", "ProfileGuardScene", portrait, 0, QStringLiteral("simple"),
             false);
-        // Without cloud config the Model packs tab shows no upload destination (nothing can send)
+        // A brand without cloud packs and with only some addresses in its cloud-config
+        add("profile-full-classes-only", "ProfileGuardScene", portrait, 0, QStringLiteral("full"),
+            true, QStringLiteral("classes"));
+        add("profile-full-no-services", "ProfileGuardScene", portrait, 0, QStringLiteral("full"),
+            true, QStringLiteral("none"));
+        for (const char *services : {"all", "classes", "none"})
+            add(QStringLiteral("registration-") + QLatin1String(services), "RegistrationScene",
+                portrait, 0, QStringLiteral("full"), true, QLatin1String(services));
+        // The public build has no cloud config: own targets stay, our account does not
         add("settings-tab0-nocloud", "SettingsScene", portrait, 0, QStringLiteral("full"), false);
-        // Send images is a MenuItem that opens the sheet; AppFeatures.cloudSync false removes it
+        add("settings-tab2-nocloud", "SettingsScene", portrait, 2, QStringLiteral("full"), false);
+        // Only our cloud as a target and no cloud config: nothing can send
+        add("settings-tab0-nothing-to-send", "SettingsScene", portrait, 0, QStringLiteral("full"),
+            false, QStringLiteral("cloud-targets"));
+        // Send images is a MenuItem that opens the sheet; AppFeatures.sending false removes it
         add("send-menu-cloud", "SendMenuScene", portrait, 0, QStringLiteral("full"), true);
         add("send-menu-nocloud", "SendMenuScene", portrait, 0, QStringLiteral("full"), false);
+        add("send-menu-nothing-to-send", "SendMenuScene", portrait, 0, QStringLiteral("full"),
+            false, QStringLiteral("cloud-targets"));
         // Pack rows + radios fit 360 dp; 3+ rows, mode toggle, active pack checked
         add("send-sheet-small", "SendSheetScene", small, 0, QStringLiteral("full"), true);
         // Close and reopen: every pack row still present and the list still scrolls
         add("send-sheet-reopen", "SendSheetReopenScene", small, 0, QStringLiteral("full"), true);
         // Dedicated Send sheet clarity surfaces (labels / help / active-first / disabled reason)
         add("send-sheet-labels", "SendSheetLabelsScene", small, 0, QStringLiteral("full"), true);
-        add("send-sheet-help", "SendSheetHelpScene", small, 0, QStringLiteral("full"), true);
-        add("send-sheet-help-placement", "SendSheetHelpPlacementScene", small, 0,
-            QStringLiteral("full"), true);
         add("send-sheet-size-quality", "SendSheetSizeQualityScene", small, 0, QStringLiteral("full"),
             true);
         add("send-sheet-active-first", "SendSheetActiveFirstScene", small, 0, QStringLiteral("full"),
             true);
         add("send-sheet-disabled-reason", "SendSheetDisabledReasonScene", small, 0,
             QStringLiteral("full"), true);
+        add("project-send", "ProjectSendScene", small, 0, QStringLiteral("full"), true);
+        add("project-class-about", "ProjectClassAboutScene", small, 0, QStringLiteral("full"), true);
         // Sheet closed before run; destroy only after handlers return (callLater)
         add("send-sheet-lifecycle", "SendSheetLifecycleScene", portrait, 0, QStringLiteral("full"),
             true);
@@ -365,10 +435,6 @@ private slots:
         // Icons rotate with fake deviceOrientation; x/y stay fixed
         add("device-icon-rotation", "DeviceIconRotationScene", QSize(390, 844), 0,
             QStringLiteral("full"), true);
-        add("actions-menu-anchor", "ActionsMenuAnchorScene", QSize(360, 800), 0,
-            QStringLiteral("full"), true);
-        add("actions-menu-rotated", "ActionsMenuRotatedScene", QSize(390, 844), 0,
-            QStringLiteral("full"), true);
         add("pack-picker-dropdown", "PackPickerDropDownScene", QSize(390, 844), 0,
             QStringLiteral("full"), true);
         add("all-popups-rotate", "AllPopupsRotateScene", QSize(390, 844), 0,
@@ -421,8 +487,8 @@ private slots:
         // Android Back / outside / item must not stick the ⋮ menu / sheets closed
         add("popup-back-reopen", "PopupBackReopenScene", QSize(390, 844), 0,
             QStringLiteral("full"), true);
-        // Tapping Service / Back inside the upright ⋮ menu keeps it open
-        add("service-menu-tap", "ServiceMenuTapScene", QSize(390, 844), 0,
+        // The ⋮ menu through a turn, and a service action tapped in Settings
+        add("service-actions", "ServiceActionsScene", QSize(390, 844), 0,
             QStringLiteral("full"), true);
         // Empty camera chrome must not pass taps to the screen under it
         add("camera-tap-through", "CameraTapThroughScene", QSize(390, 844), 0,
@@ -433,6 +499,8 @@ private slots:
         // "What is it?" list fills the sheet (≤70% screen); shots at 0/90/270
         add("what-is-it-layout", "WhatIsItLayoutScene", QSize(390, 844), 0,
             QStringLiteral("full"), true);
+        add("class-create", "ClassCreateScene", QSize(390, 844), 0, QStringLiteral("full"), true);
+        add("snap-offer", "SnapOfferScene", QSize(360, 640), 0, QStringLiteral("full"), true);
         // Dialogs stay rotated in the portrait window; TextField focus does not unlock
         add("dialogs-stay-portrait", "DialogsStayPortraitScene", QSize(390, 844), 0,
             QStringLiteral("full"), true);
@@ -550,6 +618,9 @@ private slots:
         QObject *settingsManager = mock->property("settingsManager").value<QObject *>();
         QVERIFY(settingsManager);
         context->setContextProperty("SettingsManager", settingsManager);
+        QObject *appLanguage = mock->property("appLanguage").value<QObject *>();
+        QVERIFY(appLanguage);
+        context->setContextProperty("appLanguage", appLanguage);
         context->setContextProperty("clipboard", QVariant::fromValue<QObject *>(nullptr));
         // The app's system-bar insets; a desktop window has none
         auto *insets = new QQmlPropertyMap(&view);
@@ -563,7 +634,18 @@ private slots:
         context->setContextProperty("registrationDialog", QVariant::fromValue<QObject *>(nullptr));
         // Feature table for the row's profile + cloud (QML binds AppFeatures, not profile strings).
         const QString resolvedProfile = profile.isEmpty() ? QStringLiteral("full") : profile;
-        auto *features = new AppFeatures(resolvedProfile, cloud, &view);
+        QFETCH(QString, services);
+        const bool allServices = services == QLatin1String("all");
+        BrandServices brandServices;
+        brandServices.cloudPacks = brandServices.backup = brandServices.userSettings
+            = brandServices.log = allServices;
+        brandServices.classList = services != QLatin1String("none");
+        // A brand whose only upload target is our cloud
+        brandServices.ownTargets = services != QLatin1String("cloud-targets");
+        if (services == QLatin1String("cloud-targets"))
+            brandServices.cloudPacks = brandServices.backup = brandServices.userSettings
+                = brandServices.log = true;
+        auto *features = new AppFeatures(resolvedProfile, cloud, &view, brandServices);
         context->setContextProperty("AppFeatures", features);
         context->setContextProperty(QStringLiteral("brandAppName"), QStringLiteral("Klamsy"));
         context->setContextProperty(QStringLiteral("brandResultsPanelUrl"), QString());
@@ -694,14 +776,16 @@ private slots:
         // SendSheetScene / lifecycle / SettingsScene (tab 0) run async checks on a Timer.
         // BoxEditTouchScene also asks C++ to deliver synthetic touches through the window.
         const bool waitReady = scene == QLatin1String("SendSheetScene")
+            || scene == QLatin1String("SheetInsetScene")
+            || scene == QLatin1String("ProjectsLongNameScene")
+            || scene == QLatin1String("ShutterNoModelScene")
             || scene == QLatin1String("SendSheetLifecycleScene")
             || scene == QLatin1String("SendSheetReopenScene")
             || scene == QLatin1String("SendSheetLabelsScene")
-            || scene == QLatin1String("SendSheetHelpScene")
-            || scene == QLatin1String("SendSheetHelpPlacementScene")
             || scene == QLatin1String("SendSheetSizeQualityScene")
             || scene == QLatin1String("SendSheetActiveFirstScene")
             || scene == QLatin1String("SendSheetDisabledReasonScene")
+            || scene == QLatin1String("ProjectSendScene")
             || scene == QLatin1String("PhotoPreviewFitScene")
             || scene == QLatin1String("LassoGeometryScene")
             || scene == QLatin1String("PhotoBoxPressScene")
@@ -710,8 +794,6 @@ private slots:
             || scene == QLatin1String("NestedBoxTapScene")
             || scene == QLatin1String("LabelFlipScene")
             || scene == QLatin1String("CameraQuickStripScene")
-            || scene == QLatin1String("ActionsMenuAnchorScene")
-            || scene == QLatin1String("ActionsMenuRotatedScene")
             || scene == QLatin1String("PackPickerDropDownScene")
             || scene == QLatin1String("AllPopupsRotateScene")
             || scene == QLatin1String("MascotTourScene")
@@ -734,13 +816,16 @@ private slots:
             || scene == QLatin1String("DialogPaddingScene")
             || scene == QLatin1String("ThumbnailKeepInViewScene")
             || scene == QLatin1String("PopupBackReopenScene")
-            || scene == QLatin1String("ServiceMenuTapScene")
+            || scene == QLatin1String("ServiceActionsScene")
             || scene == QLatin1String("CameraTapThroughScene")
             || scene == QLatin1String("SheetOutsideCloseScene")
             || scene == QLatin1String("WhatIsItLayoutScene")
             || scene == QLatin1String("DialogsStayPortraitScene")
             || scene == QLatin1String("LetterIndexScene")
+            || scene == QLatin1String("HuggingFaceSettingsScene")
             || scene == QLatin1String("TurnedSheetFitScene")
+            || scene == QLatin1String("TurnedSheetsScene")
+            || scene.endsWith(QLatin1String("BackScene"))
             || (scene == QLatin1String("SettingsScene") && number == 0);
         if (waitReady) {
             const int deadlineMs =
@@ -748,13 +833,15 @@ private slots:
                         || scene == QLatin1String("DialogPaddingScene")
                         || scene == QLatin1String("DialogsStayPortraitScene")
                         || scene == QLatin1String("PopupBackReopenScene")
-                        || scene == QLatin1String("ServiceMenuTapScene")
+                        || scene == QLatin1String("ServiceActionsScene")
                         || scene == QLatin1String("CameraTapThroughScene")
                         || scene == QLatin1String("CameraMoreMenuScene")
                         || scene == QLatin1String("SheetOutsideCloseScene")
                         || scene == QLatin1String("WhatIsItLayoutScene")
                         || scene == QLatin1String("LetterIndexScene")
                         || scene == QLatin1String("TurnedSheetFitScene")
+                        || scene == QLatin1String("TurnedSheetsScene")
+                        || scene.endsWith(QLatin1String("BackScene"))
                         || scene == QLatin1String("BoxEditTouchScene")
                         || scene == QLatin1String("NestedBoxTapScene")
                     ? 45000
@@ -773,6 +860,10 @@ private slots:
                              qPrintable(touchError));
                     root->setProperty("touchDone", true);
                     root->setProperty("touchPending", false);
+                }
+                if (scene.endsWith(QLatin1String("BackScene")) && root->property("keyPending").toBool()) {
+                    QTest::keyClick(&view, Qt::Key(root->property("keyRequest").toInt()));
+                    root->setProperty("keyPending", false);
                 }
                 QTest::qWait(20);
             }
@@ -887,6 +978,12 @@ int main(int argc, char **argv)
     if (qEnvironmentVariableIsEmpty("QT_QUICK_BACKEND"))
         qputenv("QT_QUICK_BACKEND", "software");
     QGuiApplication app(argc, argv);
+    // Without fonts every text is measured wrong, and the failures look like faults of the screens
+    if (QFontDatabase::families().isEmpty()) {
+        qCritical("No fonts found, so no text can be measured. On Windows set QT_QPA_FONTDIR "
+                  "to the folder of the system's fonts.");
+        return 1;
+    }
     QQuickStyle::setStyle("Material"); // the style of the app on Android
     previousMessageHandler = qInstallMessageHandler(sinkSceneWarnings);
     TestUiLayout test;

@@ -4,7 +4,7 @@ cmake_minimum_required(VERSION 3.18)
 set(BRAND_SOURCE_ROOT "${CMAKE_SOURCE_DIR}")
 include(cmake/Brand.cmake)
 
-project(${BRAND_TARGET_NAME} VERSION 0.1.1 LANGUAGES C CXX)
+project(${BRAND_TARGET_NAME} VERSION 0.2.0 LANGUAGES C CXX)
 
 # Bundle the brand's packs/ as the built-in model pack (assets/pack on Android, pack/
 # next to the desktop executable). OFF ships the app without a model — smaller binary,
@@ -13,15 +13,10 @@ option(KLAMSY_BUILTIN_PACK "Bundle the brand's packs/ as the built-in model pack
 
 # App version for the splash and About sheet (QML via context properties). The build id, date
 # and time come from cmake/BuildStamp.cmake, which runs at every build (see the app target).
-set(APP_VERSION "${PROJECT_VERSION}")
-# Android and macOS order builds by an integer: major * 10000 + minor * 100 + patch.
-set(versionPartLimit 100)
-if(PROJECT_VERSION_MINOR GREATER_EQUAL versionPartLimit
-        OR PROJECT_VERSION_PATCH GREATER_EQUAL versionPartLimit)
-    message(FATAL_ERROR "Minor and patch in VERSION ${PROJECT_VERSION} must be below ${versionPartLimit}")
-endif()
-math(EXPR APP_VERSION_CODE
-    "(${PROJECT_VERSION_MAJOR} * ${versionPartLimit} + ${PROJECT_VERSION_MINOR}) * ${versionPartLimit} + ${PROJECT_VERSION_PATCH}")
+# A brand with its own release numbers sets BRAND_VERSION in brand.cmake.
+include(cmake/AppVersion.cmake)
+klamsy_app_version(APP_VERSION APP_VERSION_CODE)
+set(APP_VERSION "${APP_VERSION}" CACHE INTERNAL "App version people see")
 set(APP_VERSION_CODE "${APP_VERSION_CODE}" CACHE INTERNAL "Integer build order of the app version")
 find_package(Git QUIET)
 # Matches LICENSE at the repo root (Apache License 2.0).
@@ -164,11 +159,15 @@ endif()
 
 qt_add_executable(${BRAND_TARGET_NAME}
     src/app/main.cpp
+    src/app/applanguage.cpp
+    src/app/applanguage.h
     src/data/classlistmodel.h
     src/data/classlistmodel.cpp
     src/data/dataobject.cpp
     src/data/dataobject.h
     src/upload/aimodelcontroller.cpp
+    src/upload/huggingfaceupload.cpp
+    src/upload/huggingfaceupload.h
     src/upload/aimodelcontroller.h
     src/data/settingsmanager.h
     src/data/settingsmanager.cpp
@@ -367,6 +366,7 @@ endif()
         src/app/appfeatures.cpp
         src/app/brandtheme.cpp
         src/data/sqldatamanager.cpp
+        src/data/projectstore.cpp
         src/data/imagedata.cpp
         src/cloud/cloudapi.cpp
         src/cloud/cloudconfig.cpp
@@ -380,6 +380,7 @@ endif()
         src/packs/zipextract.cpp
         src/packs/packmanager.cpp
         src/upload/uploaddestination.cpp
+        src/upload/huggingfaceupload.cpp
         src/upload/uploadmanager.cpp
         src/detection/onnxdetector.cpp
         src/data/annotationexport.cpp
@@ -399,6 +400,10 @@ endif()
         src/data/filehandler.h
         src/app/sharedstructs.h
         src/data/sqldatamanager.h
+        src/data/classname.h
+        src/detection/tightbox.h
+        src/detection/detectionmerge.h
+        src/data/projectstore.h
         src/data/imagedata.h
         src/app/version.h
         src/app/common.h
@@ -447,6 +452,7 @@ endif()
         "resources/icons/material/delete.svg"
         "resources/icons/material/description.svg"
         "resources/icons/material/expand_more.svg"
+        "resources/icons/material/more_horiz.svg"
         "resources/icons/material/file_export.svg"
         "resources/icons/material/finger.svg"
         "resources/icons/material/finger_checked.svg"
@@ -461,6 +467,7 @@ endif()
         "resources/icons/material/hand_checked.svg"
         "resources/icons/material/info.svg"
         "resources/icons/material/ink_eraser.svg"
+        "resources/icons/material/folder.svg"
         "resources/icons/material/label.svg"
         "resources/icons/material/left.svg"
         "resources/icons/material/light.svg"
@@ -512,27 +519,23 @@ endif()
 
     # Fonts listed in the brand theme.json (paths relative to the source root).
     # Brands list font files in theme.json (e.g. resources/fonts/nunito/… or a brand fonts/ tree).
+    # The interpreter is looked for: on Windows it is often "python", with no "python3" at all
+    find_package(Python3 COMPONENTS Interpreter)
+    if(NOT Python3_Interpreter_FOUND)
+        message(FATAL_ERROR "Python 3 was not found; configuring needs it. ${Python3_NOT_FOUND_MESSAGE}")
+    endif()
     execute_process(
         COMMAND "${Python3_EXECUTABLE}" -c
             "import json,sys; d=json.load(open(sys.argv[1],encoding='utf-8')); print('\\n'.join(d.get('font',{}).get('files',[])))"
             "${KLAMSY_THEME_JSON}"
         OUTPUT_VARIABLE _klamsy_theme_font_files
         OUTPUT_STRIP_TRAILING_WHITESPACE
+        ERROR_VARIABLE _klamsy_theme_font_error
         RESULT_VARIABLE _klamsy_theme_font_rc
     )
     if(NOT _klamsy_theme_font_rc EQUAL 0)
-        # Python3_EXECUTABLE may be unset before find_package(Python); fall back to python3 on PATH.
-        execute_process(
-            COMMAND python3 -c
-                "import json,sys; d=json.load(open(sys.argv[1],encoding='utf-8')); print('\\n'.join(d.get('font',{}).get('files',[])))"
-                "${KLAMSY_THEME_JSON}"
-            OUTPUT_VARIABLE _klamsy_theme_font_files
-            OUTPUT_STRIP_TRAILING_WHITESPACE
-            RESULT_VARIABLE _klamsy_theme_font_rc
-        )
-    endif()
-    if(NOT _klamsy_theme_font_rc EQUAL 0)
-        message(FATAL_ERROR "Could not read font.files from ${KLAMSY_THEME_JSON}")
+        message(FATAL_ERROR "Could not read font.files from ${KLAMSY_THEME_JSON} with "
+                            "${Python3_EXECUTABLE}:\n${_klamsy_theme_font_error}")
     endif()
     set(KLAMSY_BRAND_FONT_RESOURCES "")
     if(_klamsy_theme_font_files)
@@ -579,7 +582,9 @@ endif()
         "qml/style/Motion.qml"
         "qml/components/KButton.qml"
         "qml/components/KChip.qml"
+        "qml/components/KCardRow.qml"
         "qml/components/KListRow.qml"
+        "qml/components/MarkIcon.qml"
         "qml/components/KProgress.qml"
         "qml/components/KRadio.qml"
         "qml/components/KSegmented.qml"
@@ -594,13 +599,24 @@ endif()
         "qml/camera/CameraScreen.qml"
 
         "qml/settings/SettingsPage.qml"
+        "qml/settings/DestinationSettings.qml"
+        "qml/settings/PhotoSettings.qml"
+        "qml/settings/ModelDetails.qml"
+        "qml/settings/ModelClasses.qml"
+        "qml/settings/ProjectPage.qml"
+        "qml/components/KKeyboardRoom.qml"
+        "qml/components/KLineField.qml"
+        "qml/components/KTextBox.qml"
+        "qml/components/KScrollBar.qml"
         "qml/packs/CloudPackWizard.qml"
         "qml/photo/ClassPropertiesDialog.qml"
         "qml/packs/PackEditDialog.qml"
         "qml/settings/WrappedCheckBox.qml"
+        "qml/StorageProblem.qml"
         "qml/sheets/SendingProgressPopup.qml"
         "qml/sheets/SendingPopup.qml"
         "qml/sheets/SendSheet.qml"
+        "qml/sheets/AllPhotosPage.qml"
         "qml/camera/FlashControl.qml"
         "qml/camera/CameraListPopup.qml"
         "qml/sheets/FadePopup.qml"
@@ -612,6 +628,12 @@ endif()
         "qml/camera/CameraQuickStrip.qml"
         "qml/photo/AnnotateToolbar.qml"
         "qml/sheets/PackPickerSheet.qml"
+        "qml/sheets/ProjectClassesSheet.qml"
+        "qml/sheets/ProjectsSheet.qml"
+        "qml/sheets/CopyPhotoSheet.qml"
+        "qml/sheets/PhotoMenuSheet.qml"
+        "qml/sheets/ProjectModelSheet.qml"
+        "qml/sheets/NoDestinationSheet.qml"
         "qml/sheets/PhotoInfoSheet.qml"
         "qml/sheets/AboutSheet.qml"
         "qml/sheets/LicensesSheet.qml"
@@ -624,6 +646,7 @@ endif()
         "qml/photo/AnnotationEditorDialog.qml"
         "qml/sheets/ActionsMenu.qml"
         "qml/photo/ResizableRectangle.qml"
+        "qml/photo/SnapOffer.qml"
         "qml/settings/OpenFileButton.qml"
         "qml/photo/lasso.js"
         "qml/camera/cameraframe.js"
@@ -770,6 +793,16 @@ if(NOT ANDROID)
     endif()
 endif()
 target_link_libraries(${BRAND_TARGET_NAME} PRIVATE onnxruntime)
+
+# The app checking itself (scripts/test-app-start.sh); never for a build that is shipped
+option(KLAMSY_APP_CHECK "Build the app to run the checks of tests/app and quit" OFF)
+if(KLAMSY_APP_CHECK)
+    target_sources(${BRAND_TARGET_NAME} PRIVATE tests/app/appcheck.cpp tests/app/appcheck.h)
+    target_include_directories(${BRAND_TARGET_NAME} PRIVATE tests/app)
+    string(REGEX REPLACE "_[^_]*$" "_en" _klamsy_english "${BRAND_TRANSLATIONS_BASENAME}")
+    target_compile_definitions(${BRAND_TARGET_NAME} PRIVATE KLAMSY_APP_CHECK
+        KLAMSY_APP_CHECK_PLURALS="${BRAND_DIR}/translations/${_klamsy_english}.ts")
+endif()
 
 
 #set_property(TARGET ${BRAND_TARGET_NAME} APPEND PROPERTY ANDROID_PACKAGE_SOURCE_DIR

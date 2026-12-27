@@ -14,7 +14,7 @@ Dialog {
     id: wizard
     objectName: "cloudPackWizard"
     topMargin: useTurnedLayout ? 0 : systemBarsInsets.top
-    bottomMargin: useTurnedLayout ? 0 : systemBarsInsets.bottom
+    bottomMargin: useTurnedLayout ? 0 : keyboard.insets.bottom
     leftMargin: useTurnedLayout ? 0 : systemBarsInsets.left
     rightMargin: useTurnedLayout ? 0 : systemBarsInsets.right
     padding: 0
@@ -46,6 +46,13 @@ Dialog {
         return RotatedAnchor.liveRotation(deviceOrientation)
     }
 
+    property KKeyboardRoom keyboard: KKeyboardRoom {
+        host: wizard.parent
+        flick: wizardFlick
+        bars: typeof systemBarsInsets !== "undefined" ? systemBarsInsets : null
+        onInsetsChanged: if (wizard.useTurnedLayout) wizard.layoutTurned()
+    }
+
     function visualRect() {
         if (!useTurnedLayout)
             return Qt.rect(x, y, width, height)
@@ -57,7 +64,7 @@ Dialog {
             laidPanelRotation = 0
             return
         }
-        const insets = (typeof systemBarsInsets !== "undefined") ? systemBarsInsets : null
+        const insets = keyboard.insets
         const placed = RotatedAnchor.centredDialogLayout(parent.width, parent.height,
                                                          openRotation, insets, Theme.space2,
                                                          turnedPreferredWidth)
@@ -159,13 +166,28 @@ Dialog {
     height: useTurnedLayout ? (parent ? parent.height : 844) : portraitHeight
     x: useTurnedLayout ? 0 : (parent ? Math.round((parent.width - width) / 2) : 0)
     y: useTurnedLayout ? 0 : (parent ? Math.round((parent.height - height) / 2) : 0)
-    title: useTurnedLayout ? "" : qsTr("Add a cloud pack")
+    title: useTurnedLayout ? "" : qsTr("Add a cloud model")
     closePolicy: Popup.CloseOnEscape
+
+    // The fills of the title and the buttons would cover the dialog's edge; some styles read
+    // their size, so they are hidden and stay
+    Binding {
+        target: wizard.header ? wizard.header.background : null
+        property: "visible"
+        value: false
+        when: target !== null
+    }
+    Binding {
+        target: wizard.footer ? wizard.footer.background : null
+        property: "visible"
+        value: false
+        when: target !== null
+    }
 
     background: Rectangle {
         color: useTurnedLayout ? "transparent" : Theme.surface
         radius: useTurnedLayout ? 0 : Theme.radiusCard
-        border.color: useTurnedLayout ? "transparent" : Theme.outline
+        border.color: useTurnedLayout ? "transparent" : Theme.edge
     }
 
     onLiveDeviceRotationChanged: {
@@ -233,7 +255,7 @@ Dialog {
                     visible: useTurnedLayout
                     radius: Theme.radiusCard
                     color: Theme.surface
-                    border.color: Theme.outline
+                    border.color: Theme.edge
                 }
 
                 ColumnLayout {
@@ -248,7 +270,7 @@ Dialog {
                     Label {
                         visible: useTurnedLayout
                         Layout.fillWidth: true
-                        text: qsTr("Add a cloud pack")
+                        text: qsTr("Add a cloud model")
                         font.pixelSize: Theme.fontTitle
                         font.weight: Font.ExtraBold
                         color: Theme.ink
@@ -280,7 +302,7 @@ Dialog {
 
             // 1. The service
             ColumnLayout {
-                Label { text: qsTr("Where is the model?"); font.bold: true }
+                Label { Layout.fillWidth: true; wrapMode: Text.WordWrap; text: qsTr("Where is the model?"); font.bold: true }
                 ComboBox {
                     id: serviceBox
                     objectName: "wizardServiceCombo"
@@ -301,10 +323,13 @@ Dialog {
             ColumnLayout {
                 Label {
                     visible: !wizard.ownServer
+                    Layout.fillWidth: true
+                    wrapMode: Text.Wrap // a path with no spaces breaks anywhere
                     text: wizard.current.modelLabel
                 }
-                TextField {
+                KLineField {
                     id: modelField
+                    placeholderTextColor: Theme.ink2
                     objectName: "wizardModelField"
                     visible: !wizard.ownServer
                     Layout.fillWidth: true
@@ -312,9 +337,10 @@ Dialog {
                     placeholderText: wizard.current.modelExample
                     inputMethodHints: Qt.ImhNoAutoUppercase | Qt.ImhNoPredictiveText | Qt.ImhUrlCharactersOnly
                 }
-                Label { visible: wizard.ownServer; text: qsTr("Server address (https://...)") }
-                TextField {
+                Label { Layout.fillWidth: true; wrapMode: Text.WordWrap; visible: wizard.ownServer; text: qsTr("Server address (https://...)") }
+                KLineField {
                     id: urlField
+                    placeholderTextColor: Theme.ink2
                     objectName: "wizardUrlField"
                     visible: wizard.ownServer
                     Layout.fillWidth: true
@@ -322,7 +348,7 @@ Dialog {
                     placeholderText: "https://example.org/detect"
                     inputMethodHints: Qt.ImhNoAutoUppercase | Qt.ImhNoPredictiveText | Qt.ImhUrlCharactersOnly
                 }
-                Label { visible: wizard.ownServer; text: qsTr("How the photo is sent") }
+                Label { Layout.fillWidth: true; wrapMode: Text.WordWrap; visible: wizard.ownServer; text: qsTr("How the photo is sent") }
                 ComboBox {
                     id: bodyBox
                     visible: wizard.ownServer
@@ -331,9 +357,10 @@ Dialog {
                     model: wizard.bodies
                     textRole: "name"
                 }
-                Label { visible: wizard.ownServer; text: qsTr("Header for the API key (empty: Authorization)") }
-                TextField {
+                Label { Layout.fillWidth: true; wrapMode: Text.WordWrap; visible: wizard.ownServer; text: qsTr("Header for the API key (empty: Authorization)") }
+                KLineField {
                     id: keyHeaderField
+                    placeholderTextColor: Theme.ink2
                     visible: wizard.ownServer
                     Layout.fillWidth: true
                     Layout.preferredHeight: Theme.tapTarget
@@ -346,17 +373,19 @@ Dialog {
                     wrapMode: Text.WordWrap
                     Layout.fillWidth: true
                 }
-                TextField {
+                KLineField {
                     id: responseListField
+                    placeholderTextColor: Theme.ink2
                     visible: wizard.hasResponsePath
                     Layout.fillWidth: true
                     Layout.preferredHeight: Theme.tapTarget
                     placeholderText: wizard.ownServer ? "result.objects" : "0.predictions.predictions"
                     inputMethodHints: Qt.ImhNoAutoUppercase | Qt.ImhNoPredictiveText
                 }
-                Label { text: qsTr("Name of the pack (optional)") }
-                TextField {
+                Label { Layout.fillWidth: true; wrapMode: Text.WordWrap; text: qsTr("Name of the model (optional)") }
+                KLineField {
                     id: nameField
+                    placeholderTextColor: Theme.ink2
                     Layout.fillWidth: true
                     Layout.preferredHeight: Theme.tapTarget
                 }
@@ -368,7 +397,7 @@ Dialog {
                 ScrollView {
                     Layout.fillWidth: true
                     Layout.preferredHeight: nameField.implicitHeight * wizard.classNamesLines
-                    TextArea {
+                    KTextBox {
                         id: classNamesField
                         wrapMode: TextEdit.Wrap
                         inputMethodHints: Qt.ImhNoPredictiveText
@@ -387,9 +416,10 @@ Dialog {
 
             // 3. Key and consent
             ColumnLayout {
-                Label { text: qsTr("API key"); font.bold: true }
-                TextField {
+                Label { Layout.fillWidth: true; wrapMode: Text.WordWrap; text: qsTr("API key"); font.bold: true }
+                KLineField {
                     id: keyField
+                    placeholderTextColor: Theme.ink2
                     objectName: "wizardKeyField"
                     Layout.fillWidth: true
                     Layout.preferredHeight: Theme.tapTarget
@@ -412,7 +442,7 @@ Dialog {
 
             // 4. Try one photo, then save
             ColumnLayout {
-                Label { text: qsTr("Try it"); font.bold: true }
+                Label { Layout.fillWidth: true; wrapMode: Text.WordWrap; text: qsTr("Try it"); font.bold: true }
                 Label {
                     Layout.fillWidth: true
                     wrapMode: Text.WordWrap
@@ -450,8 +480,9 @@ Dialog {
         }
     }
 
-    ScrollBar {
+    KScrollBar {
         id: wizardScrollBar
+        moving: wizardFlick.moving
         objectName: "wizardScrollBar"
         Layout.fillHeight: true
         Layout.preferredWidth: wizard.scrollBarReserve
@@ -496,7 +527,7 @@ Dialog {
                                 }
                                 wizard.saveError = packManager.createCloudPack(wizard.answers(true))
                                 if (wizard.saveError === "") {
-                                    wizard.packAdded(qsTr("Cloud pack added and in use"))
+                                    wizard.packAdded(qsTr("Cloud model added"))
                                     wizard.close()
                                 }
                             }
@@ -539,7 +570,7 @@ Dialog {
                 }
                 wizard.saveError = packManager.createCloudPack(wizard.answers(true))
                 if (wizard.saveError === "") {
-                    wizard.packAdded(qsTr("Cloud pack added and in use"))
+                    wizard.packAdded(qsTr("Cloud model added"))
                     wizard.close()
                 }
             }

@@ -12,7 +12,7 @@ Dialog {
     id: props
     objectName: "classPropertiesDialog"
     topMargin: useTurnedLayout ? 0 : systemBarsInsets.top
-    bottomMargin: useTurnedLayout ? 0 : systemBarsInsets.bottom
+    bottomMargin: useTurnedLayout ? 0 : keyboard.insets.bottom
     leftMargin: useTurnedLayout ? 0 : systemBarsInsets.left
     rightMargin: useTurnedLayout ? 0 : systemBarsInsets.right
     padding: 0
@@ -66,6 +66,13 @@ Dialog {
         close()
     }
 
+    property KKeyboardRoom keyboard: KKeyboardRoom {
+        host: props.parent
+        flick: flick
+        bars: typeof systemBarsInsets !== "undefined" ? systemBarsInsets : null
+        onInsetsChanged: if (props.useTurnedLayout) props.layoutTurned()
+    }
+
     function visualRect() {
         if (!useTurnedLayout)
             return Qt.rect(x, y, width, height)
@@ -77,7 +84,7 @@ Dialog {
             laidPanelRotation = 0
             return
         }
-        const insets = (typeof systemBarsInsets !== "undefined") ? systemBarsInsets : null
+        const insets = keyboard.insets
         const placed = RotatedAnchor.centredDialogLayout(parent.width, parent.height,
                                                          openRotation, insets, Theme.space2,
                                                          turnedPreferredWidth)
@@ -112,10 +119,25 @@ Dialog {
                            : (original ? qsTr("Class %1").arg(original) : qsTr("Class %1").arg(classId))
     closePolicy: Popup.CloseOnEscape
 
+    // The fills of the title and the buttons would cover the dialog's edge; some styles read
+    // their size, so they are hidden and stay
+    Binding {
+        target: props.header ? props.header.background : null
+        property: "visible"
+        value: false
+        when: target !== null
+    }
+    Binding {
+        target: props.footer ? props.footer.background : null
+        property: "visible"
+        value: false
+        when: target !== null
+    }
+
     background: Rectangle {
         color: useTurnedLayout ? "transparent" : Theme.surface
         radius: useTurnedLayout ? 0 : Theme.radiusCard
-        border.color: useTurnedLayout ? "transparent" : Theme.outline
+        border.color: useTurnedLayout ? "transparent" : Theme.edge
     }
 
     onLiveDeviceRotationChanged: {
@@ -183,7 +205,7 @@ Dialog {
                     visible: useTurnedLayout
                     radius: Theme.radiusCard
                     color: Theme.surface
-                    border.color: Theme.outline
+                    border.color: Theme.edge
                 }
 
                 ColumnLayout {
@@ -240,8 +262,9 @@ Dialog {
                                 text: qsTr("Your name for it (alias)")
                                 font.bold: true
                             }
-                            TextField {
+                            KLineField {
                                 id: aliasField
+                                placeholderTextColor: Theme.ink2
                                 objectName: "classPropsAliasField"
                                 Layout.fillWidth: true
                                 // Material + software/offscreen can report implicitHeight 0;
@@ -255,8 +278,9 @@ Dialog {
                                 text: qsTr("Description")
                                 font.bold: true
                             }
-                            TextField {
+                            KLineField {
                                 id: descriptionField
+                                placeholderTextColor: Theme.ink2
                                 objectName: "classPropsDescriptionField"
                                 Layout.fillWidth: true
                                 Layout.preferredHeight: Theme.tapTarget
@@ -267,8 +291,9 @@ Dialog {
                                 text: qsTr("Link the info button opens")
                                 font.bold: true
                             }
-                            TextField {
+                            KLineField {
                                 id: urlField
+                                placeholderTextColor: Theme.ink2
                                 objectName: "classPropsUrlField"
                                 Layout.fillWidth: true
                                 Layout.preferredHeight: Theme.tapTarget
@@ -305,8 +330,9 @@ Dialog {
                         }
                     }
 
-                    ScrollBar {
+                    KScrollBar {
                         id: propsScrollBar
+                        moving: flick.moving
                         objectName: "classPropsScrollBar"
                         Layout.fillHeight: true
                         Layout.preferredWidth: props.scrollBarReserve

@@ -153,23 +153,28 @@
           ]
         },
         {
-          "objectName": "serviceMenu",
-          "opens": "menuBackItem",
-          "closes": [
-            "tap:menuBackItem"
-          ],
-          "visibleWhen": "always",
-          "assertOpen": "menuBackItem"
-        },
-        {
           "objectName": "actionsMenuSettingsRow",
           "opens": "settingsDialog",
           "closes": [
-            "tap:settingsCancel",
+            "tap:settingsBack",
             "back"
           ],
           "visibleWhen": "always",
           "wireSettings": true
+        },
+        {
+          "objectName": "actionsMenuAboutButton",
+          "opens": null,
+          "closes": [],
+          "visibleWhen": "always",
+          "tapOnly": true
+        },
+        {
+          "objectName": "exportAnnotationsItem",
+          "opens": null,
+          "closes": [],
+          "visibleWhen": "always",
+          "tapOnly": true
         }
       ]
     },
@@ -204,14 +209,13 @@
           "wireSheet": "photoInfo"
         },
         {
-          "objectName": "photoDeleteButton",
-          "opens": "removePhotoSheet",
+          "objectName": "photoActionsButton",
+          "opens": "kSheetRotatedPanel",
           "closes": [
-            "tap:removePhotoCancel",
+            "tapOutside",
             "back"
           ],
-          "visibleWhen": "always",
-          "wireSheet": "removePhoto"
+          "visibleWhen": "always"
         },
         {
           "objectName": "activeEditBox",
@@ -365,64 +369,24 @@
           "wireSend": true
         },
         {
-          "objectName": "classesItem",
-          "opens": "packEditVisualBox",
-          "closes": [
-            "tap:packEditClose",
-            "back"
-          ],
+          "objectName": "projectsItem",
+          "opens": null,
+          "closes": [],
           "visibleWhen": "always",
-          "wirePackEdit": true
+          "tapOnly": true
         },
         {
           "objectName": "actionsMenuSettingsRow",
           "opens": "settingsVisualBox",
           "closes": [
-            "tap:settingsCancel",
+            "tap:settingsBack",
             "back"
           ],
           "visibleWhen": "always",
           "wireSettings": true
         },
         {
-          "objectName": "clearAnnotationsItem",
-          "opens": "clearAnnotationsSheet",
-          "closes": [
-            "tap:clearAnnotationsCancel",
-            "back"
-          ],
-          "visibleWhen": "always",
-          "wireClear": true,
-          "context": "photo"
-        },
-        {
-          "objectName": "serviceMenu",
-          "opens": "menuBackItem",
-          "closes": [
-            "tap:menuBackItem"
-          ],
-          "visibleWhen": "always",
-          "assertOpen": "menuBackItem"
-        },
-        {
-          "objectName": "syncMenu",
-          "opens": "menuBackItem",
-          "closes": [
-            "tap:menuBackItem"
-          ],
-          "visibleWhen": "always",
-          "assertOpen": "menuBackItem"
-        }
-      ]
-    },
-    {
-      "id": "menu-service",
-      "scene": "VisualMenuScene",
-      "startVariant": "service",
-      "target": "actionsMenuRotatedPanel",
-      "controls": [
-        {
-          "objectName": "menuBackItem",
+          "objectName": "actionsMenuAboutButton",
           "opens": null,
           "closes": [],
           "visibleWhen": "always",
@@ -430,71 +394,6 @@
         },
         {
           "objectName": "exportAnnotationsItem",
-          "opens": null,
-          "closes": [],
-          "visibleWhen": "always",
-          "tapOnly": true
-        },
-        {
-          "objectName": "clearCacheItem",
-          "opens": null,
-          "closes": [],
-          "visibleWhen": "always",
-          "tapOnly": true
-        },
-        {
-          "objectName": "checkInternetItem",
-          "opens": null,
-          "closes": [],
-          "visibleWhen": "always",
-          "tapOnly": true,
-          "note": "opens via internetChecker in the app; visual suite has no network stub"
-        },
-        {
-          "objectName": "backupItem",
-          "opens": null,
-          "closes": [],
-          "visibleWhen": "always",
-          "tapOnly": true
-        }
-      ]
-    },
-    {
-      "id": "menu-sync",
-      "scene": "VisualMenuScene",
-      "startVariant": "sync",
-      "target": "actionsMenuRotatedPanel",
-      "controls": [
-        {
-          "objectName": "menuBackItem",
-          "opens": null,
-          "closes": [],
-          "visibleWhen": "always",
-          "tapOnly": true
-        },
-        {
-          "objectName": "sendBackupItem",
-          "opens": null,
-          "closes": [],
-          "visibleWhen": "always",
-          "tapOnly": true
-        },
-        {
-          "objectName": "syncDataItem",
-          "opens": null,
-          "closes": [],
-          "visibleWhen": "always",
-          "tapOnly": true
-        },
-        {
-          "objectName": "syncSettingsItem",
-          "opens": null,
-          "closes": [],
-          "visibleWhen": "always",
-          "tapOnly": true
-        },
-        {
-          "objectName": "sendLogItem",
           "opens": null,
           "closes": [],
           "visibleWhen": "always",
@@ -514,26 +413,6 @@
           "closes": [],
           "visibleWhen": "always",
           "tapOnly": true
-        },
-        {
-          "objectName": "packPickerEditClasses",
-          "opens": "packEditVisualBox",
-          "closes": [
-            "tap:packEditClose",
-            "back"
-          ],
-          "visibleWhen": "always",
-          "wirePackEdit": true
-        },
-        {
-          "objectName": "packPickerAdd",
-          "opens": "settingsVisualBox",
-          "closes": [
-            "tap:settingsCancel",
-            "back"
-          ],
-          "visibleWhen": "always",
-          "wireSettings": true
         },
         {
           "objectName": "kSheetScrim",
@@ -561,20 +440,34 @@
       ]
     },
     {
-      "id": "remove-photo",
+      "id": "photo-menu-sheet",
       "scene": "VisualSheetScene",
-      "startVariant": "remove-photo",
+      "startVariant": "photo-menu",
       "target": "kSheetRotatedPanel",
       "controls": [
         {
-          "objectName": "removePhotoCancel",
+          "objectName": "photoMenuCopy",
           "opens": null,
           "closes": [],
           "visibleWhen": "always",
           "tapOnly": true
         },
         {
-          "objectName": "removePhotoConfirm",
+          "objectName": "photoMenuClear",
+          "opens": null,
+          "closes": [],
+          "visibleWhen": "always",
+          "tapOnly": true
+        },
+        {
+          "objectName": "photoMenuRemove",
+          "opens": null,
+          "closes": [],
+          "visibleWhen": "always",
+          "tapOnly": true
+        },
+        {
+          "objectName": "photoMenuDevice",
           "opens": null,
           "closes": [],
           "visibleWhen": "always",
@@ -583,20 +476,56 @@
       ]
     },
     {
-      "id": "clear-annotations",
+      "id": "projects",
       "scene": "VisualSheetScene",
-      "startVariant": "clear-annotations",
+      "startVariant": "projects",
       "target": "kSheetRotatedPanel",
       "controls": [
         {
-          "objectName": "clearAnnotationsCancel",
+          "objectName": "projectsRow",
           "opens": null,
           "closes": [],
           "visibleWhen": "always",
           "tapOnly": true
         },
         {
-          "objectName": "clearAnnotationsConfirm",
+          "objectName": "projectsNew",
+          "opens": null,
+          "closes": [],
+          "visibleWhen": "always",
+          "tapOnly": true
+        }
+      ]
+    },
+    {
+      "id": "new-project",
+      "scene": "VisualSheetScene",
+      "startVariant": "new-project",
+      "target": "kSheetRotatedPanel",
+      "controls": [
+        {
+          "objectName": "newProjectName",
+          "opens": null,
+          "closes": [],
+          "visibleWhen": "always",
+          "tapOnly": true
+        },
+        {
+          "objectName": "newProjectClasses",
+          "opens": null,
+          "closes": [],
+          "visibleWhen": "always",
+          "tapOnly": true
+        },
+        {
+          "objectName": "newProjectTakePhoto",
+          "opens": null,
+          "closes": [],
+          "visibleWhen": "always",
+          "tapOnly": true
+        },
+        {
+          "objectName": "newProjectPickPhotos",
           "opens": null,
           "closes": [],
           "visibleWhen": "always",
@@ -611,15 +540,6 @@
       "target": "whatToSendLabel",
       "controls": [
         {
-          "objectName": "whatToSendHelpButton",
-          "opens": "sendHelpDialog",
-          "closes": [
-            "back",
-            "tapOutside"
-          ],
-          "visibleWhen": "always"
-        },
-        {
           "objectName": "newChangedRadio",
           "opens": null,
           "closes": [],
@@ -627,20 +547,11 @@
           "tapOnly": true
         },
         {
-          "objectName": "openNowRadio",
+          "objectName": "projectRadio",
           "opens": null,
           "closes": [],
           "visibleWhen": "always",
           "tapOnly": true
-        },
-        {
-          "objectName": "whereToSendHelpButton",
-          "opens": "sendHelpDialog",
-          "closes": [
-            "back",
-            "tapOutside"
-          ],
-          "visibleWhen": "always"
         },
         {
           "objectName": "sendCancelButton",
@@ -649,7 +560,7 @@
           "visibleWhen": "always",
           "tapOnly": true,
           "skipMatrix": true,
-          "note": "Send footer buttons often report 0\u00d70 under software/offscreen; covered by send-sheet baselines"
+          "note": "Send footer buttons often report 0×0 under software/offscreen; covered by send-sheet baselines"
         },
         {
           "objectName": "sendButton",
@@ -658,7 +569,7 @@
           "visibleWhen": "always",
           "tapOnly": true,
           "skipMatrix": true,
-          "note": "Send footer buttons often report 0\u00d70 under software/offscreen; covered by send-sheet baselines"
+          "note": "Send footer buttons often report 0×0 under software/offscreen; covered by send-sheet baselines"
         }
       ]
     },
@@ -692,40 +603,248 @@
       ]
     },
     {
+      "id": "settings",
+      "scene": "VisualDialogScene",
+      "startVariant": "settings-3",
+      "target": "settingsVisualBox",
+      "requireFields": [
+        "settingsSection-models",
+        "settingsBack"
+      ],
+      "controls": [
+        {
+          "objectName": "settingsSection-models",
+          "opens": null,
+          "closes": [],
+          "visibleWhen": "always",
+          "tapOnly": true
+        },
+        {
+          "objectName": "settingsSection-look",
+          "opens": "colorSchemeSegments",
+          "closes": [
+            "back",
+            "tap:settingsBack"
+          ],
+          "visibleWhen": "always",
+          "note": "Back returns to the list and leaves Settings open"
+        },
+        {
+          "objectName": "settingsSection-camera",
+          "opens": null,
+          "closes": [],
+          "visibleWhen": "always",
+          "tapOnly": true
+        },
+        {
+          "objectName": "settingsSection-account",
+          "opens": null,
+          "closes": [],
+          "visibleWhen": "always",
+          "tapOnly": true
+        },
+        {
+          "objectName": "settingsSection-diagnostics",
+          "opens": null,
+          "closes": [],
+          "visibleWhen": "always",
+          "tapOnly": true
+        },
+        {
+          "objectName": "settingsSection-about",
+          "opens": null,
+          "closes": [],
+          "visibleWhen": "always",
+          "tapOnly": true
+        }
+      ]
+    },
+    {
+      "id": "settings-send",
+      "scene": "VisualDialogScene",
+      "startVariant": "settings-4",
+      "target": "settingsVisualBox",
+      "requireFields": [
+        "settingsBack"
+      ],
+      "controls": [
+        {
+          "objectName": "settingsBack",
+          "opens": null,
+          "closes": [],
+          "visibleWhen": "always",
+          "tapOnly": true
+        }
+      ]
+    },
+    {
+      "id": "settings-photos",
+      "scene": "VisualDialogScene",
+      "startVariant": "settings-5",
+      "target": "settingsVisualBox",
+      "requireFields": [
+        "photosPackName",
+        "settingsBack"
+      ],
+      "controls": [
+        {
+          "objectName": "settingsBack",
+          "opens": null,
+          "closes": [],
+          "visibleWhen": "always",
+          "tapOnly": true
+        }
+      ]
+    },
+    {
+      "id": "settings-boxes",
+      "scene": "VisualDialogScene",
+      "startVariant": "settings-8",
+      "target": "settingsVisualBox",
+      "requireFields": [
+        "showConfidenceCheck",
+        "settingsBack"
+      ],
+      "controls": [
+        {
+          "objectName": "settingsBack",
+          "opens": null,
+          "closes": [],
+          "visibleWhen": "always",
+          "tapOnly": true
+        },
+        {
+          "objectName": "showConfidenceCheck",
+          "opens": null,
+          "closes": [],
+          "visibleWhen": "always",
+          "tapOnly": true
+        }
+      ]
+    },
+    {
+      "id": "settings-camera",
+      "scene": "VisualDialogScene",
+      "startVariant": "settings-6",
+      "target": "settingsVisualBox",
+      "requireFields": [
+        "usePreviewCheck",
+        "useFlashCheck"
+      ],
+      "controls": [
+        {
+          "objectName": "settingsBack",
+          "opens": null,
+          "closes": [],
+          "visibleWhen": "always",
+          "tapOnly": true
+        },
+        {
+          "objectName": "usePreviewCheck",
+          "opens": null,
+          "closes": [],
+          "visibleWhen": "always",
+          "tapOnly": true
+        },
+        {
+          "objectName": "useFlashCheck",
+          "opens": null,
+          "closes": [],
+          "visibleWhen": "always",
+          "tapOnly": true
+        }
+      ]
+    },
+    {
+      "id": "settings-diagnostics",
+      "scene": "VisualDialogScene",
+      "startVariant": "settings-7",
+      "target": "settingsVisualBox",
+      "requireFields": [
+        "enableLoggingCheck"
+      ],
+      "controls": [
+        {
+          "objectName": "settingsBack",
+          "opens": null,
+          "closes": [],
+          "visibleWhen": "always",
+          "tapOnly": true
+        },
+        {
+          "objectName": "enableLoggingCheck",
+          "opens": null,
+          "closes": [],
+          "visibleWhen": "always",
+          "tapOnly": true
+        },
+        {
+          "objectName": "settingsAction-clearCache",
+          "opens": null,
+          "closes": [],
+          "visibleWhen": "always",
+          "tapOnly": true
+        },
+        {
+          "objectName": "settingsAction-checkInternet",
+          "opens": null,
+          "closes": [],
+          "visibleWhen": "always",
+          "tapOnly": true
+        },
+        {
+          "objectName": "settingsAction-backup",
+          "opens": null,
+          "closes": [],
+          "visibleWhen": "always",
+          "tapOnly": true
+        },
+        {
+          "objectName": "settingsAction-sendBackup",
+          "opens": null,
+          "closes": [],
+          "visibleWhen": "always",
+          "tapOnly": true
+        },
+        {
+          "objectName": "settingsAction-syncData",
+          "opens": null,
+          "closes": [],
+          "visibleWhen": "always",
+          "tapOnly": true
+        },
+        {
+          "objectName": "settingsAction-syncSettings",
+          "opens": null,
+          "closes": [],
+          "visibleWhen": "always",
+          "tapOnly": true
+        },
+        {
+          "objectName": "settingsAction-sendLog",
+          "opens": null,
+          "closes": [],
+          "visibleWhen": "always",
+          "tapOnly": true
+        }
+      ]
+    },
+    {
       "id": "settings-model",
       "scene": "VisualDialogScene",
       "startVariant": "settings-0",
       "target": "settingsVisualBox",
       "requireFields": [
-        "settingsTabModel",
         "addCloudPackButton",
-        "settingsOk",
-        "settingsCancel"
+        "settingsBack"
       ],
       "controls": [
         {
-          "objectName": "settingsTabDisplay",
+          "objectName": "settingsBack",
           "opens": null,
           "closes": [],
           "visibleWhen": "always",
-          "tapOnly": true,
-          "note": "Switches Settings tab; display fields are covered by settings-display baselines"
-        },
-        {
-          "objectName": "settingsTabUser",
-          "opens": null,
-          "closes": [],
-          "visibleWhen": "always",
-          "tapOnly": true,
-          "note": "Switches Settings tab; user fields are covered by settings-user baselines"
-        },
-        {
-          "objectName": "settingsTabModel",
-          "opens": null,
-          "closes": [],
-          "visibleWhen": "always",
-          "tapOnly": true,
-          "note": "Switches Settings tab; model fields are covered by settings-model baselines"
+          "tapOnly": true
         },
         {
           "objectName": "addCloudPackButton",
@@ -755,20 +874,6 @@
           "closes": [],
           "visibleWhen": "always",
           "tapOnly": true
-        },
-        {
-          "objectName": "settingsOk",
-          "opens": null,
-          "closes": [],
-          "visibleWhen": "always",
-          "tapOnly": true
-        },
-        {
-          "objectName": "settingsCancel",
-          "opens": null,
-          "closes": [],
-          "visibleWhen": "always",
-          "tapOnly": true
         }
       ]
     },
@@ -778,35 +883,18 @@
       "startVariant": "settings-1",
       "target": "settingsVisualBox",
       "requireFields": [
-        "colorSchemeSegments",
-        "showConfidenceCheck",
-        "usePreviewCheck",
-        "useFlashCheck"
+        "colorSchemeSegments"
       ],
       "controls": [
         {
+          "objectName": "settingsBack",
+          "opens": null,
+          "closes": [],
+          "visibleWhen": "always",
+          "tapOnly": true
+        },
+        {
           "objectName": "colorSchemeSegments",
-          "opens": null,
-          "closes": [],
-          "visibleWhen": "always",
-          "tapOnly": true
-        },
-        {
-          "objectName": "showConfidenceCheck",
-          "opens": null,
-          "closes": [],
-          "visibleWhen": "always",
-          "tapOnly": true
-        },
-        {
-          "objectName": "usePreviewCheck",
-          "opens": null,
-          "closes": [],
-          "visibleWhen": "always",
-          "tapOnly": true
-        },
-        {
-          "objectName": "useFlashCheck",
           "opens": null,
           "closes": [],
           "visibleWhen": "always",
@@ -819,13 +907,6 @@
             "tap:mascotTourSkip"
           ],
           "visibleWhen": "always"
-        },
-        {
-          "objectName": "enableLoggingCheck",
-          "opens": null,
-          "closes": [],
-          "visibleWhen": "always",
-          "tapOnly": true
         }
       ]
     },
@@ -839,6 +920,13 @@
         "settingsAccountRow"
       ],
       "controls": [
+        {
+          "objectName": "settingsBack",
+          "opens": null,
+          "closes": [],
+          "visibleWhen": "always",
+          "tapOnly": true
+        },
         {
           "objectName": "settingsUserNameField",
           "opens": null,
@@ -1121,49 +1209,6 @@
   ],
   "chains": [
     {
-      "id": "chain-clear-cancel-more",
-      "scene": "VisualInteractionScene",
-      "startVariant": "photo-menu",
-      "target": "actionsMenuRotatedPanel",
-      "group": "chains",
-      "steps": [
-        {
-          "golden": "menu-open",
-          "assertVisible": "clearAnnotationsItem"
-        },
-        {
-          "tap": "clearAnnotationsItem"
-        },
-        {
-          "waitMs": 240
-        },
-        {
-          "golden": "clear-open",
-          "assertVisible": "clearAnnotationsCancel"
-        },
-        {
-          "tap": "clearAnnotationsCancel"
-        },
-        {
-          "waitMs": 240
-        },
-        {
-          "golden": "after-cancel",
-          "assertHidden": "clearAnnotationsSheet"
-        },
-        {
-          "tap": "cameraMoreButton"
-        },
-        {
-          "waitMs": 240
-        },
-        {
-          "golden": "menu-reopen",
-          "assertVisible": "actionsMenuRotatedPanel"
-        }
-      ]
-    },
-    {
       "id": "chain-settings-close-more",
       "scene": "VisualInteractionScene",
       "startVariant": "photo-menu",
@@ -1186,7 +1231,7 @@
           "assertVisible": "settingsVisualBox"
         },
         {
-          "tap": "settingsCancel"
+          "tap": "settingsBack"
         },
         {
           "waitMs": 240
@@ -1256,8 +1301,8 @@
     {
       "id": "chain-rotate-while-sheet",
       "scene": "VisualInteractionScene",
-      "startVariant": "clear-open",
-      "target": "clearAnnotationsCancel",
+      "startVariant": "sheet-open",
+      "target": "kSheetRotatedPanel",
       "group": "chains",
       "rotations": [
         0
@@ -1265,7 +1310,7 @@
       "steps": [
         {
           "golden": "sheet-r0",
-          "assertVisible": "clearAnnotationsCancel"
+          "assertVisible": "photoMenuRemove"
         },
         {
           "rotate": 90
@@ -1275,7 +1320,7 @@
         },
         {
           "golden": "sheet-r90",
-          "assertVisible": "clearAnnotationsCancel"
+          "assertVisible": "photoMenuRemove"
         },
         {
           "rotate": 180
@@ -1285,7 +1330,7 @@
         },
         {
           "golden": "sheet-r180",
-          "assertVisible": "clearAnnotationsCancel"
+          "assertVisible": "photoMenuRemove"
         },
         {
           "rotate": 270
@@ -1295,7 +1340,7 @@
         },
         {
           "golden": "sheet-r270",
-          "assertVisible": "clearAnnotationsCancel"
+          "assertVisible": "photoMenuRemove"
         }
       ]
     }
@@ -1371,20 +1416,6 @@
       "target": "actionsMenuRotatedPanel"
     },
     {
-      "id": "menu-service",
-      "scene": "VisualMenuScene",
-      "variant": "service",
-      "group": "menu",
-      "target": "actionsMenuRotatedPanel"
-    },
-    {
-      "id": "menu-sync",
-      "scene": "VisualMenuScene",
-      "variant": "sync",
-      "group": "menu",
-      "target": "actionsMenuRotatedPanel"
-    },
-    {
       "id": "pack-picker-header",
       "scene": "VisualSheetScene",
       "variant": "pack-picker-header",
@@ -1404,14 +1435,6 @@
       "variant": "photo-info",
       "group": "sheets",
       "target": "kSheetRotatedPanel"
-    },
-    {
-      "id": "remove-photo",
-      "scene": "VisualSheetScene",
-      "variant": "remove-photo",
-      "group": "sheets",
-      "target": "kSheetRotatedPanel",
-      "maxDiffShare": 0.015
     },
     {
       "id": "send-sheet",
@@ -1437,12 +1460,83 @@
       "target": "annotationEditorVisualBox"
     },
     {
-      "id": "clear-annotations",
+      "id": "photo-menu-sheet",
       "scene": "VisualSheetScene",
-      "variant": "clear-annotations",
+      "variant": "photo-menu",
       "group": "sheets",
       "target": "kSheetRotatedPanel",
       "maxDiffShare": 0.015
+    },
+    {
+      "id": "settings",
+      "scene": "VisualDialogScene",
+      "variant": "settings-3",
+      "group": "settings",
+      "target": "settingsVisualBox",
+      "maxDiffShare": 0.02,
+      "requireFields": [
+        "settingsSection-models",
+        "settingsBack"
+      ]
+    },
+    {
+      "id": "settings-send",
+      "scene": "VisualDialogScene",
+      "variant": "settings-4",
+      "group": "settings",
+      "target": "settingsVisualBox",
+      "maxDiffShare": 0.02,
+      "requireFields": [
+        "settingsBack"
+      ]
+    },
+    {
+      "id": "settings-photos",
+      "scene": "VisualDialogScene",
+      "variant": "settings-5",
+      "group": "settings",
+      "target": "settingsVisualBox",
+      "maxDiffShare": 0.02,
+      "requireFields": [
+        "photosPackName",
+        "settingsBack"
+      ]
+    },
+    {
+      "id": "settings-boxes",
+      "scene": "VisualDialogScene",
+      "variant": "settings-8",
+      "group": "settings",
+      "target": "settingsVisualBox",
+      "maxDiffShare": 0.02,
+      "requireFields": [
+        "showConfidenceCheck",
+        "settingsBack"
+      ]
+    },
+    {
+      "id": "settings-camera",
+      "scene": "VisualDialogScene",
+      "variant": "settings-6",
+      "group": "settings",
+      "target": "settingsVisualBox",
+      "maxDiffShare": 0.02,
+      "requireFields": [
+        "usePreviewCheck",
+        "settingsBack"
+      ]
+    },
+    {
+      "id": "settings-diagnostics",
+      "scene": "VisualDialogScene",
+      "variant": "settings-7",
+      "group": "settings",
+      "target": "settingsVisualBox",
+      "maxDiffShare": 0.02,
+      "requireFields": [
+        "enableLoggingCheck",
+        "settingsBack"
+      ]
     },
     {
       "id": "settings-model",
@@ -1452,8 +1546,7 @@
       "target": "settingsVisualBox",
       "maxDiffShare": 0.02,
       "requireFields": [
-        "settingsTabModel",
-        "settingsOk",
+        "settingsBack",
         "addCloudPackButton"
       ]
     },
@@ -1465,9 +1558,8 @@
       "target": "settingsVisualBox",
       "maxDiffShare": 0.02,
       "requireFields": [
-        "settingsTabDisplay",
         "colorSchemeSegments",
-        "settingsOk"
+        "settingsBack"
       ]
     },
     {
@@ -1478,9 +1570,8 @@
       "target": "settingsVisualBox",
       "maxDiffShare": 0.02,
       "requireFields": [
-        "settingsTabUser",
         "settingsUserNameField",
-        "settingsOk"
+        "settingsBack"
       ]
     },
     {
@@ -1631,11 +1722,11 @@
       "reason": "menu row/panel not hittable or not visible in visual fixture (upright Menu vs rotated overlay)"
     },
     {
-      "id": "tap-camera-menu-actionsMenuSettingsRow-settingsCancel-r0-dark",
+      "id": "tap-camera-menu-actionsMenuSettingsRow-settingsBack-r0-dark",
       "reason": "menu row/panel not hittable or not visible in visual fixture (upright Menu vs rotated overlay)"
     },
     {
-      "id": "tap-camera-menu-actionsMenuSettingsRow-settingsCancel-r270-dark",
+      "id": "tap-camera-menu-actionsMenuSettingsRow-settingsBack-r270-dark",
       "reason": "menu row/panel not hittable or not visible in visual fixture (upright Menu vs rotated overlay)"
     },
     {
@@ -1663,43 +1754,11 @@
       "reason": "menu row/panel not hittable or not visible in visual fixture (upright Menu vs rotated overlay)"
     },
     {
-      "id": "tap-menu-root-actionsMenuSettingsRow-settingsCancel-r0-dark",
+      "id": "tap-menu-root-actionsMenuSettingsRow-settingsBack-r0-dark",
       "reason": "menu row/panel not hittable or not visible in visual fixture (upright Menu vs rotated overlay)"
     },
     {
-      "id": "tap-menu-root-actionsMenuSettingsRow-settingsCancel-r270-dark",
-      "reason": "menu row/panel not hittable or not visible in visual fixture (upright Menu vs rotated overlay)"
-    },
-    {
-      "id": "tap-menu-root-classesItem-back-r0-dark",
-      "reason": "menu row/panel not hittable or not visible in visual fixture (upright Menu vs rotated overlay)"
-    },
-    {
-      "id": "tap-menu-root-classesItem-back-r270-dark",
-      "reason": "menu row/panel not hittable or not visible in visual fixture (upright Menu vs rotated overlay)"
-    },
-    {
-      "id": "tap-menu-root-classesItem-packEditClose-r0-dark",
-      "reason": "menu row/panel not hittable or not visible in visual fixture (upright Menu vs rotated overlay)"
-    },
-    {
-      "id": "tap-menu-root-classesItem-packEditClose-r270-dark",
-      "reason": "menu row/panel not hittable or not visible in visual fixture (upright Menu vs rotated overlay)"
-    },
-    {
-      "id": "tap-menu-root-clearAnnotationsItem-back-r0-dark",
-      "reason": "menu row/panel not hittable or not visible in visual fixture (upright Menu vs rotated overlay)"
-    },
-    {
-      "id": "tap-menu-root-clearAnnotationsItem-back-r270-dark",
-      "reason": "menu row/panel not hittable or not visible in visual fixture (upright Menu vs rotated overlay)"
-    },
-    {
-      "id": "tap-menu-root-clearAnnotationsItem-clearAnnotationsCancel-r0-dark",
-      "reason": "menu row/panel not hittable or not visible in visual fixture (upright Menu vs rotated overlay)"
-    },
-    {
-      "id": "tap-menu-root-clearAnnotationsItem-clearAnnotationsCancel-r270-dark",
+      "id": "tap-menu-root-actionsMenuSettingsRow-settingsBack-r270-dark",
       "reason": "menu row/panel not hittable or not visible in visual fixture (upright Menu vs rotated overlay)"
     },
     {
@@ -1727,52 +1786,20 @@
       "reason": "close path did not hide the opened surface (overlay/wiring)"
     },
     {
-      "id": "tap-pack-picker-packPickerAdd-back-r0-dark",
-      "reason": "pack picker control not visible or reopen blocked in fixture"
+      "id": "tap-photo-annotate-photoActionsButton-back-r0-dark",
+      "reason": "grab target flat/blank under software offscreen"
     },
     {
-      "id": "tap-pack-picker-packPickerAdd-back-r270-dark",
-      "reason": "synthetic tap centre maps outside the window under this rotation"
+      "id": "tap-photo-annotate-photoActionsButton-outside-r0-dark",
+      "reason": "grab target flat/blank under software offscreen"
     },
     {
-      "id": "tap-pack-picker-packPickerAdd-settingsCancel-r0-dark",
-      "reason": "pack picker control not visible or reopen blocked in fixture"
+      "id": "tap-photo-annotate-photoActionsButton-back-r0-light",
+      "reason": "grab target flat/blank under software offscreen"
     },
     {
-      "id": "tap-pack-picker-packPickerAdd-settingsCancel-r270-dark",
-      "reason": "synthetic tap centre maps outside the window under this rotation"
-    },
-    {
-      "id": "tap-pack-picker-packPickerEditClasses-back-r0-dark",
-      "reason": "pack picker control not visible or reopen blocked in fixture"
-    },
-    {
-      "id": "tap-pack-picker-packPickerEditClasses-back-r270-dark",
-      "reason": "pack picker control not visible or reopen blocked in fixture"
-    },
-    {
-      "id": "tap-pack-picker-packPickerEditClasses-packEditClose-r0-dark",
-      "reason": "pack picker control not visible or reopen blocked in fixture"
-    },
-    {
-      "id": "tap-pack-picker-packPickerEditClasses-packEditClose-r270-dark",
-      "reason": "pack picker control not visible or reopen blocked in fixture"
-    },
-    {
-      "id": "tap-photo-annotate-photoDeleteButton-back-r0-dark",
-      "reason": "photo chrome control missing or sheet did not open from tap in fixture"
-    },
-    {
-      "id": "tap-photo-annotate-photoDeleteButton-back-r270-dark",
-      "reason": "photo chrome control missing or sheet did not open from tap in fixture"
-    },
-    {
-      "id": "tap-photo-annotate-photoDeleteButton-removePhotoCancel-r0-dark",
-      "reason": "photo chrome control missing or sheet did not open from tap in fixture"
-    },
-    {
-      "id": "tap-photo-annotate-photoDeleteButton-removePhotoCancel-r270-dark",
-      "reason": "photo chrome control missing or sheet did not open from tap in fixture"
+      "id": "tap-photo-annotate-photoActionsButton-outside-r0-light",
+      "reason": "grab target flat/blank under software offscreen"
     },
     {
       "id": "tap-photo-annotate-photoInfoButton-back-r0-dark",
@@ -1791,47 +1818,15 @@
       "reason": "SendSheet radios/controls not laid out under software offscreen"
     },
     {
-      "id": "tap-send-sheet-openNowRadio-tap-r0-dark",
+      "id": "tap-send-sheet-projectRadio-tap-r0-dark",
       "reason": "SendSheet radios/controls not laid out under software offscreen"
     },
     {
-      "id": "tap-send-sheet-openNowRadio-tap-r270-dark",
+      "id": "tap-send-sheet-projectRadio-tap-r270-dark",
       "reason": "SendSheet radios/controls not laid out under software offscreen"
     },
     {
-      "id": "tap-send-sheet-whatToSendHelpButton-back-r0-dark",
-      "reason": "SendSheet radios/controls not laid out under software offscreen"
-    },
-    {
-      "id": "tap-send-sheet-whatToSendHelpButton-back-r270-dark",
-      "reason": "SendSheet radios/controls not laid out under software offscreen"
-    },
-    {
-      "id": "tap-send-sheet-whatToSendHelpButton-outside-r0-dark",
-      "reason": "SendSheet radios/controls not laid out under software offscreen"
-    },
-    {
-      "id": "tap-send-sheet-whatToSendHelpButton-outside-r270-dark",
-      "reason": "SendSheet radios/controls not laid out under software offscreen"
-    },
-    {
-      "id": "tap-send-sheet-whereToSendHelpButton-back-r0-dark",
-      "reason": "SendSheet radios/controls not laid out under software offscreen"
-    },
-    {
-      "id": "tap-send-sheet-whereToSendHelpButton-back-r270-dark",
-      "reason": "SendSheet radios/controls not laid out under software offscreen"
-    },
-    {
-      "id": "tap-send-sheet-whereToSendHelpButton-outside-r0-dark",
-      "reason": "SendSheet radios/controls not laid out under software offscreen"
-    },
-    {
-      "id": "tap-send-sheet-whereToSendHelpButton-outside-r270-dark",
-      "reason": "SendSheet radios/controls not laid out under software offscreen"
-    },
-    {
-      "id": "tap-settings-display-enableLoggingCheck-tap-r270-dark",
+      "id": "tap-settings-diagnostics-enableLoggingCheck-tap-r270-dark",
       "reason": "synthetic tap centre maps outside the window under this rotation"
     },
     {
@@ -1843,11 +1838,11 @@
       "reason": "dialog control not visible or close/reopen path incomplete under software offscreen"
     },
     {
-      "id": "tap-settings-display-showConfidenceCheck-tap-r0-dark",
+      "id": "tap-settings-photos-showConfidenceCheck-tap-r0-dark",
       "reason": "dialog control not visible or close/reopen path incomplete under software offscreen"
     },
     {
-      "id": "tap-settings-display-showConfidenceCheck-tap-r270-dark",
+      "id": "tap-settings-photos-showConfidenceCheck-tap-r270-dark",
       "reason": "dialog control not visible or close/reopen path incomplete under software offscreen"
     },
     {
@@ -1899,11 +1894,11 @@
       "reason": "menu row/panel not hittable or not visible in visual fixture (upright Menu vs rotated overlay)"
     },
     {
-      "id": "tap-camera-menu-actionsMenuSettingsRow-settingsCancel-r0-light",
+      "id": "tap-camera-menu-actionsMenuSettingsRow-settingsBack-r0-light",
       "reason": "menu row/panel not hittable or not visible in visual fixture (upright Menu vs rotated overlay)"
     },
     {
-      "id": "tap-camera-menu-actionsMenuSettingsRow-settingsCancel-r270-light",
+      "id": "tap-camera-menu-actionsMenuSettingsRow-settingsBack-r270-light",
       "reason": "menu row/panel not hittable or not visible in visual fixture (upright Menu vs rotated overlay)"
     },
     {
@@ -1931,43 +1926,11 @@
       "reason": "menu row/panel not hittable or not visible in visual fixture (upright Menu vs rotated overlay)"
     },
     {
-      "id": "tap-menu-root-actionsMenuSettingsRow-settingsCancel-r0-light",
+      "id": "tap-menu-root-actionsMenuSettingsRow-settingsBack-r0-light",
       "reason": "menu row/panel not hittable or not visible in visual fixture (upright Menu vs rotated overlay)"
     },
     {
-      "id": "tap-menu-root-actionsMenuSettingsRow-settingsCancel-r270-light",
-      "reason": "menu row/panel not hittable or not visible in visual fixture (upright Menu vs rotated overlay)"
-    },
-    {
-      "id": "tap-menu-root-classesItem-back-r0-light",
-      "reason": "menu row/panel not hittable or not visible in visual fixture (upright Menu vs rotated overlay)"
-    },
-    {
-      "id": "tap-menu-root-classesItem-back-r270-light",
-      "reason": "menu row/panel not hittable or not visible in visual fixture (upright Menu vs rotated overlay)"
-    },
-    {
-      "id": "tap-menu-root-classesItem-packEditClose-r0-light",
-      "reason": "menu row/panel not hittable or not visible in visual fixture (upright Menu vs rotated overlay)"
-    },
-    {
-      "id": "tap-menu-root-classesItem-packEditClose-r270-light",
-      "reason": "menu row/panel not hittable or not visible in visual fixture (upright Menu vs rotated overlay)"
-    },
-    {
-      "id": "tap-menu-root-clearAnnotationsItem-back-r0-light",
-      "reason": "menu row/panel not hittable or not visible in visual fixture (upright Menu vs rotated overlay)"
-    },
-    {
-      "id": "tap-menu-root-clearAnnotationsItem-back-r270-light",
-      "reason": "menu row/panel not hittable or not visible in visual fixture (upright Menu vs rotated overlay)"
-    },
-    {
-      "id": "tap-menu-root-clearAnnotationsItem-clearAnnotationsCancel-r0-light",
-      "reason": "menu row/panel not hittable or not visible in visual fixture (upright Menu vs rotated overlay)"
-    },
-    {
-      "id": "tap-menu-root-clearAnnotationsItem-clearAnnotationsCancel-r270-light",
+      "id": "tap-menu-root-actionsMenuSettingsRow-settingsBack-r270-light",
       "reason": "menu row/panel not hittable or not visible in visual fixture (upright Menu vs rotated overlay)"
     },
     {
@@ -1995,54 +1958,6 @@
       "reason": "close path did not hide the opened surface (overlay/wiring)"
     },
     {
-      "id": "tap-pack-picker-packPickerAdd-back-r0-light",
-      "reason": "pack picker control not visible or reopen blocked in fixture"
-    },
-    {
-      "id": "tap-pack-picker-packPickerAdd-back-r270-light",
-      "reason": "synthetic tap centre maps outside the window under this rotation"
-    },
-    {
-      "id": "tap-pack-picker-packPickerAdd-settingsCancel-r0-light",
-      "reason": "pack picker control not visible or reopen blocked in fixture"
-    },
-    {
-      "id": "tap-pack-picker-packPickerAdd-settingsCancel-r270-light",
-      "reason": "synthetic tap centre maps outside the window under this rotation"
-    },
-    {
-      "id": "tap-pack-picker-packPickerEditClasses-back-r0-light",
-      "reason": "pack picker control not visible or reopen blocked in fixture"
-    },
-    {
-      "id": "tap-pack-picker-packPickerEditClasses-back-r270-light",
-      "reason": "pack picker control not visible or reopen blocked in fixture"
-    },
-    {
-      "id": "tap-pack-picker-packPickerEditClasses-packEditClose-r0-light",
-      "reason": "pack picker control not visible or reopen blocked in fixture"
-    },
-    {
-      "id": "tap-pack-picker-packPickerEditClasses-packEditClose-r270-light",
-      "reason": "pack picker control not visible or reopen blocked in fixture"
-    },
-    {
-      "id": "tap-photo-annotate-photoDeleteButton-back-r0-light",
-      "reason": "photo chrome control missing or sheet did not open from tap in fixture"
-    },
-    {
-      "id": "tap-photo-annotate-photoDeleteButton-back-r270-light",
-      "reason": "photo chrome control missing or sheet did not open from tap in fixture"
-    },
-    {
-      "id": "tap-photo-annotate-photoDeleteButton-removePhotoCancel-r0-light",
-      "reason": "photo chrome control missing or sheet did not open from tap in fixture"
-    },
-    {
-      "id": "tap-photo-annotate-photoDeleteButton-removePhotoCancel-r270-light",
-      "reason": "photo chrome control missing or sheet did not open from tap in fixture"
-    },
-    {
       "id": "tap-photo-annotate-photoInfoButton-back-r0-light",
       "reason": "grab target flat/blank under software offscreen"
     },
@@ -2059,47 +1974,15 @@
       "reason": "SendSheet radios/controls not laid out under software offscreen"
     },
     {
-      "id": "tap-send-sheet-openNowRadio-tap-r0-light",
+      "id": "tap-send-sheet-projectRadio-tap-r0-light",
       "reason": "SendSheet radios/controls not laid out under software offscreen"
     },
     {
-      "id": "tap-send-sheet-openNowRadio-tap-r270-light",
+      "id": "tap-send-sheet-projectRadio-tap-r270-light",
       "reason": "SendSheet radios/controls not laid out under software offscreen"
     },
     {
-      "id": "tap-send-sheet-whatToSendHelpButton-back-r0-light",
-      "reason": "SendSheet radios/controls not laid out under software offscreen"
-    },
-    {
-      "id": "tap-send-sheet-whatToSendHelpButton-back-r270-light",
-      "reason": "SendSheet radios/controls not laid out under software offscreen"
-    },
-    {
-      "id": "tap-send-sheet-whatToSendHelpButton-outside-r0-light",
-      "reason": "SendSheet radios/controls not laid out under software offscreen"
-    },
-    {
-      "id": "tap-send-sheet-whatToSendHelpButton-outside-r270-light",
-      "reason": "SendSheet radios/controls not laid out under software offscreen"
-    },
-    {
-      "id": "tap-send-sheet-whereToSendHelpButton-back-r0-light",
-      "reason": "SendSheet radios/controls not laid out under software offscreen"
-    },
-    {
-      "id": "tap-send-sheet-whereToSendHelpButton-back-r270-light",
-      "reason": "SendSheet radios/controls not laid out under software offscreen"
-    },
-    {
-      "id": "tap-send-sheet-whereToSendHelpButton-outside-r0-light",
-      "reason": "SendSheet radios/controls not laid out under software offscreen"
-    },
-    {
-      "id": "tap-send-sheet-whereToSendHelpButton-outside-r270-light",
-      "reason": "SendSheet radios/controls not laid out under software offscreen"
-    },
-    {
-      "id": "tap-settings-display-enableLoggingCheck-tap-r270-light",
+      "id": "tap-settings-diagnostics-enableLoggingCheck-tap-r270-light",
       "reason": "synthetic tap centre maps outside the window under this rotation"
     },
     {
@@ -2111,11 +1994,11 @@
       "reason": "dialog control not visible or close/reopen path incomplete under software offscreen"
     },
     {
-      "id": "tap-settings-display-showConfidenceCheck-tap-r0-light",
+      "id": "tap-settings-photos-showConfidenceCheck-tap-r0-light",
       "reason": "dialog control not visible or close/reopen path incomplete under software offscreen"
     },
     {
-      "id": "tap-settings-display-showConfidenceCheck-tap-r270-light",
+      "id": "tap-settings-photos-showConfidenceCheck-tap-r270-light",
       "reason": "dialog control not visible or close/reopen path incomplete under software offscreen"
     },
     {
@@ -2171,11 +2054,11 @@
       "reason": "menu row/panel not hittable or not visible in visual fixture (upright Menu vs rotated overlay)"
     },
     {
-      "id": "tap-camera-menu-actionsMenuSettingsRow-settingsCancel-r180-dark",
+      "id": "tap-camera-menu-actionsMenuSettingsRow-settingsBack-r180-dark",
       "reason": "menu row/panel not hittable or not visible in visual fixture (upright Menu vs rotated overlay)"
     },
     {
-      "id": "tap-camera-menu-actionsMenuSettingsRow-settingsCancel-r90-dark",
+      "id": "tap-camera-menu-actionsMenuSettingsRow-settingsBack-r90-dark",
       "reason": "menu row/panel not hittable or not visible in visual fixture (upright Menu vs rotated overlay)"
     },
     {
@@ -2203,43 +2086,11 @@
       "reason": "menu row/panel not hittable or not visible in visual fixture (upright Menu vs rotated overlay)"
     },
     {
-      "id": "tap-menu-root-actionsMenuSettingsRow-settingsCancel-r180-dark",
+      "id": "tap-menu-root-actionsMenuSettingsRow-settingsBack-r180-dark",
       "reason": "menu row/panel not hittable or not visible in visual fixture (upright Menu vs rotated overlay)"
     },
     {
-      "id": "tap-menu-root-actionsMenuSettingsRow-settingsCancel-r90-dark",
-      "reason": "menu row/panel not hittable or not visible in visual fixture (upright Menu vs rotated overlay)"
-    },
-    {
-      "id": "tap-menu-root-classesItem-back-r180-dark",
-      "reason": "menu row/panel not hittable or not visible in visual fixture (upright Menu vs rotated overlay)"
-    },
-    {
-      "id": "tap-menu-root-classesItem-back-r90-dark",
-      "reason": "menu row/panel not hittable or not visible in visual fixture (upright Menu vs rotated overlay)"
-    },
-    {
-      "id": "tap-menu-root-classesItem-packEditClose-r180-dark",
-      "reason": "menu row/panel not hittable or not visible in visual fixture (upright Menu vs rotated overlay)"
-    },
-    {
-      "id": "tap-menu-root-classesItem-packEditClose-r90-dark",
-      "reason": "menu row/panel not hittable or not visible in visual fixture (upright Menu vs rotated overlay)"
-    },
-    {
-      "id": "tap-menu-root-clearAnnotationsItem-back-r180-dark",
-      "reason": "menu row/panel not hittable or not visible in visual fixture (upright Menu vs rotated overlay)"
-    },
-    {
-      "id": "tap-menu-root-clearAnnotationsItem-back-r90-dark",
-      "reason": "menu row/panel not hittable or not visible in visual fixture (upright Menu vs rotated overlay)"
-    },
-    {
-      "id": "tap-menu-root-clearAnnotationsItem-clearAnnotationsCancel-r180-dark",
-      "reason": "menu row/panel not hittable or not visible in visual fixture (upright Menu vs rotated overlay)"
-    },
-    {
-      "id": "tap-menu-root-clearAnnotationsItem-clearAnnotationsCancel-r90-dark",
+      "id": "tap-menu-root-actionsMenuSettingsRow-settingsBack-r90-dark",
       "reason": "menu row/panel not hittable or not visible in visual fixture (upright Menu vs rotated overlay)"
     },
     {
@@ -2263,54 +2114,6 @@
       "reason": "synthetic tap centre maps outside the window under this rotation"
     },
     {
-      "id": "tap-pack-picker-packPickerAdd-back-r180-dark",
-      "reason": "pack picker control not visible or reopen blocked in fixture"
-    },
-    {
-      "id": "tap-pack-picker-packPickerAdd-back-r90-dark",
-      "reason": "synthetic tap centre maps outside the window under this rotation"
-    },
-    {
-      "id": "tap-pack-picker-packPickerAdd-settingsCancel-r180-dark",
-      "reason": "pack picker control not visible or reopen blocked in fixture"
-    },
-    {
-      "id": "tap-pack-picker-packPickerAdd-settingsCancel-r90-dark",
-      "reason": "synthetic tap centre maps outside the window under this rotation"
-    },
-    {
-      "id": "tap-pack-picker-packPickerEditClasses-back-r180-dark",
-      "reason": "pack picker control not visible or reopen blocked in fixture"
-    },
-    {
-      "id": "tap-pack-picker-packPickerEditClasses-back-r90-dark",
-      "reason": "pack picker control not visible or reopen blocked in fixture"
-    },
-    {
-      "id": "tap-pack-picker-packPickerEditClasses-packEditClose-r180-dark",
-      "reason": "pack picker control not visible or reopen blocked in fixture"
-    },
-    {
-      "id": "tap-pack-picker-packPickerEditClasses-packEditClose-r90-dark",
-      "reason": "pack picker control not visible or reopen blocked in fixture"
-    },
-    {
-      "id": "tap-photo-annotate-photoDeleteButton-back-r180-dark",
-      "reason": "photo chrome control missing or sheet did not open from tap in fixture"
-    },
-    {
-      "id": "tap-photo-annotate-photoDeleteButton-back-r90-dark",
-      "reason": "photo chrome control missing or sheet did not open from tap in fixture"
-    },
-    {
-      "id": "tap-photo-annotate-photoDeleteButton-removePhotoCancel-r180-dark",
-      "reason": "photo chrome control missing or sheet did not open from tap in fixture"
-    },
-    {
-      "id": "tap-photo-annotate-photoDeleteButton-removePhotoCancel-r90-dark",
-      "reason": "photo chrome control missing or sheet did not open from tap in fixture"
-    },
-    {
       "id": "tap-send-sheet-newChangedRadio-tap-r180-dark",
       "reason": "SendSheet radios/controls not laid out under software offscreen"
     },
@@ -2319,47 +2122,15 @@
       "reason": "SendSheet radios/controls not laid out under software offscreen"
     },
     {
-      "id": "tap-send-sheet-openNowRadio-tap-r180-dark",
+      "id": "tap-send-sheet-projectRadio-tap-r180-dark",
       "reason": "SendSheet radios/controls not laid out under software offscreen"
     },
     {
-      "id": "tap-send-sheet-openNowRadio-tap-r90-dark",
+      "id": "tap-send-sheet-projectRadio-tap-r90-dark",
       "reason": "SendSheet radios/controls not laid out under software offscreen"
     },
     {
-      "id": "tap-send-sheet-whatToSendHelpButton-back-r180-dark",
-      "reason": "SendSheet radios/controls not laid out under software offscreen"
-    },
-    {
-      "id": "tap-send-sheet-whatToSendHelpButton-back-r90-dark",
-      "reason": "SendSheet radios/controls not laid out under software offscreen"
-    },
-    {
-      "id": "tap-send-sheet-whatToSendHelpButton-outside-r180-dark",
-      "reason": "SendSheet radios/controls not laid out under software offscreen"
-    },
-    {
-      "id": "tap-send-sheet-whatToSendHelpButton-outside-r90-dark",
-      "reason": "SendSheet radios/controls not laid out under software offscreen"
-    },
-    {
-      "id": "tap-send-sheet-whereToSendHelpButton-back-r180-dark",
-      "reason": "SendSheet radios/controls not laid out under software offscreen"
-    },
-    {
-      "id": "tap-send-sheet-whereToSendHelpButton-back-r90-dark",
-      "reason": "SendSheet radios/controls not laid out under software offscreen"
-    },
-    {
-      "id": "tap-send-sheet-whereToSendHelpButton-outside-r180-dark",
-      "reason": "SendSheet radios/controls not laid out under software offscreen"
-    },
-    {
-      "id": "tap-send-sheet-whereToSendHelpButton-outside-r90-dark",
-      "reason": "SendSheet radios/controls not laid out under software offscreen"
-    },
-    {
-      "id": "tap-settings-display-enableLoggingCheck-tap-r90-dark",
+      "id": "tap-settings-diagnostics-enableLoggingCheck-tap-r90-dark",
       "reason": "synthetic tap centre maps outside the window under this rotation"
     },
     {
@@ -2371,11 +2142,11 @@
       "reason": "dialog control not visible or close/reopen path incomplete under software offscreen"
     },
     {
-      "id": "tap-settings-display-showConfidenceCheck-tap-r180-dark",
+      "id": "tap-settings-photos-showConfidenceCheck-tap-r180-dark",
       "reason": "dialog control not visible or close/reopen path incomplete under software offscreen"
     },
     {
-      "id": "tap-settings-display-showConfidenceCheck-tap-r90-dark",
+      "id": "tap-settings-photos-showConfidenceCheck-tap-r90-dark",
       "reason": "dialog control not visible or close/reopen path incomplete under software offscreen"
     },
     {
@@ -2427,11 +2198,11 @@
       "reason": "menu row/panel not hittable or not visible in visual fixture (upright Menu vs rotated overlay)"
     },
     {
-      "id": "tap-camera-menu-actionsMenuSettingsRow-settingsCancel-r180-light",
+      "id": "tap-camera-menu-actionsMenuSettingsRow-settingsBack-r180-light",
       "reason": "menu row/panel not hittable or not visible in visual fixture (upright Menu vs rotated overlay)"
     },
     {
-      "id": "tap-camera-menu-actionsMenuSettingsRow-settingsCancel-r90-light",
+      "id": "tap-camera-menu-actionsMenuSettingsRow-settingsBack-r90-light",
       "reason": "menu row/panel not hittable or not visible in visual fixture (upright Menu vs rotated overlay)"
     },
     {
@@ -2459,43 +2230,11 @@
       "reason": "menu row/panel not hittable or not visible in visual fixture (upright Menu vs rotated overlay)"
     },
     {
-      "id": "tap-menu-root-actionsMenuSettingsRow-settingsCancel-r180-light",
+      "id": "tap-menu-root-actionsMenuSettingsRow-settingsBack-r180-light",
       "reason": "menu row/panel not hittable or not visible in visual fixture (upright Menu vs rotated overlay)"
     },
     {
-      "id": "tap-menu-root-actionsMenuSettingsRow-settingsCancel-r90-light",
-      "reason": "menu row/panel not hittable or not visible in visual fixture (upright Menu vs rotated overlay)"
-    },
-    {
-      "id": "tap-menu-root-classesItem-back-r180-light",
-      "reason": "menu row/panel not hittable or not visible in visual fixture (upright Menu vs rotated overlay)"
-    },
-    {
-      "id": "tap-menu-root-classesItem-back-r90-light",
-      "reason": "menu row/panel not hittable or not visible in visual fixture (upright Menu vs rotated overlay)"
-    },
-    {
-      "id": "tap-menu-root-classesItem-packEditClose-r180-light",
-      "reason": "menu row/panel not hittable or not visible in visual fixture (upright Menu vs rotated overlay)"
-    },
-    {
-      "id": "tap-menu-root-classesItem-packEditClose-r90-light",
-      "reason": "menu row/panel not hittable or not visible in visual fixture (upright Menu vs rotated overlay)"
-    },
-    {
-      "id": "tap-menu-root-clearAnnotationsItem-back-r180-light",
-      "reason": "menu row/panel not hittable or not visible in visual fixture (upright Menu vs rotated overlay)"
-    },
-    {
-      "id": "tap-menu-root-clearAnnotationsItem-back-r90-light",
-      "reason": "menu row/panel not hittable or not visible in visual fixture (upright Menu vs rotated overlay)"
-    },
-    {
-      "id": "tap-menu-root-clearAnnotationsItem-clearAnnotationsCancel-r180-light",
-      "reason": "menu row/panel not hittable or not visible in visual fixture (upright Menu vs rotated overlay)"
-    },
-    {
-      "id": "tap-menu-root-clearAnnotationsItem-clearAnnotationsCancel-r90-light",
+      "id": "tap-menu-root-actionsMenuSettingsRow-settingsBack-r90-light",
       "reason": "menu row/panel not hittable or not visible in visual fixture (upright Menu vs rotated overlay)"
     },
     {
@@ -2519,54 +2258,6 @@
       "reason": "synthetic tap centre maps outside the window under this rotation"
     },
     {
-      "id": "tap-pack-picker-packPickerAdd-back-r180-light",
-      "reason": "pack picker control not visible or reopen blocked in fixture"
-    },
-    {
-      "id": "tap-pack-picker-packPickerAdd-back-r90-light",
-      "reason": "synthetic tap centre maps outside the window under this rotation"
-    },
-    {
-      "id": "tap-pack-picker-packPickerAdd-settingsCancel-r180-light",
-      "reason": "pack picker control not visible or reopen blocked in fixture"
-    },
-    {
-      "id": "tap-pack-picker-packPickerAdd-settingsCancel-r90-light",
-      "reason": "synthetic tap centre maps outside the window under this rotation"
-    },
-    {
-      "id": "tap-pack-picker-packPickerEditClasses-back-r180-light",
-      "reason": "pack picker control not visible or reopen blocked in fixture"
-    },
-    {
-      "id": "tap-pack-picker-packPickerEditClasses-back-r90-light",
-      "reason": "pack picker control not visible or reopen blocked in fixture"
-    },
-    {
-      "id": "tap-pack-picker-packPickerEditClasses-packEditClose-r180-light",
-      "reason": "pack picker control not visible or reopen blocked in fixture"
-    },
-    {
-      "id": "tap-pack-picker-packPickerEditClasses-packEditClose-r90-light",
-      "reason": "pack picker control not visible or reopen blocked in fixture"
-    },
-    {
-      "id": "tap-photo-annotate-photoDeleteButton-back-r180-light",
-      "reason": "photo chrome control missing or sheet did not open from tap in fixture"
-    },
-    {
-      "id": "tap-photo-annotate-photoDeleteButton-back-r90-light",
-      "reason": "photo chrome control missing or sheet did not open from tap in fixture"
-    },
-    {
-      "id": "tap-photo-annotate-photoDeleteButton-removePhotoCancel-r180-light",
-      "reason": "photo chrome control missing or sheet did not open from tap in fixture"
-    },
-    {
-      "id": "tap-photo-annotate-photoDeleteButton-removePhotoCancel-r90-light",
-      "reason": "photo chrome control missing or sheet did not open from tap in fixture"
-    },
-    {
       "id": "tap-send-sheet-newChangedRadio-tap-r180-light",
       "reason": "SendSheet radios/controls not laid out under software offscreen"
     },
@@ -2575,47 +2266,15 @@
       "reason": "SendSheet radios/controls not laid out under software offscreen"
     },
     {
-      "id": "tap-send-sheet-openNowRadio-tap-r180-light",
+      "id": "tap-send-sheet-projectRadio-tap-r180-light",
       "reason": "SendSheet radios/controls not laid out under software offscreen"
     },
     {
-      "id": "tap-send-sheet-openNowRadio-tap-r90-light",
+      "id": "tap-send-sheet-projectRadio-tap-r90-light",
       "reason": "SendSheet radios/controls not laid out under software offscreen"
     },
     {
-      "id": "tap-send-sheet-whatToSendHelpButton-back-r180-light",
-      "reason": "SendSheet radios/controls not laid out under software offscreen"
-    },
-    {
-      "id": "tap-send-sheet-whatToSendHelpButton-back-r90-light",
-      "reason": "SendSheet radios/controls not laid out under software offscreen"
-    },
-    {
-      "id": "tap-send-sheet-whatToSendHelpButton-outside-r180-light",
-      "reason": "SendSheet radios/controls not laid out under software offscreen"
-    },
-    {
-      "id": "tap-send-sheet-whatToSendHelpButton-outside-r90-light",
-      "reason": "SendSheet radios/controls not laid out under software offscreen"
-    },
-    {
-      "id": "tap-send-sheet-whereToSendHelpButton-back-r180-light",
-      "reason": "SendSheet radios/controls not laid out under software offscreen"
-    },
-    {
-      "id": "tap-send-sheet-whereToSendHelpButton-back-r90-light",
-      "reason": "SendSheet radios/controls not laid out under software offscreen"
-    },
-    {
-      "id": "tap-send-sheet-whereToSendHelpButton-outside-r180-light",
-      "reason": "SendSheet radios/controls not laid out under software offscreen"
-    },
-    {
-      "id": "tap-send-sheet-whereToSendHelpButton-outside-r90-light",
-      "reason": "SendSheet radios/controls not laid out under software offscreen"
-    },
-    {
-      "id": "tap-settings-display-enableLoggingCheck-tap-r90-light",
+      "id": "tap-settings-diagnostics-enableLoggingCheck-tap-r90-light",
       "reason": "synthetic tap centre maps outside the window under this rotation"
     },
     {
@@ -2627,11 +2286,11 @@
       "reason": "dialog control not visible or close/reopen path incomplete under software offscreen"
     },
     {
-      "id": "tap-settings-display-showConfidenceCheck-tap-r180-light",
+      "id": "tap-settings-photos-showConfidenceCheck-tap-r180-light",
       "reason": "dialog control not visible or close/reopen path incomplete under software offscreen"
     },
     {
-      "id": "tap-settings-display-showConfidenceCheck-tap-r90-light",
+      "id": "tap-settings-photos-showConfidenceCheck-tap-r90-light",
       "reason": "dialog control not visible or close/reopen path incomplete under software offscreen"
     },
     {

@@ -14,6 +14,8 @@ Actions menu: `label.svg` (label), `ink_eraser.svg` (ink_eraser), `build.svg` (b
 `arrow_back.svg` (arrow_back) for submenu Back rows;
 Send images reuses `send.svg`, Settings keeps `settings.svg`.
 
+`folder.svg` (the Projects menu row) is drawn for this app in the same view box.
+
 Camera quick-settings strip: `flash_off.svg` / `flash_auto.svg` /
 `flash_on.svg`, `flashlight_on.svg` (torch), `timer_off.svg` / `timer_3_alt_1.svg` / `timer_10_alt_1.svg`, `grid_on.svg` /
 `grid_off.svg`, `close.svg` (close). The four-dots quick-settings button is

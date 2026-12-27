@@ -1,7 +1,7 @@
 #ifndef APPINFO_H
 #define APPINFO_H
 
-// Generated at configure time from CMake project() VERSION and the licence. The build id,
+// Generated at configure time from the app version (cmake/AppVersion.cmake) and the licence. The build id,
 // date and time are in buildstamp.h, written at every build.
 // Do not edit the generated copy in the build tree.
 

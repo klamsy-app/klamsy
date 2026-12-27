@@ -84,7 +84,8 @@ Item {
         if (rect.y + rect.height > frame.height - frame.insetBottom + tol)
             out.push(name + " @" + rot + ": overlaps navigation bar")
         // Portrait bottom sheets are full-bleed; turned sheets must clear the side pad.
-        if (rot === 90 || rot === 270) {
+        // Settings is a page over the whole window, so it has no side margin to keep
+        if ((rot === 90 || rot === 270) && name.indexOf("settings") !== 0) {
             if (rect.x + tol < pad)
                 out.push(name + " @" + rot + ": overlaps left edge x=" + Math.round(rect.x))
             if (rect.x + rect.width > frame.width - pad + tol)

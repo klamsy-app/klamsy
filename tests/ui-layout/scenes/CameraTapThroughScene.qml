@@ -26,7 +26,7 @@ Item {
     // The camera's ⋮ button asks this to open the menu.
     property var actionsMenu: QtObject {
         property string context: ""
-        function forceOpenFrom(button) { frame.menuOpens += 1 }
+        function openFrom(button) { frame.menuOpens += 1 }
     }
 
     // Parts of the camera controller the screen touches while it is only being shown.

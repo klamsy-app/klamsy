@@ -42,10 +42,14 @@ KSheet {
         else
             out.push({ label: qsTr("Size"), value: sheet.sizeText(d.bytes) })
         out.push({ label: qsTr("Date"), value: d.lastModified.toLocaleString(Qt.locale(), Locale.ShortFormat) })
-        out.push({ label: qsTr("Found"),
-                   value: sheet.objectCount === 1 ? qsTr("1 thing") : qsTr("%1 things").arg(sheet.objectCount) })
-        if (sheet.packName)
-            out.push({ label: qsTr("Model pack"), value: sheet.packName })
+        // Without a model nothing was searched for, so nothing was "found"
+        if (sheet.packName) {
+            out.push({ label: qsTr("Found"),
+                       value: sheet.objectCount === 1 ? qsTr("1 thing") : qsTr("%1 things").arg(sheet.objectCount) })
+            out.push({ label: qsTr("Model"), value: sheet.packName })
+        } else {
+            out.push({ label: qsTr("Boxes"), value: String(sheet.objectCount) })
+        }
         out.push({ label: qsTr("Folder"), value: d.folder })
         return out
     }

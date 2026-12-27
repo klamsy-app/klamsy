@@ -3,6 +3,7 @@
 
 #include "uploaddestination.h"
 
+#include <QNetworkAccessManager>
 #include <QObject>
 #include <QVariantList>
 #include <QVariantMap>
@@ -30,7 +31,7 @@ inline bool inRange(double iou)
 class UploadManager : public QObject
 {
     Q_OBJECT
-    // The pack whose destination the Model packs editor shows (usually the active pack).
+    // The pack whose destination the Where to send screen shows (usually the active pack).
     Q_PROPERTY(QString editingPackId READ editingPackId WRITE setEditingPackId NOTIFY editingPackChanged)
     Q_PROPERTY(QString destinationId READ destinationId WRITE setDestinationId NOTIFY destinationChanged)
     Q_PROPERTY(QVariantList destinations READ destinations NOTIFY destinationsChanged)
@@ -44,6 +45,8 @@ class UploadManager : public QObject
     Q_PROPERTY(QString roboflowDataset READ roboflowDataset WRITE setRoboflowDataset NOTIFY destinationChanged)
     Q_PROPERTY(QString roboflowSplit READ roboflowSplit WRITE setRoboflowSplit NOTIFY destinationChanged)
     Q_PROPERTY(QString roboflowApiKey READ roboflowApiKey WRITE setRoboflowApiKey NOTIFY destinationChanged)
+    Q_PROPERTY(QString huggingFaceRepo READ huggingFaceRepo WRITE setHuggingFaceRepo NOTIFY destinationChanged)
+    Q_PROPERTY(QString huggingFaceToken READ huggingFaceToken WRITE setHuggingFaceToken NOTIFY destinationChanged)
     Q_PROPERTY(QString photoSize READ photoSize WRITE setPhotoSize NOTIFY destinationChanged)
     Q_PROPERTY(int imageQuality READ imageQuality WRITE setImageQuality NOTIFY destinationChanged)
     // Per-pack NMS IoU (DuplicateBoxes range). Negative means unset → use the pack's
@@ -59,6 +62,13 @@ public:
     explicit UploadManager(QObject *parent = nullptr);
 
     QString editingPackId() const { return m_editingPackId; }
+    // While a project of one's own is open, its settings are used to send, whatever model made
+    // the boxes; empty otherwise
+    void setProjectKey(const QString &key);
+    // Gives a project its own settings the first time: a copy of a pack's, without its keys,
+    // which are referred to; the defaults when there is no pack
+    void ensureProjectSettings(const QString &key, const QString &fromPackId);
+    void forgetProjectSettings(const QString &key);
     void setEditingPackId(const QString &packId);
 
     QString destinationId() const;
@@ -90,6 +100,11 @@ public:
     void setRoboflowSplit(const QString &split);
     QString roboflowApiKey() const;
     void setRoboflowApiKey(const QString &key);
+
+    QString huggingFaceRepo() const;
+    void setHuggingFaceRepo(const QString &repo);
+    QString huggingFaceToken() const;
+    void setHuggingFaceToken(const QString &token);
 
     QString photoSize() const;
     void setPhotoSize(const QString &size);
@@ -128,6 +143,9 @@ public:
 
     Q_INVOKABLE QString nextSendRowStatus(const QString &current, bool photoAnswer, bool success) const;
     Q_INVOKABLE bool isPublishableRoboflowKey(const QString &apiKey) const;
+    // Asks Roboflow which projects the edited pack's key can upload to; roboflowProjectsListed()
+    // answers. Only once the user allowed the host.
+    Q_INVOKABLE void listRoboflowProjects();
 
     // Dropdown entries for one send-sheet pack row (own first, then other set-up destinations).
     // packNames: pack id → display name for "as in …"; bundledPackId gates GCP via
@@ -156,6 +174,8 @@ public:
         UploadDestination::RoboflowSettings roboflow;
         QString httpApiKey;
         QString roboflowApiKey;
+        UploadDestination::HuggingFaceSettings huggingFace;
+        QString huggingFaceToken;
         QString photoSize = QString::fromLatin1(UploadDestination::photoSizeOriginal);
         int imageQuality = 100;
         // < 0: unset — detector uses the pack's postprocess.iou (else 0.5).
@@ -178,6 +198,8 @@ signals:
     void editingPackChanged();
     void destinationChanged();
     void destinationsChanged();
+    // For the pack that asked; error says why the list is empty
+    void roboflowProjectsListed(const QString &packId, const QVariantList &projects, const QString &error);
 
 private:
     PackSettings loadPackSettings(const QString &packId) const;
@@ -194,7 +216,12 @@ private:
     QString normalizeSplit(const QString &split) const;
     int clampJpegQuality(int quality) const;
 
+    void askRoboflow(const QString &packId, const QString &workspace, const QString &apiKey);
+
     QString m_editingPackId;
+    QString m_projectKey;
+    QString ownerOf(const QString &packId) const { return m_projectKey.isEmpty() ? packId : m_projectKey; }
+    QNetworkAccessManager m_network;
 };
 
 #endif // UPLOADMANAGER_H

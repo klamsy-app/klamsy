@@ -15,6 +15,35 @@ Rectangle {
     color: Theme.surface
 
     property string fatalStopMessage: ""
+    // Why the latest photo that did not go was refused: a red row alone says nothing
+    property string failReason: ""
+
+    function noteAnswer(answer, success) {
+        if (!success && answer && answer.message)
+            failReason = answer.message
+    }
+
+    // Where the system bars stand over the window
+    property real topInset: 0
+    property real bottomInset: 0
+    property real leftInset: 0
+    property real rightInset: 0
+
+    function dismiss() {
+        if (typeof controller !== "undefined" && controller && controller.sendRunActive)
+            return
+        controller.setCallbackCounterToZero() // Stop batch processing
+        sendingPopup.fatalStopMessage = ""
+        sendingPopup.failReason = ""
+        sendingPopup.state = "initial"
+        sendingPopup.close()
+    }
+
+    // What is under the list takes no touches through it
+    MouseArea {
+        anchors.fill: parent
+        onWheel: (wheel) => wheel.accepted = true
+    }
 
     signal repeatSend(var notFinishedFilesList);
 
@@ -22,6 +51,12 @@ Rectangle {
         target: typeof controller !== "undefined" ? controller : null
         function onSendRunFatalStopped(message) {
             sendingPopup.fatalStopMessage = message
+        }
+        function onSendImageToSaveAnswerReady(answer, hash, success) {
+            sendingPopup.noteAnswer(answer, success)
+        }
+        function onSendAnnotationToSaveAnswerReady(answer, hash, success) {
+            sendingPopup.noteAnswer(answer, success)
         }
     }
 
@@ -94,6 +129,10 @@ Rectangle {
 
     ColumnLayout{
         anchors.fill: parent
+        anchors.topMargin: sendingPopup.topInset
+        anchors.bottomMargin: sendingPopup.bottomInset
+        anchors.leftMargin: sendingPopup.leftInset
+        anchors.rightMargin: sendingPopup.rightInset
         spacing: 10 // Add some spacing between elements
 
         Text {
@@ -102,6 +141,19 @@ Rectangle {
             font.pointSize: 20
             color: Theme.ink
             Layout.alignment: Qt.AlignHCenter
+        }
+
+        // Android stops an app that is left, and the send waits until it is back
+        Label {
+            objectName: "keepOpenLine"
+            Layout.fillWidth: true
+            Layout.leftMargin: 10
+            Layout.rightMargin: 10
+            visible: okButton.sending
+            text: qsTr("Keep Klamsy open until all photos are sent.")
+            horizontalAlignment: Text.AlignHCenter
+            wrapMode: Text.WordWrap
+            color: Theme.ink
         }
 
         Label {
@@ -114,12 +166,25 @@ Rectangle {
             text: sendingPopup.fatalStopMessage
             textFormat: Text.PlainText // may quote a server or network error
             wrapMode: Text.WordWrap
-            color: Theme.surface2
+            color: Theme.dark ? Theme.inkOnDanger : Theme.surface2
             padding: 8
             background: Rectangle {
                 color: Theme.danger
                 radius: 4
             }
+        }
+
+        Label {
+            objectName: "failReasonLine"
+            Layout.fillWidth: true
+            Layout.leftMargin: 10
+            Layout.rightMargin: 10
+            // The stop banner already says why nothing more goes
+            visible: sendingPopup.failReason.length > 0 && sendingPopup.fatalStopMessage.length === 0
+            text: sendingPopup.failReason
+            textFormat: Text.PlainText // may quote a server or network error
+            wrapMode: Text.WrapAtWordBoundaryOrAnywhere
+            color: Theme.ink
         }
 
         ScrollView {
@@ -134,7 +199,7 @@ Rectangle {
             Component {
                 id: fileListDelegete
                 Item{
-                    width: parent.width
+                    width: fileList.width
                     height: 40
                     Layout.alignment: Qt.AlignRight | Qt.AlignHCenter
                     Rectangle {
@@ -188,15 +253,23 @@ Rectangle {
 
             KButton {
                 id: okButton
-                text: qsTr("OK")
+                // While the photos go, the one button stops them; then it closes the list
+                readonly property bool sending: typeof controller !== "undefined" && controller !== null
+                                                && controller.sendRunActive === true
+                property bool asked: false
+                objectName: "sendingOkButton"
+                text: sending ? qsTr("Stop") : qsTr("OK")
                 variant: "primary"
-                enabled: true
+                enabled: !(sending && asked)
                 Layout.alignment: Qt.AlignLeft
+                onSendingChanged: asked = false
                 onClicked: {
-                    controller.setCallbackCounterToZero() // Stop batch processing
-                    sendingPopup.fatalStopMessage = ""
-                    sendingPopup.state = "initial"
-                    sendingPopup.close()
+                    if (sending) {
+                        asked = true
+                        controller.stopSendRun()
+                        return
+                    }
+                    sendingPopup.dismiss()
                 }
                 Layout.leftMargin: 10
             }
@@ -230,6 +303,7 @@ Rectangle {
     // Function to open the popup with a specific state
     function openWithState(state) {
         sendingPopup.fatalStopMessage = ""
+        sendingPopup.failReason = ""
         sendingPopup.open();
         sendingPopup.state = state;
     }

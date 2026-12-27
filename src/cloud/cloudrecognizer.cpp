@@ -1,5 +1,7 @@
 #include "cloudrecognizer.h"
 
+#include "brand.h"
+
 #include <QBuffer>
 #include <QCoreApplication>
 #include <QDateTime>
@@ -108,8 +110,8 @@ Result recognize(const QImage &image, const ModelPack &pack, const QString &apiK
                  const std::function<bool()> &stillWanted)
 {
     Result result;
-    if (!pack.cloud) {
-        result.error = tr("not a cloud pack");
+    if (!pack.cloud || !Brand::cloudPacks()) {
+        result.error = tr("not a cloud model");
         return result;
     }
     const CloudModel &model = *pack.cloud;
@@ -146,7 +148,7 @@ Result recognize(const QImage &image, const ModelPack &pack, const QString &apiK
         return result;
     }
     if (queue.refusedKeys.contains(refusalKey)) {
-        result.error = tr("%1 refused the API key; check it in Settings → Model packs").arg(host);
+        result.error = tr("%1 refused the API key; check it in Settings → Models and classes").arg(host);
         return result;
     }
     if (const auto wait = queue.waitUntil.value(host); !wait.isForever() && !wait.hasExpired()) {
@@ -188,11 +190,11 @@ Result recognize(const QImage &image, const ModelPack &pack, const QString &apiK
     }
     if (status == unauthorized) {
         queue.refusedKeys.insert(refusalKey);
-        result.error = tr("%1 refused the API key; check it in Settings → Model packs").arg(host);
+        result.error = tr("%1 refused the API key; check it in Settings → Models and classes").arg(host);
         return result;
     }
     if (status == forbidden) { // the key may be fine, and only this model out of its reach
-        result.error = tr("%1 refused access to this model; check the key and the pack's model").arg(host);
+        result.error = tr("%1 refused access to this model; check the key and the model name").arg(host);
         return result;
     }
     if (status == tooManyRequests) {

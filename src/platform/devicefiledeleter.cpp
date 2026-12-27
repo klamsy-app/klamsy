@@ -5,6 +5,9 @@
 #include <QPointer>
 #include <QUrl>
 
+#include <optional>
+#include <utility>
+
 #if defined(Q_OS_ANDROID)
 #include <QJniEnvironment>
 #include <QJniObject>
@@ -62,8 +65,9 @@ private:
 };
 #endif
 
-DeviceFileDeleter::DeviceFileDeleter(QObject *parent)
+DeviceFileDeleter::DeviceFileDeleter(QObject *parent, std::function<bool(const QString &)> toTrash)
     : QObject(parent)
+    , m_toTrash(toTrash ? std::move(toTrash) : [](const QString &path) { return QFile::moveToTrash(path); })
 {
 #if defined(Q_OS_ANDROID)
     m_systemDeleteReceiver = std::make_unique<SystemDeleteReceiver>(this);
@@ -71,6 +75,50 @@ DeviceFileDeleter::DeviceFileDeleter(QObject *parent)
 }
 
 DeviceFileDeleter::~DeviceFileDeleter() = default;
+
+#if defined(Q_OS_ANDROID)
+namespace {
+QJniObject javaStrings(const QStringList &strings)
+{
+    QJniEnvironment env;
+    jclass stringClass = env->FindClass("java/lang/String");
+    jobjectArray array = env->NewObjectArray(strings.size(), stringClass, nullptr);
+    for (int i = 0; i < strings.size(); ++i) {
+        QJniObject string = QJniObject::fromString(strings.at(i));
+        env->SetObjectArrayElement(array, i, string.object<jstring>());
+    }
+    env->DeleteLocalRef(stringClass);
+    return QJniObject::fromLocalRef(array);
+}
+} // namespace
+#endif
+
+QStringList DeviceFileDeleter::notDeletedAfter(const QStringList &paths, const QStringList *javaAnswer)
+{
+    if (!javaAnswer)
+        return paths;
+    QStringList still;
+    for (const QString &path : paths) {
+        if (javaAnswer->contains(path))
+            still.append(path);
+    }
+    return still;
+}
+
+bool DeviceFileDeleter::goesToTrash(const QStringList &paths) const
+{
+#if defined(Q_OS_ANDROID)
+    QJniObject activity = androidActivity();
+    return activity.isValid()
+        && QJniObject::callStaticMethod<jboolean>(mediaDeleteClass, "goesToTrash",
+                                                  "(Landroid/content/Context;[Ljava/lang/String;)Z",
+                                                  activity.object<jobject>(),
+                                                  javaStrings(paths).object<jobjectArray>());
+#else
+    Q_UNUSED(paths);
+    return true;
+#endif
+}
 
 void DeviceFileDeleter::deleteFiles(const QStringList &paths)
 {
@@ -82,24 +130,15 @@ void DeviceFileDeleter::deleteFiles(const QStringList &paths)
 #if defined(Q_OS_ANDROID)
     QJniObject activity = androidActivity();
     if (!activity.isValid() || !m_systemDeleteReceiver) {
-        finish(paths.size(), paths.size());
+        finish(paths, paths);
         return;
-    }
-    QJniEnvironment env;
-    jclass stringClass = env->FindClass("java/lang/String");
-    jobjectArray javaPaths = env->NewObjectArray(paths.size(), stringClass, nullptr);
-    for (int i = 0; i < paths.size(); ++i) {
-        QJniObject javaPath = QJniObject::fromString(paths.at(i));
-        env->SetObjectArrayElement(javaPaths, i, javaPath.object<jstring>());
     }
     QJniObject confirmation = QJniObject::callStaticObjectMethod(
         mediaDeleteClass, "begin",
         "(Landroid/content/Context;[Ljava/lang/String;)Landroid/content/IntentSender;",
-        activity.object<jobject>(), javaPaths);
-    env->DeleteLocalRef(javaPaths);
-    env->DeleteLocalRef(stringClass);
+        activity.object<jobject>(), javaStrings(paths).object<jobjectArray>());
 
-    m_pendingTotal = paths.size();
+    m_pendingPaths = paths;
     if (!confirmation.isValid()) {
         finishAndroid();
         return;
@@ -108,36 +147,66 @@ void DeviceFileDeleter::deleteFiles(const QStringList &paths)
     QtAndroidPrivate::startIntentSender(confirmation, systemDeleteRequestCode,
                                         m_systemDeleteReceiver.get());
 #else
-    int notDeleted = 0;
+    m_refused.clear();
     for (const QString &path : paths) {
         const QString localPath = localPathOf(path);
         if (localPath.isEmpty() || !QFileInfo::exists(localPath))
             continue;
-        if (!QFile::remove(localPath))
-            ++notDeleted;
+        if (!m_toTrash(localPath))
+            m_refused.append(path);
     }
-    finish(paths.size(), notDeleted);
+    finish(paths, m_refused);
+#endif
+}
+
+void DeviceFileDeleter::deleteRefusedForGood()
+{
+#if !defined(Q_OS_ANDROID)
+    if (m_busy || m_refused.isEmpty())
+        return;
+    const QStringList paths = std::exchange(m_refused, {});
+    QStringList notDeleted;
+    for (const QString &path : paths) {
+        const QString localPath = localPathOf(path);
+        if (QFileInfo::exists(localPath) && !QFile::remove(localPath))
+            notDeleted.append(path);
+    }
+    finish(paths, notDeleted);
 #endif
 }
 
 #if defined(Q_OS_ANDROID)
 void DeviceFileDeleter::finishAndroid()
 {
-    const int total = m_pendingTotal;
-    m_pendingTotal = 0;
+    const QStringList paths = m_pendingPaths;
+    m_pendingPaths.clear();
+    std::optional<QStringList> answer;
     QJniObject activity = androidActivity();
-    const int notDeleted = activity.isValid()
-        ? QJniObject::callStaticMethod<jint>(mediaDeleteClass, "notDeletedCount",
-                                             "(Landroid/content/Context;)I",
-                                             activity.object<jobject>())
-        : total;
-    finish(total, notDeleted);
+    if (activity.isValid()) {
+        const QJniObject still = QJniObject::callStaticObjectMethod(
+            mediaDeleteClass, "notDeleted", "(Landroid/content/Context;)[Ljava/lang/String;",
+            activity.object<jobject>());
+        QJniEnvironment env;
+        const auto array = still.object<jobjectArray>();
+        if (array) {
+            answer.emplace();
+            for (jsize i = 0; i < env->GetArrayLength(array); ++i)
+                answer->append(QJniObject::fromLocalRef(env->GetObjectArrayElement(array, i)).toString());
+        }
+    }
+    const QStringList notDeleted = notDeletedAfter(paths, answer ? &*answer : nullptr);
+    finish(paths, notDeleted);
 }
 #endif
 
-void DeviceFileDeleter::finish(int total, int notDeleted)
+void DeviceFileDeleter::finish(const QStringList &paths, const QStringList &notDeleted)
 {
     m_busy = false;
     emit busyChanged();
-    emit finished(qMax(0, total - notDeleted), notDeleted);
+    QStringList deleted;
+    for (const QString &path : paths) {
+        if (!notDeleted.contains(path))
+            deleted.append(path);
+    }
+    emit finished(deleted, notDeleted.size(), m_refused);
 }

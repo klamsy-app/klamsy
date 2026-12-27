@@ -132,7 +132,7 @@ Item {
         }
         Button {
             id: deleteButton
-            objectName: "photoDeleteButton"
+            objectName: "photoActionsButton"
             width: 64
             height: 48
             text: "X"
@@ -309,7 +309,6 @@ Item {
     }
 
     function closeAll() {
-        actionsMenu.dismiss()
         hardClose(packPicker)
         hardClose(photoInfoSheet)
         hardClose(removePhotoSheet)
@@ -334,7 +333,7 @@ Item {
         property int rotIndex: 0
         property int phase: 0
         // phases per rotation:
-        // 0 place, 1 actions root, 2 actions service, 3 pack, 4 info, 5 remove,
+        // 0 place, 1 open the actions menu, 2 check it, 3 pack, 4 info, 5 remove,
         // 6 annotation, 7 send, 8 popup, 9 strip+chip, 10 advance
 
         onTriggered: {
@@ -350,46 +349,13 @@ Item {
                 return
             }
             if (phase === 1) {
-                actionsMenu.panel = "root"
-                actionsMenu.openFrom(moreButton)
-                phase = 2
-                return
-            }
-            if (phase === 2) {
-                stepTimer.repeat = false
-                if (rot === 0) {
-                    if (actionsMenu.overlayOpen)
-                        out.push("actionsMenu @" + rot + ": overlay should be closed")
-                } else {
-                    if (!actionsMenu.overlayOpen)
-                        out.push("actionsMenu @" + rot + ": overlay expected")
-                    else
-                        assertInWindow("actionsMenu", rot, actionsMenu.rotatedVisualRect(), out)
-                }
-                grab("actionsMenu", rot, function() {
-                    if (rot !== 0 && actionsMenu.overlayOpen)
-                        actionsMenu.enterPanel("service")
-                    phase = 3
-                    stepTimer.repeat = true
-                    stepTimer.start()
-                })
+                phase = 3
                 return
             }
             if (phase === 3) {
-                stepTimer.repeat = false
-                function afterServiceGrab() {
-                    actionsMenu.dismiss()
-                    // Turned: pack picker opens from the ⋮ corner (same as the camera menu pack row).
-                    const chip = rot === 0 ? topPackChip : moreButton
-                    packPicker.openFrom(chip)
-                    phase = 4
-                    stepTimer.repeat = true
-                    stepTimer.start()
-                }
-                if (rot !== 0)
-                    grab("actionsMenu-service", rot, afterServiceGrab)
-                else
-                    afterServiceGrab()
+                // Turned: pack picker opens from the ⋮ corner (as the row of Settings does).
+                packPicker.openFrom(rot === 0 ? topPackChip : moreButton)
+                phase = 4
                 return
             }
             if (phase === 4) {

@@ -97,17 +97,6 @@ Item {
     PackPickerSheet {
         id: packPicker
         parent: frame
-        onEditClassesRequested: {
-            const component = Qt.createComponent(Qt.resolvedUrl("VisualCameraPackEdit.qml"))
-            if (component.status === Component.Ready) {
-                const dlg = component.createObject(frame)
-                if (dlg)
-                    dlg.openFor(packManager.activeId || "robo")
-            } else {
-                console.warn("pack edit create failed:", component.errorString())
-            }
-        }
-        onAddPackRequested: actionsMenu.openSettings(0)
     }
 
     function findNamed(root, name) {

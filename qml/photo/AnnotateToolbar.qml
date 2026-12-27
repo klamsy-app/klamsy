@@ -4,7 +4,7 @@ import QtQuick
 import QtQuick.Layouts
 
 // PhotoV2.dc.html bottom row, under the thumbnails, like a phone gallery: Camera, Open a
-// photo, Photo info, Remove (Remove at the far edge; the file stays). Icons only. In landscape the same
+// photo, Photo info, and the photo's own actions at the far edge. Icons only. In landscape the same
 // actions stand in a column on the photo's right side.
 Item {
     id: root
@@ -15,14 +15,14 @@ Item {
     signal camera()
     signal openPhoto()
     signal info(var anchor)
-    signal remove(var anchor)
+    signal actionsRequested(var anchor)
 
     // Left to right in portrait, top to bottom in landscape
     readonly property var actions: [
         { name: "photoCameraButton", icon: "photo_camera.svg", label: qsTr("Camera") },
         { name: "photoOpenButton", icon: "photo_library.svg", label: qsTr("Open a photo") },
         { name: "photoInfoButton", icon: "info.svg", label: qsTr("Photo info") },
-        { name: "photoDeleteButton", icon: "delete.svg", label: qsTr("Remove from this set") }
+        { name: "photoActionsButton", icon: "more_horiz.svg", label: qsTr("Photo actions") }
     ]
 
     function trigger(index, anchor) {
@@ -33,7 +33,7 @@ Item {
         else if (index === 2)
             root.info(anchor)
         else
-            root.remove(anchor)
+            root.actionsRequested(anchor)
     }
 
     GridLayout {

@@ -42,6 +42,9 @@ public:
 
     Q_INVOKABLE QColor lightColor(const QString &name) const;
     Q_INVOKABLE QColor darkColor(const QString &name) const;
+    // Asks the system to paint its own controls in the theme chosen in the app; "System" gives
+    // the choice back
+    Q_INVOKABLE void askSystemForColorScheme(const QString &scheme);
     Q_INVOKABLE QColor detectionColorAt(int index) const;
     Q_INVOKABLE int detectionColorCount() const { return m_detectionColors.size(); }
 

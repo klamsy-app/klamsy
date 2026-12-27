@@ -1,5 +1,6 @@
 singleton Theme 1.0 style/Theme.qml
 ActionsMenu 1.0 sheets/ActionsMenu.qml
+ProjectsSheet 1.0 sheets/ProjectsSheet.qml
 AnnotationEditorDialog 1.0 photo/AnnotationEditorDialog.qml
 CameraButton 1.0 camera/CameraButton.qml
 CameraListButton 1.0 camera/CameraListButton.qml
@@ -17,7 +18,9 @@ PhotoCaptureControls 1.0 camera/PhotoCaptureControls.qml
 CameraQuickStrip 1.0 camera/CameraQuickStrip.qml
 AnnotateToolbar 1.0 photo/AnnotateToolbar.qml
 PackPickerSheet 1.0 sheets/PackPickerSheet.qml
+AllPhotosPage 1.0 sheets/AllPhotosPage.qml
 PhotoInfoSheet 1.0 sheets/PhotoInfoSheet.qml
+PhotoMenuSheet 1.0 sheets/PhotoMenuSheet.qml
 PhotoPreview 1.0 photo/PhotoPreview.qml
 PhotoPreviewControls 1.0 photo/PhotoPreviewControls.qml
 StripSelection 1.0 photo/StripSelection.qml
@@ -31,6 +34,15 @@ SendSheet 1.0 sheets/SendSheet.qml
 SendingPopup 1.0 sheets/SendingPopup.qml
 SendingProgressPopup 1.0 sheets/SendingProgressPopup.qml
 SettingsPage 1.0 settings/SettingsPage.qml
+KKeyboardRoom 1.0 components/KKeyboardRoom.qml
+KLineField 1.0 components/KLineField.qml
+KTextBox 1.0 components/KTextBox.qml
+KScrollBar 1.0 components/KScrollBar.qml
+DestinationSettings 1.0 settings/DestinationSettings.qml
+PhotoSettings 1.0 settings/PhotoSettings.qml
+ModelDetails 1.0 settings/ModelDetails.qml
+ModelClasses 1.0 settings/ModelClasses.qml
+ProjectPage 1.0 settings/ProjectPage.qml
 WrappedCheckBox 1.0 settings/WrappedCheckBox.qml
 KButton 1.0 components/KButton.qml
 KChip 1.0 components/KChip.qml

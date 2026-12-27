@@ -11,6 +11,7 @@ QString lastError() { return {}; }
 void preload() {}
 void release() {}
 quint64 packGeneration() { return 0; }
+QList<QVariantMap> recognizeDownTo(const QImage &, float) { return {}; }
 QList<QVariantMap> recognizeImage(const QImage &, RunInfo *) { return {}; }
 }
 

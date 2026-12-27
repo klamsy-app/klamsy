@@ -8,5 +8,11 @@
     "input": { "width": 384, "height": 384 },
     "thresholds": { "confidence": 0.5 },
     "labels": "labels.json",
-    "notice": "Demo model: recognises 80 everyday objects. Check every result yourself."
+    "notice": "Demo model: recognises 80 everyday objects. Check every result yourself.",
+    "translations": {
+        "uk": {
+            "name": "Повсякденні предмети (COCO)",
+            "notice": "Демонстраційна модель: розпізнає 80 повсякденних предметів. Перевіряйте кожен результат самі."
+        }
+    }
 }

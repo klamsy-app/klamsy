@@ -13,6 +13,18 @@ Cases come from `inventory.json` via `tools/generate_cases.py`: baseline screen 
 gate walks each scene’s item tree and fails if an interactive `objectName` is missing from the
 inventory or has no generated case.
 
+## Settings pages (Qt 6.12)
+
+`settings-cases.json` is a second list, with its own goldens under `golden/qt612/`: the pages of
+Settings in both themes and languages, upright and turned. It leaves the 6.7.3 goldens alone.
+
+```sh
+scripts/visual-settings-test.sh                      # compare
+scripts/visual-settings-test.sh --update <case-id>   # accept an intended change, after looking at it
+```
+
+The list is written by `tools/generate_settings_cases.py`.
+
 ## Run
 
 ```sh
@@ -124,8 +136,10 @@ siblings so stale attractors do not linger after an intentional UI change.
 
 ### expectedFail and goldens
 
-A case listed under `inventory.json` → `expectedFail` that **fails to run** is recorded as XFAIL
-(passed). One that **runs cleanly** compares every grab that has a golden:
+A case that **fails to run** compares no picture. It is a failure of its own, `not compared: …`
+(`notCompared` in the report), listed under `inventory.json` → `expectedFail` or not, and never
+mixed with a picture that differs. A listed case that **runs cleanly** compares every grab that has
+a golden:
 
 - all present goldens match → **XPASS** (passed; remove the expectedFail when stable)
 - any grab lacks a golden → **XPASS-UNCOMPARED** (not passed; capture with

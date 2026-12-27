@@ -17,17 +17,18 @@ phone.
 |---|---|---|
 | `roboflow` | `project/version` | [Serverless API](https://docs.roboflow.com/deploy/serverless/object-detection): the photo as base64 to `https://serverless.roboflow.com/{model}`, `confidence` and `overlap` from `postprocess` (0–100) |
 | `roboflow-workflow` | `workspace/workflows/workflow-id` | a [Roboflow Workflow](https://docs.roboflow.com/deploy/serverless/object-detection): `POST https://serverless.roboflow.com/{model}` with a JSON body `{"inputs": {"image": {"type": "base64", "value": ...}}}`, answered with a list that has an entry per photo, keyed by the workflow's own output names |
-| `ultralytics` | `owner/project/model` | Not yet tried against the real server, and not offered in the app's **Add a cloud pack**. [Platform shared inference](https://docs.ultralytics.com/platform/deploy/inference): the photo as a form upload to `https://platform.ultralytics.com/api/models/{model}/predict`, `conf` and `iou` from `postprocess` |
+| `ultralytics` | `owner/project/model` | Not yet tried against the real server, and not offered in the app's **Add a cloud model**. [Platform shared inference](https://docs.ultralytics.com/platform/deploy/inference): the photo as a form upload to `https://platform.ultralytics.com/api/models/{model}/predict`, `conf` and `iou` from `postprocess` |
 | `http` | optional, fills `{model}` in `url` | described in full in the manifest, below |
 
-**The API key is not in the pack.** The user enters it on the pack's **Edit** page in Settings → Model packs. It is kept for the server's host (with its port, if the URL names one), so a key is only
-ever sent to the server it was entered for; for an `http` pack it is kept for that pack and host,
-since one host can serve many tenants under different paths. **Nothing is sent until the user
-agrees**: the Edit page says where the photos go and has a checkbox to allow it. The consent is for
-that pack and that host, it is checked again right before each photo is sent, and a pack replaced
-by one with the same id is asked again. The host is shown in ASCII (an internationalised name as
-`xn--…`), so a look-alike letter from another alphabet cannot pass for a known host.
-`cloud.model` goes in the URL's path and cannot change the server.
+**The API key is not in the pack.** The user enters it when adding the model, or later in **Settings
+→ Models**, the model, **About the model**. It is kept for the server's host (with its port, if the
+URL names one), so a key is only ever sent to the server it was entered for; for an `http` pack it
+is kept for that pack and host, since one host can serve many tenants under different paths.
+**Nothing is sent until the user agrees**: that page says where the photos go and has a checkbox to
+allow it. The consent is for that pack and that host, it is checked again right before each photo is
+sent, and a pack replaced by one with the same id is asked again. The host is shown in ASCII (an
+internationalised name as `xn--…`), so a look-alike letter from another alphabet cannot pass for a
+known host. `cloud.model` goes in the URL's path and cannot change the server.
 
 How photos are sent:
 - one at a time; a redirect is not followed;
@@ -91,7 +92,7 @@ service.
 
 ## Add a cloud pack in the app
 
-**Settings → Model packs → Add a cloud pack** makes the same pack without writing a manifest:
+**Settings → Models → Add a cloud model** makes the same pack without writing a manifest:
 choose the service (a Roboflow model, a Roboflow Workflow or your own server), enter the model or the address and the API key, allow sending photos to the
 host it names, and optionally try one photo. The optional **Class names** field takes one class per
 line, `16 = helmet` style or just names in the model's order; it becomes the pack's inline `labels`.

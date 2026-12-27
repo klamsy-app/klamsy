@@ -19,6 +19,13 @@ Popup {
     leftMargin: 0
     rightMargin: 0
     property var names: ({})
+    // A name that no class has can become one
+    property bool allowNewClass: false
+    signal createRequested(string name)
+    // What the model takes the new box for; offered first, never chosen by itself
+    property int guessedClassId: -1
+    property string guessText: ""
+    signal guessChosen(int classId)
     signal deleteRequested()
     signal saveRequested()
     signal saveAndPreviousRequested()
@@ -33,6 +40,9 @@ Popup {
     property real laidPanelH: 400
     property real laidPanelRotation: 0
     property string highlightedLetter: ""
+    // Held sideways there is no room to type beside the keyboard, which stays portrait, so
+    // naming a new class turns the sheet upright until it closes
+    property bool typingNewClass: false
     readonly property bool useTurnedLayout: openRotation !== 0
     readonly property int liveDeviceRotation: {
         if (typeof deviceOrientation === "undefined" || !deviceOrientation)
@@ -44,14 +54,26 @@ Popup {
         const n = names || {}
         return Object.keys(n).length
     }
-    readonly property bool showClassSearch: !useTurnedLayout && classCount > 12
+    readonly property bool showClassSearch: !useTurnedLayout && (allowNewClass || classCount > 12)
+    // What the typed text would be as a new class; empty while it cannot be one
+    readonly property string newClassName: {
+        const typed = classSearch.displayText.replace(/\s+/g, " ").trim()
+        if (!allowNewClass || !showClassSearch || typed.length === 0
+                || classList.model.nameIn(names || {}, typed))
+            return ""
+        return typed
+    }
     readonly property var sortedClassNames: LetterIndex.sortedDisplayTexts(names)
     readonly property var letterIndexLetters: LetterIndex.letterSet(sortedClassNames)
     // Letter touch targets stay at least 40 dp (Theme has no smaller tap size).
     readonly property int letterIndexTarget: 40
     readonly property int searchFieldHeight: showClassSearch ? (Theme.tapTarget + Theme.space2) : 0
+    readonly property bool offerNewClass: useTurnedLayout && allowNewClass
+    readonly property int createRowHeight: (offerNewClass || newClassName !== "")
+                                           ? (Theme.tapTarget + Theme.space2) : 0
     readonly property int headerChromeHeight: Theme.space5 + Theme.tapTarget + searchFieldHeight
-                                              + Theme.space2
+                                              + createRowHeight + guessRowHeight + Theme.space2
+    readonly property int guessRowHeight: guessText !== "" ? (Theme.tapTarget + Theme.space2) : 0
     readonly property int maxSheetFraction: 70
     readonly property bool showLetterIndex: {
         if (!useTurnedLayout || classCount <= 0)
@@ -93,10 +115,20 @@ Popup {
         return Math.min(maxH, headerChromeHeight + Math.max(rowH * 3, listWanted) + Theme.space4)
     }
 
-    readonly property int portraitBottomGap: {
-        if (typeof systemBarsInsets === "undefined" || !systemBarsInsets)
+    // Where the on-screen keyboard is, in the window's coordinates; empty while it is hidden
+    property rect keyboardArea: Qt.inputMethod.visible ? Qt.inputMethod.keyboardRectangle
+                                                       : Qt.rect(0, 0, 0, 0)
+    // How much of the window the keyboard covers; none where the window itself shrinks for it
+    readonly property real keyboardCover: {
+        if (!parent || keyboardArea.height <= 0 || keyboardArea.y <= 0)
             return 0
-        return systemBarsInsets.bottom
+        return Math.max(0, parent.height - keyboardArea.y)
+    }
+
+    readonly property int portraitBottomGap: {
+        const bars = typeof systemBarsInsets !== "undefined" && systemBarsInsets
+                   ? systemBarsInsets.bottom : 0
+        return Math.max(bars, keyboardCover)
     }
 
     function visualRect() {
@@ -109,8 +141,10 @@ Popup {
 
     readonly property real portraitSheetHeight: {
         const hostH = parent ? parent.height : 844
-        const maxH = hostH * maxSheetFraction / 100
-        return contentHeightFor(width, maxH)
+        const top = typeof systemBarsInsets !== "undefined" && systemBarsInsets
+                  ? systemBarsInsets.top : 0
+        const maxH = Math.min(hostH * maxSheetFraction / 100, hostH - portraitBottomGap - top)
+        return Math.min(contentHeightFor(width, maxH), maxH)
     }
 
     function layoutTurned() {
@@ -137,6 +171,13 @@ Popup {
         laidPanelRotation = placed.rotation
     }
 
+    function startNewClass() {
+        typingNewClass = true
+        openRotation = 0
+        layoutTurned()
+        classSearch.forceActiveFocus()
+    }
+
     function jumpToLetter(letter) {
         const idx = LetterIndex.firstIndexForLetter(sortedClassNames, letter)
         if (idx < 0)
@@ -151,7 +192,7 @@ Popup {
     }
 
     onLiveDeviceRotationChanged: {
-        if (!opened)
+        if (!opened || typingNewClass)
             return
         if (liveDeviceRotation === openRotation)
             return
@@ -160,6 +201,8 @@ Popup {
     }
 
     onAboutToShow: {
+        guessText = ""
+        typingNewClass = false
         openRotation = liveDeviceRotation
         highlightedLetter = ""
         classSearch.text = ""
@@ -178,6 +221,7 @@ Popup {
     }
 
     onClosed: {
+        typingNewClass = false
         openRotation = 0
         laidPanelRotation = 0
         highlightedLetter = ""
@@ -234,7 +278,7 @@ Popup {
                     anchors.fill: parent
                     radius: Theme.radiusSheet
                     color: Theme.surface
-                    border.color: Theme.outline
+                    border.color: Theme.edge
                 }
 
                 ColumnLayout {
@@ -279,7 +323,7 @@ Popup {
                             contentItem: Text {
                                 text: parent.text
                                 font: parent.font
-                                color: Theme.danger
+                                color: Theme.dangerText
                                 horizontalAlignment: Text.AlignHCenter
                                 verticalAlignment: Text.AlignVCenter
                             }
@@ -309,7 +353,7 @@ Popup {
                         }
                     }
 
-                    TextField {
+                    KLineField {
                         id: classSearch
                         objectName: "annotationEditorSearch"
                         Layout.fillWidth: true
@@ -320,7 +364,8 @@ Popup {
                         // Keyboard only when the user taps the field — never on sheet open.
                         focusPolicy: Qt.ClickFocus
                         activeFocusOnTab: false
-                        placeholderText: qsTr("Find a class")
+                        placeholderText: root.allowNewClass ? qsTr("Find or create a class")
+                                                            : qsTr("Find a class")
                         color: Theme.ink
                         placeholderTextColor: Theme.ink2
                         // Android IME composition often leaves text unchanged until Done;
@@ -333,15 +378,81 @@ Popup {
                         }
                     }
 
-                    // No classes to choose: no model pack is installed (for example a build
-                    // from source without one). Stays while the sheet is open.
-                    Label {
-                        objectName: "annotationEditorNoPack"
-                        visible: root.classCount === 0
+                    Button {
+                        id: guessButton
+                        objectName: "annotationEditorGuess"
+                        visible: root.guessText !== ""
                         Layout.fillWidth: true
                         Layout.leftMargin: Theme.space3
                         Layout.rightMargin: Theme.space3
-                        text: qsTr("There are no classes to choose because no model pack is installed. Add one in Settings → Model packs.")
+                        Layout.preferredHeight: Theme.tapTarget
+                        flat: true
+                        focusPolicy: Qt.NoFocus
+                        text: root.guessText
+                        font.pixelSize: Theme.fontBody
+                        font.weight: Font.DemiBold
+                        contentItem: Text {
+                            text: guessButton.text
+                            textFormat: Text.PlainText
+                            font: guessButton.font
+                            color: Theme.primary
+                            elide: Text.ElideRight
+                            verticalAlignment: Text.AlignVCenter
+                        }
+                        background: Rectangle {
+                            color: "transparent"
+                            border.color: Theme.primary
+                            radius: Theme.radiusSmall
+                        }
+                        leftPadding: Theme.space3
+                        onClicked: root.guessChosen(root.guessedClassId)
+                    }
+
+                    Button {
+                        objectName: "annotationEditorCreate"
+                        visible: root.offerNewClass || root.newClassName !== ""
+                        Layout.fillWidth: true
+                        Layout.leftMargin: Theme.space3
+                        Layout.rightMargin: Theme.space3
+                        Layout.preferredHeight: Theme.tapTarget
+                        flat: true
+                        focusPolicy: Qt.NoFocus
+                        text: root.offerNewClass
+                              ? qsTr("+ New class")
+                              : qsTr("+ Create class “%1”").arg(root.newClassName)
+                        font.pixelSize: Theme.fontBody
+                        font.weight: Font.DemiBold
+                        contentItem: Text {
+                            text: parent.text
+                            textFormat: Text.PlainText
+                            font: parent.font
+                            color: Theme.primary
+                            elide: Text.ElideRight
+                            verticalAlignment: Text.AlignVCenter
+                        }
+                        background: Rectangle {
+                            color: "transparent"
+                            border.color: Theme.primary
+                            radius: Theme.radiusSmall
+                        }
+                        leftPadding: Theme.space3
+                        onClicked: {
+                            if (root.offerNewClass)
+                                root.startNewClass()
+                            else
+                                root.createRequested(root.newClassName)
+                        }
+                    }
+
+                    // No classes to choose and none can be added: a cloud model without a list of
+                    // them. Stays while the sheet is open.
+                    Label {
+                        objectName: "annotationEditorNoPack"
+                        visible: root.classCount === 0 && !root.allowNewClass
+                        Layout.fillWidth: true
+                        Layout.leftMargin: Theme.space3
+                        Layout.rightMargin: Theme.space3
+                        text: qsTr("This model has no list of classes to choose from.")
                         wrapMode: Text.WordWrap
                         color: Theme.ink2
                         font.pixelSize: Theme.fontBody
@@ -355,8 +466,19 @@ Popup {
                         Layout.bottomMargin: Theme.space3
                         spacing: Theme.space1
 
+                        Label {
+                            objectName: "annotationEditorNoClasses"
+                            visible: root.classCount === 0 && root.allowNewClass
+                            Layout.fillWidth: true
+                            Layout.alignment: Qt.AlignTop
+                            wrapMode: Text.WordWrap
+                            text: qsTr("No classes yet. Type a name to create the first one.")
+                            color: Theme.ink2
+                        }
+
                         ClassList {
                             id: classList
+                            visible: root.classCount > 0
                             objectName: "annotationEditorClassList"
                             namesMap: root.names
                             Layout.fillWidth: true

@@ -16,15 +16,15 @@ import java.io.IOException;
 import java.util.ArrayList;
 import java.util.List;
 
-// Deletes photo files from the device on the user's request.
+// Takes photo files off the device on the user's request.
 //
-// Files inside this app's own folders are deleted directly. Any other photo is deleted through
-// MediaStore: on Android 11 and later, begin() returns the IntentSender of the system's own
-// delete confirmation (MediaStore.createDeleteRequest), which the caller starts; on older
-// Android the MediaStore row is deleted directly, and a file the system does not let this app
-// delete stays. A photo that is not a MediaStore image (another app's provider, the photo
-// picker) is not deleted. notDeletedCount() reports how many of the last begin() call's files
-// still exist.
+// Files inside this app's own folders are deleted directly. Any other photo goes through
+// MediaStore: on Android 11 and later it goes to the trash, and begin() returns the IntentSender
+// of the system's own confirmation (MediaStore.createTrashRequest), which the caller starts; on
+// older Android the MediaStore row is deleted directly, and a file the system does not let this
+// app delete stays. A photo that is not a MediaStore image (another app's provider, the photo
+// picker) is not touched. notDeleted() names the files of the last begin() call that are still
+// there.
 public class MediaDelete {
 
     private static final String mediaDocumentsAuthority = "com.android.providers.media.documents";
@@ -32,73 +32,93 @@ public class MediaDelete {
     private static final String pickerPathSegment = "picker";
 
     private static final List<Uri> pendingUris = new ArrayList<>();
-    private static int failedCount = 0;
+    // The path each pending URI was asked for by, at the same index
+    private static final List<String> pendingPaths = new ArrayList<>();
+    private static final List<String> failedPaths = new ArrayList<>();
 
     // Starts deleting the given photos (file paths, file:// or content:// URIs). Returns the
     // system confirmation to start, or null when nothing waits on the user.
     public static synchronized IntentSender begin(Context context, String[] paths) {
         pendingUris.clear();
-        failedCount = 0;
+        pendingPaths.clear();
+        failedPaths.clear();
         ContentResolver resolver = context.getContentResolver();
         List<Uri> mediaUris = new ArrayList<>();
+        List<String> mediaPaths = new ArrayList<>();
         for (String path : paths) {
             if (path == null || path.isEmpty()) {
-                failedCount++;
+                failedPaths.add("");
                 continue;
             }
             File ownFile = ownFileFor(context, path);
             if (ownFile != null) {
                 if (!ownFile.delete() && ownFile.exists())
-                    failedCount++;
+                    failedPaths.add(path);
                 continue;
             }
             Uri mediaUri = mediaUriFor(context, path);
             if (mediaUri == null) {
-                failedCount++;
+                failedPaths.add(path);
                 continue;
             }
             mediaUris.add(mediaUri);
+            mediaPaths.add(path);
         }
         if (mediaUris.isEmpty())
             return null;
 
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.R) {
             try {
-                PendingIntent request = MediaStore.createDeleteRequest(resolver, mediaUris);
+                PendingIntent request = MediaStore.createTrashRequest(resolver, mediaUris, true);
                 pendingUris.addAll(mediaUris);
+                pendingPaths.addAll(mediaPaths);
                 return request.getIntentSender();
             } catch (Exception e) {
-                System.out.println("MediaDelete: delete request failed: " + e);
-                failedCount += mediaUris.size();
+                System.out.println("MediaDelete: trash request failed: " + e);
+                failedPaths.addAll(mediaPaths);
                 return null;
             }
         }
 
-        for (Uri uri : mediaUris) {
+        for (int i = 0; i < mediaUris.size(); i++) {
+            Uri uri = mediaUris.get(i);
             try {
                 if (resolver.delete(uri, null, null) < 1)
-                    failedCount++;
+                    failedPaths.add(mediaPaths.get(i));
             } catch (Exception e) {
                 // Android 10 throws RecoverableSecurityException for another app's photo.
                 System.out.println("MediaDelete: could not delete " + uri + ": " + e);
-                failedCount++;
+                failedPaths.add(mediaPaths.get(i));
             }
         }
         return null;
     }
 
-    // Number of files from the last begin() call that are still on the device. Call it after
-    // the system confirmation closes, or right after begin() returned null.
-    public static synchronized int notDeletedCount(Context context) {
-        int notDeleted = failedCount;
+    // Whether the photos would go to the device's trash rather than be deleted for good
+    public static boolean goesToTrash(Context context, String[] paths) {
+        if (Build.VERSION.SDK_INT < Build.VERSION_CODES.R)
+            return false;
+        for (String path : paths) {
+            // Only a gallery photo can be trashed: nothing is promised about any other
+            if (path == null || ownFileFor(context, path) != null || mediaUriFor(context, path) == null)
+                return false;
+        }
+        return true;
+    }
+
+    // The files from the last begin() call that are still there, neither gone nor in the trash.
+    // Call it after the system confirmation closes, or right after begin() returned null.
+    public static synchronized String[] notDeleted(Context context) {
+        List<String> still = new ArrayList<>(failedPaths);
         ContentResolver resolver = context.getContentResolver();
-        for (Uri uri : pendingUris) {
-            if (mediaRowExists(resolver, uri))
-                notDeleted++;
+        for (int i = 0; i < pendingUris.size(); i++) {
+            if (stillThere(resolver, pendingUris.get(i)))
+                still.add(pendingPaths.get(i));
         }
         pendingUris.clear();
-        failedCount = 0;
-        return notDeleted;
+        pendingPaths.clear();
+        failedPaths.clear();
+        return still.toArray(new String[0]);
     }
 
     // The file when the path is inside this app's own storage, else null.
@@ -197,13 +217,13 @@ public class MediaDelete {
         return null;
     }
 
-    private static boolean mediaRowExists(ContentResolver resolver, Uri uri) {
-        String[] projection = {MediaStore.MediaColumns._ID};
+    // Only asked about URIs of a trash request, so IS_TRASHED exists where this runs
+    private static boolean stillThere(ContentResolver resolver, Uri uri) {
+        String[] projection = {MediaStore.MediaColumns.IS_TRASHED};
         try (Cursor cursor = resolver.query(uri, projection, null, null, null)) {
-            return cursor != null && cursor.moveToFirst();
+            return cursor != null && cursor.moveToFirst() && cursor.getInt(0) == 0;
         } catch (Exception e) {
-            // A row the app can no longer read counts as gone only when the query says so;
-            // on an error, report the file as still there.
+            // On an error, report the file as still there
             return true;
         }
     }

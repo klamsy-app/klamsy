@@ -142,7 +142,7 @@ Item {
 
         Repeater {
             model: ["photoCameraButton", "photoOpenButton",
-                    "photoInfoButton", "photoDeleteButton"]
+                    "photoInfoButton", "photoActionsButton"]
             Item {
                 required property string modelData
                 required property int index
@@ -199,8 +199,6 @@ Item {
     ActionsMenu {
         id: actionsMenu
         showPhotoHeader: frame.chromeRotated
-        photoHeaderTitle: qsTr("Found 3 things")
-        photoHeaderSubtitle: qsTr("Everyday objects (COCO) · photo 5 of 5")
     }
 
     function snap() {
@@ -241,15 +239,6 @@ Item {
         if (r > 180)
             r -= 360
         return r
-    }
-
-    function findMenu(name) {
-        for (let i = 0; i < actionsMenu.count; ++i) {
-            const it = actionsMenu.itemAt(i)
-            if (it && it.objectName === name)
-                return it
-        }
-        return null
     }
 
     function problems() {
@@ -351,17 +340,15 @@ Item {
                     out.push("photo centre y " + Math.round(cy) + " outside free band")
                 if (!actionsMenu.showPhotoHeader)
                     out.push("ActionsMenu header must be on at rotation 90")
-                actionsMenu.open()
+                actionsMenu.openSettings()
                 phase = 4
                 interval = 100
                 return
             }
             if (phase === 4) {
-                if (!findMenu("actionsMenuPhotoTitle"))
-                    out.push("actionsMenuPhotoTitle missing when rotated")
-                if (!findMenu("actionsMenuPhotoPack"))
-                    out.push("actionsMenuPhotoPack missing when rotated")
-                actionsMenu.dismiss()
+                if (!actionsMenu.settingsPage.headingOpensProject)
+                    out.push("Settings has no way to the title's panel when rotated")
+                actionsMenu.closeSettings()
                 deviceOrientation.rotation = 0
                 phase = 5
                 interval = frame.iconRotateMs + 100

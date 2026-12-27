@@ -117,6 +117,15 @@ Popup {
         }
     }
 
+    // Left by the back arrow or system Back, not by choosing something in it
+    signal backedOut()
+
+    // What Back and Escape do; a sheet with more than one step goes to the step before
+    function goBack() {
+        close()
+        backedOut()
+    }
+
     function popupHost() {
         if (parent)
             return parent
@@ -173,17 +182,44 @@ Popup {
             Qt.callLater(layoutTurnedOverlay)
     }
 
-    readonly property int portraitBottomGap: {
-        if (typeof systemBarsInsets === "undefined" || !systemBarsInsets)
+    // A sheet opened from the top of the screen stays at the top, under the header, so that a
+    // menu opened from another one does not jump across the screen
+    property bool dropsFromTop: false
+    // A screen of its own on a phone: the whole window from the top, with a way back in its
+    // title. The desktop, and a phone held sideways, keep the sheet
+    property bool page: false
+    property bool phoneLook: Qt.platform.os === "android" || Qt.platform.os === "ios"
+    readonly property bool asPage: page && phoneLook && !useTurnedLayout
+    readonly property real statusBar: typeof systemBarsInsets !== "undefined" && systemBarsInsets
+                                      ? systemBarsInsets.top : 0
+    readonly property real portraitTopGap: {
+        const bars = typeof systemBarsInsets !== "undefined" && systemBarsInsets
+                   ? systemBarsInsets.top : 0
+        return bars + Theme.tapTarget + Theme.space2
+    }
+
+    // Where the on-screen keyboard is, in the window's coordinates; empty while it is hidden
+    property rect keyboardArea: Qt.inputMethod.visible ? Qt.inputMethod.keyboardRectangle
+                                                       : Qt.rect(0, 0, 0, 0)
+    // How much of the window the keyboard covers; none where the window itself shrinks for it
+    readonly property real keyboardCover: {
+        if (!parent || keyboardArea.height <= 0 || keyboardArea.y <= 0)
             return 0
-        return systemBarsInsets.bottom
+        return Math.max(0, parent.height - keyboardArea.y)
+    }
+
+    readonly property int portraitBottomGap: {
+        const bars = typeof systemBarsInsets !== "undefined" && systemBarsInsets
+                   ? systemBarsInsets.bottom : 0
+        return Math.max(bars, keyboardCover)
     }
 
     function visualRect() {
         // Panel bounds only (popup itself is full-window for the scrim).
         if (!useTurnedLayout) {
             const h = portraitSheetHeight
-            return Qt.rect(0, height - h - portraitBottomGap, width, h)
+            const top = asPage ? 0 : dropsFromTop ? portraitTopGap : height - h - portraitBottomGap
+            return Qt.rect(0, top, width, h)
         }
         return Qt.rect(laidBoxX, laidBoxY, laidBoxW, laidBoxH)
     }
@@ -263,7 +299,11 @@ Popup {
 
     readonly property real portraitSheetHeight: {
         const hostH = parent ? parent.height : 844
-        return Math.min(sheetColumn.implicitHeight + Theme.space5, hostH * 0.92)
+        if (asPage)
+            return hostH - portraitBottomGap
+        const room = dropsFromTop ? hostH - portraitTopGap - portraitBottomGap
+                                  : (hostH - keyboardCover) * 0.92
+        return Math.min(sheetColumn.implicitHeight + Theme.space5, room)
     }
 
     contentItem: Item {
@@ -276,7 +316,7 @@ Popup {
         Keys.onPressed: (event) => {
             if (event.key === Qt.Key_Back || event.key === Qt.Key_Escape) {
                 event.accepted = true
-                root.close()
+                root.goBack()
             }
         }
 
@@ -286,7 +326,13 @@ Popup {
             objectName: "kSheetScrim"
             anchors.fill: parent
             z: 0
-            onClicked: root.close()
+            // With the keyboard up, the first tap outside only puts it away
+            onClicked: {
+                if (root.keyboardCover > 0)
+                    Qt.inputMethod.hide()
+                else
+                    root.close()
+            }
         }
 
         Item {
@@ -295,6 +341,8 @@ Popup {
             z: 1
             x: useTurnedLayout ? root.laidBoxX : 0
             y: useTurnedLayout ? root.laidBoxY
+                               : root.asPage ? 0
+                               : root.dropsFromTop ? root.portraitTopGap
                                : (parent.height - root.portraitSheetHeight - root.portraitBottomGap)
             width: useTurnedLayout ? root.laidBoxW : parent.width
             height: useTurnedLayout ? root.laidBoxH : root.portraitSheetHeight
@@ -314,14 +362,14 @@ Popup {
                 MouseArea {
                     anchors.fill: parent
                     z: -1
-                    onClicked: { }
+                    onClicked: Qt.inputMethod.hide()
                 }
 
                 Rectangle {
                     anchors.fill: parent
-                    radius: useTurnedLayout ? Theme.radiusSmall : Theme.radiusSheet
+                    radius: useTurnedLayout ? Theme.radiusSmall : root.asPage ? 0 : Theme.radiusSheet
                     color: Theme.background
-                    border.color: useTurnedLayout ? Theme.outline : "transparent"
+                    border.color: useTurnedLayout ? Theme.edge : "transparent"
                     border.width: useTurnedLayout ? 1 : 0
                 }
 
@@ -330,12 +378,16 @@ Popup {
                     anchors.left: parent.left
                     anchors.right: parent.right
                     anchors.top: parent.top
-                    anchors.bottom: useTurnedLayout ? parent.bottom : undefined
+                    // Held to the panel, so that a long body scrolls and the footer stays in it
+                    anchors.bottom: parent.bottom
+                    anchors.bottomMargin: useTurnedLayout ? 0 : Theme.space5
+                    anchors.topMargin: root.asPage ? root.statusBar : 0
                     spacing: Theme.space3
                     width: parent.width
 
                     Item {
                         id: handleRow
+                        visible: !root.asPage
                         Layout.fillWidth: true
                         Layout.preferredHeight: Theme.space5
                         Rectangle {
@@ -353,9 +405,22 @@ Popup {
                         Layout.fillWidth: true
                         Layout.leftMargin: Theme.space4
                         Layout.rightMargin: Theme.space4
-                        visible: titleLabel.text !== ""
+                        visible: titleLabel.text !== "" || root.asPage
+                        spacing: Theme.space2
+                        // The way back sits where Settings has it
+                        Layout.topMargin: root.asPage ? Theme.space4 + Theme.space3 : 0
+                        KButton {
+                            objectName: "kSheetBack"
+                            visible: root.asPage
+                            variant: "icon"
+                            iconSource: "qrc:/icons/material/arrow_back.svg"
+                            focusPolicy: Qt.NoFocus
+                            Accessible.name: qsTr("Back")
+                            onClicked: root.goBack()
+                        }
                         Text {
                             id: titleLabel
+                            wrapMode: Text.Wrap
                             Layout.fillWidth: true
                             color: Theme.ink
                             font.pixelSize: Theme.fontTitle
@@ -367,23 +432,26 @@ Popup {
                         id: bodyFlick
                         objectName: "kSheetBodyFlick"
                         Layout.fillWidth: true
-                        Layout.fillHeight: useTurnedLayout
+                        Layout.fillHeight: true
                         Layout.preferredHeight: useTurnedLayout ? 0 : body.implicitHeight
                         Layout.leftMargin: Theme.space4
-                        Layout.rightMargin: Theme.space4
+                        // The rest of the margin is the scroll bar's strip, inside the Flickable
+                        Layout.rightMargin: Theme.space4 - bodyBar.strip
                         Layout.bottomMargin: footerColumn.visible ? 0 : Theme.space5
                         clip: true
                         boundsBehavior: Flickable.StopAtBounds
                         contentWidth: width
                         contentHeight: body.implicitHeight
-                        interactive: useTurnedLayout && contentHeight > height + 1
-                        ScrollBar.vertical: ScrollBar {
+                        interactive: contentHeight > height + 1
+                        onDraggingChanged: if (dragging) Qt.inputMethod.hide()
+                        ScrollBar.vertical: KScrollBar {
+                            id: bodyBar
                             policy: bodyFlick.interactive ? ScrollBar.AsNeeded : ScrollBar.AlwaysOff
                         }
 
                         ColumnLayout {
                             id: body
-                            width: bodyFlick.width
+                            width: bodyFlick.width - bodyBar.strip
                             spacing: Theme.space3
                             onImplicitHeightChanged: root.relayoutTurnedSoon()
                         }

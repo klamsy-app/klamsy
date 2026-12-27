@@ -3,7 +3,7 @@ import QtQuick.Controls
 import QtQuick.Layouts
 import "../../../qml"
 
-// Pack picker, Photo info, Remove photo, Send sheet, What is it?, Clear annotations.
+// Pack picker, Photo info, Projects, Send sheet, What is it?, Photo menu.
 Item {
     id: frame
     width: 390
@@ -17,7 +17,8 @@ Item {
     readonly property string targetObjectName: {
         if (variant.indexOf("pack-picker") === 0)
             return "packPickerPanel"
-        if (variant === "photo-info" || variant === "remove-photo" || variant === "clear-annotations")
+        if (variant === "photo-info" || variant === "photo-menu"
+                || variant === "projects" || variant === "new-project")
             return "kSheetRotatedPanel"
         if (variant === "send-sheet")
             return "whatToSendLabel"
@@ -104,8 +105,12 @@ Item {
     PackPickerSheet {
         id: packPicker
         parent: frame
-        onEditClassesRequested: packEditDialog.openFor(packManager.activeId || "robo")
-        onAddPackRequested: settingsDialog.open()
+    }
+
+    ProjectsSheet {
+        id: projectsSheet
+        parent: frame
+        phoneLook: true
     }
 
     PhotoInfoSheet {
@@ -114,79 +119,18 @@ Item {
         anchorMode: "corner"
     }
 
-    KSheet {
-        id: removePhotoSheet
-        objectName: "removePhotoSheet"
+    PhotoMenuSheet {
+        id: photoMenu
         parent: frame
-        title: qsTr("Remove this photo?")
-        anchorMode: "corner"
-        Text {
-            Layout.fillWidth: true
-            text: qsTr("It leaves this set of photos. The file stays on your phone.")
-            color: Theme.ink
-            font.pixelSize: Theme.fontBody
-            font.family: Theme.fontFamily
-            wrapMode: Text.WordWrap
-        }
-        footer: RowLayout {
-            Layout.fillWidth: true
-            spacing: Theme.space3
-            KButton {
-                objectName: "removePhotoCancel"
-                Layout.fillWidth: true
-                variant: "outline"
-                text: qsTr("Cancel")
-                onClicked: removePhotoSheet.close()
-            }
-            KButton {
-                objectName: "removePhotoConfirm"
-                Layout.fillWidth: true
-                variant: "primary"
-                danger: true
-                text: qsTr("Remove")
-                onClicked: removePhotoSheet.close()
-            }
-        }
-    }
-
-    KSheet {
-        id: clearAnnotationsSheet
-        objectName: "clearAnnotationsSheet"
-        parent: frame
-        title: qsTr("Clear current annotations?")
-        anchorMode: "corner"
-        Text {
-            Layout.fillWidth: true
-            text: qsTr("Removes every box on this photo. The photo stays.")
-            color: Theme.ink
-            font.pixelSize: Theme.fontBody
-            font.family: Theme.fontFamily
-            wrapMode: Text.WordWrap
-        }
-        footer: RowLayout {
-            Layout.fillWidth: true
-            spacing: Theme.space3
-            KButton {
-                objectName: "clearAnnotationsCancel"
-                Layout.fillWidth: true
-                variant: "outline"
-                text: qsTr("Cancel")
-                onClicked: clearAnnotationsSheet.close()
-            }
-            KButton {
-                objectName: "clearAnnotationsConfirm"
-                Layout.fillWidth: true
-                variant: "primary"
-                danger: true
-                text: qsTr("Clear")
-                onClicked: clearAnnotationsSheet.close()
-            }
-        }
+        paths: ["fixture-photo.png"]
+        boxes: 2
+        otherProjects: true
     }
 
     SendSheet {
         id: sendSheet
         parent: frame
+        phoneLook: true
     }
 
     AnnotationEditorDialog {
@@ -253,6 +197,9 @@ Item {
 
     function openVariant() {
         const anchor = (variant === "pack-picker-edge") ? turnedPackAnchor : topPackChip
+        if (variant.indexOf("pack-picker") === 0 || variant === "projects"
+                || variant === "new-project" || variant === "send-sheet")
+            dataController.openProject(1)
         if (variant === "pack-picker-header" || variant === "pack-picker-edge") {
             packPicker.openFrom(anchor)
             finishSoon()
@@ -275,13 +222,19 @@ Item {
             finishSoon()
             return
         }
-        if (variant === "remove-photo") {
-            removePhotoSheet.openFrom(moreButton)
+        if (variant === "projects" || variant === "new-project") {
+            projectsSheet.show()
+            if (variant === "new-project") {
+                projectsSheet.startNew()
+                // A sheet's content is not among the frame's children
+                findNamed(projectsSheet.contentItem, "newProjectName").text = "Warehouse"
+                findNamed(projectsSheet.contentItem, "newProjectClasses").text = "helmet\nvest"
+            }
             finishSoon()
             return
         }
-        if (variant === "clear-annotations") {
-            clearAnnotationsSheet.openFrom(moreButton)
+        if (variant === "photo-menu") {
+            photoMenu.openFrom(moreButton)
             finishSoon()
             return
         }

@@ -4,6 +4,8 @@
 #ifndef DATAOBJECT_H
 #define DATAOBJECT_H
 
+#include <atomic>
+#include <map>
 #include <memory>
 
 #include <QDateTime>
@@ -28,6 +30,8 @@
 #include <QtConcurrent>
 #include <QRegularExpression>
 
+#include "detectionmerge.h"
+#include "projectstore.h"
 #include "javanativeutils.h"
 #include "sqldatamanager.h"
 #include "imagedata.h"
@@ -247,12 +251,39 @@ public:
             return std::nullopt;
         }
 
+        sqlManager->joinOpenProject(fileId);
+
         qDebug() << "image Height = " << imageData->getHeight();
         qDebug() << "Adding file name to openedImagesProperties:" << imagePath;
         qDebug() << "hash:" << hash;
 
         return fileId;
     }
+
+    // The boxes the open project has on these photos
+    Q_INVOKABLE int boxesInProject(const QStringList &imagePaths);
+    // The boxes these photos have in all projects together
+    Q_INVOKABLE int boxesInAllProjects(const QStringList &imagePaths);
+    // Of the last clearAnnotations: the photos whose boxes were taken, and how many kept theirs
+    Q_INVOKABLE QStringList clearedPaths() const { return m_clearedPaths; }
+    Q_INVOKABLE int photosNotCleared() const { return m_notCleared; }
+    // Takes photos out of the open project, with their boxes in it; "staying" are the photos
+    // left in the strip, one of which may be a copy of the same picture. False when a photo
+    // could not be taken out. undoRemoveFromProject() brings back the last such removal
+    Q_INVOKABLE bool removeFromProject(const QStringList &imagePaths, const QStringList &staying = {});
+    Q_INVOKABLE bool undoRemoveFromProject();
+    Q_INVOKABLE int boxesOfProject(int projectId) const;
+    // Forgets photos whose files are gone, in every project; those with the content of one of
+    // "staying", which is still shown from another file, are kept
+    Q_INVOKABLE void forgetPhotos(const QStringList &imagePaths, const QStringList &staying = {});
+    // Takes the boxes of these photos off them in the open project, until the next such call
+    Q_INVOKABLE bool clearAnnotations(const QStringList &imagePaths);
+    Q_INVOKABLE bool undoClearAnnotations();
+    // The photos of the open project: what its strip holds
+    Q_INVOKABLE QStringList photosOfProject() const;
+    // The strips an older version kept in the settings: their photos that belong to no project
+    // join the strip's one, the lists without a project the open one. The lists are then dropped
+    Q_INVOKABLE void adoptSavedStrips();
 
     Q_INVOKABLE void removeOpenedFileName(const QString& imagePath)
     {
@@ -307,7 +338,8 @@ public:
             qDebug() << "[insertOrUpdatePrediction]" << p;
         }
 
-        populateXmlDoc(xmlDoc, hash, normalizedFileName, false/*resized*/); // imagesPredictions is used there for population of xmlDoc
+        keepBoxIds(hash);
+        populateXmlDoc(xmlDoc, hash, normalizedFileName, false/*resized*/, true/*withBoxIds*/); // imagesPredictions is used there for population of xmlDoc
 
         qDebug() << "check container 3...";
         for (auto p : imagesPredictions) {
@@ -322,6 +354,13 @@ public:
 
     // keepPack: the annotation is deleted to be saved again (an edit), so the saved one keeps the
     // pack it was made with. Otherwise the next annotation of the photo is the active pack's.
+    // For a deleted annotation that is given back: the next save of the photo is this pack's
+    Q_INVOKABLE void keepPackOfNextSave(const QString &imagePath, const QString &packId)
+    {
+        if (!packId.isEmpty())
+            editPackOfPhoto.insert(getImageHashByPath(imagePath), packId);
+    }
+
     Q_INVOKABLE void deletePrediction(const QString& imagePath, bool keepPack = false)
     {
         QString hash = getImageHashByPath(imagePath);
@@ -548,7 +587,9 @@ public:
         return path;
     }*/
 
-    QString getNormalizedFileName(const QString& originalFileNameHash, bool isResized) {
+    // The account is given only for the brand's own server: no other name ever holds it
+    QString getNormalizedFileName(const QString& originalFileNameHash, bool isResized,
+                                  const QString &account = {}) {
         auto dataPtr = openedImages.value(originalFileNameHash);
         if (!dataPtr) {
             qDebug() << "No data in openedImages by hash " << originalFileNameHash;
@@ -561,6 +602,12 @@ public:
         if (path.isEmpty()) {
             qDebug() << "No normalized name in openedImages by hash, creatin a new one " << originalFileNameHash;
             path = generateAndStoreNormalizedFileName(originalFileNameHash)->getNormalizedFileName();
+        }
+
+        if (!account.isEmpty()) {
+            path = generateFileNameWithAnnotations(originalFileNameHash,
+                                                   getObjectClassesFromPredictions(originalFileNameHash),
+                                                   {}, account);
         }
 
         if (isResized) {
@@ -640,12 +687,14 @@ public:
         newRecord.updateDate = QDateTime::currentDateTime();
         // Used for a new annotation only: an update keeps the pack of the row
         const QString keptPack = editPackOfPhoto.take(hash);
-        newRecord.packID = keptPack.isEmpty() ? activePackId() : keptPack;
+        newRecord.packID = keptPack.isEmpty() ? filingModelId() : keptPack;
 
         // Same SqlDataManager as Files (never a fresh default brand database connection).
         if (sqlManager->annotationExistsByFileId(fileId)) {
             return sqlManager->updateAnnotationByFileId(newRecord);
         }
+        if (!sqlManager->project())
+            ensureProjectOfPack(newRecord.packID);
         const bool added = sqlManager->addAnnotation(newRecord);
         if (openedImages.contains(hash))
             emit photoPackChanged(openedImages.value(hash)->path());
@@ -698,6 +747,12 @@ public:
             bool confidenceOk = false;
             const double confidence = confidenceElem.text().toDouble(&confidenceOk);
             prediction["confidence"] = confidenceOk ? confidence : 1.0;
+            const QString source = objectElem.firstChildElement(DetectionMerge::sourceKey).text();
+            if (!source.isEmpty())
+                prediction[DetectionMerge::sourceKey] = source;
+            const QString id = objectElem.firstChildElement(QStringLiteral("id")).text();
+            if (!id.isEmpty())
+                prediction[QStringLiteral("boxId")] = id;
 
             predictions.append(prediction);
         }
@@ -848,6 +903,16 @@ public:
     void setPackManager(PackManager *manager)
     {
         packManager = manager;
+        connect(manager, &PackManager::activeChanged, this, &DataController::projectModelChanged);
+        // A cloud model that was deleted gives back what it switched off
+        connect(manager, &PackManager::packsChanged, this, [this]() {
+            const auto known = ProjectStore::projects(sqlManager->database());
+            for (const ProjectStore::Project &project : known)
+                giveBackTicks(project.id);
+            if (sqlManager->project())
+                settleModel(currentProject());
+            emit projectModelChanged();
+        });
         if (!bundledPackId().isEmpty())
             sqlManager->assignPackToUnmarkedAnnotations(bundledPackId());
     }
@@ -855,6 +920,118 @@ public:
     // {"<class id>": name} of a pack: its labels, and for the bundled pack the synced Objects
     // table's names over them
     Q_INVOKABLE QVariantMap classNamesOfPack(const QString &packId) const;
+    // The names an export of the pack's photos writes: deleted classes keep theirs, so that a
+    // number never changes its name from one export to the next
+    QMap<int, QString> exportNames(const QString &packId) const;
+    // The names the pack itself brings, without what a person added, renamed or deleted
+    QVariantMap packClassNames(const QString &packId) const;
+    ProjectStore::Packs projectPacks() const;
+    // The classes the cloud has, by its numbers
+    QMap<int, QString> cloudClasses() const;
+    QHash<int, int> cloudNumbersOf(const QList<int> &classes, const QList<ProjectStore::Class> &projectClasses) const;
+    QList<int> boxClassesOf(const QString &hash);
+    QList<ProjectStore::Class> classesForCloud(const QString &hash);
+    // The open project; 0 only when the projects could not be made
+    Q_PROPERTY(int currentProject READ currentProject NOTIFY currentProjectChanged)
+    int currentProject() const;
+        Q_PROPERTY(QString currentProjectName READ currentProjectName NOTIFY currentProjectChanged)
+    QString currentProjectName() const;
+    // False in a project that has no model: nothing is searched for on its photos
+    Q_PROPERTY(bool projectHasModel READ projectHasModel NOTIFY projectModelChanged)
+    bool projectHasModel() const;
+    Q_INVOKABLE bool isModelOfProject(const QString &packId) const;
+    // The models that recognise in the open project now: the ticked ones, or a ticked cloud
+    // model in use alone
+    Q_PROPERTY(QStringList recognisingModels READ recognisingModels NOTIFY projectModelChanged)
+    QStringList recognisingModels() const;
+    Q_INVOKABLE bool isCloudModel(const QString &packId) const;
+    Q_INVOKABLE bool setModelTicked(int projectId, const QString &packId, bool ticked);
+    Q_INVOKABLE bool setAllModelsTicked(int projectId, bool ticked);
+    // Adds a model to the open project and starts using it
+    Q_INVOKABLE bool addModelToProject(const QString &packId);
+    // Goes back to a model of the open project when the one in use is not among them
+    Q_INVOKABLE void useProjectModel();
+    void giveBackTicks(int projectId);
+    // Brings the model in use in line with the ticks of the open project, and withdraws the
+    // photos waiting for a cloud model that is no longer ticked
+    void settleModel(int projectId);
+    void withdrawUntickedCloudRequests();
+    // What a new box is filed under
+    QString filingModelId() const;
+    QStringList recognisingModelsOf(int projectId) const;
+    // The project is the one of this pack, so the pack's own class names and links are its
+    Q_INVOKABLE bool isProjectOfPack(int projectId, const QString &packId) const;
+    // Every project, the oldest first: projectId, name, classes (their count)
+    Q_INVOKABLE QVariantList ownProjects() const;
+    // Makes a project and opens it. classLines has one class per line; modelPackId may be empty.
+    // The new project's number, or 0 with nothing made
+    Q_INVOKABLE int createProject(const QString &name, const QString &classLines, const QString &modelPackId);
+    // Reads a photo of the strip with its stored boxes, without recognising, unless it is open
+    Q_INVOKABLE void ensurePhotoOpened(const QString &imagePath);
+    // The thumbnail of a photo that has one already, else empty
+    Q_INVOKABLE QString thumbnailIfMade(const QString &imagePath) const;
+    // The screen of all photos of the open project. Filters: 0 all, 1 without boxes, 2 with
+    // boxes, 3 not sent yet
+    Q_INVOKABLE QVariantList photoFilterCounts() const;
+    Q_INVOKABLE QStringList photosOfFilter(int filter) const;
+    // [{day: "2026-12-25", count: 3}], newest first
+    Q_INVOKABLE QVariantList photoDays(int filter) const;
+    // [{path, boxes}] of one day, newest first
+    Q_INVOKABLE QVariantList photosOfDay(int filter, const QString &day, int offset, int limit) const;
+    Q_INVOKABLE bool openProject(int projectId);
+    // {projectId, name, description, models: [{packId, name, used}]} of a project
+    Q_INVOKABLE QVariantMap projectDetails(int projectId) const;
+    // Why the project was not saved; empty when it was
+    Q_INVOKABLE QString saveProject(int projectId, const QString &name, const QString &description);
+    Q_INVOKABLE bool setModelOfProject(int projectId, const QString &packId, bool used);
+    // How many of the model's classes go when it is taken out: what the person is asked about
+    Q_INVOKABLE int classesLeavingWithModel(int projectId, const QString &packId) const;
+    Q_INVOKABLE bool removeModelFromProject(int projectId, const QString &packId);
+    // The projects that can take the boxes of a project being deleted: {projectId, name}
+    Q_INVOKABLE QVariantList projectsToKeepBoxes(int projectId) const;
+    // moveTo is the project that takes the boxes, 0 to delete them
+    Q_INVOKABLE bool deleteProject(int projectId, int moveTo);
+    // Copies a photo of the open project and its boxes to another. Why it was not copied; empty
+    // when it was
+    Q_INVOKABLE QString copyPhotoToProject(const QString &imagePath, int projectId);
+    // The other projects the photo was put into, by name
+    Q_INVOKABLE QStringList otherProjectsUsing(const QString &imagePath);
+    // The pack a new project's settings are copied from; empty without a model
+    QString firstModelOfProject(int projectId) const;
+    // While photos are being sent the app stays in its project: the boxes, class names and
+    // send history of the later photos are read from the project that is open
+    Q_PROPERTY(bool projectLocked READ projectLocked NOTIFY projectLockedChanged)
+    bool projectLocked() const { return m_projectLocked; }
+    void setProjectLocked(bool locked);
+    // Opens the project that was open when the app was closed
+    void restoreProject();
+    // Before a new annotation of a pack is written: a pack installed since the start has no
+    // project yet, and its first boxes would belong to none
+    void ensureProjectOfPack(const QString &packId);
+    // The number of the class with this name for boxes of the photo, adding the class when
+    // there is none; -1 when it could not be added
+    Q_INVOKABLE int addClass(const QString &imagePath, const QString &name);
+    // Looks for the object inside a box a person drew, given by its centre and size in photo
+    // pixels. tightBoxFound() follows with the request number, only if the model has a tighter one
+    Q_INVOKABLE void findTightBox(const QString &imagePath, qreal x, qreal y, qreal width, qreal height,
+                                  int request);
+    // addClass() for boxes of a pack's project
+    Q_INVOKABLE int addClassToPack(const QString &packId, const QString &name);
+    // The classes of a pack's project by name, each with the number of its boxes and photos
+    Q_INVOKABLE QVariantList projectClasses(const QString &packId);
+    // {"classes", "boxes"}: how many classes a model added that no person used, and their boxes
+    Q_INVOKABLE QVariantMap unusedModelClasses(const QString &packId);
+    Q_INVOKABLE bool deleteUnusedModelClasses(const QString &packId);
+    // A pack's labels under the class numbers its project uses
+    Q_INVOKABLE QVariantMap projectLabels(const QString &packId, const QVariantMap &labels) const;
+    // The on-device packs a pack's project can also use: {packId, name, used}
+    Q_INVOKABLE QVariantList projectModels(const QString &packId);
+    Q_INVOKABLE bool setProjectModel(const QString &packId, const QString &modelPackId, bool used);
+    // Why the class was not renamed; empty when it was
+    Q_INVOKABLE QString renameProjectClass(const QString &packId, int classId, const QString &name);
+    // Removes a class of a pack's project. Its boxes get the class moveTo, or are removed with
+    // it when moveTo is negative
+    Q_INVOKABLE bool deleteProjectClass(const QString &packId, int classId, int moveTo);
 
     // The pack the photo's annotation was made with, or an empty string when it has none
     Q_INVOKABLE QString photoPackId(const QString &imagePath) const;
@@ -870,6 +1047,10 @@ public:
         return !packId.isEmpty() && packId != bundledPackId();
     }
     QString bundledPackId() const { return packManager ? packManager->bundledId() : QString(); }
+    // The names of the photo's box classes that the cloud does not know; empty when it knows all
+    QStringList classesUnknownToServer(const QString &hash);
+    // The number the cloud knows each class of the photo's boxes by; none for a class it lacks
+    QHash<int, int> cloudClassNumbers(const QString &hash);
 
     Q_INVOKABLE void getObjectsMap() { // TODO this functionality should not be in Data controller class, create a new class that handles  such sql queries,
         // calls to API should be via aimodelcontroller ot better to create a new class, fetch settings should be via settings manager and sending signal here (in a hurry there is pretty messy and this class should be refactored)
@@ -955,7 +1136,25 @@ public:
         return success;
     }
 
+    // The content hash of a photo, opened since the start or not
+    QString hashOfPhoto(const QString &imagePath);
+    // False when the file has been replaced since its hash was recorded; reads it only when its
+    // size or date are new
+    bool fileStillHasHash(const QString &imagePath, const QString &hash);
+    // Reads the hashes not yet known off the screen's thread, which goes on meanwhile, so that
+    // fileStillHasHash then answers at once
+    void readHashesInBackground(const QStringList &imagePaths);
+    // How many photo files have been read to know them, for tests
+    static int photoFilesReadForHash();
+
+    // Says once that a model did not run, until the ticks of the models change
+    void reportModelFailed(const QString &model);
+
 signals:
+    void currentProjectChanged();
+    void projectModelChanged();
+    void projectDeleted(int projectId);
+    void projectLockedChanged();
     void imagesPredictionsChanged();
     // The pack the photo's annotation was made with may have changed (photoPackId())
     void photoPackChanged(const QString &imagePath);
@@ -972,6 +1171,16 @@ signals:
     void fetchObjectsFinished(bool success, QString message);
     void objectsSyncedSuccessfully();
     void objectsMapReady(const QVariantMap& objectsMap);
+    // A model added to a project uses these classes a person made, under the same names
+    void modelJoinedClasses(const QStringList &names);
+    // Boxes that two projects both had on a photo, differing: the later of each was kept
+    void boxesJoined(int count);
+    void projectMadeWithoutModel();
+    void tightBoxFound(int request, qreal x, qreal y, qreal width, qreal height);
+    // The class of the object the box is around, only when the model is sure of it
+    void boxClassSeen(int request, int classId, qreal confidence);
+    // Another model of the project did not run; the boxes of the rest are shown
+    void otherModelFailed(const QString &model);
     void settingsSynced(bool success, QString message, int requestId);
     void fetchSettingsFromMainFinished(bool success, QString message, int requestId);
     void settingsFetched(const QJsonObject& newSettingsJson, bool overrideAll); // To SettingsManager
@@ -1065,11 +1274,38 @@ public:
     void clearresizedFilesForSend() {sendingResizedFiles.clear();}
     void setFileForSend(const QString& hash, const QString& path) {sendingResizedFiles.insert(hash, path);}
     std::optional<QString> getFileForSend(const QString& hash);
-    void populateXmlDoc(QDomDocument &xmlDoc, const QString &hash, const QString &fileName, const bool resized);
-    QString generateFileNameWithAnnotations(const QString &originalFileNameHash, const QList<int> &objectClasses, const QString originalFilePath = QString(""));
+    // withBoxIds: for the database only; an id is never exported or uploaded
+    void populateXmlDoc(QDomDocument &xmlDoc, const QString &hash, const QString &fileName, const bool resized,
+                        const bool withBoxIds = false);
+    // Gives every box of the photo an id that stays with it through copies, moves and renames
+    void keepBoxIds(const QString &hash);
+    QString generateFileNameWithAnnotations(const QString &originalFileNameHash, const QList<int> &objectClasses, const QString originalFilePath = QString(""),
+                                              const QString &account = {});
     QList<int> getObjectClassesFromPredictions(const QString &fileHash);
 
 private:
+    QSet<QString> m_reportedFailedModels;
+    // Per project and cloud model with photos waiting to be sent: false once it is unticked
+    std::map<std::pair<int, QString>, std::shared_ptr<std::atomic_bool>> m_cloudWanted;
+    QList<RemovedPhoto> m_removed;
+    QList<RemovedPhoto> m_cleared;
+    QStringList m_clearedPaths;
+    int m_notCleared = 0;
+    // Adds a model to a project or takes it out, with its classes
+    bool useModel(int projectId, const QString &packId, bool used);
+    static inline const QString currentProjectKey = QStringLiteral("Projects/current");
+    void setCurrentProject(int projectId);
+    bool m_projectLocked = false;
+    void readOpenedPredictions();
+    // Boxes held in memory are read again from the database, which a class change rewrote
+    void reloadPredictions();
+    // What a model found, with the class numbers of the pack's project and without the classes
+    // deleted there
+    QList<QVariantMap> inProjectClasses(const QString &packId, const QString &modelPackId,
+                                        const QList<QVariantMap> &predictions);
+    // The boxes a person already drew on the photo
+    QList<QVariantMap> personsBoxes(const QString &fileHash) const;
+
     struct FileIdentityCacheEntry {
         qint64 mtimeMs = 0;
         qint64 size = -1;

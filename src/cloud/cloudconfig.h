@@ -2,6 +2,7 @@
 #define CLOUDCONFIG_H
 
 #include <QString>
+#include <QHash>
 #include <QUrl>
 
 // Endpoints of the optional cloud backend, read once from the :/config/cloud-config.json
@@ -14,6 +15,9 @@ bool isConfigured();
 
 // The URL configured for `name` (e.g. "sendPin"), or an empty QUrl when there is none.
 QUrl endpoint(const QString& name);
+
+// For a test that plays the server; the app itself only reads the bundled file
+void setEndpointsForTests(const QHash<QString, QUrl>& replacement);
 
 }
 

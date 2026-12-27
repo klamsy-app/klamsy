@@ -82,7 +82,7 @@ Popup {
     background: Rectangle {
         color: Theme.surface
         radius: 4
-        border.color: Theme.outline
+        border.color: Theme.edge
     }
 
     contentItem: ColumnLayout {
@@ -103,8 +103,9 @@ Popup {
             visible: dialog.processing
         }
 
-        TextField {
+        KLineField {
             id: emailField
+            placeholderTextColor: Theme.ink2
             Layout.fillWidth: true
             inputMethodHints: Qt.ImhEmailCharactersOnly | Qt.ImhNoAutoUppercase | Qt.ImhNoPredictiveText
             placeholderText: qsTr("Enter your email")
@@ -114,8 +115,9 @@ Popup {
             onPreeditTextChanged: Qt.inputMethod.commit()
         }
 
-        TextField {
+        KLineField {
             id: inviteField
+            placeholderTextColor: Theme.ink2
             Layout.fillWidth: true
             placeholderText: qsTr("Enter your invite")
             enabled: !dialog.processing
@@ -172,6 +174,10 @@ Popup {
             SettingsManager.setUserReferralCodeHash(referralCode)
             SettingsManager.setUserName(dialog.normalizedEmail)
             SettingsManager.saveSettings()
+            if (!AppFeatures.settingsSync) {
+                dialog.finishSettingsFetch(true, "", requestId)
+                return
+            }
             // fromMain=true → overrideAll=false: keep local settings; apply only server override flags.
             dataController.fetchUserSettings(dialog.normalizedEmail, true /*fromMain*/,
                                              dialog._pendingToken)
@@ -200,7 +206,8 @@ Popup {
         dialog.close()
         if (token === dialog._pendingToken) {
             dialog.registered()
-            dataController.fetchObjectsInfo()
+            if (AppFeatures.classListSync)
+                dataController.fetchObjectsInfo()
         }
     }
 }

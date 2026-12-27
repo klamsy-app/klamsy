@@ -1,5 +1,7 @@
 #include "detectorconfig.h"
 #include "detectionselect.h"
+#include "detectionmerge.h"
+#include "tightbox.h"
 
 #include <QJsonDocument>
 #include <QJsonObject>
@@ -30,6 +32,58 @@ class TestDetectorConfig : public QObject
     Q_OBJECT
 
 private slots:
+    void twoModelsSeeingOneObjectGiveOneBox()
+    {
+        const auto box = [](const char *source, const char *classNumber, double x, double confidence) {
+            return QVariantMap{{"source", source}, {"class", classNumber}, {"confidence", confidence},
+                               {"x", x}, {"y", 100}, {"width", 100}, {"height", 100}};
+        };
+        // Same class, same place, two models: the surer box stays
+        QList<QVariantMap> out = DetectionMerge::merged({box("a", "1", 100, 0.6), box("b", "1", 110, 0.9)});
+        QCOMPARE(out.size(), 1);
+        QCOMPARE(out.first().value("source").toString(), QStringLiteral("b"));
+        // Another class, or somewhere else: both stay
+        QCOMPARE(DetectionMerge::merged({box("a", "1", 100, 0.6), box("b", "2", 100, 0.9)}).size(), 2);
+        QCOMPARE(DetectionMerge::merged({box("a", "1", 100, 0.6), box("b", "1", 400, 0.9)}).size(), 2);
+        // Two objects side by side that each model tells apart stay two
+        out = DetectionMerge::merged({box("a", "1", 100, 0.9), box("a", "1", 130, 0.8),
+                                      box("b", "1", 102, 0.7), box("b", "1", 132, 0.6)});
+        QCOMPARE(out.size(), 2);
+        QCOMPARE(out.at(1).value("x").toDouble(), 130.0);
+        // A person's box wins over a model that is as sure: it has no source
+        out = DetectionMerge::merged({box("a", "1", 100, 1.0), box("", "1", 110, 1.0)});
+        QCOMPARE(out.size(), 1);
+        QCOMPARE(out.first().value("x").toDouble(), 110.0);
+    }
+
+    void theObjectInsideADrawnBoxIsChosen()
+    {
+        const QRectF drawn(100, 100, 200, 200);
+        const QRectF object(120, 130, 150, 140);
+        const QRectF part(150, 150, 40, 40);     // too small to be what was drawn around
+        const QRectF neighbour(250, 100, 200, 200); // mostly outside
+        QCOMPARE(TightBox::choose(drawn, {part, neighbour, object}), std::optional<QRectF>(object));
+        QVERIFY(!TightBox::choose(drawn, {part, neighbour}));
+        QVERIFY(!TightBox::choose(drawn, {drawn.adjusted(1, 0, 0, 0)}));
+        QVERIFY(!TightBox::choose(drawn, {}));
+
+        // Drawn with a wide margin: the object fills about a third of the box
+        const QRectF wide(0, 0, 100, 100);
+        const QRectF middle(22, 20, 56, 58);
+        const QRectF aside(2, 2, 56, 58);
+        const QRectF speck(45, 45, 10, 10);
+        QCOMPARE(TightBox::choose(wide, {speck, aside, middle}), std::optional<QRectF>(middle));
+        // Neither a neighbour in the corner nor a small thing in the middle is what was meant
+        QVERIFY(!TightBox::choose(wide, {aside}));
+        QVERIFY(!TightBox::choose(wide, {speck}));
+
+        // Seen with less confidence: only near the middle, and only when nothing sure fits
+        const QRectF smallMiddle(34, 33, 34, 34);
+        QCOMPARE(TightBox::choose(wide, {}, {smallMiddle}), std::optional<QRectF>(smallMiddle));
+        QCOMPARE(TightBox::choose(wide, {middle}, {smallMiddle}), std::optional<QRectF>(middle));
+        QVERIFY(!TightBox::choose(wide, {}, {QRectF(10, 30, 34, 34)}));
+    }
+
     void yolov8IsTheDefault()
     {
         QString error;

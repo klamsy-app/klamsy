@@ -271,7 +271,9 @@ Rectangle {
 
         capturePipelineActive = true
         pendingAnnotateCameraStop = false
-        findingOverlay.visible = true
+        findingOverlay.visible = !(SettingsManager && SettingsManager.usePreview)
+                && (typeof mainWindow === "undefined" || !mainWindow
+                    || mainWindow.captureDetectPending)
         if (typeof mainWindow !== "undefined" && mainWindow)
             mainWindow.captureHandoff = true
 
@@ -307,11 +309,11 @@ Rectangle {
     }
 
     // Finding overlay only (freeze comes from captureFromViewfinder grab).
-    function beginShutterFinding() {
+    function beginShutterFinding(searching) {
         captureHoldRotation = (typeof deviceOrientation !== "undefined" && deviceOrientation)
                               ? deviceOrientation.rotation : 0
         pendingAnnotateCameraStop = false
-        findingOverlay.visible = true
+        findingOverlay.visible = searching !== false
         if (typeof mainWindow !== "undefined" && mainWindow)
             mainWindow.captureHandoff = true
     }
@@ -342,7 +344,9 @@ Rectangle {
         // Only reveal the freeze when it points at this capture's preview (or a fresh frame).
         if (captureFreezeSource && captureFreezeSource.toString() !== "")
             capturedStill.visible = true
-        findingOverlay.visible = true
+        findingOverlay.visible = !(SettingsManager && SettingsManager.usePreview)
+                && (typeof mainWindow === "undefined" || !mainWindow
+                    || mainWindow.captureDetectPending)
         if (typeof mainWindow !== "undefined" && mainWindow) {
             mainWindow.captureHandoff = true
             if (typeof mainWindow.logCapture === "function")
@@ -508,8 +512,7 @@ Rectangle {
             }
             showCapturePreviewUi()
 
-            console.log("preview = ", stillControls.captureControlsPreview);
-            if (stillControls.captureControlsPreview) {
+            if (SettingsManager && SettingsManager.usePreview) {
                 cameraUI.state = "PhotoPreview"
             } else {
                 cameraUI.state = "PhotoAnnotate"
@@ -915,6 +918,10 @@ Rectangle {
             cameraUI.dropCurrentCapture()
             cameraUI.state = "PhotoCapture"
         }
-        onAnnotateSelected: cameraUI.state = "PhotoAnnotate"
+        onAnnotateSelected: {
+            findingOverlay.visible = typeof mainWindow !== "undefined" && mainWindow
+                    && mainWindow.captureDetectPending
+            cameraUI.state = "PhotoAnnotate"
+        }
     }
 }

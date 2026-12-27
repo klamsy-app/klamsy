@@ -5,6 +5,7 @@
 #include <QDateTime>
 #include <QImage>
 #include <QList>
+#include <QHash>
 #include <QMap>
 #include <QNetworkReply>
 #include <QNetworkRequest>
@@ -32,6 +33,7 @@ inline constexpr char gcpId[] = "gcp";
 inline constexpr char httpId[] = "http";
 inline constexpr char roboflowDatasetId[] = "roboflow-dataset";
 inline constexpr char roboflowHost[] = "api.roboflow.com";
+inline constexpr char huggingFaceDatasetId[] = "huggingface-dataset";
 
 // The GCP backend only collects the built-in pack's classes. HTTP and Roboflow take any pack.
 // Empty destinationId is treated as GCP-like (legacy unset).
@@ -88,6 +90,11 @@ struct RoboflowSettings {
     QString split = QStringLiteral("train"); // train | valid | test
 };
 
+// Hugging Face dataset upload (src/upload/huggingfaceupload.h)
+struct HuggingFaceSettings {
+    QString repo; // namespace/name
+};
+
 struct FileSend {
     QByteArray imageBody; // the same base64 body the app posts today
     QString fileName;
@@ -132,12 +139,20 @@ public:
 
 // none always; gcp when cloud-config names file/annotation; http and roboflow-dataset always
 // (configured when their fields are set)
+// Without the ones the brand forbids.
 QStringList availableIds();
+// False for a target left out of the brand's BRAND_UPLOAD_TARGETS. The create functions return the
+// "none" destination for it, which builds no request.
+bool isAllowedByBrand(const QString &id);
+// Whether the brand leaves a target that runs on the person's own key, without our cloud
+bool hasOwnKeyTarget();
 std::unique_ptr<Interface> create(const QString &id);
 // annotationApiKey is sent only on the annotation request (empty: no key header there).
 std::unique_ptr<Interface> createHttp(const HttpSettings &settings, const QString &apiKey,
                                       const QString &annotationApiKey = QString());
 std::unique_ptr<Interface> createRoboflow(const RoboflowSettings &settings, const QString &apiKey);
+// Configuration only: photos go through HuggingFace::Uploader, not fileRequest.
+std::unique_ptr<Interface> createHuggingFace(const HuggingFaceSettings &settings, const QString &token);
 
 // Pure builders used by the gcp destination — unit-tested so a refactor cannot change the wire
 // format by accident (differential check vs the previous hard-coded AiModelController requests).
@@ -166,12 +181,28 @@ std::optional<OutgoingRequest> roboflowAnnotationRequest(const RoboflowSettings 
 // VOC XML (the app's current annotation) → Roboflow JSON body with YOLO lines + labelmap.
 std::optional<QByteArray> roboflowAnnotationBodyFromVoc(const QByteArray &vocXml,
                                                         const QMap<int, QString> &labelmap, QString *error);
+// The name of a class nothing has named, as the export writes it: a bare number would read as
+// another server's class number
+QString unnamedClass(int classId);
+// GCP body: the class number in <name> as the server has it; empty when a box has a class with no
+// entry, as a body short of a box would look fully labelled
+QByteArray withServerClassNumbers(const QByteArray &vocXml, const QHash<int, int> &numbers);
 // HTTP destination: class INDEX in <name> → pack label, add <source><pack>…</pack>, drop <path>.
-// GCP keeps the raw VOC from populateXmlDoc (byte-identical); do not run this for gcp.
+// Not for GCP, which has withServerClassNumbers().
 std::optional<QByteArray> httpAnnotationBodyFromVoc(const QByteArray &vocXml,
                                                     const QMap<int, QString> &labelmap,
                                                     const QString &packId, QString *error);
 bool isRoboflowDatasetSlug(const QString &dataset);
+
+// Choosing the dataset from a list: with no workspace the address asks which one the key belongs
+// to (POST), with one it asks for that workspace's projects (GET). The key goes in a header, never
+// in the URL.
+QNetworkRequest roboflowListRequest(const QString &workspace, const QString &apiKey);
+// The key's workspace from the answer to the first request; empty when there is none
+QString roboflowWorkspaceFrom(const QByteArray &reply);
+// The workspace's object-detection projects, the only kind that takes these boxes:
+// {"dataset": its name in upload addresses, "name", "images"}
+QVariantList roboflowProjectsFrom(const QByteArray &reply);
 
 // Roboflow publishable keys (rf_…) only run inference; dataset upload needs the private key.
 bool isPublishableRoboflowKey(const QString &apiKey);
@@ -183,10 +214,6 @@ inline constexpr char rowDone[] = "successAnnotation";
 inline constexpr char rowFail[] = "fail";
 // photoAnswer: true for the photo signal, false for the annotation signal.
 QString nextSendRowStatus(const QString &current, bool photoAnswer, bool success);
-
-// Drop the account name segment baked into generateFileNameWithAnnotations (…_user_…).
-// GCP may keep the name with the user; http and Roboflow must not receive the email.
-QString fileNameWithoutUser(const QString &fileName, const QString &userName);
 
 // Swap the dimension "_<smaller side>" segment generateFileNameWithAnnotations wrote (the last
 // "_<side>" followed by "_" or ".") for the smaller side after scaling into box. Unchanged when
@@ -211,8 +238,15 @@ void configureUploadNetworkRequest(QNetworkRequest *request);
 bool isRetryableUploadNetworkError(QNetworkReply::NetworkError error, const QString &errorString,
                                    bool transferTimedOut = false);
 bool isUploadTransferTimeout(const QNetworkReply *reply);
+// Roboflow refused boxes because the photo has some. The answer is not in their REST
+// documentation; this is what their own Python SDK looks for.
+bool isRoboflowAlreadyAnnotated(int httpStatus, const QByteArray &body);
 // True for 3xx: ManualRedirectPolicy leaves the redirect reply unfollowed.
 bool isUploadRedirectStatus(int httpStatus);
+// Scheme, host and port: what a key given for one server may go to
+bool isSameServer(const QUrl &first, const QUrl &second);
+// Network errors quote the whole address, and a query can hold a key
+QString withoutQueries(const QString &text);
 // Per-photo send-history comment for a failed upload reply (timeout / redirect → fixed string).
 QString uploadFailureComment(QNetworkReply::NetworkError error, const QString &errorString,
                              bool transferTimedOut = false, int httpStatus = 0);

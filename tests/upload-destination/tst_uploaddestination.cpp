@@ -8,6 +8,7 @@
 #include "test_aimodelcontroller.h"
 #include "uploadmanager.h"
 
+#include <QDomDocument>
 #include <QBuffer>
 #include <QColor>
 #include <QCoreApplication>
@@ -34,6 +35,8 @@
 #include <QSqlQuery>
 #include <QStandardPaths>
 #include <QTcpServer>
+#include "fake_hub.h"
+#include "huggingfaceupload.h"
 #include <QTcpSocket>
 #include <QTemporaryDir>
 #include <QTemporaryFile>
@@ -128,6 +131,58 @@ private:
     static QTemporaryDir m_settingsIsolationDir;
 
 private slots:
+    void aClassWithoutANameIsNotSentAsABareNumber()
+    {
+        const QByteArray voc = "<annotation><object><name>5</name></object></annotation>";
+        QString error;
+        const auto body = UploadDestination::httpAnnotationBodyFromVoc(voc, {}, QStringLiteral("coco"), &error);
+        QVERIFY2(body, qPrintable(error));
+        QVERIFY(body->contains("<name>class_5</name>"));
+    }
+
+    void theCloudGetsItsOwnClassNumbersOrNothing()
+    {
+        const QByteArray voc = "<annotation><object><name>0</name></object><object><name>3</name></object>"
+                               "<object><name>2</name></object></annotation>";
+        QDomDocument doc;
+        QVERIFY(UploadDestination::withServerClassNumbers(voc, {{0, 62}, {2, 1}}).isEmpty());
+        QCOMPARE(UploadDestination::withServerClassNumbers(voc, {{0, 0}, {2, 2}, {3, 3}}), voc);
+        QVERIFY(doc.setContent(UploadDestination::withServerClassNumbers(voc, {{0, 62}, {2, 1}, {3, 73}})));
+        const QDomNodeList names = doc.elementsByTagName(QStringLiteral("name"));
+        QCOMPARE(names.count(), 3);
+        QCOMPARE(names.at(0).toElement().text(), QStringLiteral("62"));
+        QCOMPARE(names.at(1).toElement().text(), QStringLiteral("73"));
+        QCOMPARE(names.at(2).toElement().text(), QStringLiteral("1"));
+    }
+
+    void roboflowProjectsAreAskedForWithTheKeyInAHeader()
+    {
+        const QNetworkRequest first = UploadDestination::roboflowListRequest(QString(), " secret ");
+        QCOMPARE(first.url(), QUrl("https://api.roboflow.com/"));
+        QCOMPARE(first.rawHeader("Authorization"), QByteArray("Bearer secret"));
+        QCOMPARE(UploadDestination::roboflowListRequest("my-ws", "secret").url(),
+                 QUrl("https://api.roboflow.com/my-ws"));
+        // An answer that names no plain path segment is not put into an address
+        QCOMPARE(UploadDestination::roboflowWorkspaceFrom(R"({"workspace":"my-ws"})"), QString("my-ws"));
+        QCOMPARE(UploadDestination::roboflowWorkspaceFrom(R"({"workspace":"a/../b"})"), QString());
+        QCOMPARE(UploadDestination::roboflowWorkspaceFrom("not json"), QString());
+    }
+
+    void onlyObjectDetectionProjectsAreOffered()
+    {
+        const QVariantList projects = UploadDestination::roboflowProjectsFrom(
+            R"({"workspace":{"projects":[
+                {"id":"ws/garden","name":"Garden","type":"object-detection","images":12},
+                {"id":"ws/kinds","name":"Kinds","type":"single-label-classification","images":3},
+                {"id":"ws/no name?","type":"object-detection"},
+                {"id":"ws/sheds","type":"object-detection"}]}})");
+        QCOMPARE(projects.size(), 2);
+        QCOMPARE(projects.at(0).toMap().value("dataset").toString(), QString("garden"));
+        QCOMPARE(projects.at(0).toMap().value("images").toInt(), 12);
+        QCOMPARE(projects.at(1).toMap().value("name").toString(), QString("sheds"));
+        QVERIFY(UploadDestination::roboflowProjectsFrom("{}").isEmpty());
+    }
+
     void fileUrlForms()
     {
         QCOMPARE(FileUtils::localFileUrl(QStringLiteral("/storage/emulated/0/Pictures/x.jpg")),
@@ -465,18 +520,6 @@ private slots:
                  QString::fromLatin1(rowDone));
     }
 
-    void fileNameWithoutUserStripsAccountSegment()
-    {
-        const QString withUser =
-            QStringLiteral("20261124_144044_user@example.com_2160_895f10.jpg");
-        const QString stripped =
-            UploadDestination::fileNameWithoutUser(withUser, QStringLiteral("user@example.com"));
-        QCOMPARE(stripped, QStringLiteral("20261124_144044_2160_895f10.jpg"));
-        // GCP path keeps the original when the caller does not strip
-        QCOMPARE(UploadDestination::fileNameWithoutUser(withUser, QString()), withUser);
-        QCOMPARE(UploadDestination::fileNameWithoutUser(withUser, QStringLiteral("other")), withUser);
-    }
-
     void fileNameWithResizedSideUsesScaledSmallerSide()
     {
         using UploadDestination::fileNameWithResizedSide;
@@ -523,7 +566,7 @@ private slots:
         // for the other mode's radio label.
         const QVariantList rows = controller.sendSheetPackRows(QStringLiteral("newChanged"));
         Q_UNUSED(rows);
-        QCOMPARE(controller.sendSheetPhotoCount(QStringLiteral("openNow")), 0);
+        QCOMPARE(controller.sendSheetPhotoCount(QStringLiteral("project")), 0);
         QVERIFY2(controller.sendSheetPhotosCallCountForTest() <= 2,
                  qPrintable(QStringLiteral("sendSheetPhotos called %1 times")
                                 .arg(controller.sendSheetPhotosCallCountForTest())));
@@ -540,10 +583,8 @@ private slots:
         // A run that starts and ends inside the call also leaves sendRunActive false, so
         // count the start signal: a refused send never begins a run.
         QSignalSpy runSpy(&controller, &AiModelController::sendRunActiveChanged);
-        controller.startSendFromSheet(QStringLiteral("openNow"), {QStringLiteral("pack")});
-        controller.sendOnlyAnnotations();
+        controller.startSendFromSheet(QStringLiteral("project"), {QStringLiteral("pack")});
         controller.sendUpdatedFullImages(true);
-        controller.sendImagesClicked(true);
         QCOMPARE(runSpy.count(), 0);
         QVERIFY(!controller.sendRunActive());
     }
@@ -2022,6 +2063,143 @@ private slots:
 
     // Skipped/failed annotation paths must write SendAnnotationStatus so selectUnsentSendBreakdown
     // does not keep the photo in "boxes not sent" forever.
+    void aPhotoHasItsOwnBoxesInEachProject()
+    {
+        QTemporaryDir dir;
+        const QString database = dir.filePath(QStringLiteral("projects.db"));
+        const QString hash = QStringLiteral("sharedphoto");
+        const auto box = [](int x) {
+            QDomDocument doc;
+            doc.setContent(QStringLiteral("<annotation><object><name>0</name><bndbox><xmin>%1</xmin>"
+                                          "</bndbox></object></annotation>").arg(x));
+            return doc;
+        };
+        const auto left = [](DataController &data, const QString &photo) {
+            return data.getXmlDocByHash(photo).elementsByTagName(QStringLiteral("xmin")).at(0)
+                .toElement().text().toInt();
+        };
+        int first = 0;
+        int second = 0;
+        {
+            SqlDataManager sql(database);
+            QVERIFY(sql.initialize());
+            DataController data(&sql);
+            QString error;
+            ProjectStore::Packs packs;
+            packs.title = [](const QString &id) { return id; };
+            packs.classNames = [](const QString &) { return QMap<int, QString>(); };
+            QVERIFY2(ProjectStore::migrate(sql.database(), packs, dir.path(), &error),
+                     qPrintable(error));
+            first = ProjectStore::createProject(sql.database(), QStringLiteral("one"), std::nullopt, &error)
+                        .value_or(0);
+            second = ProjectStore::createProject(sql.database(), QStringLiteral("two"), std::nullopt, &error)
+                         .value_or(0);
+            QVERIFY(first > 0 && second > 0);
+            FileRecord file;
+            file.fileName = QStringLiteral("shared.jpg");
+            file.fileHash = hash;
+            QVERIFY(sql.addFile(file) > 0);
+
+            SendHistoryRecord sent;
+            sent.fileID = 1;
+            sent.fileHash = hash;
+            sent.sendFileName = QStringLiteral("shared.jpg");
+            QVERIFY(sql.insertSendHistoryIfAbsent(sent));
+            sql.setProject(first);
+            QVERIFY(data.saveAnnotationToDatabase(box(10), QStringLiteral("shared.xml"), hash));
+            sent.sendFileStatus = 1;
+            sent.sendFileDate = QDateTime::currentDateTime();
+            QVERIFY(sql.updateFileSendByHash(hash, sent));
+            sql.setProject(second);
+            QVERIFY(data.getXmlDocByHash(hash).documentElement().isNull());
+            QVERIFY(data.saveAnnotationToDatabase(box(50), QStringLiteral("shared.xml"), hash));
+            sql.setProject(first);
+            QCOMPARE(left(data, hash), 10);
+            QVERIFY(data.saveAnnotationToDatabase(box(30), QStringLiteral("shared.xml"), hash));
+        }
+        SqlDataManager sql(database);
+        QVERIFY(sql.initialize());
+        DataController data(&sql);
+        sql.setProject(second);
+        QCOMPARE(left(data, hash), 50);
+        // Sent for the first project only
+        const auto inSecond = sql.selectSendHistoryRecordByFileHash(hash);
+        QVERIFY(inSecond && !inSecond->sendFileDate.isValid());
+        sql.setProject(first);
+        const auto inFirst = sql.selectSendHistoryRecordByFileHash(hash);
+        QVERIFY(inFirst && inFirst->sendFileDate.isValid());
+        sql.setProject(second);
+
+        // Outside any chosen project, a pack without one yet gets it with its first boxes
+        sql.setProject(std::nullopt);
+        FileRecord other;
+        other.fileName = QStringLiteral("other.jpg");
+        other.fileHash = QStringLiteral("otherphoto");
+        QVERIFY(sql.addFile(other) > 0);
+        QVERIFY(data.saveAnnotationToDatabase(box(70), QStringLiteral("other.xml"), other.fileHash));
+        QSqlQuery without(sql.database());
+        QVERIFY(without.exec(QStringLiteral("SELECT COUNT(*) FROM Annotations WHERE ProjectID IS NULL")));
+        QVERIFY(without.next());
+        QCOMPARE(without.value(0).toInt(), 0);
+        // Outside them, what is done with the photo's boxes leaves theirs alone
+        sql.setProject(std::nullopt);
+        QCOMPARE(left(data, hash), 0);
+        QVERIFY(data.saveAnnotationToDatabase(box(90), QStringLiteral("shared.xml"), hash));
+        QCOMPARE(left(data, hash), 90);
+        // The export outside them has this photo once, and the other one
+        int others = -1;
+        QCOMPARE(sql.fetchAnnotationXmlOfPack(QString(), QString(), &others).size(), 2);
+        sql.setProject(first);
+        QCOMPARE(left(data, hash), 30);
+        sql.setProject(second);
+        QCOMPARE(left(data, hash), 50);
+        sql.setProject(std::nullopt);
+        QVERIFY(data.deleteAnnotationsByHash(hash));
+        sql.setProject(second);
+        QCOMPARE(left(data, hash), 50);
+        // With its boxes deleted and no project chosen, the photo keeps its history
+        sql.setProject(std::nullopt);
+        SendHistoryRecord again;
+        again.fileID = 1;
+        again.fileHash = hash;
+        QSqlQuery count(sql.database());
+        const QString rowsOfPhoto = QStringLiteral("SELECT COUNT(*) FROM ProjectSendHistory WHERE FileHash = 'sharedphoto'");
+        QVERIFY(count.exec(rowsOfPhoto) && count.next());
+        const int before = count.value(0).toInt();
+        QVERIFY(sql.insertSendHistoryIfAbsent(again));
+        QVERIFY(count.exec(rowsOfPhoto) && count.next());
+        QCOMPARE(count.value(0).toInt(), before);
+        sql.setProject(first);
+        QVERIFY(data.saveAnnotationToDatabase(box(30), QStringLiteral("shared.xml"), hash));
+        sql.setProject(second);
+        QVERIFY(data.saveAnnotationToDatabase(box(50), QStringLiteral("shared.xml"), hash));
+
+        // A project made by a person: its own classes, whichever pack is in use
+        QString error;
+        const auto own = ProjectStore::createProject(sql.database(), QStringLiteral("Mine"), std::nullopt, &error,
+                                                     {QStringLiteral("bolt")});
+        QVERIFY2(own, qPrintable(error));
+        sql.setProject(*own);
+        QCOMPARE(left(data, hash), 0);
+        QVERIFY(data.saveAnnotationToDatabase(box(70), QStringLiteral("shared.xml"), hash));
+        QCOMPARE(left(data, hash), 70);
+        // It is exported whole, whatever pack is asked for
+        QCOMPARE(sql.fetchAnnotationXmlOfPack(QStringLiteral("unrelated"), {}, &others).size(), 1);
+        QCOMPARE(others, 0);
+        sql.setProject(second);
+
+        // Removing the boxes of one project, as Undo and Clear do, leaves the other's
+        QVERIFY(data.deleteAnnotationsByHash(hash));
+        QVERIFY(data.getXmlDocByHash(hash).documentElement().isNull());
+        sql.setProject(first);
+        QCOMPARE(left(data, hash), 30);
+
+        QSqlQuery query(sql.database());
+        QVERIFY(query.exec(QStringLiteral("SELECT COUNT(*) FROM Annotations WHERE ProjectID IS NULL")));
+        QVERIFY(query.next());
+        QCOMPARE(query.value(0).toInt(), 0);
+    }
+
     void annotationSkipAndFailureRecordStatus()
     {
         const QString org = QCoreApplication::organizationName();
@@ -2368,6 +2546,400 @@ private slots:
         QCoreApplication::setApplicationName(app);
     }
 
+    void huggingFaceNamesAndMetadata()
+    {
+        QVERIFY(HuggingFace::isDatasetRepoId(QStringLiteral("me/my-photos.v2")));
+        for (const char *bad : {"", "photos", "a/b/c", "me/", "/x", "me/..", "me/a..b", "me/a b", "me/a?x"})
+            QVERIFY2(!HuggingFace::isDatasetRepoId(QString::fromLatin1(bad)), bad);
+        QCOMPARE(HuggingFace::photoDir(QStringLiteral("abc123")), QStringLiteral("train/ab/abc123/"));
+        // A key that is not a plain name never reaches a path as it is
+        QVERIFY(!HuggingFace::photoDir(QStringLiteral("../../x")).contains(QStringLiteral("..")));
+
+        const QByteArray voc =
+            "<annotation><size><width>100</width><height>50</height></size>"
+            "<object><name>2</name><bndbox><xmin>10</xmin><ymin>5</ymin><xmax>130</xmax><ymax>25</ymax></bndbox></object>"
+            "<object><name>x</name><bndbox><xmin>1</xmin><ymin>1</ymin><xmax>2</xmax><ymax>2</ymax></bndbox></object>"
+            "</annotation>";
+        QString error;
+        const auto line = HuggingFace::metadataLineFromVoc(voc, {{2, QStringLiteral("cat")}},
+                                                           QStringLiteral("a.jpg"), &error);
+        QVERIFY(line);
+        QVERIFY(line->endsWith('\n'));
+        const QJsonObject object = QJsonDocument::fromJson(*line).object();
+        QCOMPARE(object.value("file_name").toString(), QStringLiteral("a.jpg"));
+        // Whole numbers keep their decimals, so every file gives the column one type
+        QVERIFY2(line->contains("\"bbox\":[[10.00,5.00,90.00,20.00]]"), line->constData());
+        const QJsonObject boxes = object.value("objects").toObject();
+        // x, y, width, height in pixels, clamped to the photo
+        // Appended: a list in braces holding one list is that list to some compilers
+        QJsonArray expected;
+        expected.append(QJsonArray{10, 5, 90, 20});
+        QCOMPARE(boxes.value("bbox").toArray(), expected);
+        QCOMPARE(boxes.value("categories").toArray(), QJsonArray{2});
+        QCOMPARE(boxes.value("category_names").toArray(), QJsonArray{"cat"});
+
+        const auto none = HuggingFace::metadataLineFromVoc("<annotation/>", {}, QStringLiteral("b.jpg"), &error);
+        QVERIFY(none);
+        QVERIFY(QJsonDocument::fromJson(*none).object().value("objects").toObject().value("bbox").toArray().isEmpty());
+        QVERIFY(!HuggingFace::metadataLineFromVoc("not xml", {}, QStringLiteral("c.jpg"), &error));
+    }
+
+    void huggingFacePhotosShareOneCommit()
+    {
+        FakeHub hub;
+        hub.hasCard = true;
+        QNetworkAccessManager network;
+        HuggingFace::Uploader uploader(&network, hub.endpoint(), QStringLiteral("me/photos"),
+                                       QStringLiteral("hf_secret"));
+        QList<HuggingFace::Result> results;
+        const auto done = [&](const HuggingFace::Result &result) { results.append(result); };
+        uploader.add({QStringLiteral("aaa"), "jpeg-one", "{\"file_name\":\"aaa.jpg\"}\n"}, done);
+        uploader.add({QStringLiteral("bbb"), "jpeg-two", "{\"file_name\":\"bbb.jpg\"}\n"}, done);
+        QTRY_COMPARE(results.size(), 2);
+        QVERIFY2(results.at(0).ok && results.at(1).ok, qPrintable(results.at(0).message));
+
+        QCOMPARE(hub.requestsTo("/api/repos/create").size(), 1);
+        const QJsonObject create = QJsonDocument::fromJson(hub.requestsTo("/api/repos/create").first().body).object();
+        QCOMPARE(create.value("visibility").toString(), QStringLiteral("private"));
+        QCOMPARE(create.value("type").toString(), QStringLiteral("dataset"));
+        QCOMPARE(hub.requestsTo("/preupload/").size(), 1);
+        QCOMPARE(hub.requestsTo("/info/lfs/objects/batch").size(), 1);
+        QCOMPARE(hub.requestsTo("/storage/").size(), 2);
+        QCOMPARE(hub.requestsTo("/verify").size(), 2);
+        QCOMPARE(hub.requestsTo("/commit/main").size(), 1);
+        QCOMPARE(hub.requestsTo("/storage/").first().body, QByteArray("jpeg-one"));
+
+        // The token goes to the Hub and nowhere else
+        for (const FakeHub::Request &request : hub.requests) {
+            const bool storage = request.path.startsWith("/storage/");
+            QCOMPARE(request.headers.value("authorization"), storage ? QByteArray() : QByteArray("Bearer hf_secret"));
+            QVERIFY(!request.body.contains("hf_secret"));
+            QVERIFY(!request.path.contains("hf_secret"));
+        }
+
+        const QList<QByteArray> lines = hub.requestsTo("/commit/main").first().body.trimmed().split('\n');
+        QCOMPARE(lines.size(), 5); // header, two photos, two metadata files
+        QStringList keys;
+        QStringList paths;
+        for (const QByteArray &line : lines) {
+            const QJsonObject object = QJsonDocument::fromJson(line).object();
+            keys << object.value("key").toString();
+            paths << object.value("value").toObject().value("path").toString();
+        }
+        QCOMPARE(keys, QStringList({"header", "lfsFile", "file", "lfsFile", "file"}));
+        QCOMPARE(paths.at(1), QStringLiteral("train/aa/aaa/aaa.jpg"));
+        QCOMPARE(paths.at(2), QStringLiteral("train/aa/aaa/metadata.jsonl"));
+    }
+
+    void huggingFaceExistingRepoAndStoredPhoto()
+    {
+        FakeHub hub;
+        hub.createStatus = 409;
+        hub.alreadyStored = true;
+        QNetworkAccessManager network;
+        HuggingFace::Uploader uploader(&network, hub.endpoint(), QStringLiteral("me/photos"),
+                                       QStringLiteral("hf_secret"));
+        QList<HuggingFace::Result> results;
+        uploader.add({QStringLiteral("aaa"), "jpeg", "{}\n"},
+                     [&](const HuggingFace::Result &result) { results.append(result); });
+        QTRY_COMPARE(results.size(), 1);
+        QVERIFY2(results.first().ok, qPrintable(results.first().message));
+        QVERIFY(hub.requestsTo("/storage/").isEmpty());
+        QCOMPARE(hub.requestsTo("/commit/main").size(), 1);
+    }
+
+    // A new dataset gets a card declaring the column types; an existing README stays.
+    void huggingFaceWritesTheCardOnlyWhenAbsent()
+    {
+        for (const bool hasCard : {false, true}) {
+            FakeHub hub;
+            hub.hasCard = hasCard;
+            QNetworkAccessManager network;
+            HuggingFace::Uploader uploader(&network, hub.endpoint(), QStringLiteral("me/photos"),
+                                           QStringLiteral("hf_secret"));
+            std::optional<HuggingFace::Result> result;
+            uploader.add({QStringLiteral("aaa"), "jpeg", "{}\n"},
+                         [&](const HuggingFace::Result &answer) { result = answer; });
+            QTRY_VERIFY(result.has_value());
+            QVERIFY2(result->ok, qPrintable(result->message));
+            const QByteArray commit = hub.requestsTo("/commit/main").value(0).body;
+            QCOMPARE(commit.contains("README.md"), !hasCard);
+        }
+    }
+
+    // A README without the column types stays, and photos without boxes are left out; with
+    // the types declared they go up.
+    void huggingFaceLeavesBoxlessPhotosOutOfAnUntypedDataset()
+    {
+        for (const bool typed : {false, true}) {
+            FakeHub hub;
+            hub.hasCard = true;
+            hub.cardText = typed ? "---\nconfigs:\n- config_name: default\n  features:\n  - name: image\n"
+                                   "    dtype: image\n  - name: objects\n    struct:\n    - name: bbox\n"
+                                   "      sequence:\n        sequence: float64\n    - name: categories\n"
+                                   "      sequence: int64\n    - name: category_names\n"
+                                   "      sequence: string\n---\nMine\n"
+                                 : "# Mine\n";
+            QNetworkAccessManager network;
+            HuggingFace::Uploader uploader(&network, hub.endpoint(), QStringLiteral("me/photos"),
+                                           QStringLiteral("hf_secret"));
+            QList<HuggingFace::Result> results;
+            const auto done = [&](const HuggingFace::Result &result) { results.append(result); };
+            uploader.add({QStringLiteral("aaa"), "jpeg", "{\"objects\":{\"bbox\":[]}}\n"}, done);
+            uploader.add({QStringLiteral("bbb"), "jpeg2", "{\"objects\":{\"bbox\":[[1,2,3,4]]}}\n"}, done);
+            QTRY_COMPARE(results.size(), 2);
+            const QByteArray commit = hub.requestsTo("/commit/main").value(0).body;
+            QVERIFY(commit.contains("bbb.jpg"));
+            QCOMPARE(commit.contains("aaa.jpg"), typed);
+            QVERIFY(!commit.contains("README.md"));
+            QCOMPARE(results.at(0).ok, typed);
+            if (!typed)
+                QVERIFY(results.at(0).message.contains(QStringLiteral("have no boxes")));
+        }
+    }
+
+    // The dataset is asked for once, not once per commit.
+    void huggingFaceCreatesTheDatasetOnce()
+    {
+        FakeHub hub;
+        QNetworkAccessManager network;
+        HuggingFace::Uploader uploader(&network, hub.endpoint(), QStringLiteral("me/photos"),
+                                       QStringLiteral("hf_secret"));
+        QList<HuggingFace::Result> results;
+        const auto done = [&](const HuggingFace::Result &result) { results.append(result); };
+        uploader.add({QStringLiteral("aaa"), "jpeg", "{}\n"}, done);
+        QTRY_COMPARE(results.size(), 1);
+        uploader.add({QStringLiteral("bbb"), "jpeg2", "{}\n"}, done);
+        QTRY_COMPARE(results.size(), 2);
+        QVERIFY(results.at(1).ok);
+        QCOMPARE(hub.requestsTo("/api/repos/create").size(), 1);
+        QCOMPARE(hub.requestsTo("/commit/main").size(), 2);
+    }
+
+    // A storage refusal is not a refused token and leaves the run going; answers that would
+    // repeat for every photo stop it.
+    void huggingFaceWhichFailuresStopTheRun()
+    {
+        const auto upload = [](FakeHub &hub) {
+            QNetworkAccessManager network;
+            HuggingFace::Uploader uploader(&network, hub.endpoint(), QStringLiteral("me/photos"),
+                                           QStringLiteral("hf_secret"));
+            std::optional<HuggingFace::Result> result;
+            uploader.add({QStringLiteral("aaa"), "jpeg", "{}\n"},
+                         [&](const HuggingFace::Result &answer) { result = answer; });
+            [&]() { QTRY_VERIFY(result.has_value()); }();
+            return result.value_or(HuggingFace::Result{});
+        };
+        FakeHub storageRefuses;
+        storageRefuses.storageStatus = 403;
+        const HuggingFace::Result storage = upload(storageRefuses);
+        QVERIFY(!storage.ok);
+        QVERIFY(!storage.stopRun);
+        QCOMPARE(storage.httpStatus, 0);
+        QVERIFY2(storage.message.contains(QStringLiteral("storage")), qPrintable(storage.message));
+
+        for (const int status : {404, 429}) {
+            FakeHub hub;
+            hub.commitStatus = status;
+            const HuggingFace::Result result = upload(hub);
+            QVERIFY(!result.ok);
+            QVERIFY2(result.stopRun, qPrintable(result.message));
+        }
+    }
+
+    void huggingFaceFailures_data()
+    {
+        QTest::addColumn<int>("createStatus");
+        QTest::addColumn<int>("commitStatus");
+        QTest::addColumn<QString>("storage");
+        QTest::addColumn<QString>("says");
+        QTest::newRow("bad token") << 401 << 200 << QString() << QStringLiteral("refused the token");
+        QTest::newRow("server error") << 200 << 500 << QString() << QStringLiteral("500");
+        QTest::newRow("slow down") << 200 << 429 << QString() << QStringLiteral("slow down");
+        QTest::newRow("plain http storage") << 200 << 200 << QStringLiteral("http://example.com")
+                                            << QStringLiteral("cannot do");
+    }
+
+    void huggingFaceFailures()
+    {
+        QFETCH(int, createStatus);
+        QFETCH(int, commitStatus);
+        QFETCH(QString, storage);
+        QFETCH(QString, says);
+        FakeHub hub;
+        hub.createStatus = createStatus;
+        hub.commitStatus = commitStatus;
+        hub.commitError = "echo hf_secret";
+        hub.uploadHrefBase = storage;
+        QNetworkAccessManager network;
+        HuggingFace::Uploader uploader(&network, hub.endpoint(), QStringLiteral("me/photos"),
+                                       QStringLiteral("hf_secret"));
+        QList<HuggingFace::Result> results;
+        const auto done = [&](const HuggingFace::Result &result) { results.append(result); };
+        uploader.add({QStringLiteral("aaa"), "jpeg", "{}\n"}, done);
+        uploader.add({QStringLiteral("bbb"), "jpeg2", "{}\n"}, done);
+        QTRY_COMPARE(results.size(), 2);
+        for (const HuggingFace::Result &result : results) {
+            QVERIFY(!result.ok);
+            QVERIFY2(result.message.contains(says), qPrintable(result.message));
+            QVERIFY(!result.message.contains(QStringLiteral("hf_secret")));
+        }
+        if (createStatus == 401)
+            QCOMPARE(hub.requests.size(), 1);
+        if (!storage.isEmpty())
+            QVERIFY(hub.requestsTo("/commit/").isEmpty());
+    }
+
+    // Photos of one send run end up in one commit, and each gets both of its answers.
+    void huggingFaceSendRunThroughController()
+    {
+        const QString org = QCoreApplication::organizationName();
+        const QString app = QCoreApplication::applicationName();
+        QCoreApplication::setOrganizationName(QStringLiteral("KlamsyTestOrg"));
+        QCoreApplication::setApplicationName(QStringLiteral("UploadHuggingFaceRun"));
+        QSettings().clear();
+
+        FakeHub hub;
+        SqlDataManager sql(QStringLiteral(":memory:"));
+        QVERIFY(sql.initialize());
+        DataController data(&sql);
+        TestAiModelController controller(data, &sql);
+        controller.setHuggingFaceEndpoint(hub.endpoint());
+        UploadManager mgr;
+        mgr.migrateInstalledPacks({QStringLiteral("test-pack")});
+        mgr.setEditingPackId(QStringLiteral("test-pack"));
+        mgr.setDestinationId(QStringLiteral("huggingface-dataset"));
+        mgr.setHuggingFaceRepo(QStringLiteral("me/photos"));
+        mgr.setHuggingFaceToken(QStringLiteral("hf_secret"));
+        mgr.setPhotoSize(QStringLiteral("original"));
+        mgr.setHostAllowed(QStringLiteral("huggingface.co"), true);
+        controller.setUploadManager(&mgr);
+
+        QTemporaryDir dir;
+        QList<QPair<QString, QString>> photos;
+        for (const char *name : {"h1", "h2"}) {
+            const QString path = dir.filePath(QString::fromLatin1(name) + QStringLiteral(".jpg"));
+            QImage image(100, 100, QImage::Format_RGB32);
+            image.fill(name[1] == '1' ? Qt::red : Qt::blue);
+            QVERIFY(image.save(path, "JPG"));
+            photos.append({QUrl::fromLocalFile(path).toString(), QString::fromLatin1(name)});
+        }
+        int imageOk = 0;
+        int annotationOk = 0;
+        QObject::connect(&controller, &AiModelController::sendImageToSaveAnswerReady, &controller,
+                         [&](const QVariantMap &, const QString &, bool success) { imageOk += success; });
+        QObject::connect(&controller, &AiModelController::sendAnnotationToSaveAnswerReady, &controller,
+                         [&](const QVariantMap &, const QString &, bool success) { annotationOk += success; });
+
+        QVERIFY(controller.beginSendRun({}));
+        controller.driveSendPhotoListForTest(photos);
+        QTRY_COMPARE(imageOk, 2);
+        QCOMPARE(annotationOk, 2);
+        controller.endSendRun();
+        QCOMPARE(hub.requestsTo("/commit/main").size(), 1);
+        QCOMPARE(hub.requestsTo("/storage/").size(), 2);
+        QVERIFY(hub.requestsTo("/storage/").first().body.startsWith("\xff\xd8"));
+
+        QSettings().clear();
+        QCoreApplication::setOrganizationName(org);
+        QCoreApplication::setApplicationName(app);
+    }
+
+    // One commit holds the whole batch, so its failure is one answer of the server, not one a photo
+    void huggingFaceOneFailedCommitDoesNotStopTheRun()
+    {
+        const QString org = QCoreApplication::organizationName();
+        const QString app = QCoreApplication::applicationName();
+        QCoreApplication::setOrganizationName(QStringLiteral("KlamsyTestOrg"));
+        QCoreApplication::setApplicationName(QStringLiteral("UploadHuggingFaceCommit"));
+        QSettings().clear();
+
+        FakeHub hub;
+        hub.commitStatus = 503;
+        SqlDataManager sql(QStringLiteral(":memory:"));
+        QVERIFY(sql.initialize());
+        DataController data(&sql);
+        TestAiModelController controller(data, &sql);
+        controller.setHuggingFaceEndpoint(hub.endpoint());
+        UploadManager mgr;
+        mgr.migrateInstalledPacks({QStringLiteral("test-pack")});
+        mgr.setEditingPackId(QStringLiteral("test-pack"));
+        mgr.setDestinationId(QStringLiteral("huggingface-dataset"));
+        mgr.setHuggingFaceRepo(QStringLiteral("me/photos"));
+        mgr.setHuggingFaceToken(QStringLiteral("hf_secret"));
+        mgr.setPhotoSize(QStringLiteral("original"));
+        mgr.setHostAllowed(QStringLiteral("huggingface.co"), true);
+        controller.setUploadManager(&mgr);
+
+        QTemporaryDir dir;
+        QList<QPair<QString, QString>> photos;
+        for (int i = 0; i < 6; ++i) {
+            const QString name = QStringLiteral("h%1").arg(i);
+            const QString path = dir.filePath(name + QStringLiteral(".jpg"));
+            QImage image(100, 100, QImage::Format_RGB32);
+            image.fill(QColor(40 * i, 0, 0));
+            QVERIFY(image.save(path, "JPG"));
+            photos.append({QUrl::fromLocalFile(path).toString(), name});
+        }
+        int answered = 0;
+        QObject::connect(&controller, &AiModelController::sendImageToSaveAnswerReady, &controller,
+                         [&](const QVariantMap &, const QString &, bool) { ++answered; });
+        QSignalSpy stopped(&controller, &AiModelController::sendRunFatalStopped);
+
+        QVERIFY(controller.beginSendRun({}));
+        controller.driveSendPhotoListForTest(photos);
+        QTRY_COMPARE(answered, 6);
+        controller.endSendRun();
+        QCOMPARE(hub.requestsTo("/commit/main").size(), 1);
+        QCOMPARE(stopped.size(), 0);
+
+        QSettings().clear();
+        QCoreApplication::setOrganizationName(org);
+        QCoreApplication::setApplicationName(app);
+    }
+
+    // A project takes the key of the pack it started from only to that pack's server; a key typed
+    // for another server is the project's own, though it reads the same
+    void aKeyTypedForAnotherServerStays()
+    {
+        const QString org = QCoreApplication::organizationName();
+        const QString app = QCoreApplication::applicationName();
+        QCoreApplication::setOrganizationName(QStringLiteral("KlamsyTestOrg"));
+        QCoreApplication::setApplicationName(QStringLiteral("UploadProjectKey"));
+        QSettings().clear();
+
+        UploadManager mgr;
+        mgr.setEditingPackId(QStringLiteral("test-pack"));
+        mgr.setDestinationId(QStringLiteral("http"));
+        mgr.setHttpFileUrl(QStringLiteral("https://one.example/photo"));
+        mgr.setHttpApiKey(QStringLiteral("the-key"));
+        mgr.ensureProjectSettings(QStringLiteral("project-1"), QStringLiteral("test-pack"));
+        mgr.setEditingPackId(QStringLiteral("project-1"));
+        QCOMPARE(mgr.httpApiKey(), QStringLiteral("the-key"));
+
+        mgr.setHttpFileUrl(QStringLiteral("https://two.example/photo"));
+        QCOMPARE(mgr.httpApiKey(), QString());
+        mgr.setHttpApiKey(QStringLiteral("the-key"));
+        QCOMPARE(mgr.httpApiKey(), QStringLiteral("the-key"));
+        mgr.setHttpFileUrl(QStringLiteral("https://two.example/other"));
+        QCOMPARE(mgr.httpApiKey(), QStringLiteral("the-key"));
+
+        // Another server and back, with something else changed there: the pack's key still comes
+        mgr.ensureProjectSettings(QStringLiteral("project-2"), QStringLiteral("test-pack"));
+        mgr.setEditingPackId(QStringLiteral("project-2"));
+        mgr.setHttpFileUrl(QStringLiteral("https://two.example/photo"));
+        mgr.setHttpKeyHeader(QStringLiteral("X-Key"));
+        mgr.setHttpFileUrl(QStringLiteral("https://one.example/photo"));
+        QCOMPARE(mgr.httpApiKey(), QStringLiteral("the-key"));
+        // Emptied by hand, it stays empty
+        mgr.setHttpApiKey(QString());
+        QCOMPARE(mgr.httpApiKey(), QString());
+
+        QSettings().clear();
+        QCoreApplication::setOrganizationName(org);
+        QCoreApplication::setApplicationName(app);
+    }
+
     // NoConsent refusal must resolve the row (image + annotation answers) and delete the
     // resized temp copy scheduled for this photo.
     void canSendPackRefusalResolvesRowAndDeletesTemp()
@@ -2547,6 +3119,12 @@ private slots:
     }
 
     // Real SQL for selectUnsentFullImages (not only the C++ photoNeedsSend copy).
+    void aPersonsProjectStoresItsOwnCopyOfAPhoto()
+    {
+        QCOMPARE(HuggingFace::photoKey(QStringLiteral("abc"), 0), QStringLiteral("abc"));
+        QVERIFY(HuggingFace::photoKey(QStringLiteral("abc"), 1) != HuggingFace::photoKey(QStringLiteral("abc"), 2));
+    }
+
     void selectUnsentFullImagesSqlFixtures()
     {
         SqlDataManager sql(QStringLiteral(":memory:"));
@@ -2576,7 +3154,7 @@ private slots:
                 AnnotationRecord anno;
                 anno.fileID = fileId;
                 anno.annotationName = name + QStringLiteral(".xml");
-                anno.annotationXML = QStringLiteral("<annotation/>");
+                anno.annotationXML = QStringLiteral("<annotation><object><name>0</name></object></annotation>");
                 anno.updateDate = boxesUpdate;
                 QVERIFY(sql.addAnnotation(anno));
             }
@@ -2614,6 +3192,43 @@ private slots:
         QVERIFY(hashes.contains(QStringLiteral("edit1")));
         QVERIFY(!hashes.contains(QStringLiteral("empty1")));
 
+        // A send takes a part of the queue: the photo that failed waits for the others
+        const auto part = sql.selectUnsentFullImages(QStringLiteral("birds"), 2, false);
+        QCOMPARE(part.size(), 2);
+        for (const auto &row : part)
+            QVERIFY(row.second != QStringLiteral("fail1"));
+
+        // A photo left with an annotation that holds no box
+        insertPhoto(QStringLiteral("bare1"), QStringLiteral("bare.jpg"), tOpen,
+                    sendStatus::succeeded, sendStatus::succeeded, tSend, tSend, {}, false);
+        QSqlQuery bare(sql.database());
+        QVERIFY(bare.exec(QStringLiteral("INSERT INTO Annotations (FileID, AnnotationXML) "
+                                         "SELECT FileID, '<annotation/>' FROM Files WHERE FileHash = 'bare1'")));
+
+        // The whole dataset: every photo with a box, however its last send went
+        QStringList annotated;
+        for (const auto &row : sql.selectAnnotatedImages())
+            annotated.append(row.second);
+        QCOMPARE(annotated, QStringList({QStringLiteral("opened1"), QStringLiteral("fail1"),
+                                         QStringLiteral("edit1")}));
+        // Only photos whose file is still there are offered
+        QTemporaryDir photos;
+        QVERIFY(photos.isValid());
+        DataController data(&sql);
+        TestAiModelController controller(data, &sql);
+        QCOMPARE(controller.annotatedPhotoCount(), 0);
+        for (const char *hash : {"opened1", "fail1", "edit1"}) {
+            QFile photo(photos.filePath(QString::fromLatin1(hash)));
+            QVERIFY(photo.open(QIODevice::WriteOnly));
+            QSqlQuery rename(sql.database());
+            rename.prepare(QStringLiteral("UPDATE Files SET FileName = ? WHERE FileHash = ?"));
+            rename.addBindValue(QUrl::fromLocalFile(photo.fileName()).toString());
+            rename.addBindValue(QString::fromLatin1(hash));
+            QVERIFY(rename.exec());
+        }
+        QCOMPARE(controller.annotatedPhotoCount(), 3);
+        QCOMPARE(controller.sendSheetPhotos(QStringLiteral("allAnnotated")).size(), 3);
+
         // Breakdown from the same SQL selection (reasons match C7/C10 classes)
         insertPhoto(QStringLiteral("new1"), QStringLiteral("new.jpg"), tSend, -1, -1, {}, {}, {},
                     false);
@@ -2625,6 +3240,287 @@ private slots:
         QCOMPARE(breakdown.total(), 4);
         QCOMPARE(UploadDestination::formatSendBreakdown(breakdown),
                  QStringLiteral("1 new · 1 failed earlier · 1 boxes not sent · 1 boxes changed"));
+
+        // Photos without boxes stay behind, but not one whose boxes were removed after a send
+        insertPhoto(QStringLiteral("cleared1"), QStringLiteral("cleared.jpg"), tOpen,
+                    sendStatus::succeeded, sendStatus::succeeded, tSend, tSend, {}, false);
+        QSqlQuery cleared(sql.database());
+        cleared.prepare(QStringLiteral("INSERT INTO Annotations (FileID, AnnotationXML, UpdateDate) "
+                                       "SELECT FileID, '<annotation/>', ? FROM Files WHERE FileHash = 'cleared1'"));
+        cleared.addBindValue(tBoxesNew);
+        QVERIFY(cleared.exec());
+        QSet<QString> boxed;
+        for (const auto &row : sql.selectUnsentFullImages(QStringLiteral("birds"), 100, false, true))
+            boxed.insert(row.second);
+        QCOMPARE(boxed, QSet<QString>({QStringLiteral("fail1"), QStringLiteral("edit1"),
+                                       QStringLiteral("cleared1")}));
+        QCOMPARE(sql.selectUnsentSendBreakdown(QStringLiteral("birds"), 100, false, true).total(), 3);
+        // The photos left behind are counted past what one send takes
+        const int waiting = sql.selectUnsentFullImages(QStringLiteral("birds"), -1, false).size();
+        for (int i = 0; i < maxPhotosPerSync + 5; ++i)
+            insertPhoto(QStringLiteral("many%1").arg(i), QStringLiteral("many%1.jpg").arg(i), tSend,
+                        -1, -1, {}, {}, {}, false);
+        QCOMPARE(controller.sendSheetUnboxedCount(), waiting - 3 + maxPhotosPerSync + 5);
+    }
+
+    // A photo is added to the queue with the rows a real send leaves
+    static void addQueuedPhoto(SqlDataManager &sql, const QString &hash, int fileStatus, int annoStatus, bool hasBoxes)
+    {
+        const QDateTime sent = QDateTime(QDate(2026, 11, 27), QTime(0, 44, 17));
+        FileRecord file;
+        file.fileName = hash + QStringLiteral(".jpg");
+        file.fileHash = hash;
+        file.updateDate = sent;
+        const int fileId = sql.addFile(file);
+        QVERIFY(fileId > 0);
+        SendHistoryRecord send;
+        send.fileID = fileId;
+        send.fileHash = hash;
+        send.sendFileName = file.fileName;
+        send.sendFileDate = fileStatus < 0 ? QDateTime() : sent;
+        send.sendFileStatus = fileStatus;
+        send.sendAnnotationDate = annoStatus < 0 ? QDateTime() : sent;
+        send.sendAnnotationStatus = annoStatus;
+        QVERIFY(sql.insertOrUpdateSendHistoryRecord(send));
+        if (hasBoxes) {
+            AnnotationRecord anno;
+            anno.fileID = fileId;
+            anno.annotationName = file.fileName + QStringLiteral(".xml");
+            anno.annotationXML = QStringLiteral("<annotation><object><name>0</name></object></annotation>");
+            anno.updateDate = sent.addSecs(-10);
+            QVERIFY(sql.addAnnotation(anno));
+        }
+    }
+
+    // The cloud refuses a photo with a class it lacks; the photo stays in the queue as failed.
+    // 100 of them must not keep every newer photo out of one send.
+    void photosRefusedForTheirClassesDoNotKeepNewOnesOutOfASend()
+    {
+        SqlDataManager sql(QStringLiteral(":memory:"));
+        QVERIFY(sql.initialize());
+        for (int i = 0; i < 150; ++i)
+            addQueuedPhoto(sql, QStringLiteral("refused%1").arg(i), sendStatus::succeeded, sendStatus::failed, true);
+        for (int i = 0; i < 10; ++i)
+            addQueuedPhoto(sql, QStringLiteral("fresh%1").arg(i), -1, -1, false);
+        int fresh = 0;
+        for (const auto &row : sql.selectUnsentFullImages(QStringLiteral("birds"), maxPhotosPerSync, false))
+            fresh += row.second.startsWith(QLatin1String("fresh"));
+        QCOMPARE(fresh, 10);
+    }
+
+    // Both counts of one send stop at its size; the sheet's "without boxes stay behind" must not
+    void theWaitingPhotosWithoutBoxesAreCountedPastOneSend_data()
+    {
+        QTest::addColumn<int>("unboxed");
+        QTest::addColumn<int>("boxed");
+        QTest::newRow("170 waiting, 20 with boxes") << 150 << 20;
+        QTest::newRow("5 150 waiting, 150 with boxes") << 5000 << 150;
+        QTest::newRow("70 waiting, 40 with boxes") << 30 << 40;
+    }
+
+    void theWaitingPhotosWithoutBoxesAreCountedPastOneSend()
+    {
+        QFETCH(int, unboxed);
+        QFETCH(int, boxed);
+        SqlDataManager sql(QStringLiteral(":memory:"));
+        QVERIFY(sql.initialize());
+        for (int i = 0; i < unboxed; ++i)
+            addQueuedPhoto(sql, QStringLiteral("plain%1").arg(i), -1, -1, false);
+        for (int i = 0; i < boxed; ++i)
+            addQueuedPhoto(sql, QStringLiteral("boxed%1").arg(i), -1, -1, true);
+        DataController data(&sql);
+        TestAiModelController controller(data, &sql);
+        QCOMPARE(controller.sendSheetUnboxedCount(), unboxed);
+    }
+
+    // Both kinds of failed attempt (the image did not go, the boxes did not go) wait for the
+    // photos that were never tried, however many of them there are
+    void photosThatFailedEitherWayGoAfterTheNewOnes()
+    {
+        SqlDataManager sql(QStringLiteral(":memory:"));
+        QVERIFY(sql.initialize());
+        for (int i = 0; i < 120; ++i)
+            addQueuedPhoto(sql, QStringLiteral("imagefailed%1").arg(i), sendStatus::rescheduled, -1, false);
+        for (int i = 0; i < 120; ++i)
+            addQueuedPhoto(sql, QStringLiteral("boxesfailed%1").arg(i), sendStatus::succeeded, sendStatus::failed, true);
+        for (int i = 0; i < 30; ++i)
+            addQueuedPhoto(sql, QStringLiteral("fresh%1").arg(i), -1, -1, false);
+        QStringList firstPress;
+        for (const auto &row : sql.selectUnsentFullImages(QStringLiteral("birds"), maxPhotosPerSync, false))
+            firstPress << row.second;
+        QCOMPARE(firstPress.size(), maxPhotosPerSync);
+        for (int i = 0; i < 30; ++i)
+            QVERIFY2(firstPress.contains(QStringLiteral("fresh%1").arg(i)), qPrintable(QStringLiteral("fresh%1 left out").arg(i)));
+    }
+
+    // The held-back line is about the whole queue, not the part one send takes
+    void theHeldBackLineCountsEveryPhotoTheCloudRefuses()
+    {
+        SqlDataManager sql(QStringLiteral(":memory:"));
+        QVERIFY(sql.initialize());
+        for (int i = 0; i < 150; ++i)
+            addQueuedPhoto(sql, QStringLiteral("ownclass%1").arg(i), sendStatus::succeeded, sendStatus::failed, true);
+        for (int i = 0; i < 10; ++i)
+            addQueuedPhoto(sql, QStringLiteral("fresh%1").arg(i), -1, -1, false);
+        DataController data(&sql);
+        TestAiModelController controller(data, &sql);
+        const QVariantMap held = controller.sendSheetHeldBack(QStringLiteral("newChanged"));
+        QCOMPARE(held.value(QStringLiteral("photos")).toInt(), 150);
+        QCOMPARE(held.value(QStringLiteral("classes")).toStringList(), QStringList{QStringLiteral("палета")});
+    }
+
+    // A refusal of one photo says nothing of the server
+    void onlyAServerThatDoesNotAnswerStopsTheSend()
+    {
+        SqlDataManager sql(QStringLiteral(":memory:"));
+        QVERIFY(sql.initialize());
+        DataController data(&sql);
+        TestAiModelController controller(data, &sql);
+        QSignalSpy stopped(&controller, &AiModelController::sendRunFatalStopped);
+        const QString pack = controller.packOfForTest(QStringLiteral("unknown"));
+        for (int i = 0; i < 4; ++i)
+            QVERIFY(!controller.answerForTest(pack, 500));
+        // One success starts the count again, as does an answer about one photo
+        controller.successForTest(QStringLiteral("unknown"));
+        for (int i = 0; i < 4; ++i)
+            QVERIFY(!controller.answerForTest(pack, 429));
+        for (int i = 0; i < 20; ++i)
+            QVERIFY(!controller.answerForTest(pack, 422));
+        for (int i = 0; i < 4; ++i)
+            QVERIFY(!controller.answerForTest(pack, 503));
+        QCOMPARE(stopped.size(), 0);
+        QVERIFY(controller.answerForTest(pack, 0));
+        QCOMPARE(stopped.size(), 1);
+    }
+
+    // The whole run against a server played by the test: what is asked for, and when it ends
+    void aSendRunAsksForEveryPhotoOnceAndEnds_data()
+    {
+        QTest::addColumn<int>("status");
+        QTest::addColumn<bool>("stop");
+        QTest::addColumn<int>("asked");
+        QTest::addColumn<QString>("report");
+        QTest::newRow("all accepted") << 200 << false << 20 << QString();
+        // The first 15 are refused one by one, the rest accepted: the refusals hold none back
+        QTest::newRow("refusals then accepted") << 0 << false << 25 << QString();
+        QTest::newRow("all refused") << 422 << false << 20 << QString();
+        QTest::newRow("no answer") << 503 << false << 8 << QStringLiteral("Sent: 0, waiting: 20");
+        QTest::newRow("stopped by hand") << 200 << true << 4 << QStringLiteral("Sent: 4, waiting: 16");
+    }
+
+    void aSendRunAsksForEveryPhotoOnceAndEnds()
+    {
+        QFETCH(int, status);
+        QFETCH(bool, stop);
+        QFETCH(int, asked);
+        QFETCH(QString, report);
+        const QString org = QCoreApplication::organizationName();
+        const QString app = QCoreApplication::applicationName();
+        QCoreApplication::setOrganizationName(QStringLiteral("KlamsyTestOrg"));
+        QCoreApplication::setApplicationName(QStringLiteral("UploadSendRun"));
+        QSettings().clear();
+
+        SqlDataManager sql(QStringLiteral(":memory:"));
+        QVERIFY(sql.initialize());
+        DataController data(&sql);
+        TestAiModelController controller(data, &sql);
+        UploadManager mgr;
+        mgr.migrateInstalledPacks({QStringLiteral("test-pack")});
+        mgr.setEditingPackId(QStringLiteral("test-pack"));
+        mgr.setDestinationId(QStringLiteral("http"));
+        mgr.setHttpFileUrl(QStringLiteral("http://localhost:8099/photo"));
+        mgr.setHttpApiKey(QStringLiteral("k"));
+        QSettings().setValue(QStringLiteral("upload/allowed/localhost"), true);
+        controller.setUploadManager(&mgr);
+
+        QTemporaryDir folder;
+        QList<QPair<QString, QString>> images;
+        const bool mixed = status == 0;
+        const int photos = mixed ? 25 : 20;
+        for (int i = 0; i <= photos; ++i) {
+            const QString hash = QStringLiteral("run%1").arg(i);
+            const QString path = folder.filePath(hash + QStringLiteral(".jpg"));
+            // The last one has lost its file
+            if (i < photos) {
+                QFile file(path);
+                QVERIFY(file.open(QIODevice::WriteOnly));
+                file.write(tinyJpeg());
+            }
+            const QString url = QUrl::fromLocalFile(path).toString();
+            addQueuedPhoto(sql, hash, -1, -1, false);
+            images.append(qMakePair(url, hash));
+        }
+        if (asked < 20 || mixed)
+            images.removeLast();
+
+        QTimer server;
+        int answered = 0;
+        connect(&server, &QTimer::timeout, this, [&]() {
+            while (answered < controller.pendingUploads.size()) {
+                if (stop)
+                    controller.stopSendRun();
+                const int answer = mixed ? (answered < 15 ? 422 : 200) : status;
+                controller.pendingUploads.at(answered++)->finishWith(
+                    answer == 200 ? QNetworkReply::NoError : QNetworkReply::UnknownContentError,
+                    answer, {});
+            }
+        });
+        server.start(1);
+        QVERIFY(controller.beginSendRun({}));
+        controller.driveSendPhotoListForTest(images);
+        controller.endSendRun();
+
+        QCOMPARE(controller.postedUploads.size(), asked);
+        QVERIFY2(controller.sendRunStopMessageForTest().contains(report),
+                 qPrintable(controller.sendRunStopMessageForTest()));
+        if (mixed) {
+            for (int i = 15; i < photos; ++i) {
+                const auto row = sql.selectSendHistoryRecordByFileHash(QStringLiteral("run%1").arg(i));
+                QVERIFY(row.has_value());
+                QCOMPARE(row->sendFileStatus, sendStatus::succeeded);
+            }
+        } else if (report.isEmpty()) {
+            QCOMPARE(controller.sendRunStopMessageForTest(), QString());
+            const auto gone = sql.selectSendHistoryRecordByFileHash(QStringLiteral("run20"));
+            QVERIFY(gone.has_value());
+            QCOMPARE(gone->sendFileComment, QStringLiteral("The photo file is gone"));
+        }
+
+        QSettings().clear();
+        QCoreApplication::setOrganizationName(org);
+        QCoreApplication::setApplicationName(app);
+    }
+
+    // The list taken at a press holds everything that can go, past the size of a batch, and a
+    // photo the cloud refuses once
+    void theSendListHoldsEveryPhotoThatCanGo()
+    {
+        SqlDataManager sql(QStringLiteral(":memory:"));
+        QVERIFY(sql.initialize());
+        constexpr int canGo = 130;
+        constexpr int refused = 150;
+        constexpr int failedOnTheNetwork = 5;
+        for (int i = 0; i < refused; ++i)
+            addQueuedPhoto(sql, QStringLiteral("ownclass%1").arg(i), sendStatus::succeeded, sendStatus::failed, true);
+        for (int i = 0; i < failedOnTheNetwork; ++i)
+            addQueuedPhoto(sql, QStringLiteral("netfailed%1").arg(i), sendStatus::succeeded, sendStatus::failed, true);
+        for (int i = 0; i < canGo; ++i)
+            addQueuedPhoto(sql, QStringLiteral("fresh%1").arg(i), -1, -1, false);
+
+        QHash<QString, int> attempts;
+        QSet<QString> sent;
+        DataController data(&sql);
+        TestAiModelController controller(data, &sql);
+        for (const QVariant &photo : controller.sendSheetPhotos(QStringLiteral("newChanged"))) {
+            const QString hash = photo.toMap().value(QStringLiteral("fileHash")).toString();
+            ++attempts[hash];
+            if (!hash.startsWith(QLatin1String("ownclass")))
+                sent.insert(hash);
+        }
+        QCOMPARE(sent.size(), canGo + failedOnTheNetwork);
+        QCOMPARE(attempts.size(), canGo + failedOnTheNetwork + refused);
+        for (auto it = attempts.cbegin(); it != attempts.cend(); ++it)
+            QVERIFY2(it.value() == 1, qPrintable(it.key() + QStringLiteral(" was tried %1 times").arg(it.value())));
     }
 
     // photoNeedsSend is the bool form of classifySendReason; both are production predicates.
@@ -2841,74 +3737,6 @@ private slots:
                  UploadDestination::CannotSendReason::NeedsRegistration);
         QCOMPARE(mgr.cannotSendReasonForSettings(gcpSettings, QStringLiteral("user@example.com")),
                  UploadDestination::CannotSendReason::Configuration);
-    }
-
-    // sendOnlyAnnotations must gate each photo's upload pack, not only the active pack.
-    void sendOnlyAnnotationsGatesPerPhotoPackNotActive()
-    {
-        const QString org = QCoreApplication::organizationName();
-        const QString app = QCoreApplication::applicationName();
-        QCoreApplication::setOrganizationName(QStringLiteral("KlamsyTestOrg"));
-        QCoreApplication::setApplicationName(QStringLiteral("SendOnlyAnnoPerPack"));
-        QSettings().clear();
-
-        SqlDataManager sql(QStringLiteral(":memory:"));
-        QVERIFY(sql.initialize());
-        DataController data(&sql);
-        TestAiModelController controller(data, &sql);
-
-        UploadManager mgr;
-        mgr.migrateInstalledPacks({QStringLiteral("active-gcp"), QStringLiteral("test-pack")});
-        mgr.setEditingPackId(QStringLiteral("active-gcp"));
-        mgr.setDestinationId(QStringLiteral("gcp"));
-        mgr.setEditingPackId(QStringLiteral("test-pack"));
-        mgr.setDestinationId(QStringLiteral("http"));
-        mgr.setHttpFileUrl(QStringLiteral("http://localhost:8099/photo"));
-        mgr.setHttpAnnotationUrl(QStringLiteral("http://localhost:8099/anno"));
-        mgr.setHttpApiKey(QStringLiteral("k"));
-        QSettings().setValue(QStringLiteral("upload/allowed/localhost"), true);
-        controller.setUploadManager(&mgr);
-        controller.updateSettings(Settings{}); // empty userName → GCP NeedsRegistration
-
-        FileRecord seed;
-        seed.fileName = QStringLiteral("anno-only.jpg");
-        seed.fileHash = QStringLiteral("annoonlyhash");
-        seed.updateDate = QDateTime(QDate(2026, 11, 28), QTime(12, 0));
-        const int fileId = sql.addFile(seed);
-        QVERIFY(fileId > 0);
-        QVERIFY(data.addOpenedImage(QStringLiteral("/tmp/anno-only.jpg"), 100, 100,
-                                    QStringLiteral("annoonlyhash")).has_value());
-        data.setImagesPredictionsByFileNameHash(
-            QStringLiteral("annoonlyhash"),
-            {QVariantMap{{QStringLiteral("class"), 1},
-                         {QStringLiteral("x"), 10},
-                         {QStringLiteral("y"), 10},
-                         {QStringLiteral("width"), 20},
-                         {QStringLiteral("height"), 20}}});
-
-        // Finish the annotation POST while sendOnlyAnnotations waits on callbacks.
-        QTimer::singleShot(0, &controller, [&controller]() {
-            if (!controller.pendingUploads.isEmpty() && !controller.pendingUploads.last().isNull()) {
-                controller.pendingUploads.last()->finishWith(QNetworkReply::NoError, 200,
-                                                             QByteArrayLiteral("{\"ok\":true}"));
-            }
-        });
-        // Finish the annotation POST while sendOnlyAnnotations waits on callbacks.
-        QTimer::singleShot(0, &controller, [&controller]() {
-            if (!controller.pendingUploads.isEmpty() && !controller.pendingUploads.last().isNull()) {
-                controller.pendingUploads.last()->finishWith(QNetworkReply::NoError, 200,
-                                                             QByteArrayLiteral("{\"ok\":true}"));
-            }
-        });
-        controller.sendOnlyAnnotations(false);
-        QVERIFY2(!controller.postedUploads.isEmpty(),
-                 "HTTP photo pack must still POST when only the active GCP pack needs registration");
-        QVERIFY2(controller.postedUploads.first().url.toString().contains(QStringLiteral("/anno")),
-                 qPrintable(controller.postedUploads.first().url.toString()));
-
-        QSettings().clear();
-        QCoreApplication::setOrganizationName(org);
-        QCoreApplication::setApplicationName(app);
     }
 
     // registerUser / fetchUserSettings echo the caller request id so a late reply from an
@@ -3605,6 +4433,29 @@ private slots:
                 sawOriginalKey = true;
         }
         QVERIFY2(sawOriginalKey, "annotation Authorization must use the snapshotted Roboflow key");
+        // Boxes already at Roboflow are never replaced without being asked to
+        QVERIFY2(!url.contains(QStringLiteral("overwrite")), qPrintable(url));
+
+        SendHistoryRecord history;
+        history.fileHash = QStringLiteral("planrfhash");
+        QVERIFY(sql.insertOrUpdateSendHistoryRecord(history));
+        const auto answer = [&](int status, const QByteArray &reply) {
+            controller.driveAnnotationUploadReplyForTest(
+                QStringLiteral("planrfhash"), false,
+                status == 200 ? QNetworkReply::NoError : QNetworkReply::ContentConflictError, status,
+                reply);
+            return sql.selectSendHistoryRecordByFileHash(QStringLiteral("planrfhash"));
+        };
+        const auto kept = answer(409, QByteArrayLiteral(
+            "{\"error\":{\"message\":\"This image was already annotated.\"}}"));
+        QVERIFY(kept.has_value());
+        QCOMPARE(kept->sendAnnotationStatus, sendStatus::succeeded);
+        QVERIFY2(kept->sendAnnotationComment.startsWith(QStringLiteral("Already there")),
+                 qPrintable(kept->sendAnnotationComment));
+        // Any other conflict is not known to mean the boxes are there
+        const auto other = answer(409, QByteArrayLiteral("{\"error\":{\"message\":\"busy\"}}"));
+        QVERIFY(other.has_value());
+        QCOMPARE(other->sendAnnotationStatus, sendStatus::failed);
 
         controller.endSendRun();
         QSettings().clear();
@@ -3704,8 +4555,8 @@ private slots:
         QCoreApplication::setApplicationName(app);
     }
 
-    // Legacy sendImages after a sheet run must not keep the previous override or stopped packs.
-    void legacySendClearsOverrideAndStoppedPacksFromPriorSheetRun()
+    // A run without a choice of destinations must not keep the previous one or its stopped packs.
+    void aNewRunClearsOverrideAndStoppedPacksOfThePriorOne()
     {
         SqlDataManager sql(QStringLiteral(":memory:"));
         QVERIFY(sql.initialize());
@@ -3723,7 +4574,7 @@ private slots:
         controller.endSendRun();
         QVERIFY(!controller.sendRunActive());
 
-        // Legacy entry: empty override, fresh stopped set.
+        // Empty override, fresh stopped set.
         QVERIFY(controller.beginSendRun({}));
         QVERIFY(controller.destinationOwnerByPackIdForTest().isEmpty());
         QVERIFY(controller.stoppedPackIdsForTest().isEmpty());
@@ -3942,6 +4793,62 @@ private slots:
         QVERIFY(!after->sendAnnotationComment.isEmpty());
 
         controller.endSendRun();
+        QSettings().clear();
+        QCoreApplication::setOrganizationName(org);
+        QCoreApplication::setApplicationName(app);
+    }
+
+    // A class the server does not know: neither the photo nor its boxes leave, and the row says why.
+    void gcpRefusesAPhotoWithAClassTheServerDoesNotKnow()
+    {
+        const QString org = QCoreApplication::organizationName();
+        const QString app = QCoreApplication::applicationName();
+        QCoreApplication::setOrganizationName(QStringLiteral("KlamsyTestOrg"));
+        QCoreApplication::setApplicationName(QStringLiteral("UploadGcpOwnClass"));
+        QSettings().clear();
+
+        SqlDataManager sql(QStringLiteral(":memory:"));
+        QVERIFY(sql.initialize());
+        DataController data(&sql);
+        TestAiModelController controller(data, &sql);
+        UploadManager mgr;
+        mgr.migrateInstalledPacks({QStringLiteral("test-pack")});
+        mgr.setEditingPackId(QStringLiteral("test-pack"));
+        mgr.setDestinationId(QStringLiteral("gcp"));
+        controller.setUploadManager(&mgr);
+
+        const QString hash = QStringLiteral("gcpownclasshash");
+        FileRecord file;
+        file.fileName = QStringLiteral("own.jpg");
+        file.fileHash = hash;
+        file.updateDate = QDateTime(QDate(2026, 12, 24), QTime(12, 0));
+        SendHistoryRecord send;
+        send.fileID = sql.addFile(file);
+        send.fileHash = hash;
+        QVERIFY(sql.insertOrUpdateSendHistoryRecord(send));
+        data.setImagesPredictionsByFileNameHash(hash, {QVariantMap{{QStringLiteral("class"), 91}}});
+
+        QStringList reasons;
+        QObject::connect(&controller, &AiModelController::sendAnnotationToSaveAnswerReady, &controller,
+                         [&](const QVariantMap &answer, const QString &, bool ok) {
+                             if (!ok)
+                                 reasons << answer.value(QStringLiteral("message")).toString();
+                         });
+
+        QVERIFY(controller.beginSendRun({}));
+        controller.driveSendImageToGoogleCloudForTest(QByteArrayLiteral("aGk="), hash);
+        controller.driveSendBoxesToGoogleCloudForTest(hash);
+        controller.endSendRun();
+
+        QVERIFY(controller.capturedUploadRequestsForTest().isEmpty());
+        QCOMPARE(reasons.size(), 2);
+        QVERIFY2(reasons.first().contains(QStringLiteral("палета")), qPrintable(reasons.first()));
+        const auto after = sql.selectSendHistoryRecordByFileHash(hash);
+        QVERIFY(after.has_value());
+        QCOMPARE(after->sendFileStatus, sendStatus::failed);
+        QCOMPARE(after->sendAnnotationStatus, sendStatus::failed);
+        QVERIFY(after->sendAnnotationComment.contains(QStringLiteral("палета")));
+
         QSettings().clear();
         QCoreApplication::setOrganizationName(org);
         QCoreApplication::setApplicationName(app);

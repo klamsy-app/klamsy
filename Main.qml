@@ -13,6 +13,7 @@ import Qt.labs.folderlistmodel 2.5
 import QtCore
 
 import AppTypes 1.0
+import "qml/components"
 import "qml/photo/lasso.js" as Lasso
 import "qml/camera/cameraframe.js" as CameraFrame
 import "qml/photo/annotationEdit.js" as AnnotationEdit
@@ -33,11 +34,7 @@ ApplicationWindow {
     property real heightScaleFactor: scaledImageHeight / mainImage.sourceSize.height
 
     signal qmlSendCurrentImageToRecognize()
-    signal qmlSendAllImagesToRecognize()
     //signal qmlSendButtonClickedSignal()
-    signal qmlSendImagesMenuItemSignal(bool resized)
-    signal qmlSendAllImagesMenuItemSignal(bool resized)
-    signal qmlSendOnlyAnnotationsButtonClickedSignal(bool resized)
     signal qmlForceSendAnnotationToSave()
     signal qmlSaveCaptureButtonClickedSignal(string path)
     // recognizeIfMissing: false for session restore (never re-detect); true for new photos.
@@ -91,34 +88,35 @@ ApplicationWindow {
     readonly property real photoFreeHeight: Math.max(0, photoFreeBottom - photoFreeTop)
     // Oriented pixel size for placement: autoTransform can disagree with sourceSize, so when
     // the painted aspect is swapped relative to sourceSize use the transposed dimensions.
-    readonly property int photoNaturalWidth: {
+    // Set by hand: the painted size follows the item's size, which follows these numbers, so a
+    // binding on it would be a loop.
+    property bool photoSidesSwapped: false
+    readonly property int photoNaturalWidth: photoSide(mainImage.sourceSize.width,
+                                                       mainImage.sourceSize.height, photoSidesSwapped)
+    readonly property int photoNaturalHeight: photoSide(mainImage.sourceSize.height,
+                                                        mainImage.sourceSize.width, photoSidesSwapped)
+
+    function photoSide(own, other, swapped) {
+        if (!(own > 0) || !(other > 0))
+            return 0
+        return swapped ? other : own
+    }
+
+    function updatePhotoSides() {
         const sw = mainImage.sourceSize.width
         const sh = mainImage.sourceSize.height
-        if (!(sw > 0) || !(sh > 0))
-            return 0
-        if (mainImage.status === Image.Ready && mainImage.paintedWidth > 0
-                && mainImage.paintedHeight > 0) {
-            const paintedLandscape = mainImage.paintedWidth >= mainImage.paintedHeight
-            const sourceLandscape = sw >= sh
-            if (paintedLandscape !== sourceLandscape)
-                return sh
-        }
-        return sw
+        photoSidesSwapped = sw > 0 && sh > 0 && mainImage.status === Image.Ready
+                && mainImage.paintedWidth > 0 && mainImage.paintedHeight > 0
+                && (mainImage.paintedWidth >= mainImage.paintedHeight) !== (sw >= sh)
     }
-    readonly property int photoNaturalHeight: {
-        const sw = mainImage.sourceSize.width
-        const sh = mainImage.sourceSize.height
-        if (!(sw > 0) || !(sh > 0))
-            return 0
-        if (mainImage.status === Image.Ready && mainImage.paintedWidth > 0
-                && mainImage.paintedHeight > 0) {
-            const paintedLandscape = mainImage.paintedWidth >= mainImage.paintedHeight
-            const sourceLandscape = sw >= sh
-            if (paintedLandscape !== sourceLandscape)
-                return sw
-        }
-        return sh
+
+    Connections {
+        target: mainImage
+        function onStatusChanged() { mainWindow.updatePhotoSides() }
+        function onSourceSizeChanged() { mainWindow.updatePhotoSides() }
+        function onPaintedGeometryChanged() { mainWindow.updatePhotoSides() }
     }
+
     // Same frame maths as the camera viewfinder (cameraframe.js). When the phone is
     // turned 90/270 the photo item swaps width/height so a landscape shot fills the long side.
     readonly property var photoFrame: {
@@ -174,6 +172,7 @@ ApplicationWindow {
 
     // New imageUrl (strip switch, capture, open): always open fitted — never keep prior pan/zoom.
     onImageUrlChanged: {
+        forgetSnap()
         refreshPhotoPack()
         resetPhotoZoomPan()
     }
@@ -221,6 +220,22 @@ ApplicationWindow {
     Material.primary: Theme.primary
     Material.background: Theme.surface
     Material.foreground: Theme.ink
+    // The native style of a computer ignores Material.theme. The system is asked for the app's
+    // theme (see Theme.qml); where it cannot give it, the window's palette stands in
+    StateGroup {
+        states: State {
+            when: Theme.dark !== (Qt.styleHints.colorScheme === Qt.ColorScheme.Dark)
+            PropertyChanges {
+                mainWindow.palette.window: Theme.background
+                mainWindow.palette.windowText: Theme.ink
+                mainWindow.palette.base: Theme.surface
+                mainWindow.palette.text: Theme.ink
+                mainWindow.palette.button: Theme.surface2
+                mainWindow.palette.buttonText: Theme.ink
+                mainWindow.palette.placeholderText: Theme.ink2
+            }
+        }
+    }
 
     // Session restore must not run the detector on reopened photos.
     property bool restoreSkipDetect: false
@@ -231,7 +246,6 @@ ApplicationWindow {
     property bool startupLoggedSplashReleased: false
     property bool startupLoggedFirstFrame: false
     property bool startupLoggedFirstPhoto: false
-    property bool startupLoggedThumbs: false
     // Capture timeline: shutter → boxes (phone log: Capture: … +ms).
     property double captureT0: 0
     property bool captureHandoff: false
@@ -290,8 +304,12 @@ ApplicationWindow {
         captureT0 = Date.now()
         captureHandoff = true
         captureHandoffPath = ""
-        // Finding runs from shutter until predictions finish (one continuous overlay).
-        captureDetectPending = true
+        // Finding runs from shutter until predictions finish (one continuous overlay). A project
+        // without a model searches nothing
+        const searching = dataController.projectHasModel
+        captureDetectPending = searching
+        // While the person is asked about the photo nothing is being searched for yet
+        const announce = searching && !(SettingsManager && SettingsManager.usePreview)
         captureRestoreUrl = imageUrl
         captureRestoreAnnotations = annotations
         captureRestorePending = true
@@ -300,11 +318,13 @@ ApplicationWindow {
         if (typeof mainImage !== "undefined" && mainImage)
             mainImage.removeRectangles()
         imageUrl = ""
-        startProcessing()
-        showMessage(findingMessage)
+        if (announce) {
+            startProcessing()
+            showMessage(findingMessage)
+        }
         // Freeze + sink JPEG are started from CameraScreen.captureFromViewfinder (same press).
         if (cameraScreen && typeof cameraScreen.beginShutterFinding === "function")
-            cameraScreen.beginShutterFinding()
+            cameraScreen.beginShutterFinding(announce)
         logCapture("shutter")
     }
 
@@ -337,12 +357,15 @@ ApplicationWindow {
         // Wait for the final gallery path only — never drop the freeze on a temp crop load.
         if (captureHandoffPath === "" || String(imageUrl) !== String(captureHandoffPath))
             return
+        logCapture("photo shown")
+        if (!captureDetectPending) {
+            // Nothing more is coming, as in a project without a model: unlock the shutter too
+            clearCaptureHandoffFlags()
+            return
+        }
         captureHandoff = false
         if (cameraScreen)
             cameraScreen.clearCaptureStill()
-        logCapture("photo shown")
-        if (!captureDetectPending)
-            captureT0 = 0
     }
 
     // A recognition result (or failure) is for the capture in flight only when it names the
@@ -373,8 +396,9 @@ ApplicationWindow {
 
     // Leftover handoff after inference must not keep covering photo chrome.
     onCaptureCameraOverlayActiveChanged: {
+        // Later: clearing here would change what the property is computed from while it is
         if (!captureCameraOverlayActive && captureHandoff && !captureDetectPending)
-            clearCaptureHandoffFlags()
+            Qt.callLater(clearCaptureHandoffFlags)
     }
 
     //property var imagesPredictionsData: [] // arrays of annotation arrays declared in C++ code for better binding between QML and C++
@@ -393,6 +417,108 @@ ApplicationWindow {
         sessionSettings.sync()
     }
 
+    // A box drawn around an object is pulled in to the object the model sees there
+    property bool snapBoxes: {
+        const v = sessionSettings.value("snapBoxes", false)
+        return v === true || v === "true"
+    }
+    onSnapBoxesChanged: {
+        sessionSettings.setValue("snapBoxes", snapBoxes)
+        sessionSettings.sync()
+    }
+    // Off until turned on; asked once, with the first drawn box, unless already set
+    property bool snapOfferDue: false
+
+    function offerSnapOnce() {
+        const saved = String(sessionSettings.value("snapBoxes", ""))
+        const offered = String(sessionSettings.value("snapOffered", ""))
+        if (saved !== "" || offered !== "")
+            return
+        sessionSettings.setValue("snapOffered", true)
+        sessionSettings.sync()
+        snapOfferDue = true
+    }
+
+    function answerSnapOffer(yes) {
+        snapOfferDue = false
+        snapBoxes = yes
+        sessionSettings.setValue("snapBoxes", yes)
+        sessionSettings.sync()
+    }
+
+    property int snapRequest: 0
+    property var snapDrawn: null // the person's own box, in photo pixels, as a prediction has it
+    property var snapTight: null // the box it was pulled in to; set while that can be undone
+
+    function forgetSnap() {
+        snapRequest += 1
+        snapDrawn = null
+        snapTight = null
+    }
+
+    function requestTightBox() {
+        forgetSnap()
+        if (!snapBoxes || !currentPrediction)
+            return
+        snapDrawn = { x: currentPrediction.x, y: currentPrediction.y,
+                      width: currentPrediction.width, height: currentPrediction.height }
+        dataController.findTightBox(imageUrl, snapDrawn.x, snapDrawn.y, snapDrawn.width,
+                                    snapDrawn.height, snapRequest)
+    }
+
+    function applyTightBox(request, x, y, width, height) {
+        if (request !== snapRequest || !snapDrawn)
+            return
+        const tight = { x: x, y: y, width: width, height: height }
+        if (setBoxGeometry(snapDrawn, tight))
+            snapTight = tight
+    }
+
+    function undoSnap() {
+        if (snapDrawn && snapTight)
+            setBoxGeometry(snapTight, snapDrawn)
+        forgetSnap()
+    }
+
+    // How far, in photo pixels, two boxes may differ and still be the same box
+    readonly property real sameBoxTolerance: 0.5
+
+    function sameGeometry(a, b) {
+        return Math.abs(a.x - b.x) < sameBoxTolerance && Math.abs(a.y - b.y) < sameBoxTolerance
+                && Math.abs(a.width - b.width) < sameBoxTolerance
+                && Math.abs(a.height - b.height) < sameBoxTolerance
+    }
+
+    // Moves the box that is exactly at from; a box since moved or resized by hand is not
+    function setBoxGeometry(from, to) {
+        const at = box => sameGeometry(box, from)
+        if (selectedRectangle) {
+            // Only the new box still waiting for its class; never one being edited
+            if (selectedRectangle.classChosen || editingAnnotationIndex >= 0
+                    || !currentPrediction || !at(currentPrediction))
+                return false
+            currentPrediction = Object.assign({}, currentPrediction, to)
+            selectedRectangle.x = (to.x - to.width / 2) * widthScaleFactor
+                    + (mainImage.width - scaledImageWidth) / 2
+            selectedRectangle.y = (to.y - to.height / 2) * heightScaleFactor
+                    + (mainImage.height - scaledImageHeight) / 2
+            selectedRectangle.width = to.width * widthScaleFactor
+            selectedRectangle.height = to.height * heightScaleFactor
+            return true
+        }
+        const index = annotations.findIndex(at)
+        if (index < 0)
+            return false
+        const moved = annotations.slice()
+        moved[index] = Object.assign({}, moved[index], to)
+        annotations = moved
+        dismissUndo(imageUrl)
+        dataController.insertOrUpdatePrediction(imageUrl, annotations)
+        setPredictionsChanged(true)
+        drawRectangles(annotations)
+        return true
+    }
+
     // Confirmed boxes on the open photo (title + photo-info sheet share this).
     // An in-progress new contour is not counted until it is committed; editing an
     // existing box keeps the same count (the overlay replaces its PredictionRectangle).
@@ -405,18 +531,29 @@ ApplicationWindow {
     readonly property string photoFoundTitleText: {
         if (photoFindingActive)
             return findingMessage
+        // Without a model nothing was searched for, so nothing was "found"
+        if (!dataController.projectHasModel)
+            return qsTr("Boxes: %1").arg(photoBoxCount)
         if (photoBoxCount === 1)
             return qsTr("Found 1 thing")
         return qsTr("Found %1 things").arg(photoBoxCount)
     }
+    // What the header line names: the open project of one's own, else the model in use
+    readonly property string workTitle: {
+        const project = dataController.currentProjectName
+        if (!project)
+            return packManager.active.name || packManager.activeId || ""
+        return dataController.projectHasModel ? project : qsTr("%1 · no model").arg(project)
+    }
     readonly property string photoPackSubtitleText: {
-        if (photoFindingActive) {
-            const pack = packManager.active.name || packManager.activeId || ""
-            return pack
-        }
-        const pack = packManager.active.name || packManager.activeId || ""
+        if (photoFindingActive)
+            return workTitle
+        const pack = workTitle
         const n = imageListView.model.count
         if (n < 1)
+            return pack
+        // Over a project's photos the handle above the strip says the place
+        if (dataController.currentProject > 0 && !photoLandscape)
             return pack
         const position = qsTr("photo %1 of %2").arg(imageListView.currentIndex + 1).arg(n)
         return pack ? pack + " · " + position : position
@@ -478,112 +615,174 @@ ApplicationWindow {
         packNoticeSettings.dismissedIds = cur.length > 0 ? (cur + "\n" + packId) : packId
     }
     property bool sessionRestoreChecked: false
-    Timer {
-        id: restoreRevealTimer // shows the photo even if the restore never selects one
-        interval: 5000
-        onTriggered: mainImage.opacity = 1
+
+    // The project whose photos the strip holds; every project has a strip of its own
+    property int stripProject: 0
+
+    function stripKey(projectId) {
+        return "openedImages_" + projectId
     }
-    property int pendingRestoreIndex: -1
-    property int pendingRestoreCount: 0
-    // Chronological paths for a session restore; processing may show the newest first.
-    property var restoreOrder: []
+
+    // The photos of the strip: those of the project, as the database has them. Only while no
+    // project is open yet does the strip live in the settings
+    function stripList() {
+        if (stripProject > 0) {
+            dataController.adoptSavedStrips()
+            return dataController.photosOfProject()
+        }
+        try {
+            return JSON.parse(sessionSettings.value(stripKey(0), "")
+                              || sessionSettings.value("openedImages", "[]"))
+        } catch (e) {
+            console.log("Session: cannot read the saved list", e)
+            return []
+        }
+    }
+
+    // Puts away the strip of the project left and brings back the one of the project opened
+    function showPhotosOfOpenProject() {
+        if (dataController.currentProject === stripProject)
+            return
+        saveSession()
+        stripProject = dataController.currentProject
+        restoreSkipDetect = false
+        clearCurrentOpenedImages()
+        sessionSettings.sync()
+        if (stripList().length > 0)
+            restoreSession()
+        else if (cameraScreen.state === "PhotoAnnotate")
+            cameraScreen.state = "PhotoCapture"
+    }
+
+    function copyPhotos(paths, projectId, name) {
+        endSelectionEdit()
+        let problem = ""
+        for (const path of paths)
+            problem = dataController.copyPhotoToProject(path, projectId) || problem
+        showMessageWithTimer(problem !== "" ? problem : qsTr("Copied to “%1”").arg(name))
+    }
+
+    function placeKey() {
+        return "lastPhoto_" + stripProject
+    }
+
+    function rememberPlace() {
+        if (imageListView.currentIndex >= 0 && imageListView.currentIndex < imageListView.model.count)
+            sessionSettings.setValue(placeKey(), String(imageListView.model.get(imageListView.currentIndex).originalImage))
+    }
 
     function saveSession() {
-        var list = [];
-        for (var i = 0; i < imageListView.model.count; i++) {
-            list.push(imageListView.model.get(i).originalImage);
-        }
         var active = Math.max(0, imageListView.currentIndex);
-        sessionSettings.setValue("openedImages", JSON.stringify(list));
+        if (stripProject === 0)
+            sessionSettings.setValue(stripKey(0), JSON.stringify(stripPaths()));
         sessionSettings.setValue("activeIndex", active);
         sessionSettings.sync();
-        console.log("Session saved:", list.length, "images, active", active);
+        console.log("Session saved: project", stripProject, "active", active);
     }
 
     function restoreSession() {
-        var list = [];
-        try {
-            list = JSON.parse(sessionSettings.value("openedImages", "[]"));
-        } catch (e) {
-            console.log("Session: cannot read the saved list", e);
-            return;
-        }
+        if (stripProject === 0)
+            stripProject = dataController.currentProject;
+        sessionSettings.sync();
+        var list = stripList().slice();
         list = list.filter(function(path) { return dataController.imageFileExists(path); });
-        if (typeof dataController.orderImagePathsByCapture === "function")
+        if (stripProject === 0 && typeof dataController.orderImagePathsByCapture === "function")
             list = dataController.orderImagePathsByCapture(list);
         logStartup("session list read (" + list.length + ")");
         console.log("Session restore:", list.length, "images");
         if (list.length === 0) {
             return;
         }
-        // Open the newest capture (last by FileID); process it first so chrome appears early.
-        // Never re-detect on restore — show exactly what Annotations holds (including 0 boxes).
-        restoreSkipDetect = true;
-        restoreOrder = list.slice();
-        const newest = list.length - 1;
-        const ordered = [list[newest]];
-        for (var i = 0; i < list.length; i++) {
-            if (i !== newest)
-                ordered.push(list[i]);
-        }
-        selectedImages = ordered;
-        imageListView.model.clear();
-        imageListView.currentIndex = -1;
-        activeImageIndex = 0;
+        // The strip lists every photo at once. A photo's file is read when the photo is shown, and
+        // its thumbnail when it scrolls into view, so that opening does not grow with the project.
+        setStripFilter(0);
+        // Read before the strip is filled again, which moves through its first photo
+        const lastPlace = String(sessionSettings.value(placeKey(), ""));
+        clearSelectionVisual();
+        selectedImages = [];
         dataController.clearOpenedFilesAndPredictions();
-        pendingRestoreIndex = 0;
-        pendingRestoreCount = list.length;
-        restoreRevealTimer.stop();
-        mainImage.opacity = 1;
-        // Annotate chrome shows immediately while the newest photo (then the rest) loads.
+        imageListView.model.clear();
+        for (const path of list)
+            imageListView.model.append({ "originalImage": path, "thumbnail": "" });
+        const newest = list.length - 1;
+        // Where the person stopped in this project, else the newest photo
+        const left = list.indexOf(lastPlace);
+        const place = left >= 0 ? left : newest;
+        activeImageIndex = place;
+        imageListView.currentIndex = place;
         cameraScreen.state = "PhotoAnnotate";
-        // Show the newest photo path right away; boxes arrive with DB load (no detector).
-        imageUrl = ordered[0];
-        qmlProcessFirstImage(ordered[0], false);
-        startProcessing();
+        mainImage.opacity = 1;
+        // Restore shows what is stored (no boxes included) and never runs the detector
+        restoreSkipDetect = true;
+        updateAndProcessImage(list[place]);
+        restoreSkipDetect = false;
+        Qt.callLater(ensureThumbnailInView);
+        logStartup("strip ready");
     }
 
-    // After every restored photo is in the model, put the strip back in chronological order
-    // and keep the newest selected (it was shown first during load).
-    function finishSessionRestore() {
-        if (pendingRestoreIndex < 0 || imageListView.model.count !== pendingRestoreCount) {
-            return;
+    function showAllPhotos() {
+        // A box left in edit mode is saved first, so that the list counts it
+        endSelectionEdit()
+        allPhotosPage.projectName = dataController.currentProjectName
+        allPhotosPage.currentPath = stripPaths()[imageListView.currentIndex] || ""
+        allPhotosPage.show(stripFilter)
+    }
+
+    // While a filter of All photos holds, the strip shows and steps through its photos only.
+    // The model of the strip stays the whole project, which everything else works on
+    property int stripFilter: 0
+    property var filteredPaths: []
+    property int stripCount: 0
+
+    function setStripFilter(filter) {
+        filteredPaths = filter > 0 ? dataController.photosOfFilter(filter) : []
+        stripFilter = filteredPaths.length > 0 ? filter : 0
+        stripCount = imageListView.model.count
+    }
+
+    function filteredStripName() {
+        return [qsTr("All"), qsTr("No boxes"), qsTr("With boxes"), qsTr("Not sent")][stripFilter]
+    }
+
+    // A photo added ends the filter; a photo taken out leaves it, and its neighbour there opens
+    function followStripFilter() {
+        const count = imageListView.model.count
+        const added = count > stripCount
+        stripCount = count
+        if (stripFilter === 0)
+            return
+        const there = {}
+        for (const path of stripPaths())
+            there[path] = true
+        const place = Math.max(0, filteredPaths.indexOf(String(imageUrl)))
+        const left = filteredPaths.filter(path => there[path])
+        if (added || left.length === 0) {
+            setStripFilter(0)
+            return
         }
-        pendingRestoreIndex = -1;
-        const order = restoreOrder;
-        restoreOrder = [];
-        if (!order || order.length === 0) {
-            restoreSkipDetect = false;
-            return;
-        }
-        const thumbs = {};
-        for (var i = 0; i < imageListView.model.count; i++) {
-            const row = imageListView.model.get(i);
-            thumbs[row.originalImage] = row.thumbnail;
-        }
-        imageListView.model.clear();
-        for (var j = 0; j < order.length; j++) {
-            imageListView.model.append({
-                                           "originalImage": order[j],
-                                           "thumbnail": thumbs[order[j]] || ""
-                                       });
-        }
-        const newest = order.length - 1;
-        Qt.callLater(function() {
-            imageListView.currentIndex = newest;
-            // Load boxes from memory/DB only — restore must not re-run the detector.
-            updateAndProcessImage(order[newest]);
-            ensureThumbnailInView();
-            restoreRevealTimer.stop();
-            mainImage.opacity = 1;
-            restoreSkipDetect = false;
-            // Drop the restore batch so a later capture cannot re-hash the whole strip.
-            selectedImages = [];
-            if (!startupLoggedThumbs) {
-                startupLoggedThumbs = true;
-                logStartup("all thumbnails ready");
-            }
-        });
+        filteredPaths = left
+        const next = left[Math.min(place, left.length - 1)]
+        Qt.callLater(() => {
+            if (stripFilter !== 0 && filteredPaths.indexOf(String(imageUrl)) < 0)
+                openListedPhoto(next)
+        })
+    }
+
+    function stepInFilter(step) {
+        const count = filteredPaths.length
+        const at = filteredPaths.indexOf(String(imageUrl))
+        openListedPhoto(filteredPaths[at < 0 ? 0 : (at + step + count) % count])
+    }
+
+    function openListedPhoto(path) {
+        const index = stripPaths().indexOf(path)
+        if (index < 0)
+            return
+        endSelectionEdit()
+        imageListView.currentIndex = index
+        activeImageIndex = index
+        imageUrl = path
+        updateAndProcessImage(path)
     }
 
     function ensureThumbnailInView() {
@@ -817,6 +1016,7 @@ ApplicationWindow {
         annotations = result.annotations
         if (result.persist
                 && (!previous || !AnnotationEdit.predictionUnchanged(previous, prediction))) {
+            dismissUndo(imageUrl)
             dataController.insertOrUpdatePrediction(imageUrl, annotations)
             setPredictionsChanged(true)
         }
@@ -843,6 +1043,7 @@ ApplicationWindow {
         const previous = index >= 0 ? annotations[index] : null
         annotations = AnnotationEdit.commitInto(annotations, prediction, index)
         if (!previous || !AnnotationEdit.predictionUnchanged(previous, prediction)) {
+            dismissUndo(imageUrl)
             dataController.insertOrUpdatePrediction(imageUrl, annotations)
             setPredictionsChanged(true)
         }
@@ -894,28 +1095,55 @@ ApplicationWindow {
         stripSelection.end()
     }
 
+    // The other projects that have any of these photos: those they were put into, and those
+    // whose strip shows them. Deleting a file takes the photo from them too
+    function otherProjectsOf(paths) {
+        const names = []
+        const projects = dataController.projectsToKeepBoxes(dataController.currentProject)
+        for (const project of projects) {
+            const strip = String(sessionSettings.value(stripKey(project.projectId), "[]"))
+            const uses = paths.some(path => strip.indexOf(JSON.stringify(path)) >= 0
+                    || dataController.otherProjectsUsing(path).indexOf(project.name) >= 0)
+            if (uses)
+                names.push(project.name)
+        }
+        return names.join(", ")
+    }
+
     // Takes the ticked photos out of this set of photos, like Remove for one photo. The open
     // photo stays open if it was not ticked; otherwise its nearest remaining neighbour opens.
     // With deleteFromDevice, their files are then deleted from the device as well.
     function removeSelectedPhotos(deleteFromDevice) {
-        const ticked = stripSelected
+        const ticked = Object.keys(stripSelected)
         endStripSelection()
+        if (deleteFromDevice)
+            deviceFileDeleter.deleteFiles(ticked)
+        else
+            removeFromStrip(ticked, true)
+    }
+
+    // Takes these photos off the strip and out of the project
+    function removeFromStrip(paths, canBeUndone) {
+        // An edit under way is written first: afterwards it would give a removed photo boxes
+        endSelectionEdit()
         const removedPaths = []
         const openIndex = imageListView.currentIndex
         let removedBeforeOpen = 0
         let openRemoved = false
         for (let row = imageListView.model.count - 1; row >= 0; row--) {
-            const path = imageListView.model.get(row).originalImage
-            if (!ticked[path])
+            const path = String(imageListView.model.get(row).originalImage)
+            if (paths.indexOf(path) < 0)
                 continue
             if (row < openIndex)
                 removedBeforeOpen++
             if (row === openIndex)
                 openRemoved = true
-            removedPaths.push(String(path))
-            dataController.removeOpenedFileName(path)
+            removedPaths.push(path)
             imageListView.model.remove(row)
         }
+        if (removedPaths.length === 0)
+            return
+        takeOutOfProject(removedPaths, canBeUndone)
         if (imageListView.model.count === 0) {
             endSelectionEdit({ redraw: false })
             mainImage.removeRectangles()
@@ -925,8 +1153,6 @@ ApplicationWindow {
             clearCaptureHandoffFlags()
             cameraScreen.visible = true
             cameraScreen.state = "PhotoCapture"
-            if (deleteFromDevice)
-                deviceFileDeleter.deleteFiles(removedPaths)
             return
         }
         if (openRemoved || openIndex < 0) {
@@ -941,10 +1167,45 @@ ApplicationWindow {
             activeImageIndex = imageListView.currentIndex
         }
         saveSession()
-        if (deleteFromDevice)
-            deviceFileDeleter.deleteFiles(removedPaths)
-        else
-            showMessageWithTimer(qsTr("Removed %n photo(s) from this set", "", removedPaths.length))
+    }
+
+    // The photos of the last removal, while it can be undone
+    property var removedPhotos: null
+
+    function stripPaths() {
+        const paths = []
+        for (let row = 0; row < imageListView.model.count; row++)
+            paths.push(String(imageListView.model.get(row).originalImage))
+        return paths
+    }
+
+    // Takes photos already gone from the strip out of the project, with their boxes in it
+    function takeOutOfProject(paths, canBeUndone) {
+        removedPhotos = null
+        clearedPhotos = null
+        const boxesBefore = dataController.boxesInProject(paths)
+        if (!dataController.removeFromProject(paths, stripPaths()))
+            showMessageWithTimer(qsTr("Not every photo could be removed from the project"))
+        else if (canBeUndone)
+            removedPhotos = { "paths": paths,
+                              "boxes": boxesBefore - dataController.boxesInProject(paths) }
+    }
+
+    function undoRemovePhotos() {
+        if (!removedPhotos)
+            return
+        const paths = removedPhotos.paths
+        removedPhotos = null
+        endSelectionEdit()
+        if (!dataController.undoRemoveFromProject()) {
+            showMessageWithTimer(qsTr("The photos could not be brought back"))
+            return
+        }
+        if (stripProject === 0)
+            sessionSettings.setValue(stripKey(0), JSON.stringify(stripPaths().filter(path => !paths.includes(path)).concat(paths)))
+        clearCurrentOpenedImages()
+        cameraScreen.visible = false
+        restoreSession()
     }
 
     property real zoomScale: 1.0
@@ -967,9 +1228,24 @@ ApplicationWindow {
 
     // The pack of the photo on screen: the one its annotation was made with, else the active one
     property string photoPackId: ""
+    // The models whose notice may show: the ticked ones of an open project
+    function modelIsOn(packId) {
+        return !dataController.currentProject || (dataController.recognisingModels || []).indexOf(packId) >= 0
+    }
+    // What the model of the open photo says about itself; a model that is not on says nothing
+    readonly property string photoPackNotice:
+        dataController.projectHasModel && modelIsOn(photoPack.id) ? (photoPack.notice || "") : ""
     readonly property bool photoOfOtherPack: photoPackId !== "" && photoPackId !== packManager.activeId
     // (packManager.packs is read so that these follow a pack being added or deleted)
-    readonly property var photoPack: photoOfOtherPack ? (packManager.packs, packManager.packInfo(photoPackId)) : packManager.active
+    readonly property var photoPack: withProjectLabels(photoOfOtherPack ? (packManager.packs, packManager.packInfo(photoPackId)) : packManager.active)
+
+    // The pack's descriptions and links under the class numbers its project uses
+    function withProjectLabels(pack) {
+        const edits = classesEdits // asked again after classes are edited
+        if (!pack || !pack.labels)
+            return pack
+        return Object.assign({}, pack, { labels: dataController.projectLabels(pack.id, pack.labels) })
+    }
     property var activePackNames: ({})
 
     // Read again when the photo, the active pack or the photo's annotation changes
@@ -978,7 +1254,8 @@ ApplicationWindow {
     }
 
     // Class id -> name, from the pack of the photo on screen
-    property variant names: photoOfOtherPack ? (packManager.packs, dataController.classNamesForPhoto(imageUrl, photoPackId)) : activePackNames;
+    property int classesEdits: 0
+    property variant names: photoOfOtherPack ? (packManager.packs, classesEdits, dataController.classNamesForPhoto(imageUrl, photoPackId)) : activePackNames;
 
     property var loadingPopup: null
 
@@ -1017,10 +1294,8 @@ ApplicationWindow {
                                    }
     }
 
-    // Centred result / status card (Theme scrim + ink). Dismisses ⋮ first so it can reopen.
+    // Centred result / status card (Theme scrim + ink)
     function showPopupMessage(title, text) {
-        if (typeof actionsMenu !== "undefined" && actionsMenu)
-            actionsMenu.dismiss()
         const component = Qt.createComponent("qml/sheets/PopupMessage.qml")
         if (component.status !== Component.Ready) {
             console.log("PopupMessage not ready:", component.errorString())
@@ -1039,8 +1314,6 @@ ApplicationWindow {
     }
 
     function openAboutSheet() {
-        if (typeof actionsMenu !== "undefined" && actionsMenu)
-            actionsMenu.dismiss()
         aboutSheet.open()
     }
 
@@ -1166,6 +1439,8 @@ ApplicationWindow {
     }
 
     function updateAndProcessImage(selectedImage) {
+        // A photo of the strip is read when it is first shown
+        dataController.ensurePhotoOpened(String(selectedImage))
         firstBoxesCelebration.dismissOnInteraction()
         endSelectionEdit({ redraw: false })
         mainImage.removeRectangles();
@@ -1185,8 +1460,14 @@ ApplicationWindow {
         // Explicit delete only — removes the box under edit from memory and the DB.
         if (selectedRectangle == null && currentPrediction === null)
             return
+        const before = annotations
+        const pack = photoPackId // forgotten with the last box
         const result = AnnotationEdit.applyDelete(annotations, resolvedEditingIndex())
         annotations = result.annotations
+        // A box that was never saved leaves nothing to give back
+        removedBox = annotations.length < before.length
+                ? { image: String(imageUrl), pack: pack, before: before, after: annotations } : null
+        dismissUndo(imageUrl)
         if (annotations.length > 0)
             dataController.insertOrUpdatePrediction(imageUrl, annotations)
         else
@@ -1195,6 +1476,29 @@ ApplicationWindow {
         clearSelectionVisual()
         if (dialog.visible)
             dialog.close()
+        drawRectangles(annotations)
+    }
+
+    // The boxes as they were before the last delete, while nothing else has changed them
+    property var removedBox: null
+    readonly property bool canUndoRemove: removedBox !== null && removedBox.image === String(imageUrl)
+                                          && sameBoxes(removedBox.after, annotations)
+
+    function sameBoxes(first, second) {
+        return first.length === second.length
+                && first.every((box, i) => sameGeometry(box, second[i]) && box.class === second[i].class)
+    }
+
+    function undoRemove() {
+        if (!canUndoRemove)
+            return
+        if (removedBox.after.length === 0)
+            dataController.keepPackOfNextSave(imageUrl, removedBox.pack)
+        annotations = removedBox.before
+        removedBox = null
+        dismissUndo(imageUrl)
+        dataController.insertOrUpdatePrediction(imageUrl, annotations)
+        setPredictionsChanged(true)
         drawRectangles(annotations)
     }
 
@@ -1207,25 +1511,132 @@ ApplicationWindow {
         setPredictionsChanged(true)
     }
 
-    function confirmClearAnnotations() {
-        if (annotations.length === 0)
+    // The offer to undo a removal or a clearing stays until something else is done in the project
+    // Editing one of the cleared photos ends it for that photo only
+    function dismissUndo(editedPhoto) {
+        removedPhotos = null
+        if (clearedPhotos === null)
             return
-        if (typeof actionsMenu !== "undefined" && actionsMenu)
-            actionsMenu.dismiss()
-        const more = (photoMoreButtonLandscape && photoMoreButtonLandscape.visible)
-                     ? photoMoreButtonLandscape : photoMoreButton
-        clearAnnotationsSheet.openFrom(more)
+        const rest = clearedPhotos.filter(path => path !== String(editedPhoto))
+        clearedPhotos = rest.length < clearedPhotos.length && rest.length > 0 ? rest : null
     }
 
-    // In dialog after selecting an annotation
-    function saveAnnotationInDialog() {
+    // The photos whose boxes were cleared last, while that can be undone
+    property var clearedPhotos: null
+
+    function clearAnnotationsOf(paths) {
+        // An edit under way is written first: afterwards it would give the photo its boxes back
+        endSelectionEdit()
+        clearedPhotos = null
+        dataController.clearAnnotations(paths)
+        const failed = dataController.photosNotCleared()
+        if (failed > 0)
+            showMessageWithTimer(qsTr("The boxes of %n photo(s) could not be removed", "", failed))
+        // Also after a partial failure: what was cleared can be given back
+        const cleared = dataController.clearedPaths()
+        removedPhotos = null
+        clearedPhotos = cleared.length > 0 ? cleared : null
+        if (paths.indexOf(String(imageUrl)) >= 0) {
+            annotations = []
+            mainImage.removeRectangles()
+            setPredictionsChanged(false)
+        }
+    }
+
+    function undoClearAnnotations() {
+        clearedPhotos = null
+        endSelectionEdit({ redraw: false })
+        if (!dataController.undoClearAnnotations())
+            showMessageWithTimer(qsTr("The boxes could not be brought back"))
+        updateAndProcessImage(imageUrl)
+    }
+
+    // The photos the actions are about: those ticked in the strip, else the open one
+    function photoActionTargets() {
+        if (stripSelecting && stripSelectedCount > 0)
+            return Object.keys(stripSelected)
+        const index = imageListView.currentIndex
+        return index >= 0 && index < imageListView.model.count
+                ? [String(imageListView.model.get(index).originalImage)] : []
+    }
+
+    function openProjectFromTitle(projectId) {
+        if (dataController.projectLocked) {
+            showMessageWithTimer(qsTr("Wait until the photos are sent"))
+            return
+        }
+        dismissUndo()
+        endSelectionEdit()
+        if (!dataController.openProject(projectId))
+            showMessageWithTimer(qsTr("The project was not opened"))
+    }
+
+    // An edit in progress is finished in the project it was started in
+    function showProjects() {
+        dismissUndo()
+        if (dataController.projectLocked) {
+            showMessageWithTimer(qsTr("Wait until the photos are sent"))
+            return
+        }
+        endSelectionEdit()
+        projectsSheet.show()
+    }
+
+    function openCamera() {
+        dismissUndo()
+        endSelectionEdit()
+        clearCaptureHandoffFlags()
+        cameraScreen.visible = true
+        cameraScreen.state = "PhotoCapture"
+    }
+
+    function openGallery() {
+        dismissUndo()
+        // A shot still finding its boxes owns the screen: the picker would not open
+        if (captureDetectPending)
+            return
+        endSelectionEdit({ redraw: false })
+        cleanModel = true
+        fileDialog.openFromPhotoCapture()
+        mainImage.removeRectangles()
+        showMessage(qsTr("Processing image(s)"))
+        startProcessing()
+    }
+
+    // Names, and boxes moved or removed, after the classes of the project were edited
+    function refreshClasses() {
+        // An undo from before the edit would bring back a deleted class
+        removedBox = null
+        classesEdits += 1
+        updateNamesMap()
+        if (!imageUrl)
+            return
+        annotations = dataController.getImagesPredictionsByFileName(imageUrl)
+        mainImage.removeRectangles()
+        drawRectangles(annotations)
+    }
+
+    // In the dialog after typing a name no class has
+    function createClassAndSave(name) {
+        const classId = dataController.addClass(imageUrl, name)
+        if (classId < 0) {
+            showMessageWithTimer(qsTr("The class was not created"))
+            return
+        }
+        classesEdits += 1
+        updateNamesMap()
+        saveAnnotationInDialog(classId)
+    }
+
+    // In dialog after selecting an annotation; newClassId is a class just created there
+    function saveAnnotationInDialog(newClassId) {
         if (!selectedRectangle && (!currentPrediction || currentPrediction.width <= 0
                                    || currentPrediction.height <= 0))
             return
         console.log("classList.currentIndex = ", dialog.classListCurrentIndex);
-        var selectedClass = dialog.classListModel.data(
+        const selectedClass = newClassId !== undefined ? newClassId : dialog.classListModel.data(
                     dialog.classListModel.index(dialog.classListCurrentIndex, 0),
-                    RoleNamesProvider.classRole);
+                    RoleNamesProvider.classRole)
         console.log("Selected class: ", selectedClass);
         if (selectedRectangle) {
             selectedRectangle.predictionClass = selectedClass
@@ -1238,6 +1649,7 @@ ApplicationWindow {
         const previous = index >= 0 ? annotations[index] : null
         annotations = AnnotationEdit.commitInto(annotations, currentPrediction, index)
         if (!previous || !AnnotationEdit.predictionUnchanged(previous, currentPrediction)) {
+            dismissUndo(imageUrl)
             dataController.insertOrUpdatePrediction(imageUrl, annotations)
             setPredictionsChanged(true)
         }
@@ -1247,6 +1659,10 @@ ApplicationWindow {
     }
 
     function moveToTheLeftItemInListView() {
+        if (stripFilter !== 0) {
+            stepInFilter(-1)
+            return
+        }
         // Move to the previous item
         if (imageListView.currentIndex > 0) {
             imageListView.currentIndex -= 1;
@@ -1262,6 +1678,10 @@ ApplicationWindow {
     }
 
     function moveToTheRightItemInListView() {
+        if (stripFilter !== 0) {
+            stepInFilter(1)
+            return
+        }
         // Move to the next item
         if (imageListView.currentIndex < imageListView.model.count - 1) {
             imageListView.currentIndex += 1;
@@ -1301,6 +1721,7 @@ ApplicationWindow {
 
     function clearCurrentOpenedImages()
     {
+        setStripFilter(0);
         endStripSelection();
         clearSelectionVisual();
         imageListView.model.clear();
@@ -1320,32 +1741,32 @@ ApplicationWindow {
         const index = imageListView.currentIndex
         if (index < 0 || index >= imageListView.model.count)
             return
-        const removedPath = String(imageListView.model.get(index).originalImage)
-        endSelectionEdit({ redraw: false })
-        dataController.removeOpenedFileName(imageUrl)
-        mainImage.removeRectangles()
-        annotations = []
-        imageListView.model.remove(index)
+        const path = String(imageListView.model.get(index).originalImage)
         if (deleteFromDevice)
-            deviceFileDeleter.deleteFiles([removedPath])
-        if (imageListView.model.count === 0) {
-            clearCurrentOpenedImages()
-            saveSession()
-            clearCaptureHandoffFlags()
-            cameraScreen.visible = true
-            cameraScreen.state = "PhotoCapture"
-            return
-        }
-        imageListView.currentIndex = Math.min(index, imageListView.model.count - 1)
-        updateAndProcessImage(imageListView.model.get(imageListView.currentIndex).originalImage)
-        saveSession()
+            deviceFileDeleter.deleteFiles([path])
+        else
+            removeFromStrip([path], true)
     }
 
     Connections {
         target: deviceFileDeleter
-        function onFinished(deletedCount, notDeletedCount) {
+        function onFinished(deleted, notDeletedCount, refusedByTrash) {
+            // Nothing was deleted and nothing changes until the user agrees to delete for good
+            if (deleted.length === 0 && refusedByTrash.length > 0) {
+                noTrashSheet.ask(refusedByTrash.length)
+                return
+            }
+            const staying = mainWindow.stripPaths().filter(path => deleted.indexOf(path) < 0)
+            dataController.forgetPhotos(deleted, staying)
+            mainWindow.removedPhotos = null
+            mainWindow.clearedPhotos = null
+            mainWindow.removeFromStrip(deleted, false)
             if (notDeletedCount === 0) {
-                showMessageWithTimer(qsTr("Deleted %n photo(s) from this device", "", deletedCount))
+                showMessageWithTimer(qsTr("Deleted %n photo(s) from this device", "", deleted.length))
+                return
+            }
+            if (refusedByTrash.length > 0) {
+                noTrashSheet.ask(refusedByTrash.length)
                 return
             }
             showPopupMessage(qsTr("Some files were not deleted"),
@@ -1366,6 +1787,7 @@ ApplicationWindow {
             logStartup("QML loaded")
         }
         console.log("App Windows onCompleted getting objects");
+        stripProject = dataController.currentProject
         dataController.getObjectsMap();
         dataController.objectsSyncedSuccessfully.connect(updateNamesMap)
         dataController.fetchObjectsFinished.connect(onFetchObjectsFinished)
@@ -1595,7 +2017,7 @@ ApplicationWindow {
             transformOrigin: Item.Center
             radius: Theme.radiusCard
             color: Theme.surface
-            border.color: Theme.outline
+            border.color: Theme.edge
             opacity: firstBoxesCelebration.visible ? 1 : 0
             Behavior on opacity {
                 NumberAnimation { duration: Qt.styleHints.reduceAnimations ? 0 : 200 }
@@ -1807,6 +2229,7 @@ ApplicationWindow {
             return
         overlay.resizableRectangleCompleted.connect(onResizableRectangleCompleted)
         overlay.confirmed.connect(onSelectionConfirmed)
+        overlay.removeRequested.connect(deleteCurrentAnnotationInDialog)
         if (overlay.boxTapped)
             overlay.boxTapped.connect(onActiveBoxTapped)
         if (overlay.classLabelTapped)
@@ -1838,12 +2261,63 @@ ApplicationWindow {
     Connections {
         target: dataController
 
+        // Another project has its own boxes: nothing that was to be undone or edited is left
+        function onCurrentProjectChanged() {
+            removedPhotos = null
+            clearedPhotos = null
+            showPhotosOfOpenProject()
+            removedBox = null
+            refreshPhotoPack()
+            refreshClasses()
+        }
+
+        function onBoxesJoined(count) {
+            mainWindow.showPopupMessage(qsTr("Boxes in both projects"),
+                                        qsTr("%n box(es) were in both projects; one of each was kept.",
+                                             "", count))
+        }
+
+        function onProjectMadeWithoutModel() {
+            mainWindow.showPopupMessage(qsTr("Project made without its model"),
+                                        qsTr("The model could not be added. It can be added on the project page."))
+        }
+
+        function onModelJoinedClasses(names) {
+            showPopupMessage(qsTr("Classes of the same name"),
+                             qsTr("The model also has %1. Your class is used for both.").arg(names.join(", ")))
+        }
+
         function onObjectsMapReady(objectsMap) {
                                // Use the objectsMap directly or populate a model
                                console.log("Objects map received:", JSON.stringify(objectsMap));
                                // Example: Update a property or model
                                activePackNames = objectsMap;
+                               // A model may have just added or moved a class: labels and counts follow
+                               classesEdits += 1
                            }
+
+        function onBoxClassSeen(request, classId, confidence) {
+            // Only for the new box it was asked for, while its picker is open, and only for a
+            // class that can be chosen. Another pack's photo numbers its classes differently
+            const name = mainWindow.names[String(classId)]
+            const sameNewBox = !!selectedRectangle && !selectedRectangle.classChosen
+                    && editingAnnotationIndex < 0 && !!currentPrediction && !!snapDrawn
+                    && sameGeometry(currentPrediction, snapDrawn)
+            if (request === snapRequest && dialog.visible && sameNewBox && !photoOfOtherPack
+                    && name !== undefined) {
+                dialog.guessedClassId = classId
+                dialog.guessText = qsTr("Looks like: %1, %2%").arg(name).arg(Math.round(confidence * 100))
+            }
+        }
+
+        function onTightBoxFound(request, x, y, width, height) {
+            applyTightBox(request, x, y, width, height)
+        }
+
+        function onOtherModelFailed(model) {
+            showMessageWithTimer(qsTr("%1 did not work on this photo. The boxes of the other models stay.")
+                                 .arg(model), 16)
+        }
 
         function onRecognitionUnavailable(message) {
             showMessageWithTimer(qsTr("Recognition is off: %1").arg(message), 16)
@@ -2096,21 +2570,30 @@ ApplicationWindow {
 
                 ActionsMenu {
                     id: actionsMenu
+                    filteredPaths: mainWindow.stripFilter !== 0 ? mainWindow.filteredPaths : []
                     // context is set by the opener (photo ⋮ vs camera ⋮).
                     showPhotoHeader: {
                         if (context === "camera")
                             return mainWindow.deviceRotation !== 0 && !mainWindow.photoLandscape
                         return mainWindow.photoChromeRotated
                     }
-                    photoHeaderTitle: mainWindow.photoFoundTitleText
-                    photoHeaderSubtitle: {
-                        if (context === "camera")
-                            return packManager.active.name || packManager.activeId || ""
-                        return mainWindow.photoPackSubtitleText
+                    onProjectsRequested: mainWindow.showProjects()
+                    onDestinationMissing: code => noDestinationSheet.ask(code)
+                    onSettingsClosed: {
+                        if (projectsSheet.opened)
+                            projectsSheet.showList()
                     }
                     onClassesRequested: {
-                        if (packManager.activeId)
-                            annotatePackEdit.openFor(packManager.activeId)
+                        // A box left in edit mode is saved first: afterwards its class may be gone
+                        mainWindow.endSelectionEdit()
+                        const packId = mainWindow.photoPackId || packManager.activeId
+                        // A cloud model's classes are its server's: only their names and links.
+                        // A project of one's own has its own classes whatever the model
+                        if (packId && packManager.packInfo(packId).cloud
+                                && dataController.isProjectOfPack(dataController.currentProject, packId))
+                            annotatePackEdit.openFor(packId)
+                        else
+                            projectClassesSheet.show(packId)
                     }
                     onPhotoHeaderPackTapped: function(anchor) {
                         packPicker.openFrom(anchor)
@@ -2292,7 +2775,7 @@ ApplicationWindow {
                         onClicked: {
                             firstBoxesCelebration.dismissOnInteraction()
                             actionsMenu.context = "photo"
-                            actionsMenu.forceOpenFrom(photoMoreButton)
+                            actionsMenu.openFrom(photoMoreButton)
                         }
                     }
                 }
@@ -2337,7 +2820,7 @@ ApplicationWindow {
                                 wrapMode: Text.WordWrap
                                 maximumLineCount: 2
                                 elide: Text.ElideRight
-                                text: packManager.active.name || packManager.activeId || ""
+                                text: mainWindow.workTitle
                                 color: Theme.photoInk2
                                 font.pixelSize: Theme.fontCaption
                                 font.weight: Font.Bold
@@ -2369,7 +2852,7 @@ ApplicationWindow {
                         onClicked: {
                             firstBoxesCelebration.dismissOnInteraction()
                             actionsMenu.context = "photo"
-                            actionsMenu.forceOpenFrom(photoMoreButtonLandscape)
+                            actionsMenu.openFrom(photoMoreButtonLandscape)
                         }
                     }
                     Item { Layout.fillHeight: true }
@@ -2458,32 +2941,23 @@ ApplicationWindow {
                     }
                     onCamera: {
                         firstBoxesCelebration.dismissOnInteraction()
-                        endSelectionEdit()
-                        mainWindow.clearCaptureHandoffFlags()
-                        cameraScreen.visible = true
-                        cameraScreen.state = "PhotoCapture"
+                        mainWindow.openCamera()
                     }
                     onOpenPhoto: {
                         firstBoxesCelebration.dismissOnInteraction()
-                        endSelectionEdit({ redraw: false })
-                        cleanModel = true
-                        fileDialog.openFromPhotoCapture()
-                        mainImage.removeRectangles()
-                        showMessage(qsTr("Processing image(s)"))
-                        startProcessing()
+                        mainWindow.openGallery()
                     }
                     onInfo: function(anchor) {
                         firstBoxesCelebration.dismissOnInteraction()
-                        const pack = packManager.active.name || packManager.activeId || ""
+                        // A photo filed under no installed model is not put down to the one in use
+                        const pack = !dataController.projectHasModel ? ""
+                                     : mainWindow.photoPack.name
+                                       || (mainWindow.photoOfOtherPack ? "" : packManager.activeId || "")
                         photoInfoSheet.openFor(imageUrl, pack, mainWindow.photoBoxCount, anchor)
                     }
-                    onRemove: function(anchor) {
+                    onActionsRequested: function(anchor) {
                         firstBoxesCelebration.dismissOnInteraction()
-                        // While photos are ticked in the strip, Remove acts on the ticked photos
-                        if (mainWindow.stripSelecting && mainWindow.stripSelectedCount > 0)
-                            removePhotosSheet.openFrom(anchor)
-                        else
-                            removePhotoSheet.openFrom(anchor)
+                        photoMenuSheet.show(anchor, mainWindow.photoActionTargets())
                     }
                 }
 
@@ -2507,7 +2981,10 @@ ApplicationWindow {
                         if (!item)
                             return
                         item.notice = Qt.binding(function() {
-                            return packManager.active.notice || photoPack.notice || ""
+                            if (!dataController.projectHasModel)
+                                return ""
+                            return (mainWindow.modelIsOn(packManager.activeId) ? packManager.active.notice : "")
+                                   || mainWindow.photoPackNotice
                         })
                         item.predictions = Qt.binding(function() {
                             const out = []
@@ -2515,11 +2992,9 @@ ApplicationWindow {
                             for (let i = 0; i < list.length; ++i) {
                                 const p = list[i]
                                 const classId = p.class !== undefined ? p.class : p.classId
-                                const labelInfo = (photoPack.labels && photoPack.labels[classId])
-                                                 || (packManager.active.labels && packManager.active.labels[classId])
-                                                 || {}
-                                const display = labelInfo.display || labelInfo.alias || labelInfo.original
-                                                || names[classId] || ("#" + classId)
+                                const labelInfo = (photoPack.labels && photoPack.labels[classId]) || {}
+                                const display = names[classId] || labelInfo.display || labelInfo.alias
+                                                || labelInfo.original || ("#" + classId)
                                 const infoUrl = labelInfo.infoUrl || photoPack.infoUrl
                                                || packManager.active.infoUrl || ""
                                 out.push({
@@ -2535,6 +3010,33 @@ ApplicationWindow {
                         item.fixBox.connect(function () { frame.state = "Move" })
                         item.send.connect(function () { actionsMenu.openSendSheet() })
                     }
+                }
+
+                ProjectsSheet {
+                    id: projectsSheet
+                    parent: Overlay.overlay
+                    onTakePhotoRequested: {
+                        actionsMenu.closeSettings()
+                        mainWindow.openCamera()
+                    }
+                    onPickPhotosRequested: {
+                        actionsMenu.closeSettings()
+                        mainWindow.openGallery()
+                    }
+                    onEditRequested: projectId => actionsMenu.openSettings("project", projectId)
+                }
+
+                NoDestinationSheet {
+                    id: noDestinationSheet
+                    parent: Overlay.overlay
+                    onSetUpRequested: actionsMenu.openDestination()
+                }
+
+                ProjectClassesSheet {
+                    id: projectClassesSheet
+                    parent: Overlay.overlay
+                    onClassesEdited: mainWindow.refreshClasses()
+                    onPackDetailsRequested: annotatePackEdit.openFor(packId)
                 }
 
                 PackEditDialog {
@@ -2572,6 +3074,141 @@ ApplicationWindow {
                     }
                 }
 
+                // The box was pulled in to the object: one tap gives the person's own back
+                Rectangle {
+                    id: snapPill
+                    objectName: "snapUndoPill"
+                    z: 22
+                    anchors.horizontalCenter: parent.horizontalCenter
+                    anchors.top: parent.top
+                    // Below the title bar, clear of the buttons and messages at the bottom
+                    anchors.topMargin: (mainWindow.photoLandscape ? systemBarsInsets.top : mainWindow.viewStart)
+                                       + Theme.space2
+                    // Gone with its box: cancelled, deleted or since moved by hand
+                    visible: mainWindow.snapTight !== null && !dialog.opened
+                             && mainWindow.annotations.some(box => mainWindow.sameGeometry(box, mainWindow.snapTight))
+                    width: snapRow.implicitWidth + Theme.space3 * 2
+                    height: Theme.tapTarget
+                    radius: height / 2
+                    color: Qt.alpha(Theme.photoChrome, 0.85)
+                    readonly property int shownMs: 8000
+
+                    Row {
+                        id: snapRow
+                        anchors.centerIn: parent
+                        spacing: Theme.space3
+                        Text {
+                            anchors.verticalCenter: parent.verticalCenter
+                            text: qsTr("Box tightened")
+                            color: Theme.photoInk
+                            font.pixelSize: Theme.fontCaption
+                        }
+                        Text {
+                            anchors.verticalCenter: parent.verticalCenter
+                            text: qsTr("Undo")
+                            color: Theme.bracket
+                            font.pixelSize: Theme.fontBody
+                            font.weight: Font.DemiBold
+                        }
+                    }
+                    MouseArea {
+                        anchors.fill: parent
+                        onClicked: mainWindow.undoSnap()
+                    }
+                    Timer {
+                        interval: snapPill.shownMs
+                        running: snapPill.visible
+                        onTriggered: mainWindow.forgetSnap()
+                    }
+                }
+
+                // The box under edit is too small for the checkmark and the cross
+                Rectangle {
+                    objectName: "smallBoxHint"
+                    z: 22
+                    anchors.horizontalCenter: parent.horizontalCenter
+                    anchors.top: parent.top
+                    anchors.topMargin: (mainWindow.photoLandscape ? systemBarsInsets.top : mainWindow.viewStart)
+                                       + Theme.space2
+                    visible: !!selectedRectangle && selectedRectangle.buttonsHidden === true
+                             && !dialog.visible && !removedPill.visible && !snapPill.visible
+                             && !snapOffer.visible
+                    width: Math.min(smallBoxText.implicitWidth, parent.width - Theme.space4 * 4)
+                           + Theme.space4 * 2
+                    height: smallBoxText.height + Theme.space2 * 2
+                    radius: Theme.radiusSmall
+                    color: Qt.alpha(Theme.photoChrome, 0.7)
+
+                    Text {
+                        id: smallBoxText
+                        anchors.centerIn: parent
+                        width: parent.width - Theme.space4 * 2
+                        horizontalAlignment: Text.AlignHCenter
+                        wrapMode: Text.WordWrap
+                        text: qsTr("Tap an empty place to save. Tap the class name to delete.")
+                        color: Theme.photoInk
+                        font.pixelSize: Theme.fontCaption
+                    }
+                }
+
+                SnapOffer {
+                    id: snapOffer
+                    z: 23
+                    anchors.horizontalCenter: parent.horizontalCenter
+                    anchors.top: parent.top
+                    anchors.topMargin: (mainWindow.photoLandscape ? systemBarsInsets.top : mainWindow.viewStart)
+                                       + Theme.space2
+                    maximumWidth: parent.width - Theme.space4 * 2
+                    visible: mainWindow.snapOfferDue && !dialog.visible && !removedPill.visible
+                    onAccepted: mainWindow.answerSnapOffer(true)
+                    onDeclined: mainWindow.answerSnapOffer(false)
+                }
+
+                // A box was deleted: one tap gives it back
+                Rectangle {
+                    id: removedPill
+                    objectName: "removeUndoPill"
+                    z: 22
+                    anchors.horizontalCenter: parent.horizontalCenter
+                    anchors.top: parent.top
+                    anchors.topMargin: (mainWindow.photoLandscape ? systemBarsInsets.top : mainWindow.viewStart)
+                                       + Theme.space2
+                    // Not over a box under edit: giving one back would drop that edit
+                    visible: mainWindow.canUndoRemove && !dialog.opened && !selectedRectangle
+                    width: removedRow.implicitWidth + Theme.space3 * 2
+                    height: Theme.tapTarget
+                    radius: height / 2
+                    color: Qt.alpha(Theme.photoChrome, 0.85)
+
+                    Row {
+                        id: removedRow
+                        anchors.centerIn: parent
+                        spacing: Theme.space3
+                        Text {
+                            anchors.verticalCenter: parent.verticalCenter
+                            text: qsTr("Box deleted")
+                            color: Theme.photoInk
+                            font.pixelSize: Theme.fontCaption
+                        }
+                        Text {
+                            anchors.verticalCenter: parent.verticalCenter
+                            text: qsTr("Undo")
+                            color: Theme.bracket
+                            font.pixelSize: Theme.fontBody
+                            font.weight: Font.DemiBold
+                        }
+                    }
+                    MouseArea {
+                        anchors.fill: parent
+                        onClicked: mainWindow.undoRemove()
+                    }
+                    Timer {
+                        interval: snapPill.shownMs
+                        running: removedPill.visible
+                        onTriggered: mainWindow.removedBox = null
+                    }
+                }
+
                 // Pack notice: compact pill. Portrait: above the thumbnail/icon stack.
                 // Landscape: bottom of the photo frame, centred on the frame (clear of the
                 // status bar across the top).
@@ -2583,9 +3220,10 @@ ApplicationWindow {
                                                           && mainWindow.photoAnnotateActive
                     // Pack whose model notice is on the pill (dismiss hides that pack's note).
                     readonly property string noticePackId: {
-                        if (photoPack.notice && !mainWindow.packNoticeDismissed(photoPack.id))
+                        if (mainWindow.photoPackNotice && !mainWindow.packNoticeDismissed(photoPack.id))
                             return photoPack.id || ""
-                        if (packManager.active.notice
+                        if (dataController.projectHasModel && packManager.active.notice
+                                && mainWindow.modelIsOn(packManager.activeId)
                                 && packManager.active.notice !== photoPack.notice
                                 && !mainWindow.packNoticeDismissed(packManager.activeId))
                             return packManager.activeId || ""
@@ -2629,19 +3267,23 @@ ApplicationWindow {
 
                         Text {
                             id: noticeText
+                            objectName: "photoNoticeText"
                             Layout.fillWidth: true
                             Layout.alignment: Qt.AlignVCenter
                             text: {
                                 const lines = [];
-                                if (photoOfOtherPack) {
+                                // Boxes drawn with no model ticked are filed under a name of the
+                                // project's own, which is no model to speak of
+                                if (photoOfOtherPack && !photoPackId.startsWith("project-")) {
                                     lines.push(photoPack.id
-                                               ? qsTr("Annotated with the pack \"%1\", not the one in use").arg(photoPack.name || photoPack.id)
-                                               : qsTr("Annotated with the pack \"%1\", which is not installed").arg(photoPackId));
+                                               ? qsTr("Annotated with the model \"%1\", not the one in use").arg(photoPack.name || photoPack.id)
+                                               : qsTr("Annotated with the model \"%1\", which is not installed").arg(photoPackId));
                                 }
-                                if (photoPack.notice
+                                if (mainWindow.photoPackNotice
                                         && !mainWindow.packNoticeDismissed(photoPack.id))
-                                    lines.push(photoPack.notice);
-                                if (packManager.active.notice
+                                    lines.push(mainWindow.photoPackNotice);
+                                if (dataController.projectHasModel && packManager.active.notice
+                                        && mainWindow.modelIsOn(packManager.activeId)
                                         && packManager.active.notice !== photoPack.notice
                                         && !mainWindow.packNoticeDismissed(packManager.activeId))
                                     lines.push(packManager.active.notice);
@@ -2829,6 +3471,9 @@ ApplicationWindow {
                     AnnotationEditorDialog {
                         id: dialog
                         names: mainWindow.names
+                        allowNewClass: !(mainWindow.photoPack && mainWindow.photoPack.cloud)
+                        onCreateRequested: (name) => createClassAndSave(name)
+                        onGuessChosen: (classId) => saveAnnotationInDialog(classId)
                         onDeleteRequested: deleteCurrentAnnotationInDialog()
                         onSaveRequested: saveAnnotationInDialog()
                         onSaveAndPreviousRequested: {
@@ -2961,7 +3606,10 @@ ApplicationWindow {
                             if (!box)
                                 return
                             mainWindow.clearTapMemory()
-                            mainWindow.openClassDialogForDrawnBox(box.x, box.y, box.width, box.height)
+                            if (mainWindow.openClassDialogForDrawnBox(box.x, box.y, box.width, box.height)) {
+                                mainWindow.offerSnapOnce()
+                                mainWindow.requestTightBox()
+                            }
                         }
                     }
 
@@ -3311,6 +3959,54 @@ ApplicationWindow {
                     spacing: 0
                     z: 1
 
+                // The handle of the screen of all photos
+                AbstractButton {
+                    id: allPhotosHandle
+                    objectName: "allPhotosHandle"
+                    visible: dataController.currentProject > 0 && imageListView.count > 0
+                             && !mainWindow.stripSelecting
+                    Layout.fillWidth: true
+                    Layout.preferredHeight: Theme.tapTarget
+                    Accessible.name: qsTr("All photos")
+                    onClicked: mainWindow.showAllPhotos()
+
+                    KButton {
+                        objectName: "stripFilterOff"
+                        visible: mainWindow.stripFilter !== 0
+                        anchors.right: parent.right
+                        anchors.verticalCenter: parent.verticalCenter
+                        variant: "icon"
+                        overPhoto: photoBottomStack.overPhoto
+                        iconSource: "qrc:/icons/material/close.svg"
+                        Accessible.name: qsTr("Show all photos")
+                        onClicked: mainWindow.setStripFilter(0)
+                    }
+                    contentItem: Column {
+                        topPadding: Theme.space2
+                        spacing: Theme.space1
+                        Rectangle {
+                            anchors.horizontalCenter: parent.horizontalCenter
+                            width: 44
+                            height: 4
+                            radius: 2
+                            color: photoBottomStack.overPhoto ? Theme.photoInk2 : Theme.outline
+                        }
+                        Label {
+                            visible: !photoBottomStack.landscapeRail
+                            width: parent.width
+                            horizontalAlignment: Text.AlignHCenter
+                            text: mainWindow.stripFilter === 0
+                                  ? qsTr("photo %1 of %2").arg(imageListView.currentIndex + 1).arg(imageListView.count)
+                                  : qsTr("%1: photo %2 of %3").arg(mainWindow.filteredStripName())
+                                        .arg(mainWindow.filteredPaths.indexOf(String(imageUrl)) + 1)
+                                        .arg(mainWindow.filteredPaths.length)
+                            color: photoBottomStack.overPhoto ? Theme.photoInk : Theme.ink
+                            font.pixelSize: Theme.fontLabel
+                            font.weight: Font.Bold
+                        }
+                    }
+                }
+
                 // Strip selection actions: Cancel, Select all, Remove the ticked photos
                 GridLayout {
                     id: stripSelectionBar
@@ -3383,8 +4079,15 @@ ApplicationWindow {
                         onWidthChanged: Qt.callLater(ensureThumbnailInView)
                         onHeightChanged: Qt.callLater(ensureThumbnailInView)
                         onOrientationChanged: Qt.callLater(ensureThumbnailInView)
-                        onCountChanged: Qt.callLater(ensureThumbnailInView)
-                        onCurrentIndexChanged: Qt.callLater(ensureThumbnailInView)
+                        onCountChanged: {
+                            mainWindow.followStripFilter()
+                            Qt.callLater(ensureThumbnailInView)
+                        }
+                        visible: mainWindow.stripFilter === 0
+                        onCurrentIndexChanged: {
+                            mainWindow.rememberPlace()
+                            Qt.callLater(ensureThumbnailInView)
+                        }
 
                         model: ListModel { }
 
@@ -3415,7 +4118,8 @@ ApplicationWindow {
                                     width: parent.width - 6
                                     height: parent.height - 6;
                                     //source: model.image
-                                    source: model.thumbnail
+                                    source: model.thumbnail || dataController.thumbnailIfMade(model.originalImage)
+                                            || model.originalImage
                                     fillMode: Image.PreserveAspectCrop
                                     clip: true
                                     autoTransform: true
@@ -3446,6 +4150,7 @@ ApplicationWindow {
                                                     imageListView.currentIndex = delegateIndex;
                                                     console.log("imageListView.currentIndex = ", imageListView.currentIndex);
 
+                                                    mainWindow.dismissUndo()
                                                     //updateAndProcessImage(model.image);
                                                     updateAndProcessImage(model.originalImage);
 
@@ -3519,15 +4224,56 @@ ApplicationWindow {
                                     color: ticked ? Theme.bracket : Qt.alpha(Theme.photoChrome, 0.6)
                                     border.color: Theme.photoInk
                                     border.width: 1
-                                    Text {
-                                        anchors.centerIn: parent
+                                    MarkIcon {
+                                        anchors.fill: parent
                                         visible: parent.ticked
-                                        text: "\u2713"
                                         color: Theme.detectionLabelInk
-                                        font.pixelSize: Theme.fontCaption
-                                        font.bold: true
                                     }
                                 }
+                            }
+                        }
+                    }
+
+                    // The photos of the filter in force, in place of the whole strip
+                    ListView {
+                        id: filteredStrip
+                        objectName: "filteredStrip"
+                        visible: mainWindow.stripFilter !== 0
+                        Layout.fillWidth: true
+                        Layout.fillHeight: photoBottomStack.landscapeRail
+                        Layout.preferredHeight: photoBottomStack.landscapeRail ? -1 : 50
+                        Layout.minimumHeight: photoBottomStack.landscapeRail ? 0 : 50
+                        Layout.maximumHeight: photoBottomStack.landscapeRail ? Number.POSITIVE_INFINITY : 50
+                        orientation: imageListView.orientation
+                        clip: true
+                        model: mainWindow.filteredPaths
+                        currentIndex: mainWindow.filteredPaths.indexOf(String(imageUrl))
+                        highlightMoveDuration: 0
+                        onCurrentIndexChanged: positionViewAtIndex(currentIndex, ListView.Contain)
+
+                        delegate: AbstractButton {
+                            required property string modelData
+                            required property int index
+                            width: 50
+                            height: 50
+                            padding: 3
+                            rotation: mainWindow.iconRotation
+                            Accessible.name: modelData.substring(modelData.lastIndexOf("/") + 1)
+                            onClicked: mainWindow.openListedPhoto(modelData)
+                            contentItem: Image {
+                                source: dataController.thumbnailIfMade(modelData) || modelData
+                                fillMode: Image.PreserveAspectCrop
+                                autoTransform: true
+                                asynchronous: true
+                                sourceSize.width: 96
+                                sourceSize.height: 96
+                                clip: true
+                            }
+                            background: Rectangle {
+                                color: "transparent"
+                                border.width: 2
+                                border.color: index === filteredStrip.currentIndex ? Theme.bracket : "transparent"
+                                radius: Theme.radiusSmall
                             }
                         }
                     }
@@ -3643,7 +4389,6 @@ ApplicationWindow {
                     onClicked: {
                         openFeatureButton.idle = false;
                         //sendFeatureButton.enabled = false;
-                        //sendOnlyAnnotationsButton.enabled = false;
                         photoFeatureButton.enabled = false;
                         cleanModel = false ; // just add to the model new files
                         fileDialog.open();
@@ -3730,37 +4475,20 @@ ApplicationWindow {
                 }
 
 
-                /*RoundButton {
-                            id: sendOnlyAnnotationsButton
-                            visible: false
-                            icon.name: "send"
-                            icon.source: "qrc:/icons/material/send-annotations.svg"
-                            icon.color: Theme.ink // monochrome SVG, tinted for contrast on the light grey buttons
-                            icon.width: 28
-                            icon.height: 28
-
-                            onClicked: {
-                                startProcessing();
-                                sendingFilesPopup.open();
-
-                                console.log("Call sendOnlyAnnotations from QML ");
-                                sendingFilesPopup.listViewModel.clear();
-                                qmlSendOnlyAnnotationsButtonClickedSignal(true);
-                                openFeatureButton.idle = false;
-                                //sendFeatureButton.enabled = false;
-                                sendOnlyAnnotationsButton.enabled = false;
-                                photoFeatureButton.enabled = false;
-                                showMessage(qsTr("Sending only annotations"))
-                            }
-                            enabled : false;
-                            //drawRectangles(annotations)
-                        }*/
             }
         }
 
         SendingPopup {
             id: sendingFilesPopup
             visible: false
+            // Over the whole window: the photo's screen moves up to the frame while it is shown,
+            // and would cover a list that stayed here
+            parent: frame
+            z: 100
+            topInset: mainWindow.photoChromeShown ? systemBarsInsets.top : 0
+            bottomInset: mainWindow.photoChromeShown ? systemBarsInsets.bottom : 0
+            leftInset: mainWindow.photoChromeShown ? systemBarsInsets.left : 0
+            rightInset: mainWindow.photoChromeShown ? systemBarsInsets.right : 0
         }
 
         FileDialog {
@@ -3826,7 +4554,8 @@ ApplicationWindow {
                 //addFileToSendingPopup(selectedImages[0]);
 
                 qmlProcessFirstImage(selectedImages[0], true);
-                startProcessing();
+                if (dataController.projectHasModel)
+                    startProcessing();
             }
             onRejected: {
                 console.log("Canceled")
@@ -3905,7 +4634,6 @@ ApplicationWindow {
                 //imageListView.model.append({ "image": newPath });
                 imageListView.model.append({ "originalImage": newPath, "thumbnail": thumbnailPath });
                 imageListView.currentIndex = activeImageIndex;
-                finishSessionRestore();
 
                 controller.currentFileName = imageUrl;
 
@@ -3934,7 +4662,6 @@ ApplicationWindow {
             }
             function onNewImageFileSaved(newPath, thumbnailPath) {
                 imageListView.model.append({ "originalImage": newPath, "thumbnail": thumbnailPath });
-                finishSessionRestore();
                 addFileToSendingPopup(newPath);
                 console.log("newPath:", newPath );
                 console.log("thumbnailPath:", newPath );
@@ -3972,7 +4699,6 @@ ApplicationWindow {
 
                 openFeatureButton.idle  = true;
                 //sendFeatureButton.enabled  = true;
-                //sendOnlyAnnotationsButton.enabled = true;
                 photoFeatureButton.enabled = true;
             }
 
@@ -3996,7 +4722,6 @@ ApplicationWindow {
 
                 openFeatureButton.idle  = true;
                 //sendFeatureButton.enabled  = true;
-                //sendOnlyAnnotationsButton.enabled = true;
                 photoFeatureButton.enabled = true;
             }
 
@@ -4058,7 +4783,15 @@ ApplicationWindow {
                 photoFeatureButton.enabled = true;
 
                 updateFileStatusByHash(hash, false /*photoAnswer*/, success);
-                if (success) {
+                if (success && map && map.alreadyThere) {
+                    const rows = sendingFilesPopup.listViewModel
+                    for (let i = 0; i < rows.count; ++i) {
+                        if (rows.get(i).hash === hash)
+                            rows.setProperty(i, "fileName",
+                                             qsTr("%1: already there").arg(rows.get(i).fileName))
+                    }
+                    showMessageWithTimer(qsTr("Already there: Roboflow kept its boxes"))
+                } else if (success) {
                     showMessageWithTimer(qsTr("Successfully uploaded"))
                 } else {
                     const err = map && map.message ? map.message : ""
@@ -4158,14 +4891,16 @@ ApplicationWindow {
 
                 mainWindow.logCapture("annotate handoff")
                 mainWindow.captureHandoff = true
-                mainWindow.captureDetectPending = true
+                mainWindow.captureDetectPending = dataController.projectHasModel
                 // Keep the frozen viewfinder until the gallery copy is Ready+painted.
                 // Do not point imageUrl at the temp crop (that ended the freeze too early).
                 mainWindow.captureHandoffPath = ""
                 mainImage.removeRectangles();
                 frame.state = frame.lastState;
-                startProcessing();
-                showMessage(mainWindow.findingMessage);
+                if (dataController.projectHasModel) {
+                    startProcessing();
+                    showMessage(mainWindow.findingMessage);
+                }
                 storeCapturedPhotoTimer.path = path;
                 storeCapturedPhotoTimer.start();
             }
@@ -4193,11 +4928,13 @@ ApplicationWindow {
 
                 console.log("qmlProcessFirstImage ", newImage)
                 mainWindow.logCapture("process start")
-                mainWindow.captureDetectPending = true
+                mainWindow.captureDetectPending = dataController.projectHasModel
                 selectedImages = [newImage]
                 qmlProcessFirstImage(newImage, true);
-                startProcessing();
-                showMessage(mainWindow.findingMessage);
+                if (dataController.projectHasModel) {
+                    startProcessing();
+                    showMessage(mainWindow.findingMessage);
+                }
                 Qt.callLater(mainWindow.endCaptureHandoffIfReady)
             }
         }
@@ -4280,7 +5017,13 @@ ApplicationWindow {
                         id: capture
                         height: 45
                         width: height
-                        text: "📷"
+                        // The shutter
+                        contentItem: Rectangle {
+                            radius: width / 2
+                            color: "transparent"
+                            border.color: "black"
+                            border.width: 3
+                        }
                         anchors.bottom: parent.bottom
                         anchors.bottomMargin: parent.height * 0.05
                         anchors.horizontalCenter: parent.horizontalCenter
@@ -4305,14 +5048,60 @@ ApplicationWindow {
         }*/
     }
 
+    CopyPhotoSheet {
+        id: copyPhotoSheet
+        parent: Overlay.overlay
+        onChosen: (projectId, name) => mainWindow.copyPhotos(photoMenuSheet.paths, projectId, name)
+    }
+
+    ProjectModelSheet {
+        id: projectModelSheet
+        parent: Overlay.overlay
+    }
+
+    // A model a person adds joins no project by itself
+    Connections {
+        target: packManager
+
+        function onPackAdded(id) {
+            // Later: the wizard that added it is still open, and closes itself first
+            Qt.callLater(() => {
+                if (dataController.currentProject > 0 && !dataController.isModelOfProject(id))
+                    projectModelSheet.ask(id, packManager.packInfo(id).name || id)
+            })
+        }
+    }
+
     PackPickerSheet {
         id: packPicker
+        onProjectChosen: projectId => mainWindow.openProjectFromTitle(projectId)
+        onProjectsRequested: mainWindow.showProjects()
+        onModelsRequested: actionsMenu.activateEntry("models")
         parent: Overlay.overlay
-        onEditClassesRequested: {
-            if (packManager.activeId)
-                annotatePackEdit.openFor(packManager.activeId)
+        // A box left in edit mode is saved into the project it was drawn in
+        onOpenedChanged: {
+            if (opened)
+                mainWindow.endSelectionEdit()
         }
-        onAddPackRequested: actionsMenu.openSettings(0)
+        onRefusedWhileSending: mainWindow.showMessageWithTimer(qsTr("Wait until the photos are sent"))
+        onModelTappedInProject: (packId, name) => projectModelSheet.ask(packId, name)
+    }
+
+    AllPhotosPage {
+        id: allPhotosPage
+        parent: Overlay.overlay
+        onPhotoChosen: (path, filter) => {
+            close()
+            mainWindow.setStripFilter(filter)
+            mainWindow.openListedPhoto(path)
+        }
+        // The same sheets and functions as the menu of one photo, with their questions and Undo
+        onCopyRequested: paths => {
+            photoMenuSheet.paths = paths
+            copyPhotoSheet.show()
+        }
+        onSendRequested: paths => actionsMenu.openSendSheet(paths)
+        onRemoveRequested: paths => mainWindow.removeFromStrip(paths, true)
     }
 
     PhotoInfoSheet {
@@ -4332,45 +5121,27 @@ ApplicationWindow {
 
     LicensesSheet {
         id: licensesSheet
+        // Opened from About, so Back returns there
+        onBackedOut: aboutSheet.open()
         parent: Overlay.overlay
     }
 
-    KSheet {
-        id: clearAnnotationsSheet
-        objectName: "clearAnnotationsSheet"
+    PhotoMenuSheet {
+        id: photoMenuSheet
         parent: Overlay.overlay
-        title: qsTr("Clear current annotations?")
-        anchorMode: "corner"
-
-        Text {
-            Layout.fillWidth: true
-            text: qsTr("Removes every box on this photo. The photo stays.")
-            color: Theme.ink
-            font.pixelSize: Theme.fontBody
-            wrapMode: Text.WordWrap
+        onCopyRequested: copyPhotoSheet.show()
+        onClearRequested: mainWindow.clearAnnotationsOf(paths)
+        onRemoveRequested: {
+            if (mainWindow.stripSelecting && mainWindow.stripSelectedCount > 0)
+                mainWindow.removeSelectedPhotos(false)
+            else
+                mainWindow.removeCurrentPhoto(false)
         }
-
-        footer: RowLayout {
-            Layout.fillWidth: true
-            spacing: Theme.space3
-            KButton {
-                objectName: "clearAnnotationsCancel"
-                Layout.fillWidth: true
-                variant: "outline"
-                text: qsTr("Cancel")
-                onClicked: clearAnnotationsSheet.close()
-            }
-            KButton {
-                objectName: "clearAnnotationsConfirm"
-                Layout.fillWidth: true
-                variant: "primary"
-                danger: true
-                text: qsTr("Clear")
-                onClicked: {
-                    clearAnnotationsSheet.close()
-                    deleteAllAnnotations()
-                }
-            }
+        onDeviceRemoveRequested: anchor => {
+            if (mainWindow.stripSelecting && mainWindow.stripSelectedCount > 0)
+                removePhotosSheet.openFrom(anchor)
+            else
+                removePhotoSheet.openFrom(anchor)
         }
     }
 
@@ -4417,27 +5188,45 @@ ApplicationWindow {
         id: removePhotosSheet
         objectName: "removePhotosSheet"
         parent: Overlay.overlay
-        title: qsTr("Remove %n photo(s)?", "", mainWindow.stripSelectedCount)
+        title: qsTr("Remove %n photo(s) from the device?", "", mainWindow.stripSelectedCount)
         anchorMode: "corner"
-        onAboutToShow: removePhotosDeleteFiles.checked = false
+        property int boxes: 0
+        property string others: ""
+        property bool toTrash: false
+        onAboutToShow: {
+            toTrash = deviceFileDeleter.goesToTrash(Object.keys(mainWindow.stripSelected))
+            boxes = dataController.boxesInAllProjects(Object.keys(mainWindow.stripSelected))
+            others = mainWindow.otherProjectsOf(Object.keys(mainWindow.stripSelected))
+        }
 
         Text {
             Layout.fillWidth: true
-            text: removePhotosDeleteFiles.checked
-                  ? qsTr("%n photo(s) leave this set, and their files are deleted from this device. This cannot be undone.",
-                         "", mainWindow.stripSelectedCount)
-                  : qsTr("They leave this set of photos. The files stay on your phone.")
+            text: (removePhotosSheet.toTrash
+                   ? qsTr("The files go to the trash of the device, and the photos leave every project. Brought back from the trash, they come without their boxes.")
+                   : qsTr("The files are deleted from this device for good, and the photos leave every project."))
             color: Theme.ink
             font.pixelSize: Theme.fontBody
             wrapMode: Text.WordWrap
         }
 
-        WrappedCheckBox {
-            id: removePhotosDeleteFiles
-            objectName: "removePhotosDeleteFiles"
+        Text {
+            objectName: "removePhotosOthers"
             Layout.fillWidth: true
-            text: qsTr("Also delete the files from this device")
-            checked: false
+            visible: removePhotosSheet.others !== ""
+            text: qsTr("These projects lose photos and their boxes too: %1").arg(removePhotosSheet.others)
+            color: Theme.dangerText
+            font.pixelSize: Theme.fontBody
+            wrapMode: Text.WordWrap
+        }
+
+        Text {
+            objectName: "removePhotosBoxes"
+            Layout.fillWidth: true
+            visible: removePhotosSheet.boxes > 0
+            text: qsTr("Boxes deleted with it, in all projects: %1").arg(removePhotosSheet.boxes)
+            color: Theme.dangerText
+            font.pixelSize: Theme.fontBody
+            wrapMode: Text.WordWrap
         }
 
         footer: RowLayout {
@@ -4455,11 +5244,10 @@ ApplicationWindow {
                 Layout.fillWidth: true
                 variant: "primary"
                 danger: true
-                text: removePhotosDeleteFiles.checked ? qsTr("Delete") : qsTr("Remove")
+                text: removePhotosSheet.toTrash ? qsTr("Move to trash") : qsTr("Delete")
                 onClicked: {
-                    const deleteFiles = removePhotosDeleteFiles.checked
                     removePhotosSheet.close()
-                    removeSelectedPhotos(deleteFiles)
+                    removeSelectedPhotos(true)
                 }
             }
         }
@@ -4469,26 +5257,51 @@ ApplicationWindow {
         id: removePhotoSheet
         objectName: "removePhotoSheet"
         parent: Overlay.overlay
-        title: qsTr("Remove this photo?")
+        title: qsTr("Remove this photo from the device?")
         anchorMode: "corner"
-        onAboutToShow: removePhotoDeleteFile.checked = false
+        property string others: ""
+        property int boxes: 0
+        property bool toTrash: false
+        onAboutToShow: {
+            const index = imageListView.currentIndex
+            toTrash = index >= 0 && index < imageListView.model.count
+                    && deviceFileDeleter.goesToTrash([String(imageListView.model.get(index).originalImage)])
+            boxes = index >= 0 && index < imageListView.model.count
+                    ? dataController.boxesInAllProjects([String(imageListView.model.get(index).originalImage)])
+                    : 0
+            others = index >= 0 && index < imageListView.model.count
+                    ? mainWindow.otherProjectsOf([String(imageListView.model.get(index).originalImage)])
+                    : ""
+        }
 
         Text {
             Layout.fillWidth: true
-            text: removePhotoDeleteFile.checked
-                  ? qsTr("The photo leaves this set, and its file is deleted from this device. This cannot be undone.")
-                  : qsTr("It leaves this set of photos. The file stays on your phone.")
+            text: (removePhotoSheet.toTrash
+                   ? qsTr("The file goes to the trash of the device, and the photo leaves every project. Brought back from the trash, it comes without its boxes.")
+                   : qsTr("The file is deleted from this device for good, and the photo leaves every project."))
             color: Theme.ink
             font.pixelSize: Theme.fontBody
             wrapMode: Text.WordWrap
         }
 
-        WrappedCheckBox {
-            id: removePhotoDeleteFile
-            objectName: "removePhotoDeleteFile"
+        Text {
+            objectName: "removePhotoOthers"
             Layout.fillWidth: true
-            text: qsTr("Also delete the file from this device")
-            checked: false
+            visible: removePhotoSheet.others !== ""
+            text: qsTr("These projects lose the photo and its boxes too: %1").arg(removePhotoSheet.others)
+            color: Theme.dangerText
+            font.pixelSize: Theme.fontBody
+            wrapMode: Text.WordWrap
+        }
+
+        Text {
+            objectName: "removePhotoBoxes"
+            Layout.fillWidth: true
+            visible: removePhotoSheet.boxes > 0
+            text: qsTr("Boxes deleted with it, in all projects: %1").arg(removePhotoSheet.boxes)
+            color: Theme.dangerText
+            font.pixelSize: Theme.fontBody
+            wrapMode: Text.WordWrap
         }
 
         footer: RowLayout {
@@ -4506,13 +5319,102 @@ ApplicationWindow {
                 Layout.fillWidth: true
                 variant: "primary"
                 danger: true
-                text: removePhotoDeleteFile.checked ? qsTr("Delete") : qsTr("Remove")
+                text: removePhotoSheet.toTrash ? qsTr("Move to trash") : qsTr("Delete")
                 onClicked: {
-                    const deleteFile = removePhotoDeleteFile.checked
                     removePhotoSheet.close()
-                    removeCurrentPhoto(deleteFile)
+                    removeCurrentPhoto(true)
                 }
             }
+        }
+    }
+
+    // A disk without a trash: deleting there is for good, so it is asked separately
+    KSheet {
+        id: noTrashSheet
+        objectName: "noTrashSheet"
+        parent: Overlay.overlay
+        title: qsTr("Could not move to the trash")
+        anchorMode: "corner"
+        property int files: 0
+
+        function ask(count) {
+            files = count
+            open()
+        }
+
+        Text {
+            Layout.fillWidth: true
+            text: qsTr("%n file(s) are still on this device: their disk may have no trash. Deleted for good, they cannot be brought back, and the photos leave every project.", "", noTrashSheet.files)
+            color: Theme.ink
+            font.pixelSize: Theme.fontBody
+            wrapMode: Text.WordWrap
+        }
+
+        footer: RowLayout {
+            Layout.fillWidth: true
+            spacing: Theme.space3
+            KButton {
+                objectName: "noTrashCancel"
+                Layout.fillWidth: true
+                variant: "outline"
+                text: qsTr("Cancel")
+                onClicked: noTrashSheet.close()
+            }
+            KButton {
+                objectName: "noTrashConfirm"
+                Layout.fillWidth: true
+                variant: "primary"
+                danger: true
+                text: qsTr("Delete for good")
+                onClicked: {
+                    noTrashSheet.close()
+                    deviceFileDeleter.deleteRefusedForGood()
+                }
+            }
+        }
+    }
+
+    // Photos were removed, or their boxes: one tap gives them back
+    Rectangle {
+        objectName: "removePhotosUndoPill"
+        parent: Overlay.overlay
+        visible: mainWindow.removedPhotos !== null || mainWindow.clearedPhotos !== null
+        anchors.horizontalCenter: parent ? parent.horizontalCenter : undefined
+        anchors.top: parent ? parent.top : undefined
+        anchors.topMargin: (mainWindow.photoLandscape ? systemBarsInsets.top : mainWindow.viewStart)
+                           + Theme.space2
+        width: removedPhotosRow.implicitWidth + Theme.space3 * 2
+        height: Theme.tapTarget
+        radius: height / 2
+        color: Qt.alpha(Theme.photoChrome, 0.85)
+
+        Row {
+            id: removedPhotosRow
+            anchors.centerIn: parent
+            spacing: Theme.space3
+            Text {
+                anchors.verticalCenter: parent.verticalCenter
+                text: mainWindow.removedPhotos
+                      ? (mainWindow.removedPhotos.boxes > 0
+                         ? qsTr("Removed with %n box(es)", "", mainWindow.removedPhotos.boxes)
+                         : qsTr("Removed %n photo(s) from this project", "", mainWindow.removedPhotos.paths.length))
+                      : qsTr("Cleared the boxes of %n photo(s)", "",
+                             mainWindow.clearedPhotos ? mainWindow.clearedPhotos.length : 0)
+                color: Theme.photoInk
+                font.pixelSize: Theme.fontCaption
+            }
+            Text {
+                anchors.verticalCenter: parent.verticalCenter
+                text: qsTr("Undo")
+                color: Theme.bracket
+                font.pixelSize: Theme.fontBody
+                font.weight: Font.DemiBold
+            }
+        }
+        MouseArea {
+            anchors.fill: parent
+            onClicked: mainWindow.removedPhotos ? mainWindow.undoRemovePhotos()
+                                               : mainWindow.undoClearAnnotations()
         }
     }
 
@@ -4534,6 +5436,12 @@ ApplicationWindow {
             registrationDialog.abandon()
             return
         }
+        // The list of a send covers the screen: Back does what OK does, and nothing while photos go
+        if (sendingFilesPopup.visible) {
+            close.accepted = false
+            sendingFilesPopup.dismiss()
+            return
+        }
         if (photoInfoSheet.opened) {
             close.accepted = false
             photoInfoSheet.close()
@@ -4541,18 +5449,36 @@ ApplicationWindow {
         }
         if (aboutSheet.opened) {
             close.accepted = false
-            aboutSheet.close()
+            aboutSheet.goBack()
             return
         }
         if (licensesSheet.opened) {
             close.accepted = false
-            licensesSheet.close()
+            licensesSheet.goBack()
             return
         }
-        if (clearAnnotationsSheet.opened) {
+        if (allPhotosPage.opened) {
             close.accepted = false
-            clearAnnotationsSheet.close()
+            allPhotosPage.goBack()
             return
+        }
+        // Over the list of projects when opened from a project's page, so asked first
+        if (projectClassesSheet.opened) {
+            close.accepted = false
+            projectClassesSheet.goBack()
+            return
+        }
+        if (projectsSheet.opened) {
+            close.accepted = false
+            projectsSheet.goBack()
+            return
+        }
+        for (const sheet of [noDestinationSheet, photoMenuSheet, copyPhotoSheet, projectModelSheet, clearCacheSheet, noTrashSheet, sendAnnotationAgainDialog]) {
+            if (sheet.opened) {
+                close.accepted = false
+                sheet.close()
+                return
+            }
         }
         if (removePhotoSheet.opened) {
             close.accepted = false
@@ -4578,11 +5504,6 @@ ApplicationWindow {
         if (packPicker.opened || packPicker.overlayOpen) {
             close.accepted = false
             packPicker.close()
-            return
-        }
-        if (actionsMenu.visible || actionsMenu.opened || actionsMenu.overlayOpen) {
-            close.accepted = false
-            actionsMenu.handleBack()
             return
         }
         // Selected annotation box (handles shown): first back keeps the box and leaves edit mode.

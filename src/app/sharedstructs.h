@@ -20,6 +20,8 @@ constexpr int fileNameHashChars = 6;
 // "Send all updated": photos picked up per run, and how many are sent at a time
 constexpr int maxPhotosPerSync = 100;
 constexpr int sendBatchSize = 4;
+// Larger: each batch is one commit, and the Hub limits how many commits a dataset takes per hour
+constexpr int huggingFaceBatchSize = 16;
 
 // Ids of the SendStatus table (SendHistory.SendFileStatus / SendAnnotationStatus)
 namespace sendStatus {
@@ -28,6 +30,8 @@ enum : int {
     rescheduled = 1, // failed, to be sent again
     failed = 2,
 };
+// The comment of an annotation send that succeeded because there was nothing to send
+inline const QString nothingToSend = QStringLiteral("No annotations to send");
 }
 
 // struct with settings

@@ -1,5 +1,6 @@
 #include "packlibrary.h"
 
+#include <QLocale>
 #include <QDir>
 #include <QDirIterator>
 #include <QFile>
@@ -14,7 +15,6 @@
 #include <cstring>
 
 #include <QElapsedTimer>
-#include <QProcess>
 
 namespace {
 
@@ -367,18 +367,15 @@ QByteArray mixedCompressibility(int size, double zeroFrac, quint32 seed)
     return data;
 }
 
-// Raw deflate (ZIP method 8) of n zero bytes via Python zlib; used for DOS-dir-bit bomb tests.
+// Raw deflate (ZIP method 8) of n zero bytes, for the DOS-dir-bit bomb tests
 QByteArray rawDeflateZeros(int n)
 {
-    QProcess py;
-    py.start(QStringLiteral("python3"),
-             {QStringLiteral("-c"),
-              QStringLiteral("import zlib,sys;c=zlib.compressobj(9,zlib.DEFLATED,-15);"
-                             "sys.stdout.buffer.write(c.compress(bytes(%1))+c.flush())")
-                  .arg(n)});
-    if (!py.waitForFinished(60000) || py.exitCode() != 0)
-        return {};
-    return py.readAllStandardOutput();
+    // qCompress adds a 4-byte length and a 2-byte zlib header before the deflate stream, and a
+    // 4-byte checksum after it
+    constexpr int before = 6;
+    constexpr int after = 4;
+    const QByteArray packed = qCompress(QByteArray(n, '\0'));
+    return packed.mid(before, packed.size() - before - after);
 }
 
 bool zipDirectory(const QString &zipPath, const QString &sourceDir, QString *error)
@@ -542,6 +539,29 @@ private slots:
         QCOMPARE(errors.size(), 2); // the id that does not match its folder, the broken manifest
     }
 
+    void namesThePackInTheAppsLanguage()
+    {
+        QTemporaryDir dir;
+        writeFile(dir.filePath(QStringLiteral("manifest.json")),
+                  R"({"id": "demo", "name": "Things", "model": "model.onnx", "format": "rfdetr",
+                      "notice": "Check it.",
+                      "translations": {"uk": {"name": "Речі", "notice": "Перевірте."}}})");
+        const QLocale before;
+        QString error;
+
+        QLocale::setDefault(QLocale(QLocale::Ukrainian, QLocale::Ukraine));
+        const auto ukrainian = ModelPack::load(dir.path(), &error);
+        QLocale::setDefault(QLocale(QLocale::German, QLocale::Germany));
+        const auto german = ModelPack::load(dir.path(), &error);
+        QLocale::setDefault(before);
+
+        QVERIFY2(ukrainian && german, qPrintable(error));
+        QCOMPARE(ukrainian->name, QStringLiteral("Речі"));
+        QCOMPARE(ukrainian->notice, QStringLiteral("Перевірте."));
+        QCOMPARE(german->name, QStringLiteral("Things"));
+        QCOMPARE(german->notice, QStringLiteral("Check it."));
+    }
+
     void listsWithoutABundledPack()
     {
         QTemporaryDir dir;
@@ -662,6 +682,31 @@ private slots:
                                         QJsonObject{{QStringLiteral("0"), QStringLiteral("<b>x</b>")}},
                                         &error));
         QVERIFY2(error.contains(QStringLiteral("'<'")), qPrintable(error));
+    }
+
+    // Windows refuses to replace a file that is still open, so this can only fail there
+    void setLabelsReplacesASeparateLabelsFile()
+    {
+        QTemporaryDir dir;
+        const QString install = dir.filePath(QStringLiteral("packs"));
+        const QString pack = install + QStringLiteral("/sep");
+        QVERIFY(QDir().mkpath(pack));
+        const auto write = [&](const QString &name, const QByteArray &data) {
+            QFile file(pack + QLatin1Char('/') + name);
+            return file.open(QIODevice::WriteOnly) && file.write(data) == data.size();
+        };
+        QVERIFY(write(QStringLiteral("model.onnx"), "model"));
+        QVERIFY(write(QStringLiteral("labels.json"), "{\"0\": \"before\"}"));
+        QVERIFY(write(QStringLiteral("manifest.json"),
+                      "{\"id\": \"sep\", \"name\": \"Separate\", \"model\": \"model.onnx\", "
+                      "\"labels\": \"labels.json\"}"));
+        QString error;
+        QVERIFY2(PackLibrary::setLabels(install, QStringLiteral("sep"),
+                                        QJsonObject{{QStringLiteral("0"), QStringLiteral("after")}}, &error),
+                 qPrintable(error));
+        const auto packs = PackLibrary::list(QString(), install);
+        QCOMPARE(packs.size(), 1);
+        QCOMPARE(packs.first().labels.value(0).name, QStringLiteral("after"));
     }
 
     void setLabelsWritesInlineAndClearsThem()
@@ -1284,7 +1329,7 @@ private slots:
                   manifest(QStringLiteral("kept"), QStringLiteral("Kept")));
         const QByteArray ok = manifest(QStringLiteral("demo"), QStringLiteral("Demo"));
         const QByteArray deflated = rawDeflateZeros(2 * 1024 * 1024);
-        QVERIFY2(!deflated.isEmpty(), "python3 zlib raw deflate failed");
+        QVERIFY2(!deflated.isEmpty(), "raw deflate failed");
         CraftedEntry man;
         man.name = QByteArray("manifest.json");
         man.content = ok;

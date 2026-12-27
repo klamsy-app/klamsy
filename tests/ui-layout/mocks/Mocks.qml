@@ -10,6 +10,13 @@ Item {
     property alias uploadManager: uploadManagerObj
     property alias dataController: dataControllerObj
     property alias settingsManager: settingsManagerObj
+    property alias appLanguage: appLanguageObj
+
+    QtObject {
+        id: appLanguageObj
+        property string choice: ""
+        readonly property bool restartNeeded: choice === "uk"
+    }
 
     QtObject {
         id: settingsManagerObj
@@ -28,7 +35,8 @@ Item {
         function setUsePreview(v) { usePreview = v }
         function setUseFlash(v) { useFlash = v }
         function setLoggingEnabled(v) { loggingEnabled = v }
-        function saveSettings() {}
+        property int saves: 0
+        function saveSettings() { saves += 1 }
         function loadSettings() {}
         function setUserLastLogin(d) {}
         function setUserReferralCodeHash(h) { userReferralCodeHash = h }
@@ -48,6 +56,7 @@ Item {
         property bool importing: false
 
         signal importFinished(bool success, string message)
+        signal packAdded(string id)
         signal classNamesChanged(string id)
         signal cloudSettingsChanged()
         signal cloudTestFinished(bool success, string message)
@@ -71,11 +80,18 @@ Item {
                 "flow": "My flow",
                 "gcpreg": "GCP needs register"
             }
-            return { id: id, name: names[id] || id, cloud: { host: "serverless.roboflow.com" } }
+            // One pack that runs on the device, the rest on a server
+            const info = { id: id, name: names[id] || id }
+            if (id !== "coco")
+                info.cloud = { host: "serverless.roboflow.com" }
+            return info
         }
         function classNamesText(id) { return "16 = helmet\n17 = vest" }
         function setClassNames(id, text) { return "" }
+        property var classListHook: null
         function classList(id) {
+            if (classListHook)
+                return classListHook(id)
             // Enough chips to force a vertical scrollbar so layout can reserve its strip.
             return [
                 { classId: 1, original: "person", alias: "", description: "", infoUrl: "", display: "person" },
@@ -146,7 +162,10 @@ Item {
                              ? ({ id: "roboflow-dataset", name: "Roboflow dataset", host: "api.roboflow.com" })
                              : destinationId === "http"
                                ? ({ id: "http", name: "Own server (HTTP)", host: "example.org" })
-                               : ({ id: "none", name: "None", host: "" })
+                               : destinationId === "huggingface-dataset"
+                                 ? ({ id: "huggingface-dataset", name: "Hugging Face dataset", host: "huggingface.co",
+                                      hosts: ["huggingface.co"] })
+                                 : ({ id: "none", name: "None", host: "" })
         property bool allowed: false
         property string httpFileUrl: editingPackId === "flow" ? "https://example.org/upload" : ""
         property string httpAnnotationUrl: ""
@@ -156,6 +175,8 @@ Item {
         property string roboflowDataset: packDatasetById[editingPackId] || ""
         property string roboflowSplit: "train"
         property string roboflowApiKey: ""
+        property string huggingFaceRepo: ""
+        property string huggingFaceToken: ""
         property string photoSize: "original"
         property double duplicateBoxesIou: -1
         readonly property double duplicateBoxesMinIou: 0.2
@@ -186,6 +207,8 @@ Item {
         signal editingPackChanged()
         signal destinationChanged()
         function isPublishableRoboflowKey(key) { return false }
+        function hostAllowed(host) { return false }
+        function setHostAllowed(host, allowed) {}
         function destinationIdForPack(id) { return packDestinationById[id] || "none" }
         function photoSizeForPack(id) { return packPhotoSizeById[id] || "original" }
         function imageQualityForPack(id) {
@@ -233,12 +256,55 @@ Item {
         signal uploadLogFinished(bool success, string message)
         signal backupDatabaseSucceeded(string name)
         signal backupDatabaseFailed(string text)
+        signal userCreationFinished(bool success, string message, string referral, int requestId)
+        signal settingsSynced(bool success, string message, int requestId)
+        signal fetchSettingsFromMainFinished(bool success, string message, int requestId)
+        property var requests: [] // cloud requests made, in order
+        property int currentProject: 0
+        property string currentProjectName: ""
+        function ownProjects() {
+            return [{ projectId: 1, name: "Warehouse", classes: 3 },
+                    { projectId: 2, name: "Garden", classes: 0 }]
+        }
+        function openProject(id) {
+            const found = ownProjects().find(p => p.projectId === id)
+            currentProject = found ? id : 0
+            currentProjectName = found ? found.name : ""
+            return !!found
+        }
+        signal projectModelChanged()
+        function useProjectModel() {}
+        function projectDetails(id) {
+            const found = ownProjects().find(p => p.projectId === id)
+            return found ? { projectId: id, name: found.name, description: "",
+                             models: [{ packId: "builtin", name: "Sample pack 2026.10", used: true },
+                                      { packId: "coco", name: "Everyday objects (COCO)",
+                                        used: false }] } : ({})
+        }
+        function projectsToKeepBoxes(id) { return ownProjects().filter(p => p.projectId !== id) }
+        function saveProject(id, name, description) { return "" }
+        function isModelOfProject(packId) { return currentProject > 0 && packId === "builtin" }
+        readonly property var recognisingModels: currentProject > 0 ? ["builtin"] : []
+        function isCloudModel(packId) { return false }
+        function ensurePhotoOpened(path) {}
+        function thumbnailIfMade(path) { return "" }
+        function setModelTicked(projectId, packId, ticked) { return true }
+        function setAllModelsTicked(projectId, ticked) { return true }
+        function addModelToProject(packId) { return true }
+        property var projectOfPackHook: null
+        function isProjectOfPack(projectId, packId) {
+            return projectOfPackHook ? projectOfPackHook(projectId, packId) : false
+        }
+        function createProject(name, classLines, modelPackId) { return name.trim() === "" ? 0 : 3 }
         function clearCache() {}
         function backupDatabase() {}
         function exportAnnotations(url) {}
         function sendDatabaseBackup() {}
-        function fetchObjectsInfo() {}
-        function fetchUserSettings(user, fromMain, requestId) {}
+        function fetchObjectsInfo() { requests = requests.concat("classList") }
+        function fetchUserSettings(user, fromMain, requestId) {
+            requests = requests.concat("userSettings")
+            fetchSettingsFromMainFinished(true, "", requestId)
+        }
         function registerUser(email, invite, login, requestId) {}
         function uploadLog(user) {}
     }
@@ -251,11 +317,14 @@ Item {
 
         // Count-only path: same photo totals as sendSheetPackRows without building choices.
         function sendSheetPhotoCount(mode) {
-            const open = mode === "openNow"
+            const open = mode === "project"
             return (open ? 2 : 9) + (open ? 1 : 4) + (open ? 3 : 22) + (open ? 2 : 5)
                     + (open ? 1 : 3)
         }
+        property var packRowsHook: null
         function sendSheetPackRows(mode) {
+            if (packRowsHook)
+                return packRowsHook(mode)
             const active = packManagerObj.activeId
             // Three packs so the sheet must show all rows (and scroll if needed).
             function dest(owner, id, label, identity) {
@@ -266,7 +335,7 @@ Item {
                 {
                     packId: "builtin",
                     packName: "Sample pack 2026.10 with a long title",
-                    photoCount: mode === "openNow" ? 2 : 9,
+                    photoCount: mode === "project" ? 2 : 9,
                     destinationId: "roboflow-dataset",
                     destinationLabel: "Roboflow: very-long-dataset-slug-name",
                     setUp: true,
@@ -284,7 +353,7 @@ Item {
                 {
                     packId: "coco",
                     packName: "Everyday objects (COCO)",
-                    photoCount: mode === "openNow" ? 1 : 4,
+                    photoCount: mode === "project" ? 1 : 4,
                     destinationId: "none",
                     destinationLabel: "None",
                     setUp: false,
@@ -303,7 +372,7 @@ Item {
                 {
                     packId: "robo",
                     packName: "Model robo",
-                    photoCount: mode === "openNow" ? 3 : 22,
+                    photoCount: mode === "project" ? 3 : 22,
                     destinationId: "roboflow-dataset",
                     destinationLabel: "Roboflow: model-robo",
                     setUp: true,
@@ -322,7 +391,7 @@ Item {
                 {
                     packId: "gcpdrop",
                     packName: "Other pack GCP drops",
-                    photoCount: mode === "openNow" ? 2 : 5,
+                    photoCount: mode === "project" ? 2 : 5,
                     destinationId: "gcp",
                     destinationLabel: "Klamsy cloud (GCP)",
                     setUp: true,
@@ -340,7 +409,7 @@ Item {
                 {
                     packId: "gcpreg",
                     packName: "GCP needs register",
-                    photoCount: mode === "openNow" ? 1 : 3,
+                    photoCount: mode === "project" ? 1 : 3,
                     destinationId: "gcp",
                     destinationLabel: "Klamsy cloud (GCP)",
                     setUp: true,

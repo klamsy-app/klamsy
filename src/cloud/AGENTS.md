@@ -17,5 +17,7 @@ backend. Every manifest key and service preset is in
   preset with `tools/cloud/check_cloud.py` before offering it.
 - The API key is stored per pack, never in the manifest or the pack zip; consent is per host and
   nothing is sent before it is given.
+- A brand can turn cloud packs off (`BRAND_CLOUD_PACKS`): `ModelPack::load` refuses the pack, and
+  `CloudRecognizer::recognize` sends nothing.
 - `cloudconfig.*` reads a bundled `cloud-config.json` (brand folder). Without it the app is
   offline-only. Never commit a real one to a public tree.

@@ -752,7 +752,7 @@ assert_android_sdk_versions_after_project() {
     local cmake=$ROOT/CMakeLists.txt
     if ! awk '
         /^project\(/ { seen_project=1 }
-        /set\(androidMinSdkVersion 24\)/ { min24=1 }
+        /set\(androidMinSdkVersion 28\)/ { min28=1 }
         /set\(androidTargetSdkVersion 36\)/ { tgt36=1 }
         /QT_ANDROID_MIN_SDK_VERSION/ {
             if (!seen_project) { early=1 }
@@ -762,14 +762,14 @@ assert_android_sdk_versions_after_project() {
             if (!seen_project) { early=1 }
             tgt_prop=1
         }
-        END { exit (seen_project && min24 && tgt36 && min_prop && tgt_prop && !early) ? 0 : 1 }
+        END { exit (seen_project && min28 && tgt36 && min_prop && tgt_prop && !early) ? 0 : 1 }
     ' "$cmake"; then
-        echo "CMakeLists.txt must set androidMinSdkVersion 24 and androidTargetSdkVersion 36 after project()"
+        echo "CMakeLists.txt must set androidMinSdkVersion 28 and androidTargetSdkVersion 36 after project()"
         return 1
     fi
-    if ! grep -q 'set(androidMinSdkVersion 24)' "$cmake" \
+    if ! grep -q 'set(androidMinSdkVersion 28)' "$cmake" \
             || ! grep -q 'set(androidTargetSdkVersion 36)' "$cmake"; then
-        echo "CMakeLists.txt must set androidMinSdkVersion 24 and androidTargetSdkVersion 36"
+        echo "CMakeLists.txt must set androidMinSdkVersion 28 and androidTargetSdkVersion 36"
         return 1
     fi
     return 0
@@ -899,7 +899,7 @@ assert_default_brand_is_klamsy() {
         echo "brand/klamsy/brand.cmake missing"
         return 1
     fi
-    if ! grep -q 'set(BRAND_DIR "brand/klamsy")' "$ROOT/cmake/Brand.cmake"; then
+    if ! grep -q 'set(_klamsy_brand_dir_request "brand/klamsy")' "$ROOT/cmake/Brand.cmake"; then
         echo "cmake/Brand.cmake does not default BRAND_DIR to brand/klamsy"
         return 1
     fi
@@ -1156,6 +1156,100 @@ assert_missing_theme_falls_back_to_klamsy() {
 
 assert_ok "Klamsy theme is Nunito + mascot on" assert_klamsy_theme_nunito_mascot_on
 assert_ok "missing theme.json falls back to Klamsy" assert_missing_theme_falls_back_to_klamsy
+
+# BRAND_UPLOAD_TARGETS: optional; an empty list and an unknown name stop the configure.
+assert_upload_targets() {
+    local src=$TMP/targets-src
+    mkdir -p "$src"
+    printf '%s\n' 'cmake_minimum_required(VERSION 3.18)' 'project(targets_probe LANGUAGES NONE)' \
+        "set(BRAND_SOURCE_ROOT \"$ROOT\")" "include(\"$ROOT/cmake/Brand.cmake\")" \
+        'file(WRITE "${CMAKE_BINARY_DIR}/targets.txt" "${BRAND_UPLOAD_TARGETS}")' >"$src/CMakeLists.txt"
+    local name line expected
+    while IFS='|' read -r name line expected; do
+        mkdir -p "$TMP/targets-$name"
+        { cat "$ROOT/brand/example-cats/brand.cmake"; echo "$line"; } >"$TMP/targets-$name/brand.cmake"
+        local got=refused
+        if cmake -S "$src" -B "$TMP/targets-$name/b" -DBRAND_DIR="$TMP/targets-$name" >/dev/null 2>&1; then
+            got="ok:$(cat "$TMP/targets-$name/b/targets.txt")"
+        fi
+        if [[ $got != "$expected" ]]; then
+            echo "$name: got '$got', expected '$expected'"
+            return 1
+        fi
+    done <<'EOF'
+unset||ok:
+cloud|set(BRAND_UPLOAD_TARGETS gcp)|ok:gcp
+two|set(BRAND_UPLOAD_TARGETS gcp http)|ok:gcp;http
+empty|set(BRAND_UPLOAD_TARGETS "")|refused
+no-value|set(BRAND_UPLOAD_TARGETS)|refused
+unset-variable|set(BRAND_UPLOAD_TARGETS ${MISSPELLED})|refused
+unknown|set(BRAND_UPLOAD_TARGETS gcp robflow)|refused
+EOF
+}
+assert_ok "upload targets are checked" assert_upload_targets
+
+# BRAND_CLOUD_PACKS: optional, ON or OFF; the value goes to brand.h.
+assert_cloud_packs() {
+    local src=$TMP/cloudpacks-src
+    mkdir -p "$src"
+    printf '%s\n' 'cmake_minimum_required(VERSION 3.18)' 'project(cloudpacks_probe LANGUAGES NONE)' \
+        "set(BRAND_SOURCE_ROOT \"$ROOT\")" "include(\"$ROOT/cmake/Brand.cmake\")" \
+        "configure_file(\"$ROOT/brand/brand.h.in\" brand.h @ONLY)" >"$src/CMakeLists.txt"
+    local name line expected
+    while IFS='|' read -r name line expected; do
+        mkdir -p "$TMP/cloudpacks-$name"
+        { cat "$ROOT/brand/example-cats/brand.cmake"; echo "$line"; } >"$TMP/cloudpacks-$name/brand.cmake"
+        local got=refused
+        if cmake -S "$src" -B "$TMP/cloudpacks-$name/b" -DBRAND_DIR="$TMP/cloudpacks-$name" >/dev/null 2>&1; then
+            got=$(sed -n 's/.*cloudPacks() { return \(.*\); }/\1/p' "$TMP/cloudpacks-$name/b/brand.h")
+        fi
+        if [[ $got != "$expected" ]]; then
+            echo "$name: got '$got', expected '$expected'"
+            return 1
+        fi
+    done <<'EOF'
+unset||true
+on|set(BRAND_CLOUD_PACKS ON)|true
+off|set(BRAND_CLOUD_PACKS OFF)|false
+no-value|set(BRAND_CLOUD_PACKS)|refused
+unset-variable|set(BRAND_CLOUD_PACKS ${MISSPELLED})|refused
+other|set(BRAND_CLOUD_PACKS no)|refused
+EOF
+}
+assert_ok "cloud packs can be turned off" assert_cloud_packs
+
+assert_brand_version() {
+    local src=$TMP/version-src
+    mkdir -p "$src"
+    printf '%s\n' 'cmake_minimum_required(VERSION 3.18)' "set(BRAND_SOURCE_ROOT \"$ROOT\")" \
+        "include(\"$ROOT/cmake/Brand.cmake\")" 'project(version_probe VERSION 0.1.1 LANGUAGES NONE)' \
+        "include(\"$ROOT/cmake/AppVersion.cmake\")" 'klamsy_app_version(version code)' \
+        'file(WRITE "${CMAKE_BINARY_DIR}/version.txt" "${version} ${code}")' >"$src/CMakeLists.txt"
+    local name line expected
+    while IFS='|' read -r name line expected; do
+        mkdir -p "$TMP/version-$name"
+        { cat "$ROOT/brand/example-cats/brand.cmake"; echo "$line"; } >"$TMP/version-$name/brand.cmake"
+        local got=refused
+        if cmake -S "$src" -B "$TMP/version-$name/b" -DBRAND_DIR="$TMP/version-$name" >/dev/null 2>&1; then
+            got=$(cat "$TMP/version-$name/b/version.txt")
+        fi
+        if [[ $got != "$expected" ]]; then
+            echo "$name: got '$got', expected '$expected'"
+            return 1
+        fi
+    done <<'EOF'
+unset||0.1.1 101
+own|set(BRAND_VERSION 1.4.0)|1.4.0 10400
+largest|set(BRAND_VERSION 2.99.99)|2.99.99 29999
+empty|set(BRAND_VERSION "")|refused
+no-value|set(BRAND_VERSION)|refused
+two-parts|set(BRAND_VERSION 1.4)|refused
+too-big|set(BRAND_VERSION 1.100.0)|refused
+leading-zero|set(BRAND_VERSION 1.08.0)|refused
+suffix|set(BRAND_VERSION 1.4.0-beta)|refused
+EOF
+}
+assert_ok "a brand can have its own version" assert_brand_version
 
 # Optional per-brand extras under brand/*/tests/test-brand-config.sh (private brands).
 for _brand_extra in "$ROOT"/brand/*/tests/test-brand-config.sh; do

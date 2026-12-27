@@ -1,5 +1,9 @@
 #include <memory>
 
+#include <QStandardPaths>
+#include <QStorageInfo>
+#include <QFileInfo>
+#include <QDir>
 #include <QGuiApplication>
 #include <QQmlApplicationEngine>
 #include <QtQuick/qquickitem.h>
@@ -8,6 +12,7 @@
 #include <QFont>
 #include <QFontDatabase>
 #include <QTranslator>
+#include <QtConcurrentRun>
 
 #include "classlistmodel.h"
 #include "aimodelcontroller.h"
@@ -30,8 +35,10 @@
 #include "licensetexts.h"
 #include "startupsplash.h"
 #include "appfeatures.h"
+#include "applanguage.h"
 #include "cloudconfig.h"
 #include "brandtheme.h"
+#include "projectstore.h"
 #include "packmanager.h"
 #include "uploadmanager.h"
 #include "cloudrecognizer.h"
@@ -39,11 +46,18 @@
 #include "brand.h"
 #include "appinfo.h"
 #include "buildstamp.h"
+#ifdef KLAMSY_APP_CHECK
+#include "appcheck.h"
+#endif
 
 
 int main(int argc, char *argv[])
 {
     QGuiApplication app(argc, argv);
+#ifdef KLAMSY_APP_CHECK
+    AppCheck::isolateStorage(QString::fromUtf8(Brand::organizationName()),
+                             QString::fromUtf8(Brand::appName()));
+#endif
 
     // Brand tokens from :/brand/theme.json (Klamsy defaults when missing). Registered
     // before any QML so Theme.qml can import BrandLayer 1.0.
@@ -99,23 +113,26 @@ int main(int argc, char *argv[])
         qDebug() << "Failed to load application translator for Ukrainian. Looked in:" << translationFileName;
     }
 */
-    // Any Ukrainian locale (uk_UA, uk_CA, …) gets the Ukrainian translation; English is the
-    // source text. On Android the system locale is the phone language that the APK has
-    // resources for (android/res/values-uk), or the per-app language from system settings.
-    const QLocale systemLocale = QLocale::system();
-    qDebug() << "System language is: " << systemLocale.name();
-    if (systemLocale.language() == QLocale::Ukrainian) {
+    // The language chosen in Settings, else that of the device. Any Ukrainian locale (uk_UA,
+    // uk_CA, …) gets the Ukrainian translation; everyone else reads the source text, which is
+    // English, with a translation that only gives it its plural forms. On Android the system
+    // locale is the phone language that the APK has resources for (android/res/values-uk), or the
+    // per-app language from system settings.
+    AppLanguage appLanguage(QString::fromUtf8(Brand::organizationName()),
+                            QString::fromUtf8(Brand::appName()));
+    appLanguage.applyToDefaultLocale();
+    if (appLanguage.showsUkrainian()) {
         const QString translationsPath = ":/translations/";
-        QString buildDirPath = QCoreApplication::applicationDirPath();
-
-        bool success = appTranslator.load(translationsPath + QString::fromUtf8(Brand::translationsBaseName()));
-
-        if (success) {
-            qDebug() << "Successfully load translation for Ukrainian.";
+        if (appTranslator.load(translationsPath + QString::fromUtf8(Brand::translationsBaseName())))
             app.installTranslator(&appTranslator);
-        } else {
-            qDebug() << "Failed to load translation for Ukrainian.";
-        }
+        else
+            qWarning() << "Failed to load the Ukrainian translation";
+    } else {
+        // A brand's files are named <name>_<language>
+        const QString base = QString::fromUtf8(Brand::translationsBaseName());
+        if (appTranslator.load(QStringLiteral(":/translations/") + base.left(base.lastIndexOf(u'_'))
+                               + QStringLiteral("_en")))
+            app.installTranslator(&appTranslator);
     }
 
 
@@ -148,13 +165,23 @@ int main(int argc, char *argv[])
 
     // Feature flags for the resolved brand profile (QML binds these, not profile name strings).
     // CloudConfig gates cloudSync; logging stays off when the table disables it (simple).
+    const auto hasEndpoint = [](const char *name) {
+        return !CloudConfig::endpoint(QString::fromLatin1(name)).isEmpty();
+    };
+    BrandServices services;
+    services.cloudPacks = Brand::cloudPacks();
+    services.ownTargets = UploadDestination::hasOwnKeyTarget();
+    services.backup = hasEndpoint("database");
+    services.classList = hasEndpoint("objectsList");
+    services.userSettings = hasEndpoint("userSettings");
+    services.log = hasEndpoint("uploadLog");
     auto *appFeatures = new AppFeatures(QString::fromUtf8(Brand::profile()),
-                                        CloudConfig::isConfigured(), &app);
+                                        CloudConfig::isConfigured(), &app, services);
     settingsManager.setLoggingFeatureEnabled(appFeatures->logging());
 
     DataController dataController(sqlManager); // settings not ready now, will be ready after loadSettings()
     AiModelController controller(dataController, sqlManager);
-    controller.setSendingAllowed(appFeatures->cloudSync());
+    controller.setSendingAllowed(appFeatures->sending());
     PermissionsManager permissionsManager;
     SystemBarsInsets systemBarsInsets;
     DeviceOrientation deviceOrientation;
@@ -162,6 +189,7 @@ int main(int argc, char *argv[])
     DeviceFileDeleter deviceFileDeleter;
     LicenseTexts licenseTexts;
 
+    engine.rootContext()->setContextProperty("appLanguage", &appLanguage);
     engine.rootContext()->setContextProperty("permissionsManager", &permissionsManager);
     engine.rootContext()->setContextProperty("systemBarsInsets", &systemBarsInsets);
     engine.rootContext()->setContextProperty("deviceOrientation", &deviceOrientation);
@@ -199,6 +227,31 @@ int main(int argc, char *argv[])
     // The model packs and the one in use (its labels, info links and notice for QML)
     PackManager packManager;
     dataController.setPackManager(&packManager);
+    // Without projects photos are still labelled, but classes cannot be added or changed
+    {
+        QString error;
+        if (!ProjectStore::migrate(sqlManager->database(), dataController.projectPacks(),
+                                   QStandardPaths::writableLocation(QStandardPaths::AppDataLocation), &error)) {
+            qWarning() << "Projects not created:" << error;
+            // The app writes the new layout only: with the old one it says so and does nothing else
+            if (!ProjectStore::isCurrent(sqlManager->database())) {
+                QObject::connect(&engine, &QQmlApplicationEngine::quit, &QGuiApplication::quit);
+                const QString dataDir = QStandardPaths::writableLocation(QStandardPaths::AppDataLocation);
+                const QString copy = ProjectStore::backupPath(dataDir);
+                engine.rootContext()->setContextProperty(
+                    "storageDiskFull",
+                    ProjectStore::isOutOfSpace(error, QStorageInfo(dataDir).bytesAvailable(),
+                                               QFileInfo(sqlManager->database().databaseName()).size()));
+                engine.rootContext()->setContextProperty(
+                    "storageCopy", QFileInfo::exists(copy) ? QDir::toNativeSeparators(copy) : QString());
+                engine.load(QUrl("qrc:/qml/StorageProblem.qml"));
+                return engine.rootObjects().isEmpty() ? 1 : app.exec();
+            }
+        }
+    }
+    QObject::connect(&controller, &AiModelController::sendRunActiveChanged, &dataController,
+                     [&]() { dataController.setProjectLocked(controller.sendRunActive()); });
+    dataController.restoreProject();
     engine.rootContext()->setContextProperty("packManager", &packManager);
     engine.rootContext()->setContextProperty("SettingsManager", &settingsManager);
 
@@ -219,8 +272,30 @@ int main(int argc, char *argv[])
         OnnxDetector::setNmsIouOverride(DuplicateBoxes::inRange(stored) ? float(stored) : -1.f);
     };
     applyNmsIouOverride();
+    // A project's other models are loaded again when they are next needed. Freed off the main
+    // thread, which must not wait for a recognition that is running
+    QObject::connect(&app, &QGuiApplication::applicationStateChanged, &app, [](Qt::ApplicationState state) {
+        if (state == Qt::ApplicationSuspended)
+            static_cast<void>(QtConcurrent::run([]() { OnnxDetector::keepOnly({}); }));
+    });
     QObject::connect(&packManager, &PackManager::activeChanged, &app, applyNmsIouOverride);
     QObject::connect(&uploadManager, &UploadManager::destinationChanged, &app, applyNmsIouOverride);
+    // A project of one's own sends with its own settings
+    const auto projectSettingsKey = [](int projectId) {
+        return projectId > 0 ? QStringLiteral("project-%1").arg(projectId) : QString();
+    };
+    const auto useProjectSettings = [&]() {
+        const int projectId = dataController.currentProject();
+        const QString key = projectSettingsKey(projectId);
+        if (!key.isEmpty())
+            uploadManager.ensureProjectSettings(key, dataController.firstModelOfProject(projectId));
+        uploadManager.setProjectKey(key);
+    };
+    QObject::connect(&dataController, &DataController::currentProjectChanged, &uploadManager, useProjectSettings);
+    QObject::connect(&dataController, &DataController::projectDeleted, &uploadManager, [&](int projectId) {
+        uploadManager.forgetProjectSettings(projectSettingsKey(projectId));
+    });
+    useProjectSettings();
     controller.setUploadManager(&uploadManager);
     controller.setPackManager(&packManager);
     engine.rootContext()->setContextProperty("uploadManager", &uploadManager);
@@ -238,6 +313,9 @@ int main(int argc, char *argv[])
                      &dataController, SLOT(updateSettings(const Settings&)));
     settingsManager.loadSettings();
 
+#ifdef KLAMSY_APP_CHECK
+    AppCheck::showMessages();
+#endif
     // Load your QML file that uses the predictions variable
     const QUrl url("qrc:/Main.qml");
     QObject::connect(&engine, &QQmlApplicationEngine::objectCreationFailed,
@@ -245,7 +323,11 @@ int main(int argc, char *argv[])
         Qt::QueuedConnection);
     engine.load(url);
 
-    // Get the root object of your QML file
+    // The engine has already said why
+    if (engine.rootObjects().isEmpty()) {
+        qCritical("Main.qml could not be loaded");
+        return 1;
+    }
     QObject *item = engine.rootObjects().first();
 
     QObject::connect(item, SIGNAL(qmlProcessFirstImage(QString,bool)),
@@ -261,18 +343,6 @@ int main(int argc, char *argv[])
     // On-device recognition finishes after the photo is shown; redraw the boxes then.
     QObject::connect(&dataController, &DataController::predictionsComputed,
                      &controller, &AiModelController::predictionsReady);
-
-    // There is a new image opened, AString holds Base64 of an image to analyse
-    QObject::connect(item, SIGNAL(qmlSendAllImagesToRecognize()),
-                     &controller, SLOT(sendAllImagesToRecognize()));
-
-    // Signal for linking Send button - for sending the image to the Model Server.
-    // The image will be added to Dataset and can be used for training
-    QObject::connect(item, SIGNAL(qmlSendImagesMenuItemSignal(bool)),
-                     &controller, SLOT(sendImagesClicked(bool)));
-
-    QObject::connect(item, SIGNAL(qmlSendOnlyAnnotationsButtonClickedSignal(bool)),
-                     &controller, SLOT(sendOnlyAnnotations(bool)));
 
     // If The Model Server replies that the image was already uploaded, we can replace annotations,
     // this connections serves to replace Model Server's annotations to Client's suggestion
@@ -321,5 +391,9 @@ int main(int argc, char *argv[])
     // Quitting does not wait for a cloud pack's server, nor send the photos still queued
     QObject::connect(&app, &QCoreApplication::aboutToQuit, [] { CloudRecognizer::cancelAll(); });
 
+#ifdef KLAMSY_APP_CHECK
+    return AppCheck::run(item);
+#else
     return app.exec();
+#endif
 }

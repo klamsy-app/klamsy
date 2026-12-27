@@ -38,6 +38,8 @@ On Windows run that script from Git Bash or WSL (there is no `test-all.ps1`).
 | Suite | Build dir | Binary |
 |---|---|---|
 | annotation-export | build-test-annotation-export | tst_annotationexport |
+| project-store | build-test-project-store | tst_projectstore |
+| project-switch | build-test-project-switch | tst_projectswitch |
 | upload-destination | build-test-upload-destination | tst_uploaddestination |
 | cloud-wizard | build-test-cloud-wizard | tst_cloudwizard |
 | pack-library | build-test-pack-library | tst_packlibrary |
@@ -47,7 +49,7 @@ On Windows run that script from Git Bash or WSL (there is no `test-all.ps1`).
 | ui-layout | build-test-ui-layout | tst_uilayout |
 | app-features | build-test-app-features | tst_appfeatures |
 | camera-resolution | build-test-camera-resolution | tst_cameraresolution |
-| catalog-names | build-test-catalog-names | tst_catalognames |
+| device-file-deleter | build-test-device-file-deleter | tst_devicefiledeleter |
 
 **Visual suite** (desktop offscreen goldens): `scripts/visual-test.sh build-test-visual`.
 Never regenerate goldens without a human decision (no `--update` unless asked).
@@ -84,7 +86,7 @@ from the source tree). A new QML type goes in `CMakeLists.txt` and in `qml/qmldi
   (`manifest.json`); no sizes/thresholds/layouts hard-coded — see [docs/reference/pack-manifest.md](docs/reference/pack-manifest.md).
 - `src/cloud/cloudmodel.*` / `src/cloud/cloudrecognizer.*` — cloud packs; `DataController::recognizeInBackground`
   picks device vs cloud by the active pack.
-- `src/cloud/cloudwizard.*` + `qml/packs/CloudPackWizard.qml` — “Add a cloud pack”; `PackManager` create/test.
+- `src/cloud/cloudwizard.*` + `qml/packs/CloudPackWizard.qml` — “Add a cloud model”; `PackManager` create/test.
 - `qml/packs/PackEditDialog.qml` — edit installed pack (labels; cloud consent/key).
 - `src/upload/uploaddestination.*` / `src/upload/uploadmanager.*` — per-pack upload destinations (kind, key, size);
   consent per host; `AiModelController` posts what each pack's destination builds.

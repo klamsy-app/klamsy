@@ -38,7 +38,7 @@ Item {
         onCamera: frame.stateHint = "camera"
         onOpenPhoto: frame.stateHint = "open"
         onInfo: frame.stateHint = "info"
-        onRemove: frame.stateHint = "remove"
+        onActionsRequested: frame.stateHint = "actionsRequested"
     }
 
     property string stateHint: ""
@@ -49,9 +49,9 @@ Item {
             "photoCameraButton",
             "photoOpenButton",
             "photoInfoButton",
-            "photoDeleteButton"
+            "photoActionsButton"
         ]
-        const signals = ["camera", "open", "info", "remove"]
+        const signals = ["camera", "open", "info", "actionsRequested"]
         const buttons = []
         for (let i = 0; i < need.length; ++i) {
             const found = []

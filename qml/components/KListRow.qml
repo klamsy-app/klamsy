@@ -12,9 +12,13 @@ AbstractButton {
     property bool showSwatch: false
     property string note: ""
     property bool marked: false
+    // The mark as a box at the left, for rows of which several can be ticked
+    property bool boxed: false
+    readonly property int boxSize: 24
+    property color textColor: Theme.ink
 
     focusPolicy: Qt.StrongFocus
-    implicitHeight: 52
+    implicitHeight: Math.max(52, contentItem.implicitHeight + Theme.space2)
     implicitWidth: 280
     opacity: enabled ? 1 : 0.4
     padding: 0
@@ -24,6 +28,24 @@ AbstractButton {
     contentItem: RowLayout {
         spacing: Theme.space3
         anchors.verticalCenter: parent.verticalCenter
+
+        Rectangle {
+            visible: control.boxed
+            Layout.preferredWidth: control.boxSize
+            Layout.preferredHeight: control.boxSize
+            radius: 7
+            color: control.marked ? Theme.primary : "transparent"
+            border.width: 2
+            border.color: Theme.primary
+
+            MarkIcon {
+                visible: control.marked
+                anchors.centerIn: parent
+                width: 16
+                height: 16
+                color: Theme.background
+            }
+        }
 
         Rectangle {
             visible: control.showSwatch
@@ -39,9 +61,11 @@ AbstractButton {
         Text {
             Layout.fillWidth: true
             text: control.text
-            color: Theme.ink
+            color: control.textColor
             font.pixelSize: Theme.fontBody
             font.weight: Font.Bold
+            wrapMode: Text.Wrap
+            maximumLineCount: 2
             elide: Text.ElideRight
         }
 
@@ -52,12 +76,11 @@ AbstractButton {
             font.pixelSize: 13
         }
 
-        Text {
-            visible: control.marked
-            text: "✓"
+        MarkIcon {
+            visible: control.marked && !control.boxed
             color: Theme.primary
-            font.pixelSize: 18
-            font.weight: Font.Bold
+            Layout.preferredWidth: 18
+            Layout.preferredHeight: 18
         }
     }
 

@@ -37,6 +37,7 @@
       "onPrimary": "#1B1410",
       "bracket": "#F2B544",
       "danger": "#B3261E",
+      "dangerText": "#FF8A80",
       "photoChrome": "#120D0A"
     }
   },

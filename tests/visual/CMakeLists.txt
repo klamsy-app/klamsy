@@ -9,6 +9,7 @@ set(CMAKE_AUTOMOC ON)
 
 find_package(Qt6 6.5 REQUIRED COMPONENTS Core Gui Qml Quick QuickControls2 Svg Test)
 find_package(Python3 COMPONENTS Interpreter)
+find_package(Qt6 REQUIRED COMPONENTS LinguistTools)
 
 set(APP_DIR "${CMAKE_CURRENT_SOURCE_DIR}/../..")
 set(KLAMSY_SOURCE_ROOT "${APP_DIR}")
@@ -30,6 +31,7 @@ set(VISUAL_RESOURCES
     "${APP_DIR}/resources/icons/material/cloud_sync.svg"
     "${APP_DIR}/resources/icons/material/cloud_upload.svg"
     "${APP_DIR}/resources/icons/material/delete.svg"
+    "${APP_DIR}/resources/icons/material/more_horiz.svg"
     "${APP_DIR}/resources/icons/material/description.svg"
     "${APP_DIR}/resources/icons/material/expand_more.svg"
     "${APP_DIR}/resources/icons/material/file_export.svg"
@@ -46,6 +48,7 @@ set(VISUAL_RESOURCES
     "${APP_DIR}/resources/icons/material/hand_checked.svg"
     "${APP_DIR}/resources/icons/material/info.svg"
     "${APP_DIR}/resources/icons/material/ink_eraser.svg"
+    "${APP_DIR}/resources/icons/material/folder.svg"
     "${APP_DIR}/resources/icons/material/label.svg"
     "${APP_DIR}/resources/icons/material/left.svg"
     "${APP_DIR}/resources/icons/material/light.svg"
@@ -114,10 +117,21 @@ qt_add_resources(tst_visual "visual_app_files"
     BASE "${APP_DIR}"
     FILES ${VISUAL_APP_FILES})
 
+# The app's Ukrainian strings, for the cases that show a screen in Ukrainian
+set(VISUAL_UK_TS "${APP_DIR}/brand/klamsy/translations/klamsy_translation_ua.ts")
+set(VISUAL_UK_QM "${CMAKE_CURRENT_BINARY_DIR}/klamsy_translation_ua.qm")
+add_custom_command(OUTPUT "${VISUAL_UK_QM}"
+    COMMAND Qt6::lrelease -silent "${VISUAL_UK_TS}" -qm "${VISUAL_UK_QM}"
+    DEPENDS "${VISUAL_UK_TS}"
+    VERBATIM)
+add_custom_target(visual_translations DEPENDS "${VISUAL_UK_QM}")
+add_dependencies(tst_visual visual_translations)
+
 target_include_directories(tst_visual PRIVATE "${APP_DIR}" ${KLAMSY_SOURCE_DIRS})
 target_compile_definitions(tst_visual PRIVATE
     TEST_DIR="${CMAKE_CURRENT_SOURCE_DIR}"
-    APP_DIR="${APP_DIR}")
+    APP_DIR="${APP_DIR}"
+    VISUAL_UK_QM="${VISUAL_UK_QM}")
 target_link_libraries(tst_visual PRIVATE
     Qt6::Core Qt6::Gui Qt6::Qml Qt6::Quick Qt6::QuickControls2 Qt6::Svg Qt6::Test)
 

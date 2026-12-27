@@ -34,12 +34,17 @@ QHash<QString, QUrl> loadEndpoints()
     return endpoints;
 }
 
-const QHash<QString, QUrl>& endpoints()
+QHash<QString, QUrl>& endpoints()
 {
-    static const QHash<QString, QUrl> loaded = loadEndpoints();
+    static QHash<QString, QUrl> loaded = loadEndpoints();
     return loaded;
 }
 
+}
+
+void CloudConfig::setEndpointsForTests(const QHash<QString, QUrl>& replacement)
+{
+    endpoints() = replacement;
 }
 
 bool CloudConfig::isConfigured()

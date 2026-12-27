@@ -159,6 +159,12 @@ Item {
         const afterPush = AnnotationEdit.commitInto(seeded, moved, -1)
         if (afterPush.length !== 3)
             out.push("commitInto append failed")
+        // Another class, another place: the box keeps the id it got when first saved
+        const named = AnnotationEdit.commitInto([], seeded[0], -1)
+        const changed = AnnotationEdit.commitInto(named,
+                { x: 9, y: 2, width: 3, height: 4, confidence: 1, class: "5" }, 0)
+        if (!named[0].boxId || changed[0].boxId !== named[0].boxId)
+            out.push("a changed box lost its id")
         const afterDelete = AnnotationEdit.deleteAt(seeded, 0)
         if (afterDelete.length !== 1 || String(afterDelete[0].class) !== "2")
             out.push("deleteAt failed")

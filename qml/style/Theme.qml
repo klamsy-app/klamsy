@@ -39,12 +39,21 @@ QtObject {
     readonly property color outline: dark ? BrandTheme.darkColor("outline") : BrandTheme.lightColor("outline")
     readonly property color ink: dark ? BrandTheme.darkColor("ink") : BrandTheme.lightColor("ink")
     readonly property color ink2: dark ? BrandTheme.darkColor("ink2") : BrandTheme.lightColor("ink2")
+    // The edge of a dialog or a field: 3:1 and more against the surfaces, which outline, the
+    // colour of dividers, does not reach
+    readonly property color edge: Qt.tint(surface, Qt.alpha(ink2, 0.7))
     readonly property color primary: dark ? BrandTheme.darkColor("primary") : BrandTheme.lightColor("primary")
     onPrimaryChanged: BrandTheme.setLinkColor(primary)
-    Component.onCompleted: BrandTheme.setLinkColor(primary)
+    onColorSchemeChanged: BrandTheme.askSystemForColorScheme(colorScheme)
+    Component.onCompleted: {
+        BrandTheme.setLinkColor(primary)
+        BrandTheme.askSystemForColorScheme(colorScheme)
+    }
     readonly property color inkOnPrimary: dark ? BrandTheme.darkColor("onPrimary") : BrandTheme.lightColor("onPrimary")
     readonly property color bracket: dark ? BrandTheme.darkColor("bracket") : BrandTheme.lightColor("bracket")
     readonly property color danger: dark ? BrandTheme.darkColor("danger") : BrandTheme.lightColor("danger")
+    // Red text and lines on the app's own surfaces; danger itself is for fills
+    readonly property color dangerText: dark ? BrandTheme.darkColor("dangerText") : BrandTheme.lightColor("dangerText")
     // Text and icons on a danger fill: the light theme's onPrimary, whatever the app theme is
     readonly property color inkOnDanger: BrandTheme.lightColor("onPrimary")
     // Camera and photo screens always sit on photo chrome, in both themes

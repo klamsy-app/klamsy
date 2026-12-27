@@ -82,6 +82,20 @@ class TestAiModelController : public AiModelController
 public:
     using AiModelController::AiModelController;
 
+    // A server's answer that is no success and not fatal by itself; 0 is no answer
+    bool answerForTest(const QString &packId, int status)
+    {
+        return noteUploadFailure(status == 0 ? QNetworkReply::OperationCanceledError
+                                             : QNetworkReply::UnknownContentError,
+                                 status, QStringLiteral("error"), UploadStopReason::Network,
+                                 QStringLiteral("example.org"), packId);
+    }
+    QString packOfForTest(const QString &hash) const { return uploadPackIdForHash(hash); }
+    void successForTest(const QString &hash)
+    {
+        emit sendAnnotationToSaveAnswerReady({}, hash, true);
+    }
+
     QList<UploadDestination::OutgoingRequest> postedUploads;
     QList<QPointer<FakeUploadReply>> pendingUploads;
 
@@ -173,6 +187,24 @@ public:
     {
         processAndSendImage(filePath, hash,
                             resized ? SendingType::RESIZED_IMAGE : SendingType::FULL_IMAGE);
+    }
+
+    // A build without a cloud config cannot select Google Cloud, so the plan names it here
+    PhotoSendPlan gcpPlanForTest(const QString &hash)
+    {
+        PhotoSendPlan plan = buildSendPlan(hash, false);
+        plan.destinationId = QString::fromLatin1(UploadDestination::gcpId);
+        return plan;
+    }
+
+    void driveSendImageToGoogleCloudForTest(const QByteArray &body, const QString &hash)
+    {
+        sendImageToGoogleCloud(body, hash, gcpPlanForTest(hash));
+    }
+
+    void driveSendBoxesToGoogleCloudForTest(const QString &hash)
+    {
+        sendAnnotationToSaveGoogle(hash, gcpPlanForTest(hash));
     }
 
     void driveSendAnnotationToSaveGoogleForTest(const QString &hash, bool resized = false)

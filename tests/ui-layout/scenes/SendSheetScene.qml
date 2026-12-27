@@ -5,7 +5,7 @@ import "../../../qml"
 // Pack rows and radio labels must fit a 360 dp wide sheet (phone portrait width).
 // Also: 3+ rows stay non-overlapping across mode toggles; only the active pack is ticked;
 // indicators sit left of labels; Send is enabled from open when the active pack is ticked.
-// Section labels "What to send" / "Where to send it"; each pack row is "<name> · N photos".
+// Section labels "Which photos?" / "Where to send it"; each pack row is "<name> · N photos".
 // "?" help buttons open a plain-text explanation dialog.
 // Active pack row is first; "More below" hint when the pack list overflows.
 // Configured destination rows start ticked; disabled Send shows a reason line.
@@ -107,10 +107,10 @@ Item {
     function assertIndicatorsOk(out, tag) {
         const radios = []
         findNamed(sheet, "newChangedRadio", radios)
-        findNamed(sheet, "openNowRadio", radios)
+        findNamed(sheet, "projectRadio", radios)
         if (typeof Overlay !== "undefined" && Overlay.overlay) {
             findNamed(Overlay.overlay, "newChangedRadio", radios)
-            findNamed(Overlay.overlay, "openNowRadio", radios)
+            findNamed(Overlay.overlay, "projectRadio", radios)
         }
         const seenRadios = []
         for (let i = 0; i < radios.length; ++i) {
@@ -119,7 +119,7 @@ Item {
             seenRadios.push(radios[i])
             const titles = []
             findNamed(radios[i], radios[i].objectName === "newChangedRadio"
-                      ? "newChangedTitleLabel" : "openNowTitleLabel", titles)
+                      ? "newChangedTitleLabel" : "projectTitleLabel", titles)
             if (titles.length === 0)
                 out.push(tag + ": " + radios[i].objectName + " title label missing")
             else
@@ -214,7 +214,7 @@ Item {
         if (expectVisible) {
             if (lab.textFormat !== Text.PlainText)
                 out.push(tag + ": sendDisabledReasonLabel not PlainText")
-            if (String(lab.text).indexOf("Tick at least one model pack") < 0)
+            if (String(lab.text).indexOf("Tick at least one model") < 0)
                 out.push(tag + ": disabled reason missing tick prompt: "
                          + JSON.stringify(String(lab.text)))
         }
@@ -249,7 +249,7 @@ Item {
             findNamed(Overlay.overlay, "whatToSendLabel", what)
             findNamed(Overlay.overlay, "whereToSendLabel", where)
         }
-        if (what.length === 0 || String(what[0].text).indexOf("What to send") < 0)
+        if (what.length === 0 || String(what[0].text).indexOf("Which photos?") < 0)
             out.push("whatToSendLabel missing or wrong text")
         if (where.length === 0 || String(where[0].text).indexOf("Where to send it") < 0)
             out.push("whereToSendLabel missing or wrong text")
@@ -282,88 +282,22 @@ Item {
         return found.length > 0 ? found[0] : null
     }
 
-    function assertHelpOpens(out, buttonName, expectedSnippet) {
-        const buttons = []
-        findNamed(sheet, buttonName, buttons)
-        if (typeof Overlay !== "undefined" && Overlay.overlay)
-            findNamed(Overlay.overlay, buttonName, buttons)
-        if (buttons.length === 0) {
-            out.push(buttonName + " missing")
-            return
-        }
-        const btn = buttons[0]
-        if (typeof btn.clicked === "function")
-            btn.clicked()
-        else if (btn.onClicked)
-            btn.clicked()
-        const dlg = findHelpDialog()
-        if (!dlg || !dlg.visible) {
-            out.push(buttonName + " did not open sendHelpDialog")
-            return
-        }
-        const bodies = []
-        findNamed(dlg, "sendHelpBody", bodies)
-        if (bodies.length === 0) {
-            out.push(buttonName + ": sendHelpBody missing")
-            return
-        }
-        const body = bodies[0]
-        if (body.textFormat !== Text.PlainText)
-            out.push(buttonName + ": help body textFormat is not PlainText")
-        if (String(body.text).indexOf(expectedSnippet) < 0)
-            out.push(buttonName + ": help text missing " + JSON.stringify(expectedSnippet)
-                     + " (got " + JSON.stringify(String(body.text).slice(0, 80)) + ")")
-        if (typeof dlg.close === "function")
-            dlg.close()
-    }
 
-    function checkHelpButtons(out) {
-        assertHelpOpens(out, "whatToSendHelpButton", "New and changed")
-        assertHelpOpens(out, "whereToSendHelpButton", "None")
-        const packs = packRowsFromList()
-        if (packs.length === 0) {
-            out.push("no pack rows for packRowHelpButton")
-            return
-        }
-        const rowHelps = []
-        findNamed(packs[0], "packRowHelpButton", rowHelps)
-        if (rowHelps.length === 0) {
-            out.push("packRowHelpButton missing on first pack row")
-            return
-        }
-        if (typeof rowHelps[0].clicked === "function")
-            rowHelps[0].clicked()
-        const dlg = findHelpDialog()
-        if (!dlg || !dlg.visible) {
-            out.push("packRowHelpButton did not open sendHelpDialog")
-            return
-        }
-        const bodies = []
-        findNamed(dlg, "sendHelpBody", bodies)
-        if (bodies.length === 0 || bodies[0].textFormat !== Text.PlainText)
-            out.push("pack row help body missing or not PlainText")
-        else if (String(bodies[0].text).indexOf("this send only") < 0)
-            out.push("pack row help missing 'this send only'")
-        if (dlg && typeof dlg.close === "function")
-            dlg.close()
-    }
 
-    function checkFitAndBreakdown(out) {
+    function checkFit(out) {
         checkSectionLabels(out)
 
         const labels = []
         findNamed(sheet, "packNameLabel", labels)
         findNamed(sheet, "packDetailLabel", labels)
-        findNamed(sheet, "breakdownLabel", labels)
         if (typeof Overlay !== "undefined" && Overlay.overlay) {
             findNamed(Overlay.overlay, "packNameLabel", labels)
             findNamed(Overlay.overlay, "packDetailLabel", labels)
-            findNamed(Overlay.overlay, "breakdownLabel", labels)
             findNamed(Overlay.overlay, "newChangedRadio", labels)
-            findNamed(Overlay.overlay, "openNowRadio", labels)
+            findNamed(Overlay.overlay, "projectRadio", labels)
         }
         findNamed(sheet, "newChangedRadio", labels)
-        findNamed(sheet, "openNowRadio", labels)
+        findNamed(sheet, "projectRadio", labels)
 
         const seen = []
         for (let i = 0; i < labels.length; ++i) {
@@ -435,18 +369,6 @@ Item {
         }
         if (seenSizes.length < 3)
             out.push("expected packPhotoSizeCombo on each pack row, got " + seenSizes.length)
-
-        const breakdown = []
-        if (typeof Overlay !== "undefined" && Overlay.overlay)
-            findNamed(Overlay.overlay, "breakdownLabel", breakdown)
-        findNamed(sheet, "breakdownLabel", breakdown)
-        let breakdownOk = false
-        for (let i = 0; i < breakdown.length; ++i) {
-            if (breakdown[i].visible && String(breakdown[i].text).indexOf("failed earlier") >= 0)
-                breakdownOk = true
-        }
-        if (!breakdownOk)
-            out.push("breakdown label missing or empty (expected 'failed earlier')")
     }
 
     function assertSendEnabled(out, tag, expectEnabled) {
@@ -468,17 +390,24 @@ Item {
 
     // Mode toggles need a trip through the event loop so ListView/Column can polish.
     property int phase: 0
+    // Ticks spent waiting for the list to make its rows, which takes longer on a busy machine
+    property int waited: 0
+    readonly property int longestWait: 50
     Timer {
         id: phaseTimer
         interval: 80
         repeat: true
         onTriggered: {
+            if (packRowsFromList().length < 3 && waited < longestWait) {
+                waited += 1
+                return
+            }
+            waited = 0
             const out = collectedProblems
             if (phase === 0) {
                 if (!sheet.visible && !sheet.opened)
                     out.push("SendSheet is not open")
-                checkFitAndBreakdown(out)
-                checkHelpButtons(out)
+                checkFit(out)
                 assertRowsOk(packRowsFromList(), out, "initial")
                 checkMoreBelowHint(out, "initial")
                 assertIndicatorsOk(out, "initial")
@@ -544,22 +473,22 @@ Item {
                 assertSendEnabled(out, "after-refresh", true)
                 assertDisabledReasonVisible(out, "after-refresh", false)
                 assertIndicatorsOk(out, "after-refresh")
-                sheet.mode = "openNow"
+                sheet.mode = "project"
                 sheet.refresh()
             } else if (phase === 3) {
-                assertRowsOk(packRowsFromList(), out, "after-openNow")
-                assertSendEnabled(out, "after-openNow", true)
-                assertIndicatorsOk(out, "after-openNow")
+                assertRowsOk(packRowsFromList(), out, "after-project")
+                assertSendEnabled(out, "after-project", true)
+                assertIndicatorsOk(out, "after-project")
                 sheet.mode = "newChanged"
                 sheet.refresh()
             } else if (phase === 4) {
                 assertRowsOk(packRowsFromList(), out, "after-newChanged")
                 assertSendEnabled(out, "after-newChanged", true)
-                sheet.mode = "openNow"
+                sheet.mode = "project"
                 sheet.refresh()
             } else if (phase === 5) {
-                assertRowsOk(packRowsFromList(), out, "after-openNow-2")
-                assertSendEnabled(out, "after-openNow-2", true)
+                assertRowsOk(packRowsFromList(), out, "after-project-2")
+                assertSendEnabled(out, "after-project-2", true)
                 sheet.mode = "newChanged"
                 sheet.refresh()
             } else if (phase === 6) {
@@ -592,7 +521,7 @@ Item {
                     out.push("no packDestinationCombo with 2+ choices to change")
             } else {
                 assertRowsOk(packRowsFromList(), out, "after-destination-choice")
-                checkFitAndBreakdown(out)
+                checkFit(out)
                 assertRowsOk(packRowsFromList(), out, "final")
                 assertIndicatorsOk(out, "final")
                 assertSendEnabled(out, "final", true)

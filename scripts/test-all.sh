@@ -40,6 +40,8 @@ fi
 # suite_dir -> binary name (must match add_executable in each CMakeLists.txt)
 suites=(
     annotation-export:tst_annotationexport
+    project-store:tst_projectstore
+    project-switch:tst_projectswitch
     upload-destination:tst_uploaddestination
     cloud-wizard:tst_cloudwizard
     pack-library:tst_packlibrary
@@ -49,7 +51,7 @@ suites=(
     ui-layout:tst_uilayout
     app-features:tst_appfeatures
     camera-resolution:tst_cameraresolution
-    catalog-names:tst_catalognames
+    device-file-deleter:tst_devicefiledeleter
 )
 
 pass=0
@@ -72,7 +74,8 @@ for entry in "${suites[@]}"; do
     src=$ROOT/tests/$name
     build=$ROOT/build-test-$name
     if [[ ! -d $src ]]; then
-        rows+=("$name|$build|$bin|SKIP|no tests/$name")
+        rows+=("$name|$build|$bin|FAIL|no tests/$name")
+        fail=$((fail + 1))
         continue
     fi
 
@@ -125,6 +128,17 @@ for entry in "${suites[@]}"; do
     fi
     echo
 done
+
+# The app itself starts: its own main() and the real Main.qml, which no suite loads
+echo "== app-start"
+if "$ROOT/scripts/test-app-start.sh"; then
+    rows+=("app-start|build-test-app-start|klamsy|PASS|")
+    pass=$((pass + 1))
+else
+    rows+=("app-start|build-test-app-start|klamsy|FAIL|the app did not start")
+    fail=$((fail + 1))
+fi
+echo
 
 echo "========================================"
 printf '%-22s %-28s %-24s %-6s %s\n' "SUITE" "BUILD_DIR" "BINARY" "RESULT" "NOTE"

@@ -1,5 +1,6 @@
 #include "packmanager.h"
 
+#include "brand.h"
 #include "cloudwizard.h"
 #include "detectorconfig.h"
 #include "onnxdetector.h"
@@ -183,7 +184,7 @@ void PackManager::importZip(const QString &url)
         emit importingChanged();
         if (id.isEmpty()) {
             qWarning() << "Model pack import:" << error;
-            emit importFinished(false, tr("Cannot add the pack: %1").arg(error));
+            emit importFinished(false, tr("Cannot add the model: %1").arg(error));
             return;
         }
         forgetCloudSettings(id); // a replaced pack may name another server or other classes
@@ -192,8 +193,9 @@ void PackManager::importZip(const QString &url)
         emit classNamesChanged(id);
         QSettings().setValue(activeKey, id);
         apply(id);
+        emit packAdded(id);
         const auto p = pack(id);
-        emit importFinished(true, tr("Pack \"%1\" added and in use").arg(p && !p->name.isEmpty() ? p->name : id));
+        emit importFinished(true, tr("Model \"%1\" added").arg(p && !p->name.isEmpty() ? p->name : id));
     });
     watcher->setFuture(QtConcurrent::run([source, cached, dir, reserved]() -> QPair<QString, QString> {
         QString error;
@@ -241,7 +243,7 @@ QVariantMap PackManager::checkCloudAnswers(const QVariantMap &answers) const
 QString PackManager::createCloudPack(const QVariantMap &answers)
 {
     if (m_importing)
-        return tr("Wait until the pack being added is ready");
+        return tr("Wait until the model being added is ready");
     // Ids of the listed packs, and the folders on disk (a pack that failed to load still holds its folder)
     QStringList taken = QDir(installDir()).entryList(QDir::Dirs | QDir::NoDotAndDotDot);
     for (const ModelPack &p : m_packs)
@@ -254,7 +256,7 @@ QString PackManager::createCloudPack(const QVariantMap &answers)
     const auto id = PackLibrary::installManifest(*manifest, installDir(), reserved, &error);
     if (!id) {
         qWarning() << "Cloud pack:" << error;
-        return tr("Cannot add the pack: %1").arg(error);
+        return tr("Cannot add the model: %1").arg(error);
     }
     forgetCloudSettings(*id);
     reload();
@@ -266,6 +268,7 @@ QString PackManager::createCloudPack(const QVariantMap &answers)
     emit classNamesChanged(*id);
     QSettings().setValue(activeKey, *id);
     apply(*id);
+    emit packAdded(*id);
     return QString();
 }
 
@@ -273,6 +276,10 @@ void PackManager::testCloudPack(const QVariantMap &answers, const QString &photo
 {
     if (m_testing) {
         emit cloudTestFinished(false, tr("A photo is already being tried"));
+        return;
+    }
+    if (!Brand::cloudPacks()) {
+        emit cloudTestFinished(false, tr("This app recognises only on the device"));
         return;
     }
     QString error;
@@ -337,13 +344,13 @@ void PackManager::testCloudPack(const QVariantMap &answers, const QString &photo
 QString PackManager::removePack(const QString &id)
 {
     if (id == m_bundledId || !pack(id))
-        return tr("This pack cannot be deleted");
+        return tr("This model cannot be deleted");
     if (m_importing)
-        return tr("Wait until the pack being added is ready");
+        return tr("Wait until the model being added is ready");
     QString error;
     if (!PackLibrary::remove(installDir(), id, &error)) {
         qWarning() << "Model pack:" << error;
-        return tr("Cannot delete the pack: %1").arg(error);
+        return tr("Cannot delete the model: %1").arg(error);
     }
     forgetCloudSettings(id);
     reload();
@@ -477,7 +484,7 @@ QString PackManager::setClassProperties(const QString &id, int classId, const QS
                                         const QString &description, const QString &infoUrl)
 {
     if (id.isEmpty() || id == m_bundledId || !pack(id))
-        return tr("That pack cannot be edited");
+        return tr("That model cannot be edited");
     if (classId < 0 || classId >= DetectorConfig::maxClassIndex)
         return tr("The class number must be below %1").arg(DetectorConfig::maxClassIndex);
     const QString name = alias.trimmed();
@@ -521,7 +528,7 @@ QString PackManager::setClassProperties(const QString &id, int classId, const QS
 QString PackManager::setClassNames(const QString &id, const QString &text)
 {
     if (id.isEmpty() || id == m_bundledId || !pack(id))
-        return tr("That pack cannot be edited");
+        return tr("That model cannot be edited");
     QString parseError;
     const auto parsed = CloudWizard::parseClassNames(text, &parseError);
     if (!parsed)

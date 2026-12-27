@@ -4,18 +4,23 @@ A model pack teaches Klamsy one subject. It is a small folder with a model and t
 the model finds. Klamsy comes with a [COCO demo pack](../packs/coco-demo/README.md) that knows
 80 everyday things; you add any other subject as a pack.
 
-![Settings → Model packs](images/settings-packs.png)
+![Settings, the models](images/settings-packs.png)
 
-## Add a pack on the phone
+## Add a model on the phone
 
-**Settings → Model packs**, then:
+**Settings → Models**, then:
 
-- **Add a pack (.zip)** for a pack someone gave you, or one you made below.
-- **Add a cloud pack** for a model that runs on [Roboflow](https://roboflow.com) or on your own
+- **Add a model (.zip)** for a pack someone gave you, or one you made below.
+- **Add a cloud model** for a model that runs on [Roboflow](https://roboflow.com) or on your own
   server. A short wizard asks for the model, the API key and your permission to send photos
   there. Details: [cloud packs](reference/cloud-packs.md).
 
-![Add a cloud pack, with the list of services open](images/cloud-wizard.png)
+![Add a cloud model, with the list of services open](images/cloud-wizard.png)
+
+Klamsy then asks whether to add the model to the open project: press **Add to the project**. To use
+a model from a `.zip` in another project too, open **Settings → Projects**, tap the pencil, then
+**Add a model**. A cloud model joins only the project that is open when you add it, so open that
+project first.
 
 Add packs only from people you trust. A pack decides what the app calls each object, and its
 model is run on your device.
@@ -28,7 +33,7 @@ Export your model to ONNX, then:
 python tools/pack/make_pack.py best.onnx --format yolo11 --name "Garden birds"
 ```
 
-You get `garden-birds.zip`, ready for **Add a pack (.zip)**. `--names names.txt` gives the class
+You get `garden-birds.zip`, ready for **Add a model (.zip)**. `--names names.txt` gives the class
 names, one per line, when the model does not carry them.
 
 | Your model | `--format` |

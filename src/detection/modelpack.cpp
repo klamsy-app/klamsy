@@ -1,9 +1,12 @@
 #include "modelpack.h"
 
+#include "brand.h"
+
 #include <QCoreApplication>
 #include <QFile>
 #include <QJsonDocument>
 #include <QJsonObject>
+#include <QLocale>
 #include <QUrl>
 
 namespace {
@@ -82,6 +85,11 @@ std::optional<ModelPack> ModelPack::load(const QString &dir, QString *error)
     pack.id = json.value(QStringLiteral("id")).toString();
     pack.name = json.value(QStringLiteral("name")).toString();
     pack.version = json.value(QStringLiteral("version")).toString();
+    // The pack's own name and notice in the app's language, by its two-letter code
+    const QString language = QLocale().name().section(QLatin1Char('_'), 0, 0);
+    const QJsonObject translated =
+        json.value(QStringLiteral("translations")).toObject().value(language).toObject();
+    pack.name = translated.value(QStringLiteral("name")).toString(pack.name);
     if (hasMarkup(pack.name) || hasMarkup(pack.version)) {
         *error = QStringLiteral("the pack name and version must not contain '<'");
         return std::nullopt;
@@ -101,6 +109,10 @@ std::optional<ModelPack> ModelPack::load(const QString &dir, QString *error)
     if (!cloud.isUndefined()) {
         if (!cloud.isObject() || json.contains(QStringLiteral("model"))) {
             *error = QStringLiteral("\"cloud\" must be an object, and a pack has either \"model\" or \"cloud\"");
+            return std::nullopt;
+        }
+        if (!Brand::cloudPacks()) {
+            *error = QStringLiteral("this app recognises only on the device, and the pack needs a server");
             return std::nullopt;
         }
         pack.cloud = CloudModel::fromManifest(cloud.toObject(), error);
@@ -140,7 +152,8 @@ std::optional<ModelPack> ModelPack::load(const QString &dir, QString *error)
     }
 
     pack.infoUrl = json.value(QStringLiteral("infoUrl")).toString();
-    pack.notice = json.value(QStringLiteral("notice")).toString();
+    pack.notice = translated.value(QStringLiteral("notice"))
+                      .toString(json.value(QStringLiteral("notice")).toString());
     if (!pack.infoUrl.isEmpty() && !isHttpUrl(pack.infoUrl)) {
         *error = QStringLiteral("\"infoUrl\" must be an http(s) URL");
         return std::nullopt;

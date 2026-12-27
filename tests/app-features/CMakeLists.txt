@@ -28,6 +28,8 @@ add_executable(tst_appfeatures
     "${APP_DIR}/src/data/settingsmanager.cpp"
     "${APP_DIR}/src/data/sqldatamanager.cpp"
     "${APP_DIR}/src/upload/uploaddestination.cpp"
+    "${APP_DIR}/src/upload/huggingfaceupload.cpp"
+    "${APP_DIR}/src/upload/huggingfaceupload.h"
     "${APP_DIR}/src/cloud/cloudconfig.cpp"
 )
 target_include_directories(tst_appfeatures PRIVATE

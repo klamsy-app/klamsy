@@ -20,7 +20,8 @@
 //     "postprocess": {"confidence": 0.5, "iou": 0.5},
 //     "labels": "labels.json",
 //     "infoUrl": "https://example.org/catalog",
-//     "notice": "Shown under every photo while this pack is in use."
+//     "notice": "Shown under every photo while this pack is in use.",
+//     "translations": {"uk": {"name": "...", "notice": "..."}}
 //   }
 //
 // "model", or "cloud" for a model that runs on a server, is required. "format", "input", "output" and "postprocess" describe how the

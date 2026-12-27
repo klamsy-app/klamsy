@@ -15,7 +15,7 @@ Dialog {
     id: editor
     objectName: "packEditDialog"
     topMargin: useTurnedLayout ? 0 : systemBarsInsets.top
-    bottomMargin: useTurnedLayout ? 0 : systemBarsInsets.bottom
+    bottomMargin: useTurnedLayout ? 0 : keyboard.insets.bottom
     leftMargin: useTurnedLayout ? 0 : systemBarsInsets.left
     rightMargin: useTurnedLayout ? 0 : systemBarsInsets.right
     padding: 0
@@ -104,6 +104,13 @@ Dialog {
         return Math.min(classNamesMaxLines, Math.max(classNamesMinLines, count))
     }
 
+    property KKeyboardRoom keyboard: KKeyboardRoom {
+        host: editor.parent
+        flick: bodyFlick
+        bars: typeof systemBarsInsets !== "undefined" ? systemBarsInsets : null
+        onInsetsChanged: if (editor.useTurnedLayout) editor.layoutTurned()
+    }
+
     function visualRect() {
         if (!useTurnedLayout)
             return Qt.rect(x, y, width, height)
@@ -119,7 +126,7 @@ Dialog {
             laidPanelRotation = 0
             return
         }
-        const insets = (typeof systemBarsInsets !== "undefined") ? systemBarsInsets : null
+        const insets = keyboard.insets
         const placed = RotatedAnchor.centredDialogLayout(parent.width, parent.height,
                                                          openRotation, insets, Theme.space2,
                                                          turnedPreferredWidth)
@@ -148,13 +155,28 @@ Dialog {
     x: useTurnedLayout ? 0 : (parent ? Math.round((parent.width - width) / 2) : 0)
     y: useTurnedLayout ? 0 : (parent ? Math.round((parent.height - height) / 2) : 0)
     title: useTurnedLayout ? ""
-                           : (info.name ? qsTr("Edit %1").arg(info.name) : qsTr("Edit pack"))
+                           : (info.name ? qsTr("Edit %1").arg(info.name) : qsTr("Edit model"))
     closePolicy: Popup.CloseOnEscape
+
+    // The fills of the title and the buttons would cover the dialog's edge; some styles read
+    // their size, so they are hidden and stay
+    Binding {
+        target: editor.header ? editor.header.background : null
+        property: "visible"
+        value: false
+        when: target !== null
+    }
+    Binding {
+        target: editor.footer ? editor.footer.background : null
+        property: "visible"
+        value: false
+        when: target !== null
+    }
 
     background: Rectangle {
         color: useTurnedLayout ? "transparent" : Theme.surface
         radius: useTurnedLayout ? 0 : Theme.radiusCard
-        border.color: useTurnedLayout ? "transparent" : Theme.outline
+        border.color: useTurnedLayout ? "transparent" : Theme.edge
     }
 
     onLiveDeviceRotationChanged: {
@@ -227,7 +249,7 @@ Dialog {
                     visible: useTurnedLayout
                     radius: Theme.radiusCard
                     color: Theme.surface
-                    border.color: Theme.outline
+                    border.color: Theme.edge
                 }
 
                 ColumnLayout {
@@ -243,7 +265,7 @@ Dialog {
                         visible: useTurnedLayout
                         Layout.fillWidth: true
                         text: editor.info.name ? qsTr("Edit %1").arg(editor.info.name)
-                                               : qsTr("Edit pack")
+                                               : qsTr("Edit model")
                         font.pixelSize: Theme.fontTitle
                         font.weight: Font.ExtraBold
                         color: Theme.ink
@@ -289,7 +311,7 @@ Dialog {
                                     wrapMode: Text.WrapAtWordBoundaryOrAnywhere // a long host has no spaces
                                     textFormat: Text.PlainText
                                     text: editor.info.cloud
-                                          ? qsTr("This pack recognises on a server: photos are sent to %1.").arg(editor.info.cloud.host)
+                                          ? qsTr("This model recognises on a server: photos are sent to %1.").arg(editor.info.cloud.host)
                                           : ""
                                 }
                                 WrappedCheckBox {
@@ -304,8 +326,9 @@ Dialog {
                                 Label { text: qsTr("API key") }
                                 RowLayout {
                                     Layout.fillWidth: true
-                                    TextField {
+                                    KLineField {
                                         id: apiKeyField
+                                        placeholderTextColor: Theme.ink2
                                         objectName: "packEditApiKeyField"
                                         Layout.fillWidth: true
                                         Layout.preferredHeight: Theme.tapTarget
@@ -411,8 +434,9 @@ Dialog {
                                 wrapMode: Text.WordWrap
                                 text: qsTr("One per line: the class number, =, your name. For example 16 = helmet. Leave empty to clear.")
                             }
-                            TextField {
+                            KLineField {
                                 id: classNamesHeightRef
+                                placeholderTextColor: Theme.ink2
                                 visible: false
                                 Layout.preferredHeight: 0
                             }
@@ -423,7 +447,7 @@ Dialog {
                                 Layout.preferredHeight: classNamesHeightRef.implicitHeight
                                                          * editor.classNamesVisibleLines(classNamesField.text)
                                 clip: true
-                                TextArea {
+                                KTextBox {
                                     id: classNamesField
                                     wrapMode: TextEdit.Wrap
                                     selectByMouse: true
@@ -443,8 +467,9 @@ Dialog {
                         }
                     }
 
-                    ScrollBar {
+                    KScrollBar {
                         id: classScrollBar
+                        moving: bodyFlick.moving
                         objectName: "packEditScrollBar"
                         Layout.fillHeight: true
                         Layout.preferredWidth: editor.scrollBarReserve
