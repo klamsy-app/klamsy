@@ -1,4 +1,4 @@
-# Klamsy 0.2.0 — release notes (draft)
+# Klamsy 0.2.0 — release notes
 
 ## Before you update
 
