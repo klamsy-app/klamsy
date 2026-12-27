@@ -56,6 +56,9 @@ public:
     Flavour flavour = Flavour::Http;
     int otherRequests = 0; // the annotation steps of Roboflow and Google Cloud
     QByteArray received;   // everything sent to it
+    // How the annotation step of Roboflow is answered; 0: not at all
+    int otherStatus = 200;
+    QByteArray otherBody = "{}";
 
     bool start(quint16 port = 0)
     {
@@ -102,7 +105,10 @@ private:
                             || firstLine.contains(QStringLiteral("/file"));
         if (!aPhoto) {
             ++otherRequests;
-            socket->write("HTTP/1.1 200 X\r\nContent-Length: 2\r\nConnection: close\r\n\r\n{}");
+            if (otherStatus == 0)
+                return;
+            socket->write("HTTP/1.1 " + QByteArray::number(otherStatus) + " X\r\nContent-Length: "
+                          + QByteArray::number(otherBody.size()) + "\r\nConnection: close\r\n\r\n" + otherBody);
             socket->flush();
             socket->disconnectFromHost();
             return;

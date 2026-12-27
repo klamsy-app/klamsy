@@ -1281,6 +1281,97 @@ private slots:
         }
     }
 
+    // Roboflow takes a photo and then does not take its boxes: the photo must not count as sent,
+    // the reason must be kept, and the next send must bring the boxes
+    void boxesRefusedAfterTheirPhotoAreSentAgain_data()
+    {
+        QTest::addColumn<int>("status"); // 0: no answer
+        QTest::addColumn<QByteArray>("body");
+        QTest::addColumn<bool>("done");
+        QTest::addColumn<int>("asked"); // times the boxes are posted in one run
+        const QByteArray error = R"({"error":{"message":"not now"}})";
+        QTest::newRow("404") << 404 << error << false << 1;
+        QTest::newRow("409") << 409 << error << false << 1;
+        QTest::newRow("409 already annotated")
+            << 409 << QByteArray(R"({"error":{"message":"image already annotated"}})") << true << 1;
+        QTest::newRow("429") << 429 << error << false << 1;
+        QTest::newRow("500") << 500 << error << false << 1;
+        QTest::newRow("503") << 503 << error << false << 1;
+        QTest::newRow("no answer") << 0 << error << false << 2;
+    }
+
+    void boxesRefusedAfterTheirPhotoAreSentAgain()
+    {
+        QFETCH(int, status);
+        QFETCH(QByteArray, body);
+        QFETCH(bool, done);
+        QFETCH(int, asked);
+        startClearProject();
+        DataController &d = m_app->data;
+        const int project = d.createProject(QStringLiteral("refused"), QStringLiteral("rivet"), QString());
+        QVERIFY(project > 0 && d.openProject(project));
+        const QString key = QStringLiteral("project-%1").arg(project);
+        const QString path = addPhoto(QStringLiteral("h0004x"), -1);
+        QVERIFY(!path.isEmpty());
+        QVariantMap one = box(3).first().toMap();
+        one.insert(QStringLiteral("class"), QStringLiteral("0"));
+        d.insertOrUpdatePrediction(path, {one});
+        const QString hash = d.getImageHashByPath(path);
+
+        LoopController controller(d, &m_app->sql);
+        UploadManager mgr;
+        StandIn server;
+        QVERIFY(server.start());
+        useStandIn(mgr, controller, server, m_firstPack, key, Flavour::Roboflow);
+        server.otherStatus = status;
+        server.otherBody = body;
+        QString said;
+        int answers = 0;
+        bool accepted = false;
+        connect(&controller, &AiModelController::sendAnnotationToSaveAnswerReady, &controller,
+                [&](const QVariantMap &answer, const QString &, bool success) {
+            ++answers;
+            accepted = success;
+            said = answer.value(QStringLiteral("message")).toString();
+        });
+        const auto send = [&]() {
+            const int before = answers;
+            QVERIFY(controller.beginSendRun({}));
+            controller.driveSendPhotoListForTest({{path, hash}});
+            QTRY_COMPARE_WITH_TIMEOUT(answers, before + 1, 15000);
+            controller.endSendRun();
+        };
+        const auto waiting = [&]() {
+            for (const auto &image : m_app->sql.selectUnsentFullImages(QString(), -1, false)) {
+                if (image.second == hash)
+                    return true;
+            }
+            return false;
+        };
+        send();
+        QCOMPARE(server.requests, 1);
+        QCOMPARE(server.otherRequests, asked);
+        QCOMPARE(accepted, done);
+        QCOMPARE(waiting(), !done);
+        if (done)
+            return;
+        QVERIFY2(!said.isEmpty(), "the reason is told");
+        QSqlQuery kept(m_app->sql.database());
+        QVERIFY(kept.exec(QStringLiteral("SELECT SendAnnotationComment FROM ProjectSendHistory "
+                                         "WHERE FileHash = '%1' AND ProjectID = %2").arg(hash).arg(project)));
+        QVERIFY(kept.next());
+        QCOMPARE(kept.value(0).toString(), said);
+
+        server.otherStatus = 200;
+        server.otherBody = "{}";
+        send();
+        QVERIFY(accepted);
+        QVERIFY(!waiting());
+        // The photo goes again with its boxes: there is no way to post the boxes alone
+        QCOMPARE(server.requests, 2);
+        QCOMPARE(server.otherRequests, asked + 1);
+    }
+
     // What is ticked decides the model in use after a restart too, whatever the settings remember
     void aRestartUsesATickedModel()
     {
