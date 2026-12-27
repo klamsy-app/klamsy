@@ -38,7 +38,7 @@ fi
 
 runs=$(mktemp -d)
 trap 'rm -rf "$runs"' EXIT
-for language in en uk; do
+for language in en uk pl; do
     echo "== start in $language"
     mkdir "$runs/$language"
     (cd "$runs/$language" &&

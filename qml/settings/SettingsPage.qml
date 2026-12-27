@@ -73,6 +73,7 @@ Dialog {
         if (typeof appLanguage === "undefined" || !appLanguage)
             return scheme
         const language = appLanguage.choice === "uk" ? "Українська"
+                         : appLanguage.choice === "pl" ? "Polski"
                          : appLanguage.choice === "en" ? "English" : qsTr("As on the phone")
         return scheme + " · " + language
     }
@@ -749,11 +750,11 @@ Dialog {
                 KSegmented {
                     id: languageSegments
                     objectName: "languageSegments"
-                    readonly property var choices: ["", "en", "uk"]
+                    readonly property var choices: ["", "en", "uk", "pl"]
                     visible: typeof appLanguage !== "undefined" && !!appLanguage
                     Layout.fillWidth: true
                     // A language is named in itself
-                    model: [qsTr("As on the phone"), "English", "Українська"]
+                    model: [qsTr("As on the phone"), "English", "Українська", "Polski"]
                     currentIndex: visible ? Math.max(0, choices.indexOf(appLanguage.choice)) : 0
                     onActivated: function (index) {
                         appLanguage.choice = choices[index]

@@ -25,6 +25,7 @@ stays off until the user adds a pack in Settings.
 
 ## Translations
 
-Ukrainian UI strings live in `translations/klamsy_translation_ua.ts` (picked up at configure).
+Ukrainian UI strings live in `translations/klamsy_translation_ua.ts` and Polish ones in
+`translations/klamsy_translation_pl.ts` (every file there is picked up at configure).
 
 See [docs/own-build.md](../../docs/own-build.md).

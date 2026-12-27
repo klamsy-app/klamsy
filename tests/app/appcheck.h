@@ -9,7 +9,7 @@ namespace AppCheck {
 
 // Keeps the check away from the user's settings and files. Call before anything reads them;
 // the database stays in the working directory, so run in an empty one. The language in
-// KLAMSY_APP_CHECK_LANGUAGE ("en" or "uk") is the one chosen for this run
+// KLAMSY_APP_CHECK_LANGUAGE ("en", "uk" or "pl") is the one chosen for this run
 void isolateStorage(const QString &organization, const QString &application);
 
 // The settings may have turned the log off; the check says what it sees

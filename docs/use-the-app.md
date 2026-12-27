@@ -127,5 +127,5 @@ trained on. Get a model (a `.zip`) from someone you trust, then **Settings → M
   there. Correct them in Roboflow; replacing from the app comes in a later version.
 - Recognition can be wrong. Always look at the photo yourself.
 - Nothing leaves your phone until you export or send it.
-- **Settings → Look and language** has the language (English, Ukrainian, or the phone's) and replays
-  the welcome tour. A new language shows after you close the app and open it again.
+- **Settings → Look and language** has the language (English, Ukrainian, Polish, or the phone's) and
+  replays the welcome tour. A new language shows after you close the app and open it again.

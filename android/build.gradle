@@ -91,7 +91,7 @@ android {
     }
 
     defaultConfig {
-        resConfigs "en", "uk"
+        resConfigs "en", "uk", "pl"
         minSdk qtMinSdkVersion.toInteger()
         targetSdk qtTargetSdkVersion.toInteger()
         ndk.abiFilters = qtTargetAbiList.split(",")

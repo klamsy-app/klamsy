@@ -1,5 +1,11 @@
 # Changelog
 
+## Unreleased
+
+### Added
+
+- Polish, chosen in **Settings → Look and language** or taken from the phone.
+
 ## 0.2.0 (2026-12-27)
 
 Read the [release notes](docs/release-notes-0.2.0.md) before updating: going back to 0.1.x is not

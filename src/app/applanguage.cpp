@@ -4,7 +4,8 @@ namespace {
 
 bool isKnown(const QString &choice)
 {
-    return choice.isEmpty() || choice == QLatin1String("en") || choice == QLatin1String("uk");
+    return choice.isEmpty() || choice == QLatin1String("en") || choice == QLatin1String("uk")
+           || choice == QLatin1String("pl");
 }
 
 } // namespace
@@ -42,8 +43,15 @@ void AppLanguage::applyToDefaultLocale() const
         QLocale::setDefault(QLocale(m_startedWith));
 }
 
-bool AppLanguage::isUkrainian(const QString &choice)
+QString AppLanguage::translationSuffix(const QString &choice)
 {
     const QLocale locale = choice.isEmpty() ? QLocale::system() : QLocale(choice);
-    return locale.language() == QLocale::Ukrainian;
+    switch (locale.language()) {
+    case QLocale::Ukrainian:
+        return QStringLiteral("ua");
+    case QLocale::Polish:
+        return QStringLiteral("pl");
+    default:
+        return QStringLiteral("en");
+    }
 }

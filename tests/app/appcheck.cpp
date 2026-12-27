@@ -83,6 +83,13 @@ bool waitFor(QObject *window, const QString &condition)
 
 int failures = 0;
 
+// Whether this run is in a language whose texts are not the source ones
+bool startsTranslated()
+{
+    const QString language = qEnvironmentVariable("KLAMSY_APP_CHECK_LANGUAGE");
+    return language == QLatin1String("uk") || language == QLatin1String("pl");
+}
+
 void check(bool passed, const char *what)
 {
     if (passed) {
@@ -1342,7 +1349,7 @@ void theSendWindowLeavesEmptyPhotos(QObject *window)
               " && actionsMenu.activeSendSheet.destinationName.length > 0"
               " && actionsMenu.activeSendSheet.checkedIds.length === actionsMenu.activeSendSheet.packRows.length")).toBool(),
           "inside a project Send names one destination and takes all its photos");
-    check(qEnvironmentVariable("KLAMSY_APP_CHECK_LANGUAGE") != QLatin1String("uk")
+    check(!startsTranslated()
               || !inWindow(window, QStringLiteral("actionsMenu.activeSendSheet.destinationName")).toString()
                       .contains(QLatin1String("Own server")),
           "the destination is named in the chosen language");
@@ -1807,9 +1814,8 @@ int run(QObject *window)
     if (!shot.isEmpty() && !quickWindow->grabWindow().save(shot))
         qWarning("The window was not saved to %s", qPrintable(shot));
 
-    const bool ukrainian = qEnvironmentVariable("KLAMSY_APP_CHECK_LANGUAGE") == QLatin1String("uk");
     const QString section = QCoreApplication::translate("SettingsPage", "Look and language");
-    check((section != QLatin1String("Look and language")) == ukrainian,
+    check((section != QLatin1String("Look and language")) == startsTranslated(),
           "the texts are in the chosen language");
     editingAPhoto(quickWindow);
     everyTextCanBeRead(quickWindow);

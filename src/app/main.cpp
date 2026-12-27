@@ -114,26 +114,29 @@ int main(int argc, char *argv[])
     }
 */
     // The language chosen in Settings, else that of the device. Any Ukrainian locale (uk_UA,
-    // uk_CA, …) gets the Ukrainian translation; everyone else reads the source text, which is
-    // English, with a translation that only gives it its plural forms. On Android the system
-    // locale is the phone language that the APK has resources for (android/res/values-uk), or the
-    // per-app language from system settings.
+    // uk_CA, …) gets the Ukrainian translation and any Polish one the Polish translation;
+    // everyone else reads the source text, which is English, with a translation that only gives
+    // it its plural forms. On Android the system locale is the phone language that the APK has
+    // resources for (android/res/values-uk, values-pl), or the per-app language from system
+    // settings.
     AppLanguage appLanguage(QString::fromUtf8(Brand::organizationName()),
                             QString::fromUtf8(Brand::appName()));
     appLanguage.applyToDefaultLocale();
-    if (appLanguage.showsUkrainian()) {
-        const QString translationsPath = ":/translations/";
-        if (appTranslator.load(translationsPath + QString::fromUtf8(Brand::translationsBaseName())))
-            app.installTranslator(&appTranslator);
-        else
-            qWarning() << "Failed to load the Ukrainian translation";
-    } else {
-        // A brand's files are named <name>_<language>
-        const QString base = QString::fromUtf8(Brand::translationsBaseName());
-        if (appTranslator.load(QStringLiteral(":/translations/") + base.left(base.lastIndexOf(u'_'))
-                               + QStringLiteral("_en")))
-            app.installTranslator(&appTranslator);
-    }
+    // BRAND_TRANSLATIONS_BASENAME is the brand's Ukrainian file; the others are named the same
+    // with their own ending, <name>_<language>
+    const QString translationsBase = QString::fromUtf8(Brand::translationsBaseName());
+    const QString translationsStem =
+        QStringLiteral(":/translations/") + translationsBase.left(translationsBase.lastIndexOf(u'_') + 1);
+    const QString suffix = appLanguage.translationSuffix();
+    const QString translationFile = suffix == QLatin1String("ua")
+                                        ? QStringLiteral(":/translations/") + translationsBase
+                                        : translationsStem + suffix;
+    // A brand without a file for the language shows English
+    if (appTranslator.load(translationFile)
+        || appTranslator.load(translationsStem + QStringLiteral("en")))
+        app.installTranslator(&appTranslator);
+    else
+        qWarning() << "Failed to load a translation";
 
 
     // Register the ClassListModel type for QML

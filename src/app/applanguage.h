@@ -10,7 +10,7 @@
 class AppLanguage : public QObject
 {
     Q_OBJECT
-    // Empty for the language of the device, else "en" or "uk"
+    // Empty for the language of the device, else "en", "uk" or "pl"
     Q_PROPERTY(QString choice READ choice WRITE setChoice NOTIFY choiceChanged)
     // Whether the choice differs from what this run of the app shows
     Q_PROPERTY(bool restartNeeded READ restartNeeded NOTIFY choiceChanged)
@@ -23,9 +23,10 @@ public:
 
     QString choice() const { return m_choice; }
     void setChoice(const QString &choice);
-    bool restartNeeded() const { return isUkrainian(m_choice) != isUkrainian(m_startedWith); }
+    bool restartNeeded() const { return translationSuffix(m_choice) != translationSuffix(m_startedWith); }
 
-    bool showsUkrainian() const { return isUkrainian(m_startedWith); }
+    // The ending of the translation file this run shows: "ua", "pl" or "en"
+    QString translationSuffix() const { return translationSuffix(m_startedWith); }
     // Gives a chosen language to everything that asks for the default locale
     void applyToDefaultLocale() const;
 
@@ -33,7 +34,7 @@ signals:
     void choiceChanged();
 
 private:
-    static bool isUkrainian(const QString &choice);
+    static QString translationSuffix(const QString &choice);
 
     QSettings m_settings;
     QString m_choice;
