@@ -1,7 +1,7 @@
 # Models
 
 A model teaches Klamsy one subject. As a file it is a small `.zip` with the model itself and the
-names of what it finds. Klamsy comes with a [COCO demo pack](../packs/coco-demo/README.md) that knows
+names of what it finds. Klamsy comes with a [COCO demo model](../packs/coco-demo/README.md) that knows
 80 everyday things; you add any other subject as a model of its own.
 
 ![Settings, the models](images/settings-packs.png)
