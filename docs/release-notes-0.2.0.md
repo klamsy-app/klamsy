@@ -50,6 +50,8 @@ Install 0.2.0 over 0.1.x. Do not uninstall the app first: that deletes its data.
 
 ## Good to know
 
+- Photos without boxes are not sent to a Hugging Face dataset whose README does not describe the
+  columns; [the guide](use-the-app.md#send-straight-to-hugging-face) has the text to add.
 - While photos are being sent, the app stays in its project.
 - In one Hugging Face dataset, photos from different projects may use the same class number for
   different classes. The names in `category_names` are right.

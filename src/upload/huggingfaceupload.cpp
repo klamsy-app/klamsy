@@ -250,8 +250,9 @@ void Uploader::leaveOutBoxless()
     }
     for (const Pending &pending : std::as_const(left)) {
         Result result;
-        result.message = Uploader::tr("Not sent: a photo without boxes would stop this dataset from "
-                                      "loading, because its README.md does not declare the column types.");
+        result.message = Uploader::tr("Not sent: these photos have no boxes, and the README of this "
+                                      "dataset does not describe the columns yet. Draw boxes, or add the text "
+                                      "from the Klamsy guide to the README on Hugging Face and send again.");
         pending.done(result);
     }
 }

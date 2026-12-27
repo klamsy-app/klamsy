@@ -3082,8 +3082,8 @@ to return click Back button</source>
 <context>
     <name>HuggingFace::Uploader</name>
     <message>
-        <source>Not sent: a photo without boxes would stop this dataset from loading, because its README.md does not declare the column types.</source>
-        <translation>Не надіслано: фото без рамок зламало б завантаження цього датасету, бо в його README.md не описані типи стовпців.</translation>
+        <source>Not sent: these photos have no boxes, and the README of this dataset does not describe the columns yet. Draw boxes, or add the text from the Klamsy guide to the README on Hugging Face and send again.</source>
+        <translation>Не надіслано: на цих фото немає рамок, а README цього набору ще не описує колонок. Намалюйте рамки або додайте в README на Hugging Face текст із посібника Klamsy й надішліть ще раз.</translation>
     </message>
     <message>
         <source>enter the dataset as name/dataset and a Hugging Face token</source>

@@ -85,6 +85,30 @@ not exist yet is created as private. Each photo arrives with its boxes in `train
 [ImageFolder](https://huggingface.co/docs/hub/datasets-image) layout; boxes are
 `[x, y, width, height]` in pixels. Sending a photo again replaces it.
 
+A photo without boxes has nothing in its box columns. Hugging Face then has to be told what those
+columns hold, or the whole dataset stops loading. Klamsy writes this into the README of a dataset it
+creates, but does not change a README of yours. Add this block at the very top of your README on
+Hugging Face; a `license:` line may stay, between the first `---` and `configs:`.
+
+```yaml
+---
+configs:
+- config_name: default
+  features:
+  - name: image
+    dtype: image
+  - name: objects
+    struct:
+    - name: bbox
+      sequence:
+        sequence: float64
+    - name: categories
+      sequence: int64
+    - name: category_names
+      sequence: string
+---
+```
+
 ## 8. Teach it new things
 
 A *model pack* teaches Klamsy a new subject: birds, plants, defects in a factory, anything a
