@@ -15,7 +15,7 @@ Dialog {
     id: editor
     objectName: "packEditDialog"
     topMargin: useTurnedLayout ? 0 : systemBarsInsets.top
-    bottomMargin: useTurnedLayout ? 0 : systemBarsInsets.bottom
+    bottomMargin: useTurnedLayout ? 0 : keyboard.insets.bottom
     leftMargin: useTurnedLayout ? 0 : systemBarsInsets.left
     rightMargin: useTurnedLayout ? 0 : systemBarsInsets.right
     padding: 0
@@ -104,6 +104,13 @@ Dialog {
         return Math.min(classNamesMaxLines, Math.max(classNamesMinLines, count))
     }
 
+    property KKeyboardRoom keyboard: KKeyboardRoom {
+        host: editor.parent
+        flick: bodyFlick
+        bars: typeof systemBarsInsets !== "undefined" ? systemBarsInsets : null
+        onInsetsChanged: if (editor.useTurnedLayout) editor.layoutTurned()
+    }
+
     function visualRect() {
         if (!useTurnedLayout)
             return Qt.rect(x, y, width, height)
@@ -119,7 +126,7 @@ Dialog {
             laidPanelRotation = 0
             return
         }
-        const insets = (typeof systemBarsInsets !== "undefined") ? systemBarsInsets : null
+        const insets = keyboard.insets
         const placed = RotatedAnchor.centredDialogLayout(parent.width, parent.height,
                                                          openRotation, insets, Theme.space2,
                                                          turnedPreferredWidth)

@@ -3670,6 +3670,13 @@ to return click Back button</source>
     </message>
 </context>
 <context>
+    <name>KLineField</name>
+    <message>
+        <source>Paste</source>
+        <translation>Вставити</translation>
+    </message>
+</context>
+<context>
     <name>KSheet</name>
     <message>
         <source>Back</source>

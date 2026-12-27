@@ -185,8 +185,12 @@ Dialog {
         return RotatedAnchor.liveRotation(deviceOrientation)
     }
 
-    readonly property var insets: typeof systemBarsInsets !== "undefined" && systemBarsInsets
-                                  ? systemBarsInsets : ({ top: 0, bottom: 0, left: 0, right: 0 })
+    property KKeyboardRoom keyboard: KKeyboardRoom {
+        host: settingsDialog.parent
+        flick: pagesFlick
+        bars: typeof systemBarsInsets !== "undefined" ? systemBarsInsets : null
+    }
+    readonly property var insets: keyboard.insets
     readonly property rect safeArea: Qt.rect(insets.left, insets.top,
                                              width - insets.left - insets.right,
                                              height - insets.top - insets.bottom)

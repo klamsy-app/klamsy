@@ -1,6 +1,7 @@
 #include "appcheck.h"
 #include "applanguage.h"
 
+#include <QClipboard>
 #include <QCryptographicHash>
 #include <QDir>
 #include <QElapsedTimer>
@@ -853,6 +854,174 @@ void settingsPagesGoOnlyWhenNothingUsesThem(QObject *window)
                                         " packManager.packs[0].id)"));
 }
 
+// The fields of one Settings page or dialog under a stand-in keyboard. They are found by what they
+// are, not by name, so that a field added later is checked too. Returns how many were checked
+int fieldsStandAboveTheKeyboard(QObject *window, QObject *owner, const QString &host)
+{
+    constexpr int keyboardHeight = 260;
+    const auto fields = QStringLiteral(
+        "(function find(item, out) { if (!item.visible) return out;"
+        " if (item.cursorRectangle !== undefined && item.readOnly === false && item.enabled) out.push(item);"
+        " for (const child of item.children) find(child, out); return out })(keyboard.flick.contentItem, [])");
+    const auto top = QStringLiteral("(keyboard.host.height - %1)").arg(keyboardHeight);
+    inWindow(owner, QStringLiteral("keyboard.keyboardArea = Qt.rect(0, %1, keyboard.host.width, %2)")
+                        .arg(top).arg(keyboardHeight));
+    wait(openMs);
+    const int count = inWindow(owner, fields + QStringLiteral(".length")).toInt();
+    int hidden = 0;
+    int unpasted = 0;
+    for (int i = 0; i < count; ++i) {
+        const auto field = QStringLiteral("%1[%2]").arg(fields).arg(i);
+        inWindow(owner, field + QStringLiteral(".forceActiveFocus()"));
+        wait(openMs / 3);
+        const bool seen = inWindow(owner, QStringLiteral(
+            "(function(field, flick) {"
+            " const tall = field.height > 96;"
+            " const at = field.mapToItem(null, tall ? field.cursorRectangle : Qt.rect(0, 0, field.width, field.height));"
+            " const room = flick.mapToItem(null, Qt.rect(0, 0, flick.width, flick.height));"
+            " return at.y + at.height <= %1 + 0.5 && at.y >= room.y - 0.5"
+            " && at.y + at.height <= room.y + room.height + 0.5 })(%2, keyboard.flick)").arg(top, field)).toBool();
+        if (!seen) {
+            ++hidden;
+            qWarning("field %d of %s is not above the keyboard", i, qPrintable(host));
+        }
+        if (!inWindow(owner, field + QStringLiteral(".echoMode === 2")).toBool()) // TextInput.Password
+            continue;
+        const auto button = QStringLiteral(
+            "Array.from(%1.children).find(child => child.objectName === \"pasteButton\" && child.visible)").arg(field);
+        const QString before = inWindow(owner, field + QStringLiteral(".text")).toString();
+        QGuiApplication::clipboard()->clear();
+        inWindow(owner, button + QStringLiteral(".clicked()"));
+        const bool kept = inWindow(owner, field + QStringLiteral(".text")).toString() == before;
+        QGuiApplication::clipboard()->setText(QStringLiteral("copied-key"));
+        inWindow(owner, button + QStringLiteral(".clicked()"));
+        if (!kept || inWindow(owner, field + QStringLiteral(".text")).toString() != QLatin1String("copied-key"))
+            ++unpasted;
+    }
+    check(hidden == 0, "every field with the cursor stands above the keyboard");
+    check(unpasted == 0, "a key field takes the copied key from its button, and an empty clipboard leaves it");
+    check(inWindow(owner, QStringLiteral(
+              "(function(flick) { flick.contentY = Math.max(0, flick.contentHeight - flick.height);"
+              " return flick.mapToItem(null, Qt.rect(0, 0, flick.width, flick.height)).y >= -0.5"
+              " && flick.mapToItem(null, Qt.rect(0, 0, flick.width, flick.height)).y"
+              " + flick.mapToItem(null, Qt.rect(0, 0, flick.width, flick.height)).height <= %1 + 0.5 })(keyboard.flick)")
+              .arg(top)).toBool(),
+          "with the keyboard open the page scrolls to its last row");
+    inWindow(owner, QStringLiteral("keyboard.keyboardArea = Qt.rect(0, 0, 0, 0)"));
+    wait(openMs);
+    check(inWindow(owner, QStringLiteral("keyboard.flick.contentY <= Math.max(0, keyboard.flick.contentHeight"
+                                         " - keyboard.flick.height) + 0.5")).toBool(),
+          "nothing is left scrolled past the end once the keyboard closes");
+    QGuiApplication::clipboard()->clear();
+    return count;
+}
+
+void theKeyboardCoversNoField(QObject *window)
+{
+    const int width = inWindow(window, QStringLiteral("mainWindow.width")).toInt();
+    const int height = inWindow(window, QStringLiteral("mainWindow.height")).toInt();
+    inWindow(window, QStringLiteral("mainWindow.width = 320; mainWindow.height = 568"));
+    const QString destination = inWindow(window, QStringLiteral("uploadManager.destinationId")).toString();
+    const QString cloud = inWindow(window, QStringLiteral(
+        "(function() { packManager.createCloudPack({ service: \"roboflow\", name: \"Keyboard check\","
+        " classNames: \"one\", model: \"project/1\", url: \"\", body: \"\", keyHeader: \"\","
+        " responseList: \"\", apiKey: \"old-key\", allowed: true });"
+        " const found = Array.from(packManager.packs).find(pack => pack.name === \"Keyboard check\");"
+        " return found ? found.id : \"\" })()")).toString();
+    check(!cloud.isEmpty(), "a cloud model for the keyboard check is made");
+
+    const auto page = [&]() {
+        return inWindow(window, QStringLiteral("actionsMenu.settingsPage")).value<QObject *>();
+    };
+    for (const bool turned : {false, true}) {
+        const auto turn = [&](QObject *item) {
+            if (turned)
+                inWindow(item, QStringLiteral("openRotation = 90; layoutTurned()"));
+            wait(openMs);
+        };
+        const auto ofDialog = QStringLiteral(
+            "(function find(item) { if (item.objectName === \"%1\") return item;"
+            " for (const child of item.children) { const found = find(child); if (found) return found } })"
+            "(keyboard.flick.contentItem)");
+        int checked = 0;
+        inWindow(window, QStringLiteral("actionsMenu.openSettings()"));
+        wait(openMs);
+        turn(page());
+        for (const char *service : {"http", "roboflow-dataset", "huggingface-dataset"}) {
+            inWindow(window, QStringLiteral("uploadManager.destinationId = \"%1\";"
+                                            " actionsMenu.settingsPage.currentSection = \"send\"")
+                                 .arg(QLatin1String(service)));
+            wait(openMs);
+            checked += fieldsStandAboveTheKeyboard(window, page(), QLatin1String(service));
+        }
+        for (const char *section : {"user", "project", "look", "camera", "boxes", "photos"}) {
+            inWindow(window, QStringLiteral("actionsMenu.settingsPage.projectId = dataController.currentProject;"
+                                            " actionsMenu.settingsPage.currentSection = \"%1\"")
+                                 .arg(QLatin1String(section)));
+            wait(openMs);
+            checked += fieldsStandAboveTheKeyboard(window, page(), QLatin1String(section));
+        }
+        check(checked >= 9, "the fields of the Settings pages were found");
+
+        inWindow(window, QStringLiteral("actionsMenu.settingsPage.currentSection = \"models\""));
+        wait(openMs);
+        QObject *wizard = page()->findChild<QObject *>(QStringLiteral("cloudPackWizard"));
+        check(wizard != nullptr, "the wizard of a cloud model is there");
+        if (wizard) {
+            checked = 0;
+            inWindow(wizard, QStringLiteral("resetWizard(); open()"));
+            wait(openMs);
+            turn(wizard);
+            for (int service = 0; service < 3; ++service) {
+                for (int step = 0; step < 4; ++step) {
+                    inWindow(wizard, ofDialog.arg(QStringLiteral("wizardServiceCombo"))
+                                         + QStringLiteral(".currentIndex = %1; step = %2").arg(service).arg(step));
+                    wait(openMs / 3);
+                    checked += fieldsStandAboveTheKeyboard(window, wizard, QStringLiteral("wizard"));
+                }
+            }
+            check(checked >= 8, "the fields of the wizard were found");
+            inWindow(wizard, QStringLiteral("close()"));
+        }
+        inWindow(window, QStringLiteral("actionsMenu.settingsPage.close()"));
+        wait(openMs);
+
+        inWindow(window, QStringLiteral("annotatePackEdit.openFor(\"%1\")").arg(cloud));
+        wait(openMs);
+        QObject *editor = inWindow(window, QStringLiteral("annotatePackEdit")).value<QObject *>();
+        turn(editor);
+        inWindow(editor, ofDialog.arg(QStringLiteral("packEditAsText")) + QStringLiteral(".checked = true"));
+        wait(openMs);
+        check(fieldsStandAboveTheKeyboard(window, editor, QStringLiteral("model editor")) >= 2,
+              "the fields of the model's editor were found");
+        inWindow(window, QStringLiteral("annotatePackEdit.close()"));
+        wait(openMs);
+    }
+
+    // The frame stands clear of the status bar on some screens; the page must not add it again
+    const auto arrow = QStringLiteral(
+        "(function find(item) { if (item.objectName === \"settingsBack\") return item.mapToItem(null, 0, 0).y;"
+        " for (const child of item.children) { const y = find(child); if (y !== undefined) return y } })"
+        "(actionsMenu.settingsPage.contentItem)");
+    qreal at[2] = {};
+    for (int i = 0; i < 2; ++i) {
+        inWindow(window, QStringLiteral("frame.anchors.topMargin = %1").arg(i * 29));
+        inWindow(window, QStringLiteral("actionsMenu.openSettings()"));
+        wait(openMs);
+        at[i] = inWindow(window, arrow).toReal();
+        inWindow(window, QStringLiteral("actionsMenu.settingsPage.close()"));
+        wait(openMs);
+    }
+    check(qAbs(at[0] - at[1]) < 0.5, "the Settings title stands as far down whether or not the frame is inset");
+    inWindow(window, QStringLiteral(
+        "frame.anchors.topMargin = Qt.binding(() => mainWindow.photoChromeShown ? 0 : systemBarsInsets.top)"));
+
+    inWindow(window, QStringLiteral("packManager.removePack(\"%1\"); uploadManager.destinationId = \"%2\";"
+                                    " mainWindow.width = %3; mainWindow.height = %4")
+                         .arg(cloud, destination).arg(width).arg(height));
+    wait(openMs);
+}
+
 void theThreeDotsOpenOnePage(QObject *window)
 {
     const auto open = [&]() {
@@ -1147,6 +1316,7 @@ void editingAPhoto(QObject *window)
     theBackKeyClosesEveryPanel(window);
     theBackKeyGoesOneStepInSettings(window);
     theBackKeyGoesOneStepFromATextField(window);
+    theKeyboardCoversNoField(window);
     backFromTheLicencesReturnsToAbout(window);
     classesSayWhereTheyComeFrom(window);
     theTitlePanelShowsTheProject(window);

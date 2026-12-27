@@ -12,7 +12,7 @@ Dialog {
     id: props
     objectName: "classPropertiesDialog"
     topMargin: useTurnedLayout ? 0 : systemBarsInsets.top
-    bottomMargin: useTurnedLayout ? 0 : systemBarsInsets.bottom
+    bottomMargin: useTurnedLayout ? 0 : keyboard.insets.bottom
     leftMargin: useTurnedLayout ? 0 : systemBarsInsets.left
     rightMargin: useTurnedLayout ? 0 : systemBarsInsets.right
     padding: 0
@@ -66,6 +66,13 @@ Dialog {
         close()
     }
 
+    property KKeyboardRoom keyboard: KKeyboardRoom {
+        host: props.parent
+        flick: flick
+        bars: typeof systemBarsInsets !== "undefined" ? systemBarsInsets : null
+        onInsetsChanged: if (props.useTurnedLayout) props.layoutTurned()
+    }
+
     function visualRect() {
         if (!useTurnedLayout)
             return Qt.rect(x, y, width, height)
@@ -77,7 +84,7 @@ Dialog {
             laidPanelRotation = 0
             return
         }
-        const insets = (typeof systemBarsInsets !== "undefined") ? systemBarsInsets : null
+        const insets = keyboard.insets
         const placed = RotatedAnchor.centredDialogLayout(parent.width, parent.height,
                                                          openRotation, insets, Theme.space2,
                                                          turnedPreferredWidth)

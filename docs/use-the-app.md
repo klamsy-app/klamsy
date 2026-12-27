@@ -51,6 +51,9 @@ The title over the photo opens two lists: the **project** and its **models**.
 On the page of a project (**Settings → Projects**, then the pencil), **Classes** is where you add,
 rename and delete classes. A class that a model brought shows its description and can open its link.
 
+A field for a key or a token has a **Paste** button: it puts the copied text in place of what the
+field holds.
+
 A photo and its boxes can be copied to another project; the two are changed separately afterwards.
 
 ## 5. All photos of a project

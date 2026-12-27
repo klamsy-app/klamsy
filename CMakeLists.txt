@@ -604,6 +604,7 @@ endif()
         "qml/settings/ModelDetails.qml"
         "qml/settings/ModelClasses.qml"
         "qml/settings/ProjectPage.qml"
+        "qml/components/KKeyboardRoom.qml"
         "qml/components/KLineField.qml"
         "qml/components/KTextBox.qml"
         "qml/components/KScrollBar.qml"
