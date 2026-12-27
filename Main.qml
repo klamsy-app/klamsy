@@ -3273,11 +3273,14 @@ ApplicationWindow {
 
                         Text {
                             id: noticeText
+                            objectName: "photoNoticeText"
                             Layout.fillWidth: true
                             Layout.alignment: Qt.AlignVCenter
                             text: {
                                 const lines = [];
-                                if (photoOfOtherPack) {
+                                // Boxes drawn with no model ticked are filed under a name of the
+                                // project's own, which is no model to speak of
+                                if (photoOfOtherPack && !photoPackId.startsWith("project-")) {
                                     lines.push(photoPack.id
                                                ? qsTr("Annotated with the model \"%1\", not the one in use").arg(photoPack.name || photoPack.id)
                                                : qsTr("Annotated with the model \"%1\", which is not installed").arg(photoPackId));

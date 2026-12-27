@@ -745,6 +745,16 @@ void theBackKeyClosesEveryPanel(QObject *window)
     }
 }
 
+// Boxes drawn with no model ticked are filed under a name of the project's own, which is no model
+void boxesOfNoModelNameNoModel(QObject *window)
+{
+    check(inWindow(window, QStringLiteral(
+              "(function find(item) { if (item.objectName === \"photoNoticeText\") return item.text;"
+              " for (const child of item.children) { const found = find(child); if (found !== undefined) return found } })"
+              "(mainWindow.contentItem).indexOf(\"project-\") < 0 && mainWindow.photoPackId.startsWith(\"project-\")")).toBool(),
+          "a photo with no model's boxes is not said to have a model called by a project's number");
+}
+
 // Back from a page opened from the three dots returns to that menu
 void backReturnsToTheMenu(QObject *window)
 {
@@ -928,6 +938,7 @@ void editingAPhoto(QObject *window)
     editedBoxIsSaved(window);
     theClassSheetStandsOnTheKeyboard(window);
     theScreensOfAPhoneArePages(window);
+    boxesOfNoModelNameNoModel(window);
     backReturnsToTheMenu(window);
     theBackKeyClosesEveryPanel(window);
     theBackKeyGoesOneStepInSettings(window);
