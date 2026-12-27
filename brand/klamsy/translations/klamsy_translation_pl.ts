@@ -1332,6 +1332,46 @@
         <source>The project was not opened</source>
         <translation>Nie otwarto projektu</translation>
     </message>
+    <message numerus="yes">
+        <source>%n box(es) of this project are deleted.</source>
+        <translation>
+            <numerusform>%n ramka tego projektu zostanie usunięta.</numerusform>
+            <numerusform>%n ramki tego projektu zostaną usunięte.</numerusform>
+            <numerusform>%n ramek tego projektu zostanie usuniętych.</numerusform>
+        </translation>
+    </message>
+    <message numerus="yes">
+        <source>Remove %n photo(s)?</source>
+        <translation>
+            <numerusform>Usunąć %n zdjęcie?</numerusform>
+            <numerusform>Usunąć %n zdjęcia?</numerusform>
+            <numerusform>Usunąć %n zdjęć?</numerusform>
+        </translation>
+    </message>
+    <message numerus="yes">
+        <source>Removed %n photo(s) and their boxes here</source>
+        <translation>
+            <numerusform>Usunięto %n zdjęcie wraz z jego ramkami tutaj</numerusform>
+            <numerusform>Usunięto %n zdjęcia wraz z ich ramkami tutaj</numerusform>
+            <numerusform>Usunięto %n zdjęć wraz z ich ramkami tutaj</numerusform>
+        </translation>
+    </message>
+    <message numerus="yes">
+        <source>%n photo(s) leave this project, and their files are deleted from this device. This cannot be undone.</source>
+        <translation>
+            <numerusform>%n zdjęcie zniknie z tego projektu, a jego plik zostanie usunięty z tego urządzenia. Nie można tego cofnąć.</numerusform>
+            <numerusform>%n zdjęcia znikną z tego projektu, a ich pliki zostaną usunięte z tego urządzenia. Nie można tego cofnąć.</numerusform>
+            <numerusform>%n zdjęć zniknie z tego projektu, a ich pliki zostaną usunięte z tego urządzenia. Nie można tego cofnąć.</numerusform>
+        </translation>
+    </message>
+    <message numerus="yes">
+        <source>%n photo(s) go to the trash of the device and leave this project.</source>
+        <translation>
+            <numerusform>%n zdjęcie trafi do kosza urządzenia i zniknie z tego projektu.</numerusform>
+            <numerusform>%n zdjęcia trafią do kosza urządzenia i znikną z tego projektu.</numerusform>
+            <numerusform>%n zdjęć trafi do kosza urządzenia i zniknie z tego projektu.</numerusform>
+        </translation>
+    </message>
 </context>
 <context>
     <name>MascotTour</name>

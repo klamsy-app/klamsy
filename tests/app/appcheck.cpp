@@ -411,7 +411,8 @@ void takingAModelOutAndAddingIt(QObject *window)
           "a model of the project can be taken out, and one added");
     tap(window, shown("projectModelRemove"));
     wait(openMs);
-    check(inWindow(window, QStringLiteral("%1.text.indexOf(\"without boxes\") > 0 || %1.text.indexOf(\"без рамок\") > 0")
+    check(inWindow(window, QStringLiteral("%1.text.indexOf(\"without boxes\") > 0 || %1.text.indexOf(\"без рамок\") > 0"
+                                          " || %1.text.indexOf(\"bez ramek\") > 0")
                                .arg(shown("projectModelRemoveText"))).toBool(),
           "the question says that the classes without boxes go");
     tap(window, shown("projectModelRemoveCancel"));
